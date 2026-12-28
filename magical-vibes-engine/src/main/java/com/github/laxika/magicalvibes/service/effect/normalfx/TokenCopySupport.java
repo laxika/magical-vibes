@@ -882,19 +882,17 @@ public class TokenCopySupport {
         var creation = new PermanentChoiceContext.PreparedTokenCopyAttachments(tokenControllerId, entry, effect,
                 tokens, tokens.size(), afterEntry);
         Set<CardType> tappedTypes = enterTappedTypes(gameData);
-        PendingTokenEntry tokenEntry = PendingTokenEntry.of(creation, tokens.stream()
+        PendingTokenEntry tokenEntry = battlefieldEntryBatchSupport.getObject().settleTokenEntry(gameData,
+                PendingTokenEntry.of(creation, tokens.stream()
                 .map(token -> new BattlefieldEntryRequest(tokenControllerId, token, tappedTypes, List.of(),
                         entry.getTokenCopyXValue(), false, List.of()))
-                .toList());
-        if (battlefieldEntryBatchSupport.getObject().waitForTokenEntryChoices(gameData, tokenEntry)) {
-            return List.of();
-        }
-        return placeTokenCopies(gameData, tokenEntry, false);
+                .toList()));
+        return tokenEntry == null ? List.of() : placeTokenCopies(gameData, tokenEntry);
     }
 
     /** Puts token copies whose as-enters choices are all made onto the battlefield. */
     public void completeTokenEntryChoices(GameData gameData, PendingTokenEntry answered) {
-        placeTokenCopies(gameData, answered, true);
+        placeTokenCopies(gameData, answered);
     }
 
     /** The types of permanents that enter tapped now, before any token of the event entered. */
@@ -907,8 +905,8 @@ public class TokenCopySupport {
         return types;
     }
 
-    /** Puts the copies onto the battlefield together, with the choices made for them if any were {@code answered}. */
-    private List<UUID> placeTokenCopies(GameData gameData, PendingTokenEntry tokenEntry, boolean answered) {
+    /** Puts the copies onto the battlefield together, each as its entry says. */
+    private List<UUID> placeTokenCopies(GameData gameData, PendingTokenEntry tokenEntry) {
         var creation = tokenEntry.copies();
         StackEntry entry = creation.entry();
         UUID tokenControllerId = creation.controllerId();
@@ -930,14 +928,8 @@ public class TokenCopySupport {
                 continue;
             }
             Permanent tokenPermanent = request.permanent();
-            if (answered) {
-                battlefieldEntryService.resumeEntry(gameData,
-                        request.withBatchState(tokenPermanent, enterTappedTypes, simultaneouslyEntered));
-            } else {
-                battlefieldEntryService.putPermanentOntoBattlefield(
-                        gameData, tokenControllerId, tokenPermanent, enterTappedTypes, simultaneouslyEntered,
-                        entry.getTokenCopyXValue(), false);
-            }
+            battlefieldEntryService.resumeEntry(gameData,
+                    request.withBatchState(tokenPermanent, enterTappedTypes, simultaneouslyEntered));
             entry.getCreatedPermanentIds().add(tokenPermanent.getId());
             createdIds.add(tokenPermanent.getId());
             if (effect.trackWithSource() && entry.getSourcePermanentId() != null) {

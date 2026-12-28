@@ -262,15 +262,14 @@ public class PermanentControlSupport {
         }
         PendingTokenEntry tokenEntry = gameData.answeredTokenEntry;
         gameData.answeredTokenEntry = null;
-        boolean answered = tokenEntry != null;
-        if (!answered) {
+        if (tokenEntry == null) {
             Set<CardType> enterTappedTypes = enterTappedTypes(gameData);
-            tokenEntry = PendingTokenEntry.of(event, tokenBlueprints.stream()
+            tokenEntry = battlefieldEntryBatchSupport.settleTokenEntry(gameData, PendingTokenEntry.of(event, tokenBlueprints.stream()
                     .map(blueprint -> new BattlefieldEntryRequest(controllerId,
                             prepareToken(event, blueprint, blueprint == evaluatedToken), enterTappedTypes, List.of(), 0,
                             false, List.of()))
-                    .toList());
-            if (battlefieldEntryBatchSupport.waitForTokenEntryChoices(gameData, tokenEntry)) {
+                    .toList()));
+            if (tokenEntry == null) {
                 return List.of();
             }
         }
@@ -296,13 +295,8 @@ public class PermanentControlSupport {
             int blueprintPower = fixedStat(tokenBlueprint.power(), tokenBlueprint);
             int blueprintToughness = fixedStat(tokenBlueprint.toughness(), tokenBlueprint);
             Permanent tokenPermanent = request.permanent();
-            if (answered) {
-                battlefieldEntryService.resumeEntry(gameData,
-                        request.withBatchState(tokenPermanent, enterTappedTypesSnapshot, batch));
-            } else {
-                battlefieldEntryService.putPermanentOntoBattlefield(
-                        gameData, controllerId, tokenPermanent, enterTappedTypesSnapshot, batch);
-            }
+            battlefieldEntryService.resumeEntry(gameData,
+                    request.withBatchState(tokenPermanent, enterTappedTypesSnapshot, batch));
             batch.add(tokenPermanent);
             createdIds.add(tokenPermanent.getId());
             if (resolving != null && addedByReplacement.get(blueprintIndex)) {

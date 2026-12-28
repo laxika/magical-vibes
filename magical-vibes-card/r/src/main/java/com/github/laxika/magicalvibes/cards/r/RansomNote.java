@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.CloakTopCardOfControllerLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -35,7 +35,7 @@ public class RansomNote extends Card {
                         new ChooseOneEffect(List.of(
                                 new ChooseOneEffect.ChooseOneOption(
                                         "Cloak the top card of your library",
-                                        new CloakTopCardOfControllerLibraryEffect()),
+                                        PutCardsOntoBattlefieldEffect.topCardOfYourLibrary().cloaked()),
                                 new ChooseOneEffect.ChooseOneOption(
                                         "Goad target creature",
                                         new GoadTargetCreatureUntilNextTurnEffect(),

@@ -1,5 +1,12 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.cards.p.PhyrexianWalker;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.r.RenataCalledToTheHunt;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.cards.c.CorpsejackMenace;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.g.GlazeFiend;
@@ -20,7 +27,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({OpenTheVaults.class, DarksteelRelic.class, GloriousAnthem.class, GrizzlyBears.class,
-        Mountain.class, GlazeFiend.class, Pacifism.class})
+        Mountain.class, GlazeFiend.class, Pacifism.class, PhyrexianWalker.class, RenataCalledToTheHunt.class, HardenedScales.class,
+        CorpsejackMenace.class})
 class OpenTheVaultsTest extends BaseCardTest {
 
     private void castOpenTheVaults() {
@@ -233,5 +241,30 @@ class OpenTheVaultsTest extends BaseCardTest {
                     assertThat(PermanentGrants.toughnessBoostOf(gd, p)).isEqualTo(2);
                 });
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(artifact, fiend);
+    }
+
+    @Test
+    @DisplayName("The active player orders their returned creature's counter replacements before the other player does")
+    void counterOrdersAreAskedInTurnOrder() {
+        harness.forceActivePlayer(player2);
+        for (Player player : List.of(player1, player2)) {
+            harness.addToBattlefield(player, new RenataCalledToTheHunt());
+            harness.addToBattlefield(player, new HardenedScales());
+            harness.addToBattlefield(player, new CorpsejackMenace());
+            harness.setGraveyard(player, List.of(new PhyrexianWalker()));
+        }
+        harness.castFromHand(player2, new OpenTheVaults(), "{4}{W}{W}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleListChoiceContaining(player2, "Corpsejack Menace");
+        harness.assertNotOnBattlefield(player2, "Phyrexian Walker");
+        harness.handleListChoiceContaining(player1, "Hardened Scales");
+
+        assertThat(findPermanent(player2, "Phyrexian Walker").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(3);
+        assertThat(findPermanent(player1, "Phyrexian Walker").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(4);
     }
 }

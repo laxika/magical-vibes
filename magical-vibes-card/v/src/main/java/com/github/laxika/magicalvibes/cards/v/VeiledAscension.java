@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.CloakTopCardOfControllerLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledPermanentsEnterWithAdditionalCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -30,7 +30,7 @@ public class VeiledAscension extends Card {
         addStaticEffect(new ControlledPermanentsEnterWithAdditionalCountersEffect(
                 faceDownCreature, CounterType.FLYING, 1));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(
-                new CloakTopCardOfControllerLibraryEffect(),
+                PutCardsOntoBattlefieldEffect.topCardOfYourLibrary().cloaked(),
                 "Cloak the top card of your library?"));
     }
 }

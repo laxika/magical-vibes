@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ManifestTopCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SultaiEmissary extends Card {
 
     public SultaiEmissary() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new ManifestTopCardEffect());
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                PutCardsOntoBattlefieldEffect.topCardOfYourLibrary().manifested());
     }
 }

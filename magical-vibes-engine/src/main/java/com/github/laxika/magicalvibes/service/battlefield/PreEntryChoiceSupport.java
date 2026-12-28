@@ -1012,14 +1012,10 @@ public class PreEntryChoiceSupport {
     }
 
     /**
-     * Places the paused entry's permanent and goes on with its entry as if it hadn't paused: the batch it enters with, a
+     * Places the paused entry's permanent and goes on with its entry as if it hadn't paused: a
      * land's entry abilities and play, or a resolving spell's log and entry abilities. The caller ends the answer.
      */
     void placeAndContinue(GameData gameData, BattlefieldEntryRequest request) {
-        if (request.batchPlace() != null) {
-            resolvedPermanentSpellEntrySupport.placeResumedEntry(gameData, request);
-            return;
-        }
         battlefieldPlacementService.place(gameData, request);
         Permanent entering = request.permanent();
         if (request.landPlayZone() != null || entering.getCard().hasType(CardType.LAND)

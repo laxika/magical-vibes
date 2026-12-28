@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ManifestTopCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -22,6 +22,7 @@ public class SoulStrikeTechnique extends Card {
                 .addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.attachedCreature()));
 
         // When enchanted creature dies, manifest the top card of your library.
-        addTrigger(Triggers.dies(ObjectRelation.ENCHANTED), new ManifestTopCardEffect());
+        addTrigger(Triggers.dies(ObjectRelation.ENCHANTED),
+                PutCardsOntoBattlefieldEffect.topCardOfYourLibrary().manifested());
     }
 }

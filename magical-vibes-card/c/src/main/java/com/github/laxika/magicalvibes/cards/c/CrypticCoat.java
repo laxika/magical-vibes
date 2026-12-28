@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.effect.CloakTopCardOfControllerLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
@@ -22,7 +22,7 @@ public class CrypticCoat extends Card {
 
     public CrypticCoat() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new CloakTopCardOfControllerLibraryEffect(),
+                PutCardsOntoBattlefieldEffect.topCardOfYourLibrary().cloaked(),
                 new AttachSourceEquipmentToTargetCreatureEffect(Subjects.source(), Subjects.thisWay(StepKind.MANIFEST))));
         addStaticEffect(new StaticBoostEffect(1, 0, Subjects.attachedCreature()));
         addStaticEffect(new CantBeBlockedEffect());

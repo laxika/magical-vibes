@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.cards.a.ArchelosLagoonMystic;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({UnexplainedAbsence.class, Forest.class, GrizzlyBears.class, SoulWarden.class})
+@CardUsed({UnexplainedAbsence.class, Forest.class, GrizzlyBears.class, SoulWarden.class, ArchelosLagoonMystic.class})
 class UnexplainedAbsenceTest extends BaseCardTest {
 
     @Test
@@ -177,5 +178,25 @@ class UnexplainedAbsenceTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(stolen).doesNotContain(own);
         assertThat(gd.findExiledCard(own.getCard().getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Each player's cloaked card enters when both are asked whether it enters tapped")
+    void bothCloakedCardsEnterWhenEachNeedsAChoice() {
+        harness.addToBattlefieldAndReturn(player1, new ArchelosLagoonMystic()).tap();
+        harness.addToBattlefield(player2, new ArchelosLagoonMystic());
+        Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opposing = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setLibrary(player2, List.of(new Forest()));
+
+        castUnexplainedAbsence(List.of(own.getId(), opposing.getId()));
+        harness.handleListChoice(player1, "Untapped");
+        harness.handleListChoice(player2, "Tapped");
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(Permanent::isCloaked)
+                .extracting(Permanent::isTapped).containsExactly(false);
+        assertThat(gd.playerBattlefields.get(player2.getId())).filteredOn(Permanent::isCloaked)
+                .extracting(Permanent::isTapped).containsExactly(true);
     }
 }

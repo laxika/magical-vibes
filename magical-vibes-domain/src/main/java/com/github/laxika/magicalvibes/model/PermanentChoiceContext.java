@@ -113,14 +113,16 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record BackdraftSorceryChoice() implements PermanentChoiceContext {}
 
     /**
-     * The permanents of one entry event making their choices, the first of {@code remaining} asked now.
+     * The permanents of one entry event making their choices, the first of {@code remaining} asked now. Once each has
+     * made its own, all are {@code ready} and their entries are settled one after the other.
      *
      * @param tokenEntry the token creation the members belong to, which goes on once every choice is made, or
      *                   {@code null} for cards, which the batch then puts onto the battlefield itself
+     * @param settling   the card whose entry is being settled ({@link SettledEntry}), or {@code null} before
      */
     record AuraEntryBatchChoice(List<BattlefieldEntryCard> remaining, List<BattlefieldEntryCard> ready,
                                boolean choosingProtector, List<BattlefieldEntryLibraryRemainder> libraryRemainders,
-                               PendingTokenEntry tokenEntry)
+                               PendingTokenEntry tokenEntry, UUID settling)
             implements PermanentChoiceContext {
         public AuraEntryBatchChoice(List<BattlefieldEntryCard> remaining, List<BattlefieldEntryCard> ready,
                                     boolean choosingProtector) {
@@ -129,7 +131,13 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         public AuraEntryBatchChoice(List<BattlefieldEntryCard> remaining, List<BattlefieldEntryCard> ready,
                                     boolean choosingProtector,
                                     List<BattlefieldEntryLibraryRemainder> libraryRemainders) {
-            this(remaining, ready, choosingProtector, libraryRemainders, null);
+            this(remaining, ready, choosingProtector, libraryRemainders, null, null);
+        }
+        public AuraEntryBatchChoice(List<BattlefieldEntryCard> remaining, List<BattlefieldEntryCard> ready,
+                                    boolean choosingProtector,
+                                    List<BattlefieldEntryLibraryRemainder> libraryRemainders,
+                                    PendingTokenEntry tokenEntry) {
+            this(remaining, ready, choosingProtector, libraryRemainders, tokenEntry, null);
         }
         public AuraEntryBatchChoice {
             remaining = List.copyOf(remaining);

@@ -32,7 +32,6 @@ public class LandEquilibriumSupport {
     private final PlayerInputService playerInputService;
     private final DestructionSupport destructionSupport;
     private final ObjectProvider<PermanentChoiceHandlerService> permanentChoiceHandlerServiceProvider;
-    private final ThreadLocal<Boolean> putterIsNotEnteringController = ThreadLocal.withInitial(() -> false);
 
     public LandEquilibriumSupport(GameQueryService gameQueryService,
                                   PlayerInputService playerInputService,
@@ -45,28 +44,14 @@ public class LandEquilibriumSupport {
     }
 
     /**
-     * Runs {@code entry} (a battlefield placement) for a land put onto the battlefield by a player other than its
-     * controller. The replacement then applies to the player putting the land, not to the entering controller.
+     * How many Land Equilibrium replacements apply to {@code entering} as {@code putterId} puts it onto the battlefield
+     * under {@code enteringControllerId}: those of the opponents who control no more lands than the player who puts it.
      */
-    public void runWithPutterOtherThanController(Runnable entry) {
-        boolean previous = putterIsNotEnteringController.get();
-        putterIsNotEnteringController.set(true);
-        try {
-            entry.run();
-        } finally {
-            putterIsNotEnteringController.set(previous);
-        }
-    }
-
-    public ReplacementPlan findPlan(GameData gameData, UUID enteringControllerId, Permanent entering) {
-        if (putterIsNotEnteringController.get()) {
-            return null;
-        }
-
+    public int countReplacements(GameData gameData, UUID putterId, UUID enteringControllerId, Permanent entering) {
         int replacementCount = 0;
         for (Map.Entry<UUID, List<Permanent>> entry : gameData.playerBattlefields.entrySet()) {
             UUID sourceControllerId = entry.getKey();
-            if (sourceControllerId.equals(enteringControllerId)) {
+            if (sourceControllerId.equals(putterId)) {
                 continue;
             }
             int replacements = 0;
@@ -75,23 +60,14 @@ public class LandEquilibriumSupport {
                         .filter(LandEquilibriumEffect.class::isInstance)
                         .count();
             }
-            if (replacements > 0 && countControlledLands(gameData, enteringControllerId)
+            if (replacements > 0 && countControlledLands(gameData, putterId)
                     >= countControlledLands(gameData, sourceControllerId)) {
                 replacementCount += replacements;
             }
         }
         return replacementCount == 0
                 || !gameQueryService.entersWithCardType(gameData, enteringControllerId, entering, CardType.LAND)
-                ? null : new ReplacementPlan(replacementCount);
-    }
-
-    public void applyPlan(GameData gameData, UUID enteringControllerId, Permanent entering,
-                           ReplacementPlan plan, Zone landPlayZone) {
-        if (plan == null) {
-            return;
-        }
-        beginNext(gameData, enteringControllerId, entering.getCard(), landPlayZone,
-                plan.replacementCount());
+                ? 0 : replacementCount;
     }
 
     /**
@@ -151,8 +127,5 @@ public class LandEquilibriumSupport {
 
     private int countControlledLands(GameData gameData, UUID playerId) {
         return controlledLands(gameData, playerId).size();
-    }
-
-    public record ReplacementPlan(int replacementCount) {
     }
 }

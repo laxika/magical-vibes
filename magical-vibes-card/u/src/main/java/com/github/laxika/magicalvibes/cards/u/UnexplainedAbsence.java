@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.CloakTopCardOfControllerLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 
 @CardRegistration(set = "MKC", collectorNumber = "17")
@@ -17,6 +17,7 @@ public class UnexplainedAbsence extends Card {
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
         target(TargetFilters.nonlandPermanent(), 0, 99)
                 .addSpellEffect(new ExileTargetPermanentEffect())
-                .addSpellEffect(new CloakTopCardOfControllerLibraryEffect(Subjects.playersThisWay(StepKind.EXILE)));
+                .addSpellEffect(PutCardsOntoBattlefieldEffect.topCardOfOwnLibrary(Subjects.playersThisWay(StepKind.EXILE))
+                        .cloaked());
     }
 }

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.cards.c.CorpsejackMenace;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -14,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed(RaiseTheAlarm.class)
+@CardUsed({RaiseTheAlarm.class, RenataCalledToTheHunt.class, HardenedScales.class, CorpsejackMenace.class})
 class RaiseTheAlarmTest extends BaseCardTest {
 
     @Test
@@ -73,5 +76,24 @@ class RaiseTheAlarmTest extends BaseCardTest {
             assertThat(token.isAttacking()).isFalse();
         });
         harness.assertInGraveyard(player2, "Raise the Alarm");
+    }
+
+    @Test
+    @DisplayName("Each token is asked for the order of its counter replacements, and both enter once both are answered")
+    void everyTokenIsAskedForItsCounterOrder() {
+        harness.addToBattlefield(player1, new RenataCalledToTheHunt());
+        harness.addToBattlefield(player1, new HardenedScales());
+        harness.addToBattlefield(player1, new CorpsejackMenace());
+        harness.castFromHand(player1, new RaiseTheAlarm(), "{1}{W}");
+        harness.passBothPriorities();
+
+        harness.handleListChoiceContaining(player1, "Corpsejack Menace");
+        assertThat(findPermanents(player1, "Soldier")).isEmpty();
+        harness.handleListChoiceContaining(player1, "Hardened Scales");
+
+        assertThat(findPermanents(player1, "Soldier"))
+                .extracting(token -> token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).containsExactly(3, 4);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.pendingBattlefieldEntryRequests).isEmpty();
     }
 }

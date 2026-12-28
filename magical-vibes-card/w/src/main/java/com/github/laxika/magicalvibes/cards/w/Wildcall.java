@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.effect.ManifestTopCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class Wildcall extends Card {
 
     public Wildcall() {
-        addSpellEffect(new ManifestTopCardEffect());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.topCardOfYourLibrary().manifested());
         addSpellEffect(new PutCountersEffect(
                 Subjects.thisWay(StepKind.MANIFEST), CounterType.PLUS_ONE_PLUS_ONE, new XValue()));
     }

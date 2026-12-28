@@ -104,7 +104,7 @@ public class BattlefieldEntryService {
         }
     }
 
-    /** Places {@code request}'s permanent, whose entry paused for a choice that is now made. */
+    /** Places {@code request}'s permanent, whose entry is settled or paused for a choice that is now made. */
     public void resumeEntry(GameData gameData, BattlefieldEntryRequest request) {
         placementService.place(gameData, request);
     }
@@ -137,13 +137,6 @@ public class BattlefieldEntryService {
                                             int convokeCreatureCount, StackEntry sourceStackEntry) {
         place(gameData, controllerId, permanent, placementService.snapshotEnterTappedTypes(gameData),
                 List.of(), xValue, kicked, repeatedAdditionalCosts, convokeCreatureCount, sourceStackEntry);
-    }
-
-    public void putPermanentOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
-                                            Set<CardType> enterTappedTypes, List<Permanent> simultaneouslyEntered,
-                                            int xValue, boolean kicked) {
-        place(gameData, controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
-                xValue, kicked, List.of());
     }
 
     public void putPermanentOntoBattlefieldFromOpponentDiscard(GameData gameData, UUID controllerId,

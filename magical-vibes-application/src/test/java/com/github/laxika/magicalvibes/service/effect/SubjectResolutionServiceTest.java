@@ -3314,6 +3314,24 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("The top card of each named player's library is named, none for an empty library")
+        void topCardOfLibrary() {
+            Card forest = new Forest();
+            Card giant = new HillGiant();
+            harness.setLibrary(player1, List.of(forest, new GrizzlyBears()));
+            harness.setLibrary(player2, List.of(giant, new Forest()));
+            StackEntry entry = entry(player1, null, null);
+
+            assertThat(subjects.locatedCards(gd, entry, EFFECT, Subjects.topCardOfLibrary(Subjects.eachPlayer())))
+                    .containsExactlyInAnyOrder(
+                            new SubjectResolutionService.LocatedCard(forest, Zone.LIBRARY, player1.getId()),
+                            new SubjectResolutionService.LocatedCard(giant, Zone.LIBRARY, player2.getId()));
+
+            harness.setLibrary(player2, List.of());
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.topCardOfLibrary(Subjects.eachOpponent()))).isEmpty();
+        }
+
+        @Test
         @DisplayName("The cards an event put into a hand are named while there; a duplicate reads one that left as last known")
         void triggeringCardsInHand() {
             Card bears = new GrizzlyBears();

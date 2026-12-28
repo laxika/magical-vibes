@@ -382,18 +382,13 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Holds a permanent's battlefield entry, after its counters were placed but before it is on the
-     * battlefield, while its controller orders the counter replacements of {@code placements}' first
-     * placement (CR 616.1). {@code count} is that placement's count after the replacements already
-     * chosen, and {@code remaining} the replacements still to order.
+     * Holds {@code request}, whose permanent is settled but for the order of its counter replacements, before it enters
+     * while its controller orders those of {@code placements}' first placement (CR 616.1). {@code count} is that
+     * placement's count after the replacements already chosen, and {@code remaining} the replacements still to order.
      */
-    record EntryCounterReplacementOrder(BattlefieldEntryRequest request, UUID controllerId,
-                                        Map<CounterType, Integer> countersBeforeEntry,
-                                        com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect entersTappedUnless,
-                                        List<EntryCounterPlacement> placements, int count,
-                                        List<CounterReplacement> remaining) implements ChoiceContext {
+    record EntryCounterReplacementOrder(BattlefieldEntryRequest request, List<EntryCounterPlacement> placements,
+                                        int count, List<CounterReplacement> remaining) implements ChoiceContext {
         public EntryCounterReplacementOrder {
-            countersBeforeEntry = Map.copyOf(countersBeforeEntry);
             placements = List.copyOf(placements);
             remaining = List.copyOf(remaining);
         }

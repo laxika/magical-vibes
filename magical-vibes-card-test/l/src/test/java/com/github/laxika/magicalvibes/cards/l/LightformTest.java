@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.a.AuthorityOfTheConsuls;
+import com.github.laxika.magicalvibes.cards.a.ArchelosLagoonMystic;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.a.ArashinCleric;
 import com.github.laxika.magicalvibes.cards.r.ReturnToTheEarth;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Lightform.class, ArashinCleric.class, Forest.class, ReturnToTheEarth.class})
+@CardUsed({Lightform.class, ArchelosLagoonMystic.class, AuthorityOfTheConsuls.class, ArashinCleric.class, Forest.class, ReturnToTheEarth.class})
 class LightformTest extends BaseCardTest {
 
     @Test
@@ -135,5 +137,21 @@ class LightformTest extends BaseCardTest {
                 .filter(Permanent::isFaceDown)
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    @DisplayName("It enchants the manifested creature once its controller has chosen whether that enters tapped")
+    void enchantsTheManifestedCreatureAfterItsEntryChoice() {
+        harness.addToBattlefield(player1, new ArchelosLagoonMystic());
+        harness.addToBattlefield(player2, new AuthorityOfTheConsuls());
+        harness.castFromHand(player1, new Lightform(), "{1}{W}{W}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.handleListChoice(player1, "Untapped");
+
+        Permanent manifested = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(Permanent::isManifested).findFirst().orElseThrow();
+        assertThat(findPermanent(player1, "Lightform").getAttachedTo()).isEqualTo(manifested.getId());
     }
 }

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.a.AuthorityOfTheConsuls;
+import com.github.laxika.magicalvibes.cards.a.ArchelosLagoonMystic;
 import com.github.laxika.magicalvibes.cards.b.BurstOfStrength;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HangarbackWalker;
@@ -12,13 +15,14 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({OmarthisGhostfireInitiate.class, BurstOfStrength.class, PhyrexianWalker.class,
+@CardUsed({ArchelosLagoonMystic.class, AuthorityOfTheConsuls.class, Forest.class, OmarthisGhostfireInitiate.class, BurstOfStrength.class, PhyrexianWalker.class,
         GrizzlyBears.class, LightningBolt.class, HangarbackWalker.class})
 class OmarthisGhostfireInitiateTest extends BaseCardTest {
 
@@ -300,5 +304,30 @@ class OmarthisGhostfireInitiateTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BurstOfStrength()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player1, 0, target.getId());
+    }
+
+    @Test
+    @DisplayName("Each manifested card is asked how it enters before the next one is manifested")
+    void everyManifestedCardEntersWhenEachNeedsAChoice() {
+        harness.addToBattlefield(player1, new ArchelosLagoonMystic());
+        harness.addToBattlefield(player2, new AuthorityOfTheConsuls());
+        Card forest = new Forest();
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), forest));
+        Permanent omarthis = addCreatureReady(player1, new OmarthisGhostfireInitiate());
+        omarthis.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        harness.setHand(player1, List.of(new LightningBolt()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, omarthis.getId());
+        harness.passBothPriorities();
+
+        harness.handleListChoice(player1, "Untapped");
+        assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(Permanent::isManifested).hasSize(1);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
+        harness.handleListChoice(player1, "Tapped");
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(Permanent::isManifested)
+                .extracting(Permanent::isTapped).containsExactly(false, true);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }

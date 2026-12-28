@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnTriggeringPermanent;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ManifestTopCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsColorlessPredicate;
@@ -23,6 +24,8 @@ public class OmarthisGhostfireInitiate extends Card {
                 new MayEffect(
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
                         "Put a +1/+1 counter on Omarthis?"));
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new ManifestTopCardEffect(new CountersOnTriggeringPermanent()));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), new RepeatEffect(
+                new CountersOnTriggeringPermanent(),
+                PutCardsOntoBattlefieldEffect.topCardOfYourLibrary().manifested()));
     }
 }

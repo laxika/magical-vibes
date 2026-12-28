@@ -31,7 +31,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.function.BooleanSupplier;
 
 /**
  * What a resolving permanent spell's {@link StackEntry} hands to the permanent it becomes, once that permanent is
@@ -64,10 +63,6 @@ public class ResolvedPermanentSpellEntrySupport {
     @Autowired
     @Lazy
     private AsEntersInteractionService asEntersInteractionService;
-
-    @Autowired
-    @Lazy
-    private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
 
     @Autowired
     @Lazy
@@ -159,27 +154,8 @@ public class ResolvedPermanentSpellEntrySupport {
 
     /** Places the permanent of an entry paused for a choice that is now made, and goes on with the entry. */
     public void placeResumedEntry(GameData gameData, BattlefieldEntryRequest request) {
-        placeResumedEntry(gameData, request, () -> {
-            battlefieldPlacementService.place(gameData, request);
-            return true;
-        });
-    }
-
-    /**
-     * As {@link #placeResumedEntry(GameData, BattlefieldEntryRequest)}, for an answer that places the permanent itself:
-     * {@code placement} says whether it did, or asked the next choice instead. A batch member's batch goes on from it
-     * ({@link BattlefieldEntryBatchSupport#finishPausedMember}); any other entry is finished by itself. Returns whether
-     * the entry went on.
-     */
-    public boolean placeResumedEntry(GameData gameData, BattlefieldEntryRequest request, BooleanSupplier placement) {
-        if (request.batchPlace() != null) {
-            return battlefieldEntryBatchSupport.finishPausedMember(gameData, request, placement);
-        }
-        if (!placement.getAsBoolean()) {
-            return false;
-        }
+        battlefieldPlacementService.place(gameData, request);
         finishResumedEntry(gameData, request);
-        return true;
     }
 
     /**

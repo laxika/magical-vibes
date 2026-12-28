@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ManifestTopCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -30,7 +30,7 @@ public class CrypticPursuit extends Card {
         addTrigger(Triggers.youCastSpell()
                         .withFilter(instantOrSorcery)
                         .castFrom(Zone.HAND),
-                new ManifestTopCardEffect());
+                PutCardsOntoBattlefieldEffect.topCardOfYourLibrary().manifested());
         addTrigger(Triggers.creatureDies(new PermanentIsFaceDownPredicate(), ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         ExileCardsEffect.cards(Subjects.triggeringCards(instantOrSorcery)),

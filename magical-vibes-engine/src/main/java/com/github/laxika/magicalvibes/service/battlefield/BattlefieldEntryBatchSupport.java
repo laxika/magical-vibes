@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.BattlefieldEntryBatchPlace;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryLibraryRemainder;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
@@ -21,6 +20,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingTokenEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.SettledEntry;
+import com.github.laxika.magicalvibes.model.SimultaneousTokenEntry;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
@@ -28,7 +29,7 @@ import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
-import com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
@@ -41,10 +42,10 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -60,8 +61,9 @@ import org.springframework.context.annotation.Lazy;
  * (CR 400.4a). Before any card moves, the batch gathers what each Aura enchants (CR 303.4f, among objects already on the
  * battlefield, never a card entering with it), each battle's protector, each "enter as a copy" choice and each
  * native as-enters choice (riot, unleash, amplify, a name, an entry cost, conflicting tapped-entry choices,
- * devour, then the creature's position). The cards stay in their original zones, in their original order,
- * until every choice is made; an answered choice resumes the batch and never places its card alone. A prepared
+ * devour, then the creature's position). Then each member's entry is settled ({@link SettledEntry}), which may ask its
+ * controller which of two effects changes its counters first (CR 616.1). The cards stay in their original zones, in
+ * their original order, until every choice is made and every entry settled; an answered choice resumes the batch and never places its card alone. A prepared
  * copy returns to its batch through {@code CloneOperationState.battlefieldEntryBatch}. The members then enter as
  * one event, so each one's entry triggers see the others (CR 603.6a), and every member is marked
  * {@code Permanent.copyEntryResolved} so placement doesn't offer its copy choice again.
@@ -108,9 +110,6 @@ public class BattlefieldEntryBatchSupport {
     @Autowired
     @Lazy
     private TokenCopySupport tokenCopySupport;
-    @Autowired
-    @Lazy
-    private LandEquilibriumSupport landEquilibriumSupport;
     @Autowired
     @Lazy
     private CombatBlockService combatBlockService;
@@ -301,6 +300,11 @@ public class BattlefieldEntryBatchSupport {
         var batch = gameData.pendingBattlefieldEntryBatch;
         UUID cardId = request.permanent().getOriginalCard().getId();
         if (batch == null || !gameData.pendingBattlefieldEntryRequests.containsKey(cardId)) return false;
+        if (cardId.equals(batch.settling())) {
+            gameData.pendingBattlefieldEntryRequests.put(cardId, request);
+            settleAndMove(gameData, batch.ready(), batch.libraryRemainders(), batch.tokenEntry());
+            return true;
+        }
         List<BattlefieldEntryCard> remaining = new ArrayList<>(batch.remaining());
         if (remaining.isEmpty() || !remaining.getFirst().card().getId().equals(cardId)) return false;
         remaining.set(0, remaining.getFirst().withPreparedPermanent(
@@ -335,12 +339,12 @@ public class BattlefieldEntryBatchSupport {
     }
 
     /**
-     * Asks the as-enters choices of tokens created together before any of them enters (CR 614.12a), each token in
-     * turn. When nothing is asked this returns {@code false} and the caller puts the tokens onto the battlefield.
-     * Otherwise it must stop: the creation goes on with the answered entries once every choice is made ({@link
-     * #finishTokenEntry}).
+     * Makes the as-enters choices of tokens created together and settles how each enters before any of them does
+     * (CR 614.12a), each token in turn. Returns the creation with those entries, for the caller to put its tokens onto
+     * the battlefield, or {@code null} when a choice is asked: the creation then goes on once every one is made
+     * ({@link #finishTokenEntry}).
      */
-    public boolean waitForTokenEntryChoices(GameData gameData, PendingTokenEntry tokenEntry) {
+    public PendingTokenEntry settleTokenEntry(GameData gameData, PendingTokenEntry tokenEntry) {
         var outerBatch = gameData.pendingBattlefieldEntryBatch;
         List<BattlefieldEntryCard> members = new ArrayList<>();
         for (BattlefieldEntryRequest entry : tokenEntry.entries()) {
@@ -351,12 +355,21 @@ public class BattlefieldEntryBatchSupport {
         }
         List<BattlefieldEntryCard> ready = askNativeChoices(gameData, members, new ArrayList<>(), List.of(),
                 tokenEntry);
-        if (ready == null) {
-            return true;
+        if (ready == null || !settle(gameData, ready, List.of(), tokenEntry)) {
+            return null;
         }
-        ready.forEach(token -> gameData.pendingBattlefieldEntryRequests.remove(token.card().getId()));
         gameData.pendingBattlefieldEntryBatch = outerBatch;
-        return false;
+        return takeEntries(gameData, tokenEntry, ready);
+    }
+
+    /** {@code tokenEntry} with the entries of its tokens that are made {@code ready}, those that don't enter left out. */
+    private static PendingTokenEntry takeEntries(GameData gameData, PendingTokenEntry tokenEntry,
+                                                 List<BattlefieldEntryCard> ready) {
+        return tokenEntry.withEntries(ready.stream()
+                .map(token -> gameData.pendingBattlefieldEntryRequests.remove(token.card().getId())
+                        .withPermanent(token.preparedPermanent(), List.of()))
+                .filter(entry -> entry.settled() == null || entry.settled().fate() != SettledEntry.Fate.STAYS_OUT)
+                .toList());
     }
 
     /**
@@ -365,10 +378,7 @@ public class BattlefieldEntryBatchSupport {
      * are created now.
      */
     private void finishTokenEntry(GameData gameData, PendingTokenEntry tokenEntry, List<BattlefieldEntryCard> ready) {
-        PendingTokenEntry answered = tokenEntry.withEntries(ready.stream()
-                .map(token -> gameData.pendingBattlefieldEntryRequests.remove(token.card().getId())
-                        .withPermanent(token.preparedPermanent(), List.of()))
-                .toList());
+        PendingTokenEntry answered = takeEntries(gameData, tokenEntry, ready);
         if (answered.copies() != null) {
             tokenCopySupport.completeTokenEntryChoices(gameData, answered);
             return;
@@ -392,11 +402,95 @@ public class BattlefieldEntryBatchSupport {
                                       PendingTokenEntry tokenEntry) {
         List<BattlefieldEntryCard> prepared = askNativeChoices(gameData, remaining, ready, remainders, tokenEntry);
         if (prepared == null) return;
+        settleAndMove(gameData, tokenEntry != null ? prepared : prepared.stream()
+                .filter(member -> isInOrigin(gameData, member)).map(member -> readyToSettle(gameData, member)).toList(),
+                remainders, tokenEntry);
+    }
+
+    /** {@code member}, whose own choices are made, with what the instruction that puts it there says of its entry. */
+    private BattlefieldEntryCard readyToSettle(GameData gameData, BattlefieldEntryCard member) {
+        Permanent permanent = member.preparedPermanent();
+        if (member.tapped()) permanent.tap();
+        permanent.setReturnedWhenSourceLeftId(member.returnedWhenSourceLeftId());
+        permanent.setPutOntoBattlefieldBy(member.putOntoBattlefieldBy());
+        if (member.origin() == Zone.COMMAND && gameData.isCommander(member.card().getId())) {
+            permanent.setCommander(true);
+        }
+        if (member.origin() == Zone.GRAVEYARD) {
+            permanent.setEnteredFromGraveyardOwnerId(member.zoneOwnerId());
+        }
+        applyEnteringAs(gameData, member, permanent);
+        StackEntry putBy = resolving(gameData);
+        if (member.recordsStep() == StepKind.RETURN && putBy != null) {
+            permanent.setPutOntoBattlefieldWithAbilitySourcePermanentId(putBy.getSourcePermanentId());
+        }
+        return member;
+    }
+
+    /**
+     * Settles how each of {@code members} enters, then has them all enter as one event, so a "one or more" ability sees
+     * them move at once (CR 603.2c). While a member's entry waits for an answer nothing has moved, and
+     * {@link #completeNativeChoice} goes on from there.
+     */
+    private void settleAndMove(GameData gameData, List<BattlefieldEntryCard> members,
+                               List<BattlefieldEntryLibraryRemainder> remainders, PendingTokenEntry tokenEntry) {
         if (tokenEntry != null) {
-            finishTokenEntry(gameData, tokenEntry, prepared);
+            if (settle(gameData, members, remainders, tokenEntry)) {
+                finishTokenEntry(gameData, tokenEntry, members);
+            }
             return;
         }
-        placeCards(gameData, prepared, remainders, battlefieldEntryService.snapshotEnterTappedTypes(gameData));
+        List<BattlefieldEntryCard> placed = new ArrayList<>();
+        List<Permanent> entered = new ArrayList<>();
+        graveyardService.beginGraveyardLeaveBatch(gameData);
+        try {
+            if (!settle(gameData, members, remainders, null)) return;
+            moveMembers(gameData, members, placed, entered);
+        } finally {
+            graveyardService.endGraveyardLeaveBatch(gameData);
+        }
+        processBatch(gameData, placed, entered, remainders);
+    }
+
+    /**
+     * Settles the entry of each of {@code members} that isn't yet, in {@code pendingBattlefieldEntryRequests}. The
+     * players choose in turn order, each for what enters under their control (CR 616.1). A member that turns out not to
+     * enter stays where it is. Returns {@code false} once one waits for an answer.
+     */
+    private boolean settle(GameData gameData, List<BattlefieldEntryCard> members,
+                           List<BattlefieldEntryLibraryRemainder> remainders, PendingTokenEntry tokenEntry) {
+        Set<CardType> enterTappedTypes = tokenEntry == null
+                ? battlefieldEntryService.snapshotEnterTappedTypes(gameData) : null;
+        List<UUID> turnOrder = SubjectResolutionService.apnapOrder(gameData);
+        List<BattlefieldEntryCard> inTurnOrder = members.stream()
+                .sorted(Comparator.comparingInt(member -> turnOrder.indexOf(battlefieldPlacementService
+                        .resolveEnteringController(gameData, member.controllerId(), member.preparedPermanent()))))
+                .toList();
+        SimultaneousTokenEntry together = tokenEntry == null ? null : gameData.simultaneousTokenEntry;
+        List<Permanent> settled = new ArrayList<>(together == null ? List.of() : together.entered());
+        for (BattlefieldEntryCard member : inTurnOrder) {
+            UUID cardId = member.card().getId();
+            Permanent permanent = member.preparedPermanent();
+            if (tokenEntry != null && cloneService.offersEntryCopy(gameData, member.controllerId(), permanent)) {
+                continue;
+            }
+            BattlefieldEntryRequest request = gameData.pendingBattlefieldEntryRequests.get(cardId);
+            if (request.settled() == null) {
+                gameData.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(
+                        List.of(), members, false, remainders, tokenEntry, cardId);
+                boolean alreadyAsking = gameData.interaction.isAwaitingInput();
+                BattlefieldEntryRequest answered = battlefieldPlacementService.settle(gameData, request.withBatchState(
+                        permanent, tokenEntry == null ? enterTappedTypes : request.enterTappedTypes(), settled));
+                if (answered == null && !alreadyAsking && gameData.interaction.isAwaitingInput()) {
+                    return false;
+                }
+                gameData.pendingBattlefieldEntryRequests.put(cardId, answered != null ? answered
+                        : request.withSettled(SettledEntry.elsewhere(SettledEntry.Fate.STAYS_OUT)));
+            }
+            settled.add(permanent);
+        }
+        gameData.pendingBattlefieldEntryBatch = null;
+        return true;
     }
 
     /**
@@ -449,7 +543,6 @@ public class BattlefieldEntryBatchSupport {
                 // others say of how it enters is still asked.
                 if (battlefieldPlacementService.asksTappedEntryState(gameData, request)
                         || attacks && preEntryChoiceSupport.begin(gameData, request)) return null;
-                gameData.pendingBattlefieldEntryRequests.remove(candidate.card().getId());
                 ready.add(prepared);
                 continue;
             }
@@ -480,83 +573,23 @@ public class BattlefieldEntryBatchSupport {
         }
     }
 
-    /** Puts {@code cards} onto the battlefield as one event and processes their entry, unless a choice pauses it. */
-    private void placeCards(GameData gameData, List<BattlefieldEntryCard> cards,
-                            List<BattlefieldEntryLibraryRemainder> remainders, Set<CardType> enterTappedTypes) {
-        List<BattlefieldEntryCard> placed = new ArrayList<>();
-        List<Permanent> entered = new ArrayList<>();
-        boolean allPlaced;
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            allPlaced = placeMembers(gameData, cards, placed, entered, remainders, enterTappedTypes);
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
-        if (allPlaced) {
-            processBatch(gameData, placed, entered, remainders);
-        }
-    }
-
     /**
-     * Places {@code cards} after the members already {@code placed}, adding each of them there with its permanent and to
-     * {@code entered} if it entered. Returns {@code false} when a choice paused one member's entry: the batch stops there
-     * and goes on from it ({@link #finishPausedMember}). The caller has opened the event they all move in.
+     * Moves the settled {@code members} in their order, adding each of them to {@code placed} and to {@code entered} if
+     * it entered. The caller has opened the event they all move in.
      */
-    private boolean placeMembers(GameData gameData, List<BattlefieldEntryCard> cards, List<BattlefieldEntryCard> placed,
-                                 List<Permanent> entered, List<BattlefieldEntryLibraryRemainder> remainders,
-                                 Set<CardType> enterTappedTypes) {
-        for (int i = 0; i < cards.size(); i++) {
-            BattlefieldEntryCard candidate = cards.get(i);
-            BattlefieldEntryRequest request = gameData.pendingBattlefieldEntryRequests.remove(candidate.card().getId());
-            if (!removeFromOrigin(gameData, candidate)) continue;
-            Permanent permanent = candidate.preparedPermanent() == null
-                    ? new Permanent(candidate.card(), candidate.origin()) : candidate.preparedPermanent();
-            permanent.setAttachedTo(candidate.attachmentId());
-            if (candidate.tapped()) permanent.tap();
-            permanent.setReturnedWhenSourceLeftId(candidate.returnedWhenSourceLeftId());
-            permanent.setPutOntoBattlefieldBy(candidate.putOntoBattlefieldBy());
-            if (candidate.origin() == Zone.EXILE) permanent.setEnteredFromExile(true);
-            if (candidate.origin() == Zone.COMMAND && gameData.isCommander(candidate.card().getId())) {
-                permanent.setCommander(true);
-            }
-            permanent.setProtectorPlayerId(candidate.protectorPlayerId());
-            if (candidate.origin() == Zone.GRAVEYARD) {
-                permanent.setEnteredFromGraveyardOwnerId(candidate.zoneOwnerId());
-            }
-            applyEnteringAs(gameData, candidate, permanent);
-            StackEntry putBy = resolving(gameData);
-            if (candidate.recordsStep() == StepKind.RETURN && putBy != null) {
-                permanent.setPutOntoBattlefieldWithAbilitySourcePermanentId(putBy.getSourcePermanentId());
-            }
-            UUID putterId = candidate.putOntoBattlefieldBy();
-            boolean putByAnother = putterId != null && !putterId.equals(candidate.controllerId());
-            var landEquilibriumPlan = putByAnother
-                    ? landEquilibriumSupport.findPlan(gameData, putterId, permanent) : null;
-            BattlefieldEntryRequest entry = (request == null
-                    ? new BattlefieldEntryRequest(candidate.controllerId(), permanent, enterTappedTypes,
-                    List.copyOf(entered), 0, false, List.of())
-                    : request.withBatchState(permanent, enterTappedTypes, List.copyOf(entered)))
-                    .withBatchPlace(new BattlefieldEntryBatchPlace(
-                            candidate.withPreparedPermanent(permanent, candidate.afterEntryTriggers()), placed,
-                            cards.subList(i + 1, cards.size()), remainders));
-            boolean alreadyAsking = gameData.interaction.isAwaitingInput();
-            Runnable placement = () -> battlefieldPlacementService.place(gameData, entry);
-            if (putByAnother) {
-                landEquilibriumSupport.runWithPutterOtherThanController(placement);
-                landEquilibriumSupport.applyPlan(gameData, putterId, permanent, landEquilibriumPlan, null);
-            } else {
-                placement.run();
-            }
-            if (!onBattlefield(gameData, permanent) && !alreadyAsking && gameData.interaction.isAwaitingInput()) {
-                return false;
-            }
-            placed.add(entry.batchPlace().member());
+    private void moveMembers(GameData gameData, List<BattlefieldEntryCard> members, List<BattlefieldEntryCard> placed,
+                             List<Permanent> entered) {
+        for (BattlefieldEntryCard member : members) {
+            BattlefieldEntryRequest request = gameData.pendingBattlefieldEntryRequests.remove(member.card().getId());
+            if (request.settled().fate() != SettledEntry.Fate.STAYS_OUT && !removeFromOrigin(gameData, member)) continue;
+            Permanent permanent = member.preparedPermanent();
+            battlefieldPlacementService.place(gameData, request.withPermanent(permanent, entered));
+            placed.add(member);
             if (onBattlefield(gameData, permanent)) {
                 entered.add(permanent);
-                memberEntered(gameData, candidate, permanent);
+                memberEntered(gameData, member, permanent);
             }
         }
-        return true;
     }
 
     /** Processes the entry of the batch's {@code placed} members, those that {@code entered} among them, as one event. */
@@ -589,41 +622,6 @@ public class BattlefieldEntryBatchSupport {
 
     private boolean onBattlefield(GameData gameData, Permanent permanent) {
         return gameQueryService.findPermanentController(gameData, permanent.getId()) != null;
-    }
-
-    /**
-     * Goes on with the batch whose member's entry was paused by a choice as it was placed, now that it is answered:
-     * {@code placement} places the member (or sends it elsewhere) and the other members enter in the same event, so a
-     * "one or more" ability sees them all move at once (CR 603.2c), then the whole batch's entry is processed. Returns
-     * {@code false} when {@code placement} did, or the member's entry waits for another answer.
-     */
-    public boolean finishPausedMember(GameData gameData, BattlefieldEntryRequest request, BooleanSupplier placement) {
-        BattlefieldEntryBatchPlace place = request.batchPlace();
-        Permanent permanent = place.member().preparedPermanent();
-        List<BattlefieldEntryCard> placed = new ArrayList<>(place.before());
-        List<Permanent> entered = placed.stream().map(BattlefieldEntryCard::preparedPermanent)
-                .filter(member -> onBattlefield(gameData, member)).collect(Collectors.toCollection(ArrayList::new));
-        boolean allPlaced;
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            if (!placement.getAsBoolean()
-                    || !onBattlefield(gameData, permanent) && gameData.interaction.isAwaitingInput()) {
-                return false;
-            }
-            placed.add(place.member());
-            if (onBattlefield(gameData, permanent)) {
-                entered.add(permanent);
-                memberEntered(gameData, place.member(), permanent);
-            }
-            allPlaced = placeMembers(gameData, place.after(), placed, entered, place.libraryRemainders(),
-                    request.enterTappedTypes());
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
-        if (allPlaced) {
-            processBatch(gameData, placed, entered, place.libraryRemainders());
-        }
-        return true;
     }
 
     /** What the put or return that brought {@code member} does with it as it has just entered. */
@@ -805,26 +803,38 @@ public class BattlefieldEntryBatchSupport {
                 candidate.zoneOwnerId());
     }
 
-    private boolean removeFromOrigin(GameData gameData, BattlefieldEntryCard candidate) {
+    /** Whether {@code candidate}'s card is still where it enters from. */
+    private static boolean isInOrigin(GameData gameData, BattlefieldEntryCard candidate) {
+        UUID cardId = candidate.card().getId();
         if (candidate.card().isToken() && candidate.origin() == Zone.STACK) return true;
         // A card conjured or drafted onto the battlefield comes from outside the game and is in no zone until it
         // enters; a card in a player's sideboard isn't put onto the battlefield from there.
         if (candidate.origin() == Zone.OUTSIDE_GAME) {
             return candidate.card().isConjured() || OutsideGameCards.view(gameData, candidate.zoneOwnerId()).stream()
-                    .noneMatch(card -> card.getId().equals(candidate.card().getId()));
+                    .noneMatch(card -> card.getId().equals(cardId));
         }
-        List<Card> zone = switch (candidate.origin()) {
+        if (candidate.origin() == Zone.EXILE) return gameData.findExiledCard(cardId) != null;
+        List<Card> zone = originZone(gameData, candidate);
+        return zone != null && zone.stream().anyMatch(card -> card.getId().equals(cardId));
+    }
+
+    private static List<Card> originZone(GameData gameData, BattlefieldEntryCard candidate) {
+        return switch (candidate.origin()) {
             case GRAVEYARD -> gameData.playerGraveyards.get(candidate.zoneOwnerId());
             case LIBRARY -> gameData.playerDecks.get(candidate.zoneOwnerId());
             case COMMAND -> gameData.playerCommandZones.get(candidate.zoneOwnerId());
             default -> gameData.playerHands.get(candidate.zoneOwnerId());
         };
-        boolean removed = candidate.origin() == Zone.EXILE
-                ? gameData.removeFromExile(candidate.card().getId())
-                : zone != null && zone.removeIf(card -> card.getId().equals(candidate.card().getId()));
-        if (removed && candidate.origin() == Zone.GRAVEYARD) {
+    }
+
+    private boolean removeFromOrigin(GameData gameData, BattlefieldEntryCard candidate) {
+        if (!isInOrigin(gameData, candidate)) return false;
+        if (candidate.origin() == Zone.EXILE) return gameData.removeFromExile(candidate.card().getId());
+        if (candidate.origin() == Zone.STACK || candidate.origin() == Zone.OUTSIDE_GAME) return true;
+        originZone(gameData, candidate).removeIf(card -> card.getId().equals(candidate.card().getId()));
+        if (candidate.origin() == Zone.GRAVEYARD) {
             graveyardService.notifyCardsLeftGraveyard(gameData, candidate.zoneOwnerId(), candidate.card());
         }
-        return removed;
+        return true;
     }
 }

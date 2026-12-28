@@ -679,7 +679,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   player's library" is `ConditionalEffect(new HappenedThisWay(LOOK), MayEffect(PutCardsIntoLibraryEffect.onBottom(cardsThisWay(LOOK))))`,
   the log naming no card; Jace, the Mind Sculptor, Coral Fighters, Precognition), PUT_INTO_LIBRARY's `cardsThisWay` (a card
   `PutCardsIntoLibraryEffect` put into a library, while it is still there: "then they put it onto the battlefield" is
-  `PutCardsOntoBattlefieldEffect(cardsThisWay(PUT_INTO_LIBRARY))`, The Grand Tour; entry 16 C85), PAY_ENERGY, PAY_LIFE, and MANIFEST (`PutCardsOntoBattlefieldEffect` `manifested()` or `cloaked()`, so manifest dread too, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
+  `PutCardsOntoBattlefieldEffect(cardsThisWay(PUT_INTO_LIBRARY))`, The Grand Tour; entry 16 C85), PAY_ENERGY, PAY_LIFE, and MANIFEST (`PutCardsOntoBattlefieldEffect` `manifested()` or `cloaked()`, so manifest dread and the top-card forms too). `ProliferateEffect`
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; "if two cards that share a card type are discarded
   this way" / "share all their card types were milled this way" is `HappenedThisWay.twoSharing(kind, SharedTypes.A_CARD_TYPE /
   ALL_CARD_TYPES)` over the step's cards (Rowdy Crew, Demonic Covenant; entry 16 C77); `AmountThisWay.milledManaValue()` (CR 701.17c),

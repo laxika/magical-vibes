@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
-import com.github.laxika.magicalvibes.model.BattlefieldEntryBatchPlace;
 import com.github.laxika.magicalvibes.cards.s.StealTheShow;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.rules.AttackEvent;
@@ -45,6 +44,7 @@ import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
+import com.github.laxika.magicalvibes.model.SettledEntry;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -1800,23 +1800,28 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy keeps the paused entry's place in its batch, whose member has the copied entry's permanent")
-    void deepCopyKeepsAPausedEntrysBatchPlace() {
+    @DisplayName("Deep copy keeps a settled entry waiting in its batch, whose member has the copied entry's permanent")
+    void deepCopyKeepsASettledEntryOfItsBatch() {
         Permanent entering = new Permanent(new GrizzlyBears());
+        UUID cardId = entering.getCard().getId();
         BattlefieldEntryCard member = new BattlefieldEntryCard(player1.getId(), player1.getId(), entering.getCard(),
                 Zone.HAND, null).withPreparedPermanent(entering, List.of());
+        SettledEntry settled = new SettledEntry(SettledEntry.Fate.ENTERS, Map.of(CounterType.PLUS_ONE_PLUS_ONE, 1), 0,
+                null);
         BattlefieldEntryRequest request = new BattlefieldEntryRequest(player1.getId(), entering, Set.of(), List.of(),
-                0, false, List.of()).withBatchPlace(new BattlefieldEntryBatchPlace(member, List.of(), List.of(),
-                List.of()));
-        gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(player1.getId(), null, null,
-                new ChoiceContext.TappedEntryStateChoice(request), List.of(), "Tapped or untapped"));
+                0, false, List.of()).withSettled(settled);
+        gd.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(List.of(), List.of(member),
+                false, List.of(), null, cardId);
+        gd.pendingBattlefieldEntryRequests.put(cardId, request);
 
         GameData copy = gd.simulationCopy();
-        BattlefieldEntryRequest copied = ((ChoiceContext.TappedEntryStateChoice)
-                copy.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context()).request();
+        BattlefieldEntryRequest copied = copy.pendingBattlefieldEntryRequests.get(cardId);
 
+        assertThat(copied.settled()).isEqualTo(settled);
         assertThat(copied.permanent()).isNotSameAs(entering);
-        assertThat(copied.batchPlace().member().preparedPermanent()).isSameAs(copied.permanent());
+        assertThat(copy.pendingBattlefieldEntryBatch.settling()).isEqualTo(cardId);
+        assertThat(copy.pendingBattlefieldEntryBatch.ready().getFirst().preparedPermanent())
+                .isSameAs(copied.permanent());
     }
 
     @Test

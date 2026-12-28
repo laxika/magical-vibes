@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.r.RenataCalledToTheHunt;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
+import com.github.laxika.magicalvibes.cards.c.CorpsejackMenace;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -37,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({CacklingCounterpart.class, GrizzlyBears.class, HomaridExplorer.class,
         BlisterstickShaman.class, BurningSunsAvatar.class, MirriCatWarrior.class, DelverOfSecrets.class,
-        QueenAllenalOfRuadach.class, ParallelLives.class})
+        QueenAllenalOfRuadach.class, ParallelLives.class, RenataCalledToTheHunt.class, HardenedScales.class, CorpsejackMenace.class})
 class CacklingCounterpartTest extends BaseCardTest {
 
     @Test
@@ -607,5 +610,25 @@ class CacklingCounterpartTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Cackling Counterpart");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c.getName().equals("Cackling Counterpart"));
+    }
+
+    @Test
+    @DisplayName("A token copy's controller orders the replacements of the counters it enters with")
+    void tokenCopyIsAskedForItsCounterOrder() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new RenataCalledToTheHunt());
+        harness.addToBattlefield(player1, new HardenedScales());
+        harness.addToBattlefield(player1, new CorpsejackMenace());
+        harness.setHand(player1, List.of(new CacklingCounterpart()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castInstant(player1, 0, harness.getPermanentId(player1, "Grizzly Bears"));
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(1);
+        harness.handleListChoiceContaining(player1, "Corpsejack Menace");
+
+        assertThat(findPermanents(player1, "Grizzly Bears")).filteredOn(bears -> bears.getCard().isToken())
+                .singleElement().satisfies(token -> assertThat(
+                        token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({EtherealAmbush.class, GrizzlyBears.class, Forest.class})
+@CardUsed({EtherealAmbush.class, GrafdiggersCage.class, GrizzlyBears.class, Forest.class})
 class EtherealAmbushTest extends BaseCardTest {
 
     @Test
@@ -119,5 +121,19 @@ class EtherealAmbushTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
+    }
+
+    @Test
+    @DisplayName("A creature card that can't enter from the library stays on top and is the card manifested next too")
+    void topCardThatCantEnterStaysOnTop() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card bears = new GrizzlyBears();
+        Card forest = new Forest();
+        harness.setLibrary(player1, List.of(bears, forest));
+        harness.castFromHand(player1, new EtherealAmbush(), "{3}{G}{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isManifested);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bears, forest);
     }
 }

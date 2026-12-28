@@ -3524,11 +3524,17 @@ public class GameTestHarness {
         if (order == null || !(order.context() instanceof ChoiceContext.TriggerOrder)) {
             throw new IllegalStateException("No trigger order prompt is open");
         }
-        List<String> labels = ChoiceOption.labelsFor(order.choices(), player.getId());
+        handleListChoiceContaining(player, labelFragment);
+    }
+
+    /** Answers the open {@link PendingInteraction.ColorChoice} with its first option whose label contains {@code labelFragment}. */
+    public void handleListChoiceContaining(Player player, String labelFragment) {
+        List<String> labels = ChoiceOption.labelsFor(gameData.interaction
+                .activeInteraction(PendingInteraction.ColorChoice.class).choices(), player.getId());
         handleListChoice(player, labels.stream()
                 .filter(option -> option.contains(labelFragment)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "No trigger matching \"" + labelFragment + "\" in " + labels)));
+                        "No option matching \"" + labelFragment + "\" in " + labels)));
     }
 
     /**

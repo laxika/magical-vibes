@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.ManifestTopCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -22,7 +22,7 @@ public class MasteryOfTheUnseen extends Card {
                 new GainLifeEffect(new PermanentCount(
                         new PermanentIsCreaturePredicate(), CountScope.CONTROLLER)));
         addActivatedAbility(new ActivatedAbility(false, "{3}{W}",
-                List.of(new ManifestTopCardEffect()),
+                List.of(PutCardsOntoBattlefieldEffect.topCardOfYourLibrary().manifested()),
                 "{3}{W}: Manifest the top card of your library."));
     }
 }

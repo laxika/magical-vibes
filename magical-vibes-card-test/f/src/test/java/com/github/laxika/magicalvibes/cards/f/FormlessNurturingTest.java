@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.a.AuthorityOfTheConsuls;
+import com.github.laxika.magicalvibes.cards.a.ArchelosLagoonMystic;
 import com.github.laxika.magicalvibes.cards.s.SultaiEmissary;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -7,13 +9,14 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({FormlessNurturing.class, SultaiEmissary.class})
+@CardUsed({FormlessNurturing.class, ArchelosLagoonMystic.class, AuthorityOfTheConsuls.class, SultaiEmissary.class})
 class FormlessNurturingTest extends BaseCardTest {
 
     @Test
@@ -79,4 +82,21 @@ class FormlessNurturingTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, manifested)).isEqualTo(2);
     }
 
+    @Test
+    @DisplayName("The counter waits until its controller has chosen whether the manifested creature enters tapped")
+    void counterGoesOnTheManifestedCreatureAfterItsEntryChoice() {
+        harness.addToBattlefield(player1, new ArchelosLagoonMystic());
+        harness.addToBattlefield(player2, new AuthorityOfTheConsuls());
+        harness.castFromHand(player1, new FormlessNurturing(), "{3}{G}");
+        harness.passBothPriorities();
+
+        harness.handleListChoice(player1, "Untapped");
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(Permanent::isManifested).singleElement()
+                .satisfies(manifested -> {
+                    assertThat(manifested.isTapped()).isFalse();
+                    assertThat(manifested.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+                });
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
 }

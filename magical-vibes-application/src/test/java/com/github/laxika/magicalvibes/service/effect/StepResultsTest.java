@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.h.HeightenedAwareness;
 import com.github.laxika.magicalvibes.cards.h.HardenedScales;
 import com.github.laxika.magicalvibes.cards.c.CorpsejackMenace;
 import com.github.laxika.magicalvibes.cards.r.RenataCalledToTheHunt;
@@ -79,7 +81,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPl
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ManifestTopCardEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -112,7 +113,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({Archnemesis.class, MaddeningHex.class, GrizzlyBears.class, HillGiant.class, Forest.class, GloriousAnthem.class, DarksteelMyr.class,
         BonecrusherGiant.class, DelverOfSecrets.class, RestInPeace.class, RealityIsMineToControl.class,
         ArchelosLagoonMystic.class, AuthorityOfTheConsuls.class, FranticScapegoat.class, RenataCalledToTheHunt.class,
-        CorpsejackMenace.class, HardenedScales.class})
+        CorpsejackMenace.class, HardenedScales.class, HeightenedAwareness.class, LightningBolt.class})
 class StepResultsTest extends BaseCardTest {
 
     @BeforeEach
@@ -1044,7 +1045,7 @@ class StepResultsTest extends BaseCardTest {
             harness.setLibrary(player1, List.of(new Forest()));
 
             StackEntry entry = resolve(player1, null, null,
-                    new ManifestTopCardEffect(),
+                    PutCardsOntoBattlefieldEffect.topCardOfYourLibrary().manifested(),
                     new PutCountersEffect(Subjects.thisWay(StepKind.MANIFEST),
                             CounterType.PLUS_ONE_PLUS_ONE));
 
@@ -1064,7 +1065,7 @@ class StepResultsTest extends BaseCardTest {
             harness.setLibrary(player1, List.of());
 
             StackEntry entry = resolve(player1, null, null,
-                    new ManifestTopCardEffect(),
+                    PutCardsOntoBattlefieldEffect.topCardOfYourLibrary().manifested(),
                     new PutCountersEffect(Subjects.thisWay(StepKind.MANIFEST),
                             CounterType.PLUS_ONE_PLUS_ONE));
 
@@ -1153,8 +1154,8 @@ class StepResultsTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A batch goes on after the first card's counter order: both are the step's, and they enter as one event")
-        void batchGoesOnAfterACounterOrderChoice() {
+        @DisplayName("A batch enters once every card's counter order is chosen: both are the step's, and they enter as one event")
+        void batchEntersOnceEveryCounterOrderIsChosen() {
             harness.addToBattlefieldAndReturn(player1, new FranticScapegoat()).setSuspected(true);
             harness.addToBattlefield(player1, new RenataCalledToTheHunt());
             harness.addToBattlefield(player1, new HardenedScales());
@@ -1163,16 +1164,33 @@ class StepResultsTest extends BaseCardTest {
 
             StackEntry entry = resolve(player1, null, null,
                     new PutCardsOntoBattlefieldEffect(Subjects.cardsInYourHand(null)));
-            PendingInteraction.ColorChoice order = gd.interaction
-                    .activeInteraction(PendingInteraction.ColorChoice.class);
-            assertThat(order.context()).isInstanceOf(ChoiceContext.EntryCounterReplacementOrder.class);
-            assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName).containsExactly("Hill Giant");
-            harness.handleListChoice(player1, order.options().getFirst());
+            for (int answered = 0; answered < 2; answered++) {
+                assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+                PendingInteraction.ColorChoice order = gd.interaction
+                        .activeInteraction(PendingInteraction.ColorChoice.class);
+                assertThat(order.context()).isInstanceOf(ChoiceContext.EntryCounterReplacementOrder.class);
+                harness.handleListChoice(player1, order.options().getFirst());
+            }
 
             assertThat(entry.getResolutionResults().outcome(StepKind.RETURN).objectIds()).containsExactly(
                     findPermanent(player1, "Grizzly Bears").getId(), findPermanent(player1, "Hill Giant").getId());
             assertThat(gd.stack).singleElement()
                     .satisfies(trigger -> assertThat(trigger.getCard()).isInstanceOf(FranticScapegoat.class));
+        }
+
+        @Test
+        @DisplayName("Discarding a hand as one card enters doesn't discard the card entering from it at the same time")
+        void discardAsOneEntersLeavesTheCardEnteringWithIt() {
+            Card bears = new GrizzlyBears();
+            Card bolt = new LightningBolt();
+            harness.setHand(player1, List.of(new HeightenedAwareness(), bolt, bears));
+
+            resolve(player1, null, null, new PutCardsOntoBattlefieldEffect(Subjects.cardsInYourHand(null)));
+
+            harness.assertOnBattlefield(player1, "Heightened Awareness");
+            harness.assertOnBattlefield(player1, "Grizzly Bears");
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(bolt);
         }
 
         @Test

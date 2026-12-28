@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.CloakTopCardOfControllerLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TurnSourceFaceUpEffect;
@@ -44,6 +44,6 @@ public class EtrataDeadlyFugitive extends Card {
 
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToOpponent()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.ASSASSIN)),
-                CloakTopCardOfControllerLibraryEffect.fromLibraryOf(Subjects.triggeringPlayer()));
+                PutCardsOntoBattlefieldEffect.topCardOfTheirLibrary(Subjects.triggeringPlayer()).cloaked());
     }
 }

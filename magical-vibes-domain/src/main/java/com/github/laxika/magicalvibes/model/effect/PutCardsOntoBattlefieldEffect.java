@@ -424,6 +424,26 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         return what + " from your graveyard to put onto the battlefield";
     }
 
+    /** "Manifest the top card of your library" is {@code topCardOfYourLibrary().manifested()} (CR 701.40a). */
+    public static PutCardsOntoBattlefieldEffect topCardOfYourLibrary() {
+        return topCardOfOwnLibrary(Subjects.you());
+    }
+
+    /**
+     * The top card of the library of each player {@code players} names, put by that player: "its controller manifests
+     * the top card of their library" ({@code controllerOf(target())}), "for each permanent exiled this way, its
+     * controller cloaks the top card of their library" ({@code playersThisWay(StepKind.EXILE)}).
+     */
+    public static PutCardsOntoBattlefieldEffect topCardOfOwnLibrary(PlayerSubject players) {
+        CardSubject cards = Subjects.topCardOfLibrary(players);
+        return new PutCardsOntoBattlefieldEffect(cards).underControlOf(Subjects.ownersOf(cards));
+    }
+
+    /** "The top card of that player's library", put by you under your control ("manifest the top card of ..."). */
+    public static PutCardsOntoBattlefieldEffect topCardOfTheirLibrary(PlayerSubject player) {
+        return new PutCardsOntoBattlefieldEffect(Subjects.topCardOfLibrary(player)).underControlOf(Subjects.you());
+    }
+
     private static String fromHand(String what) {
         return what + " from your hand to put onto the battlefield";
     }

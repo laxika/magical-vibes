@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
+import com.github.laxika.magicalvibes.model.SettledEntry;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -275,53 +276,61 @@ public class BattlefieldPlacementService {
         this.landEquilibriumSupport = support;
     }
 
-    /** What becomes of a permanent that was to enter: {@link #STOPPED} once its entry waits for an answer or is off. */
-    private enum EntryFate { STOPPED, EXILED, SHUFFLED_INTO_LIBRARY, ENTERS }
-
-    /** An entry about to go on as {@code fate} says, {@code request} with whom it enters under settled. */
-    private record PreparedEntry(BattlefieldEntryRequest request, EntryFate fate) {
-        private static final PreparedEntry STOPPED = new PreparedEntry(null, EntryFate.STOPPED);
+    /**
+     * Puts {@code entry}'s permanent onto the battlefield, or wherever it goes instead, once how it enters is settled;
+     * a choice that is still to make stops it ({@link #settle}).
+     */
+    public void place(GameData gameData, BattlefieldEntryRequest entry) {
+        // Whoever places several permanents one after the other can't wait for one of them, so only the counters of one
+        // that enters alone are ordered by its controller.
+        BattlefieldEntryRequest request = entry.settled() != null ? entry
+                : settle(gameData, entry, entry.simultaneouslyEntered().isEmpty());
+        if (request == null) return;
+        UUID controllerId = request.controllerId();
+        Permanent permanent = request.permanent();
+        switch (request.settled().fate()) {
+            case ENTERS -> completePlacement(gameData, request);
+            case EXILED -> exileInsteadOfEntering(gameData, controllerId, permanent);
+            case SHUFFLED_INTO_LIBRARY ->
+                    shuffleInsteadOfEntering(gameData, controllerId, permanent, request.sourceStackEntry());
+            case STAYS_OUT -> { }
+        }
     }
 
-    public void place(GameData gameData, BattlefieldEntryRequest entry) {
+    /**
+     * Settles how {@code entry}'s permanent enters, before it does ({@link SettledEntry}), apart from the permanents
+     * that enter with it. Returns the settled entry, or {@code null} while it waits for an answer, or when it is off.
+     */
+    public BattlefieldEntryRequest settle(GameData gameData, BattlefieldEntryRequest entry) {
+        return settle(gameData, entry, true);
+    }
+
+    private BattlefieldEntryRequest settle(GameData gameData, BattlefieldEntryRequest entry, boolean ordersCounters) {
         recordGraveyardOwner(gameData, entry);
-        // What becomes of it is settled without those that enter with it, and happens with them there: a member that
-        // watches cards going to exile or a graveyard sees this one go.
-        PreparedEntry prepared;
+        BattlefieldEntryRequest request;
         Map<UUID, List<Permanent>> hiddenAsItIsPrepared = hideSimultaneouslyEntered(gameData, entry.simultaneouslyEntered());
         try {
-            prepared = prepareEntry(gameData, entry);
+            request = prepareEntry(gameData, entry);
         } finally {
             restoreHiddenBattlefields(gameData, hiddenAsItIsPrepared, entry.simultaneouslyEntered());
         }
-        if (prepared.fate() == EntryFate.STOPPED) return;
-        BattlefieldEntryRequest request = prepared.request();
+        if (request == null || request.settled() != null) return request;
         UUID controllerId = request.controllerId();
         Permanent permanent = request.permanent();
-        if (prepared.fate() == EntryFate.EXILED) {
-            exileInsteadOfEntering(gameData, controllerId, permanent);
-            return;
-        }
-        if (prepared.fate() == EntryFate.SHUFFLED_INTO_LIBRARY) {
-            shuffleInsteadOfEntering(gameData, controllerId, permanent, request.sourceStackEntry());
-            return;
-        }
         Set<CardType> enterTappedTypes = request.enterTappedTypes();
         List<Permanent> simultaneouslyEntered = request.simultaneouslyEntered();
         int xValue = request.xValue();
         boolean kicked = request.kicked();
         List<String> repeatedAdditionalCosts = request.repeatedAdditionalCosts();
         EnterBattlefieldOnDiscardEffect discardReplacement = request.discardReplacement();
-        if (!applyRequiredGraveyardExileReplacement(gameData, controllerId, permanent, xValue)) {
-            return;
-        }
-        if (!applyEntryCostReplacement(gameData, request)) {
-            return;
+        if (!applyRequiredGraveyardExileReplacement(gameData, controllerId, permanent, xValue)
+                || !applyEntryCostReplacement(gameData, request)) {
+            return null;
         }
         ZoneChangeCounterSupport.restore(gameData, permanent);
         Map<CounterType, Integer> countersBeforeEntry = new EnumMap<>(permanent.getCounters());
         Map<UUID, List<Permanent>> hidden = hideSimultaneouslyEntered(gameData, simultaneouslyEntered);
-        LandEquilibriumSupport.ReplacementPlan landEquilibriumPlan = null;
+        int landEquilibriums = 0;
         EntersTappedUnlessEffect entersTappedUnless = null;
         boolean instructedToEnterTapped = permanent.isTapped();
         permanent.enterUntapped();
@@ -354,7 +363,7 @@ public class BattlefieldPlacementService {
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                         controllerId, null, null, new com.github.laxika.magicalvibes.model.ChoiceContext.TappedEntryStateChoice(request),
                         ChoiceOption.plain(List.of("Tapped", "Untapped")), tappedEntryPrompt(gameData, permanent)));
-                return;
+                return null;
             }
             if (!permanent.isFaceDown() && permanent.getCard().hasType(CardType.BATTLE)
                     && permanent.getCard().getDefense() != null
@@ -402,25 +411,29 @@ public class BattlefieldPlacementService {
                 }
             }
             if (landEquilibriumSupport != null) {
-                landEquilibriumPlan = landEquilibriumSupport.findPlan(gameData, controllerId, permanent);
+                landEquilibriums = landEquilibriumSupport.countReplacements(gameData, putterOf(permanent, controllerId),
+                        controllerId, permanent);
             }
         } finally {
             restoreHiddenBattlefields(gameData, hidden, simultaneouslyEntered);
         }
-        if (beginEntryCounterReplacementOrder(gameData, request, controllerId, countersBeforeEntry,
-                entersTappedUnless)) {
-            return;
-        }
-        completePlacement(gameData, request, controllerId, countersBeforeEntry, landEquilibriumPlan,
-                entersTappedUnless);
+        BattlefieldEntryRequest settled = request.withSettled(new SettledEntry(SettledEntry.Fate.ENTERS,
+                countersBeforeEntry, landEquilibriums, entersTappedUnless));
+        return beginEntryCounterReplacementOrder(gameData, settled, ordersCounters) ? null : settled;
+    }
+
+    /** Who puts {@code permanent} onto the battlefield: the player it enters under unless its put said another. */
+    private static UUID putterOf(Permanent permanent, UUID controllerId) {
+        return permanent.getPutOntoBattlefieldBy() != null ? permanent.getPutOntoBattlefieldBy() : controllerId;
     }
 
     /**
      * Settles, before {@code entry}'s permanent enters, whether it can, whom it enters under, what is chosen for it
-     * (CR 614.12a) and whether it goes elsewhere instead.
+     * (CR 614.12a) and whether it goes elsewhere instead, which settles the returned entry. Returns {@code null} when it
+     * can't enter or waits for an answer.
      */
-    private PreparedEntry prepareEntry(GameData gameData, BattlefieldEntryRequest entry) {
-        if (keepCardThatCantEnter(gameData, entry)) return PreparedEntry.STOPPED;
+    private BattlefieldEntryRequest prepareEntry(GameData gameData, BattlefieldEntryRequest entry) {
+        if (keepCardThatCantEnter(gameData, entry)) return null;
         // Whoever it enters under is settled first (CR 616.1b), and makes every choice about how it enters.
         BattlefieldEntryRequest request = entry.withControllerId(
                 resolveEnteringController(gameData, entry.controllerId(), entry.permanent()));
@@ -435,7 +448,7 @@ public class BattlefieldPlacementService {
                 || beginPreEntryChoices(gameData, request)
                 || creaturePositioningSupport != null
                 && creaturePositioningSupport.beginEntryChoice(gameData, request)) {
-            return PreparedEntry.STOPPED;
+            return null;
         }
         Permanent permanent = request.permanent();
         gameData.setImprintedCard(permanent.getOriginalCard(), null);
@@ -449,10 +462,12 @@ public class BattlefieldPlacementService {
         if (entersWithPrintedAbilities(gameData, controllerId, permanent)) {
             becomeDayAsEntersEffectHandler.applyDayboundEntryFace(gameData, permanent);
         }
-        EntryFate fate = exileUncastEnteringCreatureApplies(gameData, controllerId, permanent) ? EntryFate.EXILED
-                : shuffleCreatureEnteringFromExileApplies(gameData, controllerId, permanent)
-                ? EntryFate.SHUFFLED_INTO_LIBRARY : EntryFate.ENTERS;
-        return new PreparedEntry(request.withControllerId(controllerId), fate);
+        BattlefieldEntryRequest prepared = request.withControllerId(controllerId);
+        if (exileUncastEnteringCreatureApplies(gameData, controllerId, permanent)) {
+            return prepared.withSettled(SettledEntry.elsewhere(SettledEntry.Fate.EXILED));
+        }
+        return shuffleCreatureEnteringFromExileApplies(gameData, controllerId, permanent)
+                ? prepared.withSettled(SettledEntry.elsewhere(SettledEntry.Fate.SHUFFLED_INTO_LIBRARY)) : prepared;
     }
 
     /** A card put onto the battlefield from a graveyard was in its owner's (CR 400.3), whether or not the caller said. */
@@ -483,14 +498,11 @@ public class BattlefieldPlacementService {
     }
 
     /**
-     * Puts the prepared {@code request} permanent onto the battlefield once every replacement that
-     * modifies how it enters has been applied, then runs its entry bookkeeping and triggers.
-     * {@code countersBeforeEntry} are the counters it had before its entry replacements applied.
+     * Puts the settled {@code request}'s permanent onto the battlefield, then runs its entry bookkeeping and triggers.
      */
-    private void completePlacement(GameData gameData, BattlefieldEntryRequest request, UUID controllerId,
-                                   Map<CounterType, Integer> countersBeforeEntry,
-                                   LandEquilibriumSupport.ReplacementPlan landEquilibriumPlan,
-                                   EntersTappedUnlessEffect entersTappedUnless) {
+    private void completePlacement(GameData gameData, BattlefieldEntryRequest request) {
+        UUID controllerId = request.controllerId();
+        SettledEntry settled = request.settled();
         UUID puttingPlayerId = request.puttingPlayerId();
         Permanent permanent = request.permanent();
         List<Permanent> simultaneouslyEntered = request.simultaneouslyEntered();
@@ -498,7 +510,8 @@ public class BattlefieldPlacementService {
         Map<UUID, Map<CounterType, Integer>> putByOtherPlayers = permanent.takeEntryCountersPlacedByOtherPlayers();
         Map<CounterType, Integer> putByController = new EnumMap<>(CounterType.class);
         permanent.getCounters().forEach((counterType, count) -> {
-            int put = count - countersBeforeEntry.getOrDefault(counterType, 0) - putByOtherPlayers.values().stream()
+            int put = count - settled.countersBeforeEntry().getOrDefault(counterType, 0)
+                    - putByOtherPlayers.values().stream()
                     .mapToInt(counters -> counters.getOrDefault(counterType, 0)).sum();
             if (put > 0) {
                 putByController.put(counterType, put);
@@ -592,10 +605,10 @@ public class BattlefieldPlacementService {
         }
         // "As this enters, you may reveal a [subtype] card from your hand; if you don't, it enters
         // tapped", or "you may pay life". Must run after the permanent is on the battlefield so we can reference/tap it.
-        askToKeepUntapped(gameData, controllerId, permanent, entersTappedUnless);
+        askToKeepUntapped(gameData, controllerId, permanent, settled.entersTappedUnless());
         if (landEquilibriumSupport != null) {
-            landEquilibriumSupport.applyPlan(gameData, controllerId, permanent,
-                    landEquilibriumPlan, request.landPlayZone());
+            landEquilibriumSupport.beginNext(gameData, putterOf(permanent, controllerId), permanent.getCard(),
+                    request.landPlayZone(), settled.landEquilibriums());
         }
     }
 
@@ -619,23 +632,20 @@ public class BattlefieldPlacementService {
 
     /**
      * CR 616.1: when replacement effects whose order changes the result modified the counters the
-     * permanent enters with, its controller orders them before it enters. Those counters were
-     * already placed in battlefield order; each answer corrects its placement, and the entry then
-     * completes. A permanent entering simultaneously with others keeps the battlefield order.
+     * permanent enters with, its controller orders them before it enters when {@code ordersCounters}.
+     * Those counters were already placed in battlefield order; each answer corrects its placement
+     * ({@link #orderEntryCounterReplacements}). Returns whether it asked.
      */
-    private boolean beginEntryCounterReplacementOrder(GameData gameData, BattlefieldEntryRequest request,
-                                                      UUID controllerId, Map<CounterType, Integer> countersBeforeEntry,
-                                                      EntersTappedUnlessEffect entersTappedUnless) {
-        Permanent permanent = request.permanent();
+    private boolean beginEntryCounterReplacementOrder(GameData gameData, BattlefieldEntryRequest settled,
+                                                      boolean ordersCounters) {
+        Permanent permanent = settled.permanent();
         List<ChoiceContext.EntryCounterPlacement> placements =
                 List.copyOf(permanent.getPendingEntryCounterPlacements());
         permanent.getPendingEntryCounterPlacements().clear();
-        if (placements.isEmpty() || !request.simultaneouslyEntered().isEmpty()) {
+        if (placements.isEmpty() || !ordersCounters) {
             return false;
         }
-        var first = placements.getFirst();
-        beginEntryCounterChoice(gameData, new ChoiceContext.EntryCounterReplacementOrder(request, controllerId,
-                countersBeforeEntry, entersTappedUnless, placements, first.count(), first.replacements()));
+        beginEntryCounterChoice(gameData, settled, placements);
         return true;
     }
 
@@ -648,9 +658,16 @@ public class BattlefieldPlacementService {
                 .text(" enters tapped or untapped.").build();
     }
 
+    private void beginEntryCounterChoice(GameData gameData, BattlefieldEntryRequest settled,
+                                         List<ChoiceContext.EntryCounterPlacement> placements) {
+        var first = placements.getFirst();
+        beginEntryCounterChoice(gameData, new ChoiceContext.EntryCounterReplacementOrder(settled, placements,
+                first.count(), first.replacements()));
+    }
+
     private void beginEntryCounterChoice(GameData gameData, ChoiceContext.EntryCounterReplacementOrder order) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                order.controllerId(), null, null, order,
+                order.request().controllerId(), null, null, order,
                 order.remaining().stream().map(ChoiceContext.CounterReplacement::option).toList(),
                 GameText.builder().text("Choose the counter replacement effect to apply next to the counters ")
                         .ref(FaceDownVisibility.ref(gameData, order.request().permanent()))
@@ -658,13 +675,13 @@ public class BattlefieldPlacementService {
     }
 
     /**
-     * Applies the chosen replacement to the entering permanent's first unordered counter placement.
-     * Returns {@code true} once every placement is ordered and the permanent is on the battlefield;
-     * otherwise the next choice has begun.
+     * Applies the chosen replacement to the entering permanent's first unordered counter placement. Returns its settled
+     * entry once every placement is ordered, or {@code null} when the next choice has begun.
      */
-    public boolean resolveEntryCounterReplacementOrder(GameData gameData,
-                                                       ChoiceContext.EntryCounterReplacementOrder order,
-                                                       String key) {
+    public BattlefieldEntryRequest orderEntryCounterReplacements(GameData gameData,
+                                                                 ChoiceContext.EntryCounterReplacementOrder order,
+                                                                 String key) {
+        UUID controllerId = order.request().controllerId();
         var placement = order.placements().getFirst();
         CounterType type = placement.type();
         var remaining = new ArrayList<>(order.remaining());
@@ -674,34 +691,27 @@ public class BattlefieldPlacementService {
         int count = gameQueryService.applyCounterReplacement(gameData, type, order.count(), selected);
         if (count > 0 && gameQueryService.counterReplacementOrderMatters(gameData, type, count, remaining)) {
             beginEntryCounterChoice(gameData, new ChoiceContext.EntryCounterReplacementOrder(order.request(),
-                    order.controllerId(), order.countersBeforeEntry(), order.entersTappedUnless(),
                     order.placements(), count, remaining));
-            return false;
+            return null;
         }
         for (var replacement : remaining) {
             count = gameQueryService.applyCounterReplacement(gameData, type, count, replacement);
         }
         Permanent permanent = order.request().permanent();
-        int placed = gameQueryService.limitCounters(gameData, permanent, order.controllerId(), type, count);
+        int placed = gameQueryService.limitCounters(gameData, permanent, controllerId, type, count);
         permanent.setCounterCount(type,
                 Math.max(0, permanent.getCounterCount(type) + placed - placement.placedCount()));
-        if (placement.placingPlayerId() != null && !placement.placingPlayerId().equals(order.controllerId())) {
+        if (placement.placingPlayerId() != null && !placement.placingPlayerId().equals(controllerId)) {
             permanent.recordEntryCountersPlacedBy(placement.placingPlayerId(), type, placed - placement.placedCount());
         }
         log.info("Game {} - {} enters with {} {} counter(s) after its controller ordered the replacements",
                 gameData.id, permanent.getCard().getName(), placed, type);
         var later = order.placements().subList(1, order.placements().size());
         if (!later.isEmpty()) {
-            beginEntryCounterChoice(gameData, new ChoiceContext.EntryCounterReplacementOrder(order.request(),
-                    order.controllerId(), order.countersBeforeEntry(), order.entersTappedUnless(),
-                    later, later.getFirst().count(), later.getFirst().replacements()));
-            return false;
+            beginEntryCounterChoice(gameData, order.request(), later);
+            return null;
         }
-        completePlacement(gameData, order.request(), order.controllerId(), order.countersBeforeEntry(),
-                landEquilibriumSupport == null ? null
-                        : landEquilibriumSupport.findPlan(gameData, order.controllerId(), permanent),
-                order.entersTappedUnless());
-        return true;
+        return order.request();
     }
 
     /** Determines native entry choices while the batch's physical cards remain in their old zones. */
@@ -2057,9 +2067,41 @@ public class BattlefieldPlacementService {
                 || !entersWithPrintedAbilities(gameData, controllerId, permanent)) {
             return;
         }
-        for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-            entryReplacementHandlerRegistry.apply(gameData, controllerId, permanent, effect, xValue, kicked,
-                    repeatedAdditionalCosts);
+        withoutCardsEnteringTogether(gameData, () -> {
+            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                entryReplacementHandlerRegistry.apply(gameData, controllerId, permanent, effect, xValue, kicked,
+                        repeatedAdditionalCosts);
+            }
+        });
+    }
+
+    /**
+     * Runs {@code replacement} with the cards of the entering batch out of hands and libraries: it doesn't discard or
+     * mill them, though they are still there as it is applied (CR 614.13a, 614.13b).
+     */
+    private static void withoutCardsEnteringTogether(GameData gameData, Runnable replacement) {
+        record SetAside(Map<UUID, List<Card>> zones, UUID ownerId, int index, Card card) {}
+        Set<UUID> entering = PreEntryChoiceSupport.cardIdsEnteringTogether(gameData);
+        List<SetAside> setAside = new ArrayList<>();
+        if (!entering.isEmpty()) {
+            for (Map<UUID, List<Card>> zones : List.of(gameData.playerHands, gameData.playerDecks)) {
+                zones.forEach((ownerId, cards) -> {
+                    for (int index = 0; index < cards.size(); index++) {
+                        if (entering.contains(cards.get(index).getId())) {
+                            setAside.add(new SetAside(zones, ownerId, index, cards.get(index)));
+                        }
+                    }
+                });
+            }
+        }
+        setAside.forEach(kept -> kept.zones().get(kept.ownerId()).remove(kept.card()));
+        try {
+            replacement.run();
+        } finally {
+            for (SetAside kept : setAside) {
+                List<Card> cards = kept.zones().get(kept.ownerId());
+                cards.add(Math.min(kept.index(), cards.size()), kept.card());
+            }
         }
     }
 

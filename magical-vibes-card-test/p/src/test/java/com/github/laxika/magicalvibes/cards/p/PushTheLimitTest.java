@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.w.WindingConstrictor;
+import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
+import com.github.laxika.magicalvibes.cards.c.ContainmentPriest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.cards.h.HardenedScales;
@@ -26,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({PushTheLimit.class, BrightfieldMustang.class, ClamorousIronclad.class, Aetherjacket.class,
         ThunderousVelocipede.class, RenataCalledToTheHunt.class, CorpsejackMenace.class, HardenedScales.class,
-        AttunedHunter.class})
+        AttunedHunter.class, ContainmentPriest.class, DoublingSeason.class, WindingConstrictor.class})
 class PushTheLimitTest extends BaseCardTest {
 
     @Test
@@ -159,7 +162,7 @@ class PushTheLimitTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Every returned Mount is sacrificed when the first one's counter replacements are ordered as it enters")
+    @DisplayName("Every returned Mount is sacrificed when their counter replacements are ordered before they enter")
     void sacrificesMountsReturnedAfterACounterOrderChoice() {
         harness.addToBattlefield(player1, new RenataCalledToTheHunt());
         harness.addToBattlefield(player1, new HardenedScales());
@@ -169,9 +172,7 @@ class PushTheLimitTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 7);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        assertThat(order.context()).isInstanceOf(ChoiceContext.EntryCounterReplacementOrder.class);
-        harness.handleListChoice(player1, order.options().getFirst());
+        chooseFirstCounterReplacements(2);
 
         assertThat(findPermanents(player1, "Brightfield Mustang")).hasSize(2)
                 .allMatch(mount -> mount.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) >= 3)
@@ -193,14 +194,14 @@ class PushTheLimitTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CorpsejackMenace());
         returnTwoMustangs();
 
-        harness.handleListChoice(player1, counterOrder().options().getFirst());
+        chooseFirstCounterReplacements(2);
 
         assertThat(findPermanents(player1, "Brightfield Mustang")).hasSize(2);
         assertThat(gd.stack).filteredOn(entry -> entry.getCard() instanceof AttunedHunter).hasSize(1);
     }
 
     @Test
-    @DisplayName("Attuned Hunter triggers once when the first returned Mount's counters need two order choices in a row")
+    @DisplayName("Attuned Hunter triggers once when each returned Mount's counters need two order choices in a row")
     void twoCounterOrderChoicesDoNotSplitTheCardsLeavingTheGraveyard() {
         harness.addToBattlefield(player1, new AttunedHunter());
         harness.addToBattlefield(player1, new RenataCalledToTheHunt());
@@ -214,12 +215,12 @@ class PushTheLimitTest extends BaseCardTest {
         assertThat(counterOrder().options()).hasSize(2);
         assertThat(findPermanents(player1, "Brightfield Mustang")).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
-                .filteredOn(card -> card instanceof BrightfieldMustang).hasSize(1);
+                .filteredOn(card -> card instanceof BrightfieldMustang).hasSize(2);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() instanceof AttunedHunter);
         assertThat(gd.rulesEvents.isBatchOpen()).isFalse();
         assertThat(gd.graveyardLeaveNotificationDepth).isZero();
 
-        harness.handleListChoice(player1, counterOrder().options().getFirst());
+        chooseFirstCounterReplacements(3);
 
         assertThat(findPermanents(player1, "Brightfield Mustang")).hasSize(2);
         assertThat(gd.stack).filteredOn(entry -> entry.getCard() instanceof AttunedHunter).hasSize(1);
@@ -234,9 +235,58 @@ class PushTheLimitTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
     }
 
+    private void chooseFirstCounterReplacements(int choices) {
+        for (int answered = 0; answered < choices; answered++) {
+            harness.handleListChoice(player1, counterOrder().options().getFirst());
+        }
+    }
+
     private PendingInteraction.ColorChoice counterOrder() {
         PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(order.context()).isInstanceOf(ChoiceContext.EntryCounterReplacementOrder.class);
         return order;
+    }
+
+    @Test
+    @DisplayName("Each returned Mount is asked for the order of its counter replacements, before any of them enters")
+    void everyReturnedMountIsAskedForItsCounterOrder() {
+        harness.addToBattlefield(player1, new RenataCalledToTheHunt());
+        harness.addToBattlefield(player1, new HardenedScales());
+        harness.addToBattlefield(player1, new CorpsejackMenace());
+        returnTwoMustangs();
+
+        harness.handleListChoiceContaining(player1, "Corpsejack Menace");
+
+        assertThat(findPermanents(player1, "Brightfield Mustang")).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .filteredOn(card -> card instanceof BrightfieldMustang).hasSize(2);
+
+        harness.handleListChoiceContaining(player1, "Hardened Scales");
+
+        assertThat(findPermanents(player1, "Brightfield Mustang"))
+                .extracting(mount -> mount.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).containsExactly(3, 4);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A Mount exiled instead of entering leaves the graveyard with the Vehicle that is asked about its counters")
+    void cardExiledInsteadOfEnteringLeavesWithTheRest() {
+        harness.addToBattlefield(player1, new AttunedHunter());
+        harness.addToBattlefield(player1, new ContainmentPriest());
+        harness.addToBattlefield(player1, new ThunderousVelocipede());
+        harness.addToBattlefield(player1, new WindingConstrictor());
+        harness.addToBattlefield(player1, new DoublingSeason());
+        harness.setGraveyard(player1, List.of(new BrightfieldMustang(), new ClamorousIronclad()));
+        harness.setHand(player1, List.of(new PushTheLimit()));
+        harness.addMana(player1, ManaColor.RED, 7);
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThat(gd.exiledCards).isEmpty();
+        harness.handleListChoice(player1, counterOrder().options().getFirst());
+
+        assertThat(gd.exiledCards).singleElement()
+                .satisfies(exiled -> assertThat(exiled.card()).isInstanceOf(BrightfieldMustang.class));
+        harness.assertOnBattlefield(player1, "Clamorous Ironclad");
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard() instanceof AttunedHunter).hasSize(1);
     }
 }

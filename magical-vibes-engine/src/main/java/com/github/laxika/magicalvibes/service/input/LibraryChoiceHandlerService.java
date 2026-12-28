@@ -279,16 +279,16 @@ public class LibraryChoiceHandlerService {
     }
 
     /**
-     * Applies the controller's choice of counter replacement order for an entering permanent and,
-     * once its entry completes, handles it as having entered the battlefield (CR 616.1).
+     * Applies the controller's choice of counter replacement order for an entering permanent, which goes on with its
+     * entry once they are all ordered (CR 616.1).
      */
     public void completeEntryCounterReplacementOrder(GameData gameData,
             com.github.laxika.magicalvibes.model.ChoiceContext.EntryCounterReplacementOrder order, String label) {
-        if (resolvedPermanentSpellEntrySupport.placeResumedEntry(gameData, order.request(), () ->
-                battlefieldPlacementService.resolveEntryCounterReplacementOrder(gameData, order, label))) {
-            inputCompletionService.finish(gameData);
-        } else {
+        var settled = battlefieldPlacementService.orderEntryCounterReplacements(gameData, order, label);
+        if (settled == null) {
             inputCompletionService.publishStateAfterInput(gameData);
+        } else {
+            completeTappedEntryStateChoice(gameData, settled);
         }
     }
 

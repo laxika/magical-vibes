@@ -752,6 +752,11 @@ public final class Subjects {
         return new CardSubject.TopmostInLibrary(you(), filter);
     }
 
+    /** "The top card of [owners'] library": of each of those players' libraries. */
+    public static CardSubject topCardOfLibrary(PlayerSubject owners) {
+        return new CardSubject.TopmostInLibrary(owners, null);
+    }
+
     /**
      * "All [filter] cards you own" (digital only): those cards in every zone, the battlefield and the stack included;
      * only for the perpetual verbs.
