@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ScrycastCast;
 import com.github.laxika.magicalvibes.model.SelectionCount;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
 import com.github.laxika.magicalvibes.model.effect.TurtlesForeverEffect;
@@ -35,7 +34,6 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -129,19 +127,6 @@ class SpecializedInteractionAiStrategiesTest {
         var interaction = new PendingInteraction.MaySearchLibraryChoice(aiPlayerId,
                 new SearchLibraryEffect().mayChooseToSearch(),
                 "Do you search? Search your library for up to 1 basic land card.");
-
-        AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
-
-        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.MayAbilityChosen(true));
-    }
-
-    @Test
-    @DisplayName("Searches its library too when an and/or search asks for its zones")
-    void andOrSearchZonesChoiceSearchesTheLibrary() throws Exception {
-        var interaction = new PendingInteraction.AndOrSearchZonesChoice(
-                new PendingInteraction.SearchLibraryAndOrGraveyardChoice(aiPlayerId, List.of(), Set.of(),
-                        true, "creature card"),
-                Set.of(Zone.GRAVEYARD));
 
         AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
 
@@ -379,23 +364,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void libraryOrGraveyardSearchChoosesHighestValueCard() throws Exception {
-        Card land = card("Land", "");
-        land.setType(CardType.LAND);
-        Card cheap = card("Cheap", "{1}");
-        Card expensive = card("Expensive", "{5}");
-
-        new SearchLibraryAndOrGraveyardChoiceAiStrategy().answer(
-                new PendingInteraction.SearchLibraryAndOrGraveyardChoice(
-                        aiPlayerId, List.of(land, cheap, expensive), Set.of(land.getId(), cheap.getId()),
-                        true, "card"),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(expensive.getId())));
-    }
-
-    @Test
     @DisplayName("A life bid is passed with 0, whatever the prize")
     void lifeBidPassesTheBid() throws Exception {
         new LifeBidChoiceAiStrategy().answer(
@@ -411,7 +379,6 @@ class SpecializedInteractionAiStrategiesTest {
         assertThat(AiInteractionStrategies.registeredTypes()).contains(
                 PendingInteraction.YesNoPick.class,
                 PendingInteraction.MaySearchLibraryChoice.class,
-                PendingInteraction.AndOrSearchZonesChoice.class,
                 PendingInteraction.CardPick.class,
                 PendingInteraction.LifeBidChoice.class);
     }

@@ -100,7 +100,6 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
         LibrarySearchParams params = librarySearchSupport.atNextPart(gameData,
                 LibrarySearchParams.builder(searcherId, List.of())
                         .targetPlayerId(targetPlayerId)
-                        .destination(LibrarySearchDestination.KEEP_IN_LIBRARY)
                         .laterParts(count <= 0 ? List.of() : parts)
                         .build());
         if (params.cards().isEmpty()) {

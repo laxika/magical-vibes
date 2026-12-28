@@ -120,7 +120,7 @@ class ArachnusWebTest extends BaseCardTest {
             harness.passPriority(player2);
             harness.activateAbility(player1, 0, null, bear.getId());
             harness.passBothPriorities();
-            harness.handleListChoice(player1, "Search your graveyard");
+            harness.handleMayAbilityChosen(player1, false);
             assertThat(findPermanent(player1, "Arachnus Web").getAttachedTo()).isEqualTo(bear.getId());
             assertThat(bear.isAttacking()).isTrue();
         });

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.SearchLimits;
@@ -204,8 +203,7 @@ class LibrarySearchSupportTest {
     }
 
     private LibrarySearchParams params(List<Card> found, SearchPart... parts) {
-        return LibrarySearchParams.builder(ownerId, List.of()).found(found).laterParts(List.of(parts))
-                .destination(LibrarySearchDestination.KEEP_IN_LIBRARY).build();
+        return LibrarySearchParams.builder(ownerId, List.of()).found(found).laterParts(List.of(parts)).build();
     }
 
     private static SearchPart part(boolean onlyAfterFullPart, Card... cards) {

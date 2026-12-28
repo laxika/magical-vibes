@@ -1,40 +1,28 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
-import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CastSource;
-import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttackingPredicate;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,23 +36,14 @@ import org.springframework.stereotype.Service;
 public class LibraryChoiceHandlerService {
 
     private final com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
-    private final com.github.laxika.magicalvibes.service.aura.AuraAttachmentService auraAttachmentService;
 
     private final GameQueryService gameQueryService;
 
     private final PredicateEvaluationService predicateEvaluationService;
 
-    private final GraveyardService graveyardService;
-
-    private final BattlefieldEntryService battlefieldEntryService;
-
-    private final GameLogService gameLogService;
-
     private final InputCompletionService inputCompletionService;
 
     private final PlayerInputService playerInputService;
-
-    private final AttachmentTriggers attachmentTriggers;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport librarySearchSupport;
 
@@ -107,7 +86,6 @@ public class LibraryChoiceHandlerService {
         boolean canFailToFind = librarySearch.canFailToFind();
         UUID targetPlayerId = librarySearch.targetPlayerId();
         List<Card> sourceCards = librarySearch.sourceCards();
-        UUID deckOwnerId = librarySearch.libraryOwnerId();
 
         // Validate before touching interaction state: a rejected answer must leave the prompt
         // standing so the player can answer again. Clearing first and then throwing (every branch
@@ -154,95 +132,7 @@ public class LibraryChoiceHandlerService {
             inputCompletionService.finish(gameData);
             return;
         }
-        if (librarySearch.onlySelects()) {
-            librarySelectionService.answer(gameData, player, activeSearch, cardIndex);
-            return;
-        }
-
-        finishMovingSearch(gameData, player, activeSearch, cardIndex);
-    }
-
-    /**
-     * The answer to a search that moves the card it finds itself: a card of the library or the graveyard put onto the
-     * battlefield attached to a permanent ({@link LibrarySearchDestination#BATTLEFIELD_ATTACHED_TO_PERMANENT}). The
-     * library is then shuffled.
-     */
-    private void finishMovingSearch(GameData gameData, Player player, PendingInteraction.LibrarySearch search,
-                                    int cardIndex) {
-        LibrarySearchParams params = search.params();
-        UUID playerId = params.playerId();
-        UUID ownerId = params.libraryOwnerId();
-        if (cardIndex == -1) {
-            endMovingSearch(gameData, params, GameLog.text(
-                    player.getUsername() + " chooses not to take a card. Library is shuffled."));
-            return;
-        }
-
-        Card chosenCard = params.cards().get(cardIndex);
-        Zone zone = Objects.requireNonNull(LibrarySearchSupport.zoneOf(gameData, chosenCard, ownerId),
-                "Chosen card not found in library");
-        List<Card> sourceZone = LibrarySearchSupport.cardsIn(gameData, zone, ownerId);
-        if (params.decisionPlayerId() != null && !params.decisionPlayerId().equals(playerId)) {
-            handleOppositionAgentChoice(gameData, player, search, chosenCard, sourceZone, ownerId);
-            return;
-        }
-        if (gameData.pendingEffectResolutionEntry != null) {
-            gameData.pendingEffectResolutionEntry.addToStep(StepKind.SEARCH,
-                    StepOutcome.ofObjects(List.of(chosenCard.getId()), List.of(playerId)));
-        }
-        if (params.destination() != LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT) {
-            throw new IllegalStateException("No search moves the card it finds to " + params.destination());
-        }
-        Permanent host = gameQueryService.findPermanentById(gameData, params.attachToPermanentId());
-        if (chosenCard.isAura()
-                && (host == null || !auraAttachmentService.canEnchant(gameData, chosenCard, playerId, host))) {
-            // An Aura put onto the battlefield attached to what it can't enchant stays in its zone (CR 303.4i).
-            endMovingSearch(gameData, params, GameLog.textCardText(player.getUsername() + " finds ", chosenCard,
-                    ", but it can't enchant that permanent, so it remains where it is."));
-            return;
-        }
-        sourceZone.remove(chosenCard);
-        if (zone == Zone.GRAVEYARD) {
-            graveyardService.notifyCardsLeftGraveyard(gameData, ownerId, chosenCard);
-        }
-        Permanent entering = new Permanent(chosenCard, zone);
-        entering.setAttachedTo(params.attachToPermanentId());
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, entering);
-        entering.setAttachedTo(params.attachToPermanentId());
-        attachmentTriggers.equipmentBecameAttached(gameData, entering, params.attachToPermanentId());
-        battlefieldEntryService.handleCreatureEnteredBattlefield(
-                gameData, playerId, entering.getCard(), null, false);
-        endMovingSearch(gameData, params, GameLog.text(
-                player.getUsername() + " puts a card onto the battlefield. Library is shuffled."));
-    }
-
-    /** Shuffles the searched library, logs {@code result} and goes on with the resolution. */
-    private void endMovingSearch(GameData gameData, LibrarySearchParams params, GameLogEntry result) {
-        UUID ownerId = params.libraryOwnerId();
-        if (params.shuffleAfterSelection()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
-        }
-        gameLogService.append(gameData, result);
-        if (params.shuffleAfterSelection() && !ownerId.equals(params.playerId())) {
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(ownerId) + "'s library is shuffled."));
-        }
-        inputCompletionService.finish(gameData);
-    }
-
-    private void handleOppositionAgentChoice(GameData gameData, Player player,
-                                             PendingInteraction.LibrarySearch activeSearch,
-                                             Card chosenCard, List<Card> sourceZone, UUID deckOwnerId) {
-        LibrarySearchParams librarySearch = activeSearch.params();
-        librarySelectionService.exileUnderOppositionAgent(
-                gameData, player, activeSearch, chosenCard, sourceZone, deckOwnerId);
-
-        if (librarySearch.shuffleAfterSelection()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
-        }
-        gameLogService.append(gameData, GameLog.text(
-                player.getUsername() + "'s library is shuffled after Opposition Agent's replacement."));
-        inputCompletionService.finish(gameData);
+        librarySelectionService.answer(gameData, player, activeSearch, cardIndex);
     }
 
     /**
@@ -264,10 +154,10 @@ public class LibraryChoiceHandlerService {
      * ({@code made}: the search goes on without that card) or isn't (it goes on as it was, the card back in its
      * place).
      */
-    public void continueSearchAfterCast(GameData gameData, UUID playerId, PendingInteraction.LibrarySearch search,
-                                        UUID cardId, boolean made) {
+    public void continueSearchAfterCast(GameData gameData, PendingInteraction.LibrarySearch search, UUID cardId,
+                                        boolean made) {
         if (made) {
-            continueLibrarySearchAfterLibraryAction(gameData, playerId, search, cardId);
+            continueLibrarySearchAfterLibraryAction(gameData, search, cardId);
         } else {
             librarySelectionService.begin(gameData, search);
         }
@@ -328,7 +218,7 @@ public class LibraryChoiceHandlerService {
             throw exception;
         }
 
-        continueLibrarySearchAfterLibraryAction(gameData, player.getId(),
+        continueLibrarySearchAfterLibraryAction(gameData,
                 withShuffledAttacker(gameData, player, choice.search(), shuffledAttacker), choice.card().getId());
     }
 
@@ -363,24 +253,15 @@ public class LibraryChoiceHandlerService {
                 search.messagePrompt(), search.messageCanFailToFind());
     }
 
-    private void continueLibrarySearchAfterLibraryAction(GameData gameData, UUID playerId,
+    private void continueLibrarySearchAfterLibraryAction(GameData gameData,
                                                          PendingInteraction.LibrarySearch activeSearch, UUID cardId) {
         LibrarySearchParams librarySearch = activeSearch.params();
 
         List<Card> remainingCards = librarySearch.cards().stream()
                 .filter(searchCard -> !searchCard.getId().equals(cardId))
                 .toList();
-        if (remainingCards.isEmpty() && librarySearch.onlySelects()) {
-            librarySelectionService.goOn(gameData, librarySearch);
-            return;
-        }
         if (remainingCards.isEmpty()) {
-            UUID deckOwnerId = librarySearch.targetPlayerId() != null
-                    ? librarySearch.targetPlayerId() : playerId;
-            if (librarySearch.shuffleAfterSelection()) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
-            }
-            inputCompletionService.finish(gameData);
+            librarySelectionService.goOn(gameData, librarySearch);
             return;
         }
 

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
@@ -65,7 +64,6 @@ class LibrarySearchInteractionHandlerTest {
         return new PendingInteraction.LibrarySearch(
                 LibrarySearchParams.builder(PLAYER1_ID, cards)
                         .canFailToFind(canFail)
-                        .destination(LibrarySearchDestination.HAND)
                         .build(),
                 messagePrompt, canFail);
     }

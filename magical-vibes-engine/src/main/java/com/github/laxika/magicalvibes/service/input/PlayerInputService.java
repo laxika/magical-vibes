@@ -2248,7 +2248,8 @@ public class PlayerInputService {
         List<UUID> alwaysFoundIds = !allInGraveyard ? List.of()
                 : matchingCards.stream().filter(graveyard::contains).map(Card::getId).toList();
         interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(maxCount, choosingPlayerId,
-                matchingCards, GameText.plain("Choose any number of cards named \"" + cardNames + "\" to exile."),
+                matchingCards, GameText.plain(cardNames == null ? "No card was chosen, so there is nothing to find."
+                        : "Choose any number of cards named \"" + cardNames + "\" to exile."),
                 new CardChoiceContext.ExileFoundCards(searchedPlayerId, cardNames, sourcePermanentId, null,
                         alwaysFoundIds, searchedZones, shufflesLibrary)));
     }

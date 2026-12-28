@@ -557,7 +557,7 @@ public class CastSessionService {
             copyCastSpell(gameData, playerId, castCard, followUp);
         }
         putAwayHeldCards(gameData, cardId, followUp);
-        goOn(gameData, playerId, cardId, true, followUp, resume);
+        goOn(gameData, cardId, true, followUp, resume);
     }
 
     /**
@@ -585,13 +585,13 @@ public class CastSessionService {
 
     /**
      * The paused resolution goes on after the cast of {@code cardId}, made or not ({@code made}): a search the cast was
-     * made during is picked up where it was left (Panglacial Wurm's rulings), else the resolution resumes when {@code resume} (an inline cast that asked
-     * nothing leaves it to the effect still resolving).
+     * made during is picked up where it was left (Panglacial Wurm's rulings), else the resolution resumes when
+     * {@code resume} (an inline cast that asked nothing leaves it to the effect still resolving).
      */
-    private void goOn(GameData gameData, UUID playerId, UUID cardId, boolean made,
+    private void goOn(GameData gameData, UUID cardId, boolean made,
                       GameData.ResolutionCastFollowUp followUp, boolean resume) {
         if (followUp.searchGoesOn() != null) {
-            libraryChoiceHandlerService.continueSearchAfterCast(gameData, playerId, followUp.searchGoesOn(), cardId,
+            libraryChoiceHandlerService.continueSearchAfterCast(gameData, followUp.searchGoesOn(), cardId,
                     made);
             return;
         }
@@ -813,7 +813,7 @@ public class CastSessionService {
                     .ifPresent(card -> gameLogService.append(gameData, GameLog.cardThen(card, " isn't cast.")));
             putAwayHeldCards(gameData, null, resolution.followUp());
         }
-        goOn(gameData, player.getId(), cardId, false, resolution.followUp(), resume);
+        goOn(gameData, cardId, false, resolution.followUp(), resume);
     }
 
     /** "If you don't": {@code ifNotCast} is put next in the paused resolution, which then goes on. */

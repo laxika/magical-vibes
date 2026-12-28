@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport;
@@ -75,6 +76,9 @@ public class BattlefieldEntryBatchSupport {
     private final GraveyardService graveyardService;
     private final PlayerInputService playerInputService;
     private final GameLogService gameLogService;
+    @Autowired
+    @Lazy
+    private EquipSupport equipSupport;
     @Autowired
     @Lazy
     private CloneService cloneService;
@@ -180,7 +184,7 @@ public class BattlefieldEntryBatchSupport {
                 continue;
             }
             if (!enteringCard.isAura() || enteringCard.isEnchantZone()) {
-                ready.add(candidate);
+                ready.add(attachedToItsHost(gameData, candidate));
                 continue;
             }
             if (auraAttachmentService.enchantsGraveyardCard(enteringCard)) {
@@ -241,6 +245,22 @@ public class BattlefieldEntryBatchSupport {
             }
         }
         prepareNativeChoices(gameData, ready, new ArrayList<>(), libraryRemainders, null);
+    }
+
+    /**
+     * {@code candidate}, no Aura, attached to what the effect says it enters attached to when it is an Equipment that can
+     * be attached to that; with the creature gone or one it can't equip it enters unattached (Rohirrim Chargers' ruling).
+     */
+    private BattlefieldEntryCard attachedToItsHost(GameData gameData, BattlefieldEntryCard candidate) {
+        if (candidate.hosts() == null) {
+            return candidate;
+        }
+        Permanent equipment = candidate.preparedPermanent() != null ? candidate.preparedPermanent()
+                : new Permanent(candidate.card(), candidate.origin());
+        return candidate.hosts().stream()
+                .map(hostId -> gameQueryService.findPermanentById(gameData, hostId))
+                .filter(host -> host != null && equipSupport.canAttachEquipment(gameData, equipment, host))
+                .findFirst().map(host -> candidate.withAttachment(host.getId())).orElse(candidate);
     }
 
     /**

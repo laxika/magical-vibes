@@ -52,20 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 82. Searches of "your library and/or graveyard" still move what they find through library search parameters
-
-**Status:** open, waits for the owner's decision about its prompts · **Found:** 2026-12-16, engine-wide refactor
-survey (choices). Other searches, hand choices, looks picked in the search window and free casts from a library are steps by now
-(`SearchLibraryEffect`, `ChooseCardEffect`, `LookAtTopCardsEffect.followingSteps`, `SearchWindowCastSupport`).
-
-**Problem.** Searches of "your library and/or graveyard" (`AndOrSearchZonesChoice`, `BATTLEFIELD_ATTACHED_TO_PERMANENT`) still move
-what they find by their `LibrarySearchParams` (`finishMovingSearch`).
-
-**Proposed direction.** Search with `LibrarySearchParams.choosing`, then a following step that moves the cards found, as the other
-searches do; `finishMovingSearch` and the destination go with it.
-
----
-
 ## 136. A spell's targets in graveyards are chosen by two separate `if` chains over eight effect types
 
 **Status:** open · **Found:** 2026-12-28, architecture survey

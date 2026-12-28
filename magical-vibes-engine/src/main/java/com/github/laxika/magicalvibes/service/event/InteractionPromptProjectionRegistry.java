@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -93,9 +92,6 @@ public class InteractionPromptProjectionRegistry {
         registerForRecipient(PendingInteraction.YesNoPick.class, (gameData, interaction, recipientId) ->
                 InteractionPromptMessage.acceptDecline(
                         interaction.prompt().renderFor(recipientId), interaction.canPay(), null));
-        register(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class,
-                this::projectSearchLibraryAndOrGraveyardChoice);
-        register(PendingInteraction.AndOrSearchZonesChoice.class, this::projectAndOrSearchZonesChoice);
         registerForRecipient(PendingInteraction.LifeBidChoice.class, this::projectLifeBidChoice);
         registerForRecipient(PendingInteraction.MultiPermanentChoice.class, this::projectMultiPermanentChoice);
         registerForRecipient(PendingInteraction.MultiGraveyardChoice.class, this::projectMultiGraveyardChoice);
@@ -320,59 +316,6 @@ public class InteractionPromptProjectionRegistry {
         ManaPool pool = gameData.playerManaPools.get(playerId);
         return MayAbilityHandlerService.mayCostPayable(new ManaCost(manaCost), pool,
                 ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, paidFor));
-    }
-
-    private InteractionPromptMessage projectSearchLibraryAndOrGraveyardChoice(
-            GameData gameData, PendingInteraction.SearchLibraryAndOrGraveyardChoice interaction) {
-        boolean toBattlefield = interaction.destination() == LibrarySearchDestination.BATTLEFIELD;
-        boolean hasGraveyard = interaction.pool().stream().map(Card::getId)
-                .anyMatch(id -> !interaction.libraryCardIds().contains(id) && !interaction.handCardIds().contains(id)
-                        && !interaction.outsideGameCardIds().contains(id) && !interaction.exileCardIds().contains(id));
-        List<String> sources = new ArrayList<>();
-        if (!interaction.libraryCardIds().isEmpty()) {
-            sources.add("your library");
-        }
-        if (!interaction.handCardIds().isEmpty()) {
-            sources.add("your hand");
-        }
-        if (hasGraveyard) {
-            sources.add("your graveyard");
-        }
-        if (!interaction.outsideGameCardIds().isEmpty()) {
-            sources.add("outside the game");
-        }
-        if (!interaction.exileCardIds().isEmpty()) {
-            sources.add("face-up exile");
-        }
-        String source = sources.size() <= 2 ? String.join(" or ", sources)
-                : String.join(", ", sources.subList(0, sources.size() - 1)) + ", or " + sources.getLast();
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(gameData, interaction.pool()),
-                1,
-                (interaction.optional() ? "You may choose a " : "Choose a ") + interaction.cardLabel() + " from "
-                        + source + " to put " + (toBattlefield ? "onto the battlefield." : "into your hand."));
-    }
-
-    private InteractionPromptMessage projectAndOrSearchZonesChoice(
-            GameData gameData, PendingInteraction.AndOrSearchZonesChoice interaction) {
-        List<String> zones = new ArrayList<>();
-        for (Zone zone : List.of(Zone.HAND, Zone.GRAVEYARD, Zone.OUTSIDE_GAME, Zone.EXILE)) {
-            if (interaction.otherZones().contains(zone)) {
-                zones.add(switch (zone) {
-                    case HAND -> "your hand";
-                    case GRAVEYARD -> "your graveyard";
-                    case OUTSIDE_GAME -> "outside the game";
-                    default -> "face-up exile";
-                });
-            }
-        }
-        String others = zones.size() <= 2 ? String.join(" and ", zones)
-                : String.join(", ", zones.subList(0, zones.size() - 1)) + ", and " + zones.getLast();
-        String label = interaction.search().cardLabel();
-        String article = !label.isEmpty() && "aeiouAEIOU".indexOf(label.charAt(0)) >= 0 ? "an " : "a ";
-        return InteractionPromptMessage.acceptDecline("Do you search your library for " + article + label
-                + "? If you don't, you search only " + others + ".", true, null);
     }
 
     /**

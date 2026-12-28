@@ -54,7 +54,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, bearsId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard");
+        harness.handleMayAbilityChosen(player1, false);
 
         assertWebAttachedTo(bearsId);
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -71,7 +71,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, bearsId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your library");
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
@@ -96,7 +96,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, bearsId);
         harness.handlePermanentChosen(player1, giantSpider.getId());
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard");
+        harness.handleMayAbilityChosen(player1, false);
 
         assertWebAttachedTo(bearsId);
         assertThat(giantSpider.isTapped()).isTrue();
@@ -104,16 +104,21 @@ class ArachnusSpinnerTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Fizzles without searching when the target creature is gone on resolution")
+    @DisplayName("With the target creature gone the ability does nothing: no zone is asked for, nothing is searched or shuffled")
     void fizzlesWhenTargetIsGone() {
         addSpinner();
         UUID elvesId = addOpposingBears();
+        harness.addToBattlefield(player1, new PsychogenicProbe());
         harness.setGraveyard(player1, List.of(new ArachnusWeb()));
 
         harness.activateAbility(player1, 0, null, elvesId);
         gd.playerBattlefields.get(player2.getId()).clear();
         harness.passBothPriorities();
+        resolveAllTriggers();
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
+        harness.assertLife(player1, 20);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(p -> p.getCard().getName().equals("Arachnus Web"));
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -147,7 +152,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, hostId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard");
+        harness.handleMayAbilityChosen(player1, false);
 
         assertWebAttachedTo(hostId);
         assertThat(spinner.isTapped()).isTrue();
@@ -165,7 +170,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, hostId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard");
+        harness.handleMayAbilityChosen(player1, false);
 
         assertWebAttachedTo(hostId);
         assertThat(spider.isTapped()).isTrue();
@@ -181,7 +186,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, hostId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard and library");
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(spinner.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -200,7 +205,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, hostId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard and library");
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(web);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -213,8 +218,9 @@ class ArachnusSpinnerTest extends BaseCardTest {
         addSpinner();
         UUID hostId = addOpposingBears();
         ArachnusWeb graveyardWeb = new ArachnusWeb();
+        ArachnusWeb libraryWeb = new ArachnusWeb();
         harness.setGraveyard(player1, List.of(graveyardWeb));
-        harness.setLibrary(player1, List.of(new ArachnusWeb()));
+        harness.setLibrary(player1, List.of(libraryWeb));
 
         harness.activateAbility(player1, 0, null, hostId);
         harness.passBothPriorities();
@@ -222,8 +228,8 @@ class ArachnusSpinnerTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyardWeb);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(p -> p.getCard() instanceof ArachnusWeb);
-        harness.handleListChoice(player1, "Search your library");
-        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardFound(player1, libraryWeb);
         assertWebAttachedTo(hostId);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyardWeb);
     }
@@ -240,7 +246,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, hostId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard and library");
+        harness.handleMayAbilityChosen(player1, true);
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -262,7 +268,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, hostId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your library");
+        harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(web);
@@ -296,7 +302,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, hostId);
         gd.playerBattlefields.get(player1.getId()).remove(spinner);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard");
+        harness.handleMayAbilityChosen(player1, false);
 
         assertWebAttachedTo(hostId);
     }
@@ -333,7 +339,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, bearsId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your library");
+        harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
         assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
@@ -351,7 +357,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, bearsId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard");
+        harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
 
         assertWebAttachedTo(bearsId);
@@ -362,14 +368,16 @@ class ArachnusSpinnerTest extends BaseCardTest {
     @DisplayName("Searching both zones shuffles the library even when the only Web is in the graveyard")
     void searchingBothZonesShufflesWhenWebIsInGraveyard() {
         addSpinner();
+        ArachnusWeb web = new ArachnusWeb();
         UUID bearsId = addOpposingBears();
         harness.addToBattlefield(player2, new PsychogenicProbe());
-        harness.setGraveyard(player1, List.of(new ArachnusWeb()));
+        harness.setGraveyard(player1, List.of(web));
         harness.setLibrary(player1, List.of(new RuneclawBear()));
 
         harness.activateAbility(player1, 0, null, bearsId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard and library");
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardFound(player1, web);
         resolveAllTriggers();
 
         assertWebAttachedTo(bearsId);
@@ -389,7 +397,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, bearsId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your library");
+        harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
         harness.assertNotOnBattlefield(player1, "Arachnus Web");
@@ -408,26 +416,54 @@ class ArachnusSpinnerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, bearsId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard");
+        harness.handleMayAbilityChosen(player1, false);
 
         harness.assertNotOnBattlefield(player1, "Arachnus Web");
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(web);
     }
 
     @Test
-    @DisplayName("Searching both zones can't find nothing while a Web is in the graveyard")
-    void cannotFailToFindGraveyardWebWhenSearchingBothZones() {
+    @DisplayName("Searching both zones may find nothing even with a Web in the graveyard, and the library is still shuffled")
+    void searchingBothZonesMayFindNothing() {
         addSpinner();
         UUID bearsId = addOpposingBears();
-        harness.setGraveyard(player1, List.of(new ArachnusWeb()));
-        harness.setLibrary(player1, List.of(new ArachnusWeb()));
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        ArachnusWeb graveyardWeb = new ArachnusWeb();
+        ArachnusWeb libraryWeb = new ArachnusWeb();
+        harness.setGraveyard(player1, List.of(graveyardWeb));
+        harness.setLibrary(player1, List.of(libraryWeb));
 
         harness.activateAbility(player1, 0, null, bearsId);
         harness.passBothPriorities();
-        harness.handleListChoice(player1, "Search your graveyard and library");
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, -1);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Arachnus Web");
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyardWeb);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryWeb);
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Of two Webs in the graveyard alone one has to be found, and only one is")
+    void searchingOnlyTheGraveyardFindsOneWeb() {
+        addSpinner();
+        UUID bearsId = addOpposingBears();
+        ArachnusWeb first = new ArachnusWeb();
+        ArachnusWeb second = new ArachnusWeb();
+        harness.setGraveyard(player1, List.of(first, second));
+
+        harness.activateAbility(player1, 0, null, bearsId);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
 
         org.assertj.core.api.Assertions
                 .assertThatThrownBy(() -> harness.handleCardChosen(player1, -1))
                 .isInstanceOf(IllegalStateException.class);
+        harness.handleCardFound(player1, second);
+
+        assertWebAttachedTo(bearsId);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first);
     }
 }

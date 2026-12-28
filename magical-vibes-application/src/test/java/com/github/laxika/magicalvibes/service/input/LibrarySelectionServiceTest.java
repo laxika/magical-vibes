@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.input;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -243,8 +242,7 @@ class LibrarySelectionServiceTest {
 
     private PendingInteraction.LibrarySearch search(int remaining, List<Card> found) {
         return new PendingInteraction.LibrarySearch(LibrarySearchParams.builder(searcherId, List.of(first, second))
-                .remainingCount(remaining).canFailToFind(true).found(found)
-                .shuffleAfterSelection(false).destination(LibrarySearchDestination.KEEP_IN_LIBRARY).build(),
+                .remainingCount(remaining).canFailToFind(true).found(found).build(),
                 "Search", true);
     }
 

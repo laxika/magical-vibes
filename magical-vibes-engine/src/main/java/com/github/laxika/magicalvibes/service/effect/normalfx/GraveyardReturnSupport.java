@@ -2007,69 +2007,16 @@ public class GraveyardReturnSupport {
                                          CounterType enterWithCounter, boolean grantIndestructible,
                                          boolean losesAllAbilities, int enterWithCounterAmount,
                                          Consumer<Permanent> beforeEntry) {
-        return putCardOntoBattlefield(gameData, controllerId, card, grantColor, grantSubtype,
-                enterTapped, enterAttacking, enterWithCounter, grantIndestructible,
-                losesAllAbilities, enterWithCounterAmount, beforeEntry, Zone.GRAVEYARD);
-    }
-
-    /**
-     * Puts a card found by a search of the graveyard, library, or hand onto the battlefield. A
-     * "can't enter from [zone]" restriction is checked against the zone the card actually came from,
-     * and a blocked card returns to that zone.
-     */
-    public Permanent putSearchedCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                                    Zone originZone, CounterType enterWithCounter,
-                                                    int enterWithCounterAmount) {
-        return putSearchedCardOntoBattlefield(gameData, controllerId, card, originZone, enterWithCounter,
-                enterWithCounterAmount, null);
-    }
-
-    /**
-     * {@link #putSearchedCardOntoBattlefield(GameData, UUID, Card, Zone, CounterType, int)} entering attached to
-     * {@code attachToPermanentId} when non-null: an Aura put onto the battlefield attached to an object is attached to it
-     * as it enters, not afterwards.
-     */
-    public Permanent putSearchedCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                                    Zone originZone, CounterType enterWithCounter,
-                                                    int enterWithCounterAmount, UUID attachToPermanentId) {
-        return putCardOntoBattlefield(gameData, controllerId, card, null, null, false, false,
-                enterWithCounter, false, false, enterWithCounterAmount, permanent -> {
-                    if (attachToPermanentId != null) {
-                        permanent.setAttachedTo(attachToPermanentId);
-                    }
-                }, originZone);
-    }
-
-    private Permanent putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                         CardColor grantColor, CardSubtype grantSubtype,
-                                         boolean enterTapped, boolean enterAttacking,
-                                         CounterType enterWithCounter, boolean grantIndestructible,
-                                         boolean losesAllAbilities, int enterWithCounterAmount,
-                                         Consumer<Permanent> beforeEntry, Zone originZone) {
         // Grafdigger's Cage etc.: creature cards in graveyards can't enter the battlefield.
-        // The card stays in the zone it was being returned from (the caller already removed it).
-        if (isCardBlockedFromEnteringFromZone(gameData, card, originZone)) {
+        // The card stays in the graveyard it was being returned from (the caller already removed it).
+        if (isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
             UUID ownerId = card.getOwnerId() != null ? card.getOwnerId() : controllerId;
-            String zoneText;
-            switch (originZone) {
-                case LIBRARY -> {
-                    gameData.playerDecks.computeIfAbsent(ownerId, k -> new ArrayList<>()).add(card);
-                    zoneText = "library";
-                }
-                case HAND -> {
-                    gameData.addCardToHand(ownerId, card);
-                    zoneText = "hand";
-                }
-                default -> {
-                    gameData.playerGraveyards.computeIfAbsent(ownerId, k -> new ArrayList<>()).add(card);
-                    zoneText = "graveyard";
-                }
-            }
+            gameData.playerGraveyards.computeIfAbsent(ownerId, k -> new ArrayList<>()).add(card);
             gameLogService.append(gameData, GameLog.textCardText(
                     gameData.playerIdToName.get(controllerId) + " can't put ", card,
-                    " onto the battlefield from a " + zoneText + "; it stays in the " + zoneText + "."));
-            log.info("Game {} - {} blocked from entering the battlefield from a {}", gameData.id,
-                    card.getName(), zoneText);
+                    " onto the battlefield from a graveyard; it stays in the graveyard."));
+            log.info("Game {} - {} blocked from entering the battlefield from a graveyard", gameData.id,
+                    card.getName());
             return null;
         }
 
@@ -2088,7 +2035,7 @@ public class GraveyardReturnSupport {
         if (enterTapped) {
             permanent.tap();
         }
-        permanent.setEnteredFromZone(originZone);
+        permanent.setEnteredFromZone(Zone.GRAVEYARD);
         if (enterAttacking) {
             // Its controller chooses what it attacks as it enters (CR 508.4).
             permanent.enterAttacking(true);
@@ -2103,8 +2050,7 @@ public class GraveyardReturnSupport {
                 : enterAttacking ? " attacking"
                 : "";
         gameLogService.append(gameData, GameLog.textCardText(playerName + " puts ", card,
-                " onto the battlefield" + stateText + " from a "
-                + (originZone == Zone.LIBRARY ? "library" : originZone == Zone.HAND ? "hand" : "graveyard") + "."));
+                " onto the battlefield" + stateText + " from a graveyard."));
 
         handleCreatureEtbAndLegendRule(gameData, controllerId, permanent, card);
         return permanent;

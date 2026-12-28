@@ -100,7 +100,7 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         // Who searches a library is part of the step even when nothing is found: that player shuffles.
         entry.recordStep(StepKind.SEARCH, StepOutcome.ofAmount(0, libraryLeftOut ? List.of() : List.of(searcherId)));
         LibrarySearchSupport.BegunSearch begun = libraryLeftOut ? null : search.continuesPreviousSearch()
-                ? librarySearchSupport.continueSearch(gameData, searcherId, false)
+                ? librarySearchSupport.continueSearch(gameData, searcherId)
                 : librarySearchSupport.beginSearch(gameData, searcherId, false);
         if (begun == null && search.parts() instanceof SearchParts.SameNameAsEach each && each.optional()) {
             return;
@@ -164,7 +164,6 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         LibrarySearchParams params = librarySearchSupport.atNextPart(gameData, LibrarySearchParams
                 .builder(searcherId, List.of())
                 .withoutLibrary(begun == null)
-                .destination(LibrarySearchDestination.KEEP_IN_LIBRARY)
                 .topLibraryCardLimit(topLibraryCardLimit)
                 .laterParts(parts)
                 .build());

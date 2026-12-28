@@ -291,8 +291,7 @@ class SearchLibraryEffectHandlerTest {
         searchLibraryHandler.resolve(gd, entry, effect);
 
         LibrarySearchParams params = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params();
-        assertThat(params.onlySelects()).isTrue();
-        assertThat(params.shuffleAfterSelection()).isFalse();
+        assertThat(params.onlyChooses()).isFalse();
         assertThat(params.cards()).containsExactly(plains);
         assertThat(entry.getEffectsToResolve()).containsExactly(effect,
                 new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay(), true),

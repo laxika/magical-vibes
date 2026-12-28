@@ -135,7 +135,7 @@ public class ActionTriggers {
                     completed.playerId(), Facts.NONE);
             case ActionEvent.Bent bent -> playerAction(gameData, PlayerAction.BENDS, bent.playerId(), Facts.NONE);
             case ActionEvent.Exerted exerted -> playerAction(gameData, PlayerAction.EXERTS, exerted.playerId(),
-                    Facts.of(entry -> entry.setTargetId(exerted.creatureId())));
+                    Facts.of(entry -> entry.setTriggeringPermanentId(exerted.creatureId())));
             case ActionEvent.EvidenceCollected collected -> playerAction(gameData, PlayerAction.COLLECTS_EVIDENCE,
                     collected.playerId(), Facts.of(entry -> entry.setTriggeringPlayerId(collected.playerId())));
             case ActionEvent.Discovered discovered -> playerAction(gameData, PlayerAction.DISCOVERS,

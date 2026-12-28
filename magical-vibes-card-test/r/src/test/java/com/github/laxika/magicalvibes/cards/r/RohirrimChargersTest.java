@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LothlorienBlade;
 import com.github.laxika.magicalvibes.model.Card;
@@ -14,7 +15,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RohirrimChargers.class, Forest.class, LothlorienBlade.class})
+@CardUsed({RohirrimChargers.class, Forest.class, LothlorienBlade.class,
+        SongOfTheDryads.class})
 class RohirrimChargersTest extends BaseCardTest {
 
     @Test
@@ -57,5 +59,39 @@ class RohirrimChargersTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .extracting(Card::getClass)
                 .containsExactly(Forest.class, LothlorienBlade.class);
+    }
+
+    @Test
+    @DisplayName("With the exerted creature gone the Equipment still enters, unattached, and the rest go to the bottom")
+    void equipmentEntersUnattachedWhenTheCreatureIsGone() {
+        Permanent chargers = addCreatureReady(player1, new RohirrimChargers());
+        harness.setLibrary(player1, List.of(new Forest(), new LothlorienBlade(), new LothlorienBlade()));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        gd.playerBattlefields.get(player1.getId()).remove(chargers);
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Lothlórien Blade")).singleElement()
+                .satisfies(blade -> assertThat(blade.getAttachedTo()).isNull());
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
+                .containsExactly("Lothlórien Blade", "Forest");
+    }
+
+    @Test
+    @DisplayName("An Equipment that can't be attached to the exerted creature enters unattached")
+    void equipmentEntersUnattachedWhenItCannotEquip() {
+        Permanent chargers = addCreatureReady(player1, new RohirrimChargers());
+        harness.setLibrary(player1, List.of(new LothlorienBlade()));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.addToBattlefieldAndReturn(player2, new SongOfTheDryads()).setAttachedTo(chargers.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, chargers)).isFalse();
+        assertThat(findPermanent(player1, "Lothlórien Blade").getAttachedTo()).isNull();
     }
 }

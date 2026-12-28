@@ -3,11 +3,9 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryLibraryRemainder;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -19,11 +17,9 @@ import com.github.laxika.magicalvibes.model.effect.RevealUntilCardPredicateRestO
 import com.github.laxika.magicalvibes.model.effect.RevealUntilCardPredicateRestOnBottomRandomEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -47,10 +43,7 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
 
     private final GameLogService gameLogService;
     private final GameQueryService gameQueryService;
-    private final BattlefieldEntryService battlefieldEntryService;
-    private final LegendRuleService legendRuleService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final EquipSupport equipSupport;
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final AmountEvaluationService amountEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
@@ -192,12 +185,9 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
         gameLogService.append(gameData, GameLog.text(
                 playerName + " reveals " + revealedNames + " from the top of their library."));
 
-        boolean toBattlefield = typedEffect.destination() == LibrarySearchDestination.BATTLEFIELD
-                || typedEffect.destination() == LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT;
-        Permanent permanent = null;
-        boolean entryBlocked = foundCard != null && toBattlefield
-                && gameQueryService.isCardBlockedFromEnteringFromZone(gameData, foundCard, Zone.LIBRARY);
         if (typedEffect.destination() == LibrarySearchDestination.BATTLEFIELD) {
+            boolean entryBlocked = foundCard != null
+                    && gameQueryService.isCardBlockedFromEnteringFromZone(gameData, foundCard, Zone.LIBRARY);
             List<BattlefieldEntryCard> cards = batchCards == null ? new ArrayList<>() : batchCards;
             List<BattlefieldEntryLibraryRemainder> remainders = batchRemainders == null
                     ? new ArrayList<>() : batchRemainders;
@@ -225,39 +215,15 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
             if (batchCards == null) battlefieldEntryBatchSupport.begin(gameData, cards, remainders);
             return;
         }
-        if (entryBlocked) {
-            gameLogService.append(gameData, GameLog.cardThen(foundCard,
-                    " can't enter the battlefield from a library; it stays in the library."));
-            revealedCards.remove(foundCard);
-            deck.addFirst(foundCard);
-            foundCard = null;
-        }
         if (typedEffect.recordFoundCardManaValue()) {
             entry.setEventValue(foundCard == null ? 0 : gameData.manaValueOf(foundCard));
         }
         if (foundCard != null) {
             revealedCards.remove(foundCard);
-            if (toBattlefield) {
-                permanent = new Permanent(foundCard, Zone.LIBRARY);
-                battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent);
-                if (typedEffect.destination() == LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT) {
-                    Permanent host = gameQueryService.findPermanentById(gameData, entry.getTargetId());
-                    if (host != null) {
-                        equipSupport.attachEquipment(gameData, permanent, host);
-                    }
-                }
-                gameLogService.append(gameData, GameLog.entersBattlefieldUnder(foundCard, playerName));
-
-                if (foundCard.hasType(CardType.PLANESWALKER) && foundCard.getLoyalty() != null) {
-                    permanent.setSummoningSick(false);
-                }
-            } else {
-                gameData.addCardToHand(controllerId, foundCard);
-                gameLogService.append(gameData, GameLog.text(
-                        playerName + " puts " + foundCard.getName() + " into their hand."));
-            }
-
-        } else if (!entryBlocked) {
+            gameData.addCardToHand(controllerId, foundCard);
+            gameLogService.append(gameData, GameLog.text(
+                    playerName + " puts " + foundCard.getName() + " into their hand."));
+        } else {
             gameLogService.append(gameData, GameLog.text(
                     playerName + " reveals their entire library — no matching card was found."));
         }
@@ -268,13 +234,6 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
         } else if (!revealedCards.isEmpty()) {
             Collections.shuffle(revealedCards);
             deck.addAll(revealedCards);
-        }
-
-        if (permanent != null) {
-            battlefieldEntryService.processEntry(gameData, permanent);
-        }
-        if (permanent != null && !gameData.interaction.isAwaitingInput()) {
-            legendRuleService.checkLegendRule(gameData, controllerId);
         }
     }
 }

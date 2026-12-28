@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
+import com.github.laxika.magicalvibes.cards.o.OmnipresentImpostor;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.MagnifyingGlass;
@@ -16,10 +18,11 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AgencyOutfitter.class, MagnifyingGlass.class, ThinkingCap.class, Forest.class, Island.class,
-        WeatheredRunestone.class})
+        WeatheredRunestone.class,
+        OmnipresentImpostor.class,
+        OppositionAgent.class})
 class AgencyOutfitterTest extends BaseCardTest {
 
     @Test
@@ -33,7 +36,8 @@ class AgencyOutfitterTest extends BaseCardTest {
         resolveEnterTriggerAndAcceptSearch();
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(glass.getId(), cap.getId()));
+        harness.handleCardFound(player1, glass);
+        harness.handleCardFound(player1, cap);
 
         harness.assertOnBattlefield(player1, "Magnifying Glass");
         harness.assertOnBattlefield(player1, "Thinking Cap");
@@ -51,7 +55,8 @@ class AgencyOutfitterTest extends BaseCardTest {
         resolveEnterTriggerAndAcceptSearch();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(glass.getId(), cap.getId()));
+        harness.handleCardFound(player1, glass);
+        harness.handleCardFound(player1, cap);
 
         assertThat(findPermanents(player1, "Magnifying Glass")).hasSize(1);
         assertThat(findPermanents(player1, "Thinking Cap")).hasSize(1);
@@ -89,10 +94,10 @@ class AgencyOutfitterTest extends BaseCardTest {
         resolveEnterTriggerAndAcceptSearch();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+        assertThat(offered()).containsExactly(first, second);
+        harness.handleCardFound(player1, second);
 
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(findPermanents(player1, "Magnifying Glass")).hasSize(1);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first);
     }
@@ -107,7 +112,8 @@ class AgencyOutfitterTest extends BaseCardTest {
         resolveEnterTriggerAndAcceptSearch();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(cap.getId()));
+        harness.handleCardChosen(player1, -1);
+        harness.handleCardFound(player1, cap);
 
         assertThat(findPermanents(player1, "Magnifying Glass")).isEmpty();
         harness.assertOnBattlefield(player1, "Thinking Cap");
@@ -127,7 +133,8 @@ class AgencyOutfitterTest extends BaseCardTest {
         resolveEnterTriggerAndAcceptSearch();
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(glass.getId()));
+        harness.handleCardFound(player1, glass);
+        harness.handleCardChosen(player1, -1);
 
         harness.assertOnBattlefield(player1, "Magnifying Glass");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(cap);
@@ -145,7 +152,7 @@ class AgencyOutfitterTest extends BaseCardTest {
         resolveEnterTriggerAndAcceptSearch();
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library);
         assertThat(findPermanents(player1, "Thinking Cap")).isEmpty();
@@ -181,7 +188,8 @@ class AgencyOutfitterTest extends BaseCardTest {
         resolveEnterTriggerAndAcceptSearch();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(glass.getId(), cap.getId()));
+        harness.handleCardFound(player1, glass);
+        harness.handleCardFound(player1, cap);
 
         harness.assertOnBattlefield(player1, "Magnifying Glass");
         harness.assertOnBattlefield(player1, "Thinking Cap");
@@ -201,7 +209,7 @@ class AgencyOutfitterTest extends BaseCardTest {
         resolveEnterTriggerAndAcceptSearch();
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultipleCardsChosen(player1, List.of(cap.getId()));
+        harness.handleCardFound(player1, cap);
 
         harness.assertOnBattlefield(player1, "Thinking Cap");
         harness.assertNotOnBattlefield(player1, "Magnifying Glass");
@@ -221,14 +229,76 @@ class AgencyOutfitterTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(search.validCardIds()).containsExactly(glass.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(glass.getId()));
+        assertThat(offered()).containsExactly(glass);
+        harness.handleCardFound(player1, glass);
 
         harness.assertOnBattlefield(player1, "Magnifying Glass");
         harness.assertNotOnBattlefield(player1, "Thinking Cap");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(cap);
+    }
+
+    @Test
+    @DisplayName("Cards found in two zones enter together, once the search is over")
+    void bothCardsEnterTogether() {
+        MagnifyingGlass glass = new MagnifyingGlass();
+        ThinkingCap cap = new ThinkingCap();
+        harness.setGraveyard(player1, List.of(glass, new Forest()));
+        harness.setHand(player1, List.of(new AgencyOutfitter(), cap));
+        castAgencyOutfitter();
+        resolveEnterTriggerAndAcceptSearch();
+        harness.handleMayAbilityChosen(player1, false);
+
+        harness.handleCardFound(player1, glass);
+        harness.assertNotOnBattlefield(player1, "Magnifying Glass");
+        harness.handleCardFound(player1, cap);
+
+        harness.assertOnBattlefield(player1, "Magnifying Glass");
+        harness.assertOnBattlefield(player1, "Thinking Cap");
+    }
+
+    @Test
+    @DisplayName("Omnipresent Impostor in the library can be found in place of a Magnifying Glass, with a Thinking Cap found too")
+    void cardWithAllNamesStandsForOne() {
+        Card impostor = new OmnipresentImpostor();
+        ThinkingCap cap = new ThinkingCap();
+        harness.setLibrary(player1, List.of(impostor, cap));
+        harness.setHand(player1, List.of(new AgencyOutfitter()));
+        castAgencyOutfitter();
+        resolveEnterTriggerAndAcceptSearch();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.handleCardFound(player1, impostor);
+        harness.handleCardFound(player1, cap);
+
+        harness.assertOnBattlefield(player1, "Omnipresent Impostor");
+        harness.assertOnBattlefield(player1, "Thinking Cap");
+    }
+
+    @Test
+    @DisplayName("Under an opponent's Opposition Agent both finds are exiled for its controller, whatever zone they were in")
+    void oppositionAgentExilesBothFinds() {
+        MagnifyingGlass glass = new MagnifyingGlass();
+        ThinkingCap cap = new ThinkingCap();
+        harness.addToBattlefield(player2, new OppositionAgent());
+        harness.setGraveyard(player1, List.of(glass));
+        harness.setLibrary(player1, List.of(cap));
+        harness.setHand(player1, List.of(new AgencyOutfitter()));
+        castAgencyOutfitter();
+        resolveEnterTriggerAndAcceptSearch();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.handleCardFound(player2, glass);
+        harness.handleCardFound(player2, cap);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(glass, cap);
+        assertThat(gd.exilePlayPermissionHolder(glass.getId())).isEqualTo(player2.getId());
+        assertThat(gd.exilePlayPermissionHolder(cap.getId())).isEqualTo(player2.getId());
+        harness.assertNotOnBattlefield(player1, "Magnifying Glass");
+        harness.assertNotOnBattlefield(player1, "Thinking Cap");
+    }
+
+    private List<Card> offered() {
+        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
     }
 
     private void castAgencyOutfitter() {
@@ -241,6 +311,6 @@ class AgencyOutfitterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.AndOrSearchZonesChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MaySearchLibraryChoice.class);
     }
 }

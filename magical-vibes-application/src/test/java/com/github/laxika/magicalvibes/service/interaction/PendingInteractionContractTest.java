@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingKarnRestart;
 import com.github.laxika.magicalvibes.model.PendingHostileNegotiations;
 import com.github.laxika.magicalvibes.model.PendingBendOrBreak;
@@ -176,14 +174,9 @@ class PendingInteractionContractTest {
                     "p", true);
             assertThat(search.decidingPlayerId()).isEqualTo(chooser);
 
-            PendingInteraction.SearchLibraryAndOrGraveyardChoice agentControlled =
-                    new PendingInteraction.SearchLibraryAndOrGraveyardChoice(target, List.of(), Set.of(), Set.of(),
-                            Set.of(), true, "card", LibrarySearchDestination.HAND, null, null, 0, 1, false, true,
-                            chooser);
+            PendingInteraction agentControlled = new PendingInteraction.LibrarySearch(
+                    LibrarySearchParams.builder(target, List.of()).decisionPlayerId(chooser).build(), "p", true);
             assertThat(agentControlled.decidingPlayerId()).isEqualTo(chooser);
-            PendingInteraction zones = new PendingInteraction.AndOrSearchZonesChoice(agentControlled,
-                    Set.of(Zone.GRAVEYARD));
-            assertThat(zones.decidingPlayerId()).isEqualTo(target);
         }
     }
 

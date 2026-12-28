@@ -122,10 +122,12 @@ class PickTheBrainTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(land);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
-        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        PendingInteraction.CardPick search = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().cards()).isEmpty();
-        harness.handleCardChosen(player1, -1);
+        assertThat(search.validCardIds()).isEmpty();
+        assertThat(harness.promptCardIds(player1)).containsAll(
+                gd.playerDecks.get(player2.getId()).stream().map(Card::getId).toList());
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(harness.getConn1().getMessagesContaining("REVEAL_HAND"))

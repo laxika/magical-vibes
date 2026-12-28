@@ -10,9 +10,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -23,7 +21,6 @@ import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.library.LibraryBottomOrderService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -47,6 +44,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -56,7 +54,6 @@ class LibraryChoiceHandlerServiceTest {
     @Mock private SessionManager sessionManager;
     @Mock private GameQueryService gameQueryService;
     @Mock private GraveyardService graveyardService;
-    @Mock private BattlefieldEntryService battlefieldEntryService;
     @Mock private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     @Mock private GameLogService gameLogService;
     @Mock private CardViewFactory cardViewFactory;
@@ -82,12 +79,7 @@ class LibraryChoiceHandlerServiceTest {
         registry.register(new com.github.laxika.magicalvibes.service.interaction.LibrarySearchInteractionHandler(
                 mock(LibraryChoiceHandlerService.class)));
         service = new LibraryChoiceHandlerService(battlefieldEntryBatchSupport,
-                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.aura.AuraAttachmentService.class), gameQueryService,
-                predicateEvaluationService,
-                graveyardService, battlefieldEntryService,
-                gameLogService, inputCompletionService,
-                playerInputService,
-                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers.class),
+                gameQueryService, predicateEvaluationService, inputCompletionService, playerInputService,
                 librarySearchSupport,
                 new LibrarySelectionService(librarySearchSupport, registry, inputCompletionService, gameLogService,
                         graveyardService, exileService));
@@ -168,15 +160,13 @@ class LibraryChoiceHandlerServiceTest {
         lenient().when(cardViewFactory.create(any(Card.class))).thenReturn(mock(CardView.class));
     }
 
-    /** Sets up a search that puts the card it finds onto the battlefield attached to a permanent: it moves that card itself. */
-    private void beginAttachingSearch(UUID playerId, List<Card> searchCards) {
+    /** A search for one card, over once it is found or left. */
+    private void beginSearch(UUID playerId, List<Card> searchCards) {
+        lenient().when(librarySearchSupport.atNextPart(eq(gd), any())).thenAnswer(invocation ->
+                invocation.<LibrarySearchParams>getArgument(1).withCards(List.of()));
         gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
-                LibrarySearchParams.builder(playerId, searchCards)
-                        .canFailToFind(true)
-                        .destination(LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT)
-                        .attachToPermanentId(UUID.randomUUID())
-                        .build(),
-                "Search your library for a card and put it onto the battlefield attached to that creature.", true));
+                LibrarySearchParams.builder(playerId, searchCards).canFailToFind(true).remainingCount(1).build(),
+                "Search your library for a card.", true));
     }
 
     @Nested
@@ -191,12 +181,12 @@ class LibraryChoiceHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A successful pick ends by going on with the resolution")
+        @DisplayName("A successful pick is recorded for the steps behind the search, and the resolution goes on")
         void successfulPickResumesRemainingEffects() {
             stubCardViewFactory();
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
-            beginAttachingSearch(player1Id, List.of(plains));
+            beginSearch(player1Id, List.of(plains));
 
             StackEntry paused = pausedEntryWithTrailingEffect();
             gd.pendingEffectResolutionEntry = paused;
@@ -204,9 +194,8 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(battlefieldEntryService).putPermanentOntoBattlefield(
-                    eq(gd), eq(player1Id), any(Permanent.class));
-            assertThat(gd.playerDecks.get(player1Id)).doesNotContain(plains);
+            verify(librarySearchSupport).recordFound(eq(gd), eq(paused), argThat(params -> params.found().equals(List.of(plains))));
+            assertThat(gd.playerDecks.get(player1Id)).containsExactly(plains);
             verify(inputCompletionService).finish(gd);
         }
 
@@ -216,7 +205,7 @@ class LibraryChoiceHandlerServiceTest {
             stubCardViewFactory();
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
-            beginAttachingSearch(player1Id, List.of(plains));
+            beginSearch(player1Id, List.of(plains));
 
             StackEntry paused = pausedEntryWithTrailingEffect();
             gd.pendingEffectResolutionEntry = paused;

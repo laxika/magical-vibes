@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.IfNotCast;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SpellFace;
@@ -84,7 +83,7 @@ class SearchWindowCastSupportTest {
         verify(interactionHandlerRegistry).begin(eq(gd), asked.capture());
         var search = (PendingInteraction.LibrarySearch) asked.getValue();
         assertThat(search.params().cards()).containsExactly(bolt);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.CHOOSE_FOR_STEP);
+        assertThat(search.params().onlyChooses()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
         verifyNoInteractions(castSessionService);
     }

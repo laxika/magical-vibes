@@ -82,10 +82,12 @@ class LobotomyTest extends BaseCardTest {
     void searchesLibraryWithNothingToFindWhenHandIsAllBasicLands() {
         castLobotomyAt(List.of(new Forest()));
 
-        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        PendingInteraction.CardPick search = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().cards()).isEmpty();
-        harness.handleCardChosen(player1, -1);
+        assertThat(search.validCardIds()).isEmpty();
+        assertThat(harness.promptCardIds(player1)).containsAll(
+                gd.playerDecks.get(player2.getId()).stream().map(Card::getId).toList());
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         harness.assertInHand(player2, "Forest");
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -96,9 +98,9 @@ class LobotomyTest extends BaseCardTest {
     void shufflesLibraryWhenNoCardCanBeChosen() {
         harness.setLibrary(player2, List.of(new TrainedArmodon(), new StalkingStones()));
         castLobotomyAt(List.of(new Forest()));
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
-        assertThat(gameLogContains("'s library is shuffled.")).isTrue();
+        assertThat(gameLogContains(" shuffles their library.")).isTrue();
     }
 
     @Test
@@ -121,10 +123,12 @@ class LobotomyTest extends BaseCardTest {
     void searchesLibraryWithNothingToFindWhenHandEmpty() {
         castLobotomyAt(List.of());
 
-        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        PendingInteraction.CardPick search = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().cards()).isEmpty();
-        harness.handleCardChosen(player1, -1);
+        assertThat(search.validCardIds()).isEmpty();
+        assertThat(harness.promptCardIds(player1)).containsAll(
+                gd.playerDecks.get(player2.getId()).stream().map(Card::getId).toList());
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
     }

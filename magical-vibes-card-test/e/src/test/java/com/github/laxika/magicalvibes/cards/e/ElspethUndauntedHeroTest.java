@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.model.Card;
@@ -54,18 +55,35 @@ class ElspethUndauntedHeroTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(libraryHoplite.getId(), graveyardHoplite.getId());
-        assertThat(choice.validCardIds()).doesNotContain(handHoplite.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(libraryHoplite, graveyardHoplite);
 
-        harness.handleMultipleCardsChosen(player1, List.of(libraryHoplite.getId()));
+        harness.handleCardFound(player1, libraryHoplite);
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .map(Permanent::getCard)).contains(libraryHoplite);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyardHoplite);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(handHoplite);
         assertThat(elspeth.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("-2 without the library finds the only named card in the graveyard and leaves the library unsearched")
+    void minusTwoWithoutTheLibrary() {
+        addReadyElspeth(4);
+        Card libraryHoplite = namedSunlitHoplite();
+        Card graveyardHoplite = namedSunlitHoplite();
+        harness.setLibrary(player1, List.of(libraryHoplite));
+        harness.setGraveyard(player1, List.of(graveyardHoplite));
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.playerBattlefields.get(player1.getId()).stream()
+                .map(Permanent::getCard)).contains(graveyardHoplite);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryHoplite);
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     @Test

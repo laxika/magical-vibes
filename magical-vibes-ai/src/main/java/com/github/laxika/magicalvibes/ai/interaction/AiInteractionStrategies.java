@@ -26,8 +26,6 @@ public final class AiInteractionStrategies {
         register(new HandCardPickAiStrategy());
         register(new CardPickAiStrategy());
         register(new CommanderReturnChoiceAiStrategy());
-        register(new SearchLibraryAndOrGraveyardChoiceAiStrategy());
-        register(new AndOrSearchZonesChoiceAiStrategy());
         register(new LifeBidChoiceAiStrategy());
         register(new MultiPermanentChoiceAiStrategy());
         register(new MultiGraveyardChoiceAiStrategy());

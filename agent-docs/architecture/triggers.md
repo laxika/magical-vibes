@@ -140,7 +140,7 @@ or wording you are changing and read that section.
 | `CounterChangeEvent` | `PermanentCounterSupport`, keyword handlers | `CounterTriggers` |
 | `TapEvent` | `TapUntapSupport`, tap costs, mana paths, untap step | `TapTriggers` |
 | `LifeEvent` | `LifeSupport` | `LifeTriggers` |
-| `LibraryEvent` | `DrawService.completeDrawCard`, `GameData.discarded` / `finishDiscardEvent` / `surveilled`, `LibrarySearchSupport.beginSearch` / `chooseToSearch`, `LibraryShuffleHelper` | `LibraryTriggers` |
+| `LibraryEvent` | `DrawService.completeDrawCard`, `GameData.discarded` / `finishDiscardEvent` / `surveilled`, `LibrarySearchSupport.beginSearch` / `continueSearch`, `LibraryShuffleHelper` | `LibraryTriggers` |
 | `ActionEvent` | `ActionEvents` | `ActionTriggers` |
 | `ControlChangeEvent`, `AttachmentEvent`, `CrewEvent`, `DayNightEvent`, `RoomEvent` | `CreatureControlService` and where they happen | the matching `…Triggers` |
 | `SagaEvent` | `SagaChapterService` (final chapter triggers), `StackResolutionService` (it resolves) | `SagaTriggers` |

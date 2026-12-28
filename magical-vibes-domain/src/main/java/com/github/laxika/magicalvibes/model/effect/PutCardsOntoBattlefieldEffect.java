@@ -189,7 +189,8 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
     /**
      * What an Aura put onto the battlefield enters attached to: one of these, as whoever it enters under the control
      * of chooses among those it can enchant (CR 303.4f), and with none it stays where it is (CR 303.4g). A subject
-     * that names one permanent or player leaves no choice.
+     * that names one permanent or player leaves no choice. An Equipment enters attached to the one it names, or
+     * unattached when it can't be attached to that.
      */
     public record AttachedTo(PermanentSubject permanents, PlayerSubject players) {
 
@@ -522,7 +523,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
                         as.attackRestriction(), as.attackSide(), as.blocking(), as.countersIf()));
     }
 
-    /** These Aura cards each entering attached to one of the permanents {@code hosts} names. */
+    /** These Aura or Equipment cards each entering attached to one of the permanents {@code hosts} names ({@link AttachedTo}). */
     public PutCardsOntoBattlefieldEffect attachedTo(PermanentSubject hosts) {
         return attachedTo(new AttachedTo(hosts, null));
     }

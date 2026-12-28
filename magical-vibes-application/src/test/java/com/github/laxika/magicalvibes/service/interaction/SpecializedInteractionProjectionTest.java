@@ -71,20 +71,6 @@ class SpecializedInteractionProjectionTest {
     }
 
     @Test
-    @DisplayName("An and/or search's zones are asked as an accept/decline prompt naming the other zones")
-    void andOrSearchZonesChoiceIsAnAcceptDecline() {
-        InteractionPromptMessage message = prompt(new PendingInteraction.AndOrSearchZonesChoice(
-                new PendingInteraction.SearchLibraryAndOrGraveyardChoice(controllerId, List.of(), Set.of(), true,
-                        "Dragon card"),
-                Set.of(Zone.HAND, Zone.GRAVEYARD)));
-
-        assertThat(message.shape()).isEqualTo(InteractionShape.ACCEPT_DECLINE);
-        assertThat(message.prompt()).isEqualTo(
-                "Do you search your library for a Dragon card? If you don't, you search only your hand and your"
-                        + " graveyard.");
-    }
-
-    @Test
     @DisplayName("A yes/no question is an accept/decline prompt that says whether it can be paid")
     void yesNoPickIsAcceptDecline() {
         InteractionPromptMessage question = prompt(new PendingInteraction.YesNoPick(
@@ -310,18 +296,11 @@ class SpecializedInteractionProjectionTest {
                 new CardChoiceContext.CastOneWithoutPaying()));
         InteractionPromptMessage choosePlayable = prompt(PendingInteraction.CardPick.one(controllerId, List.of(first, second),
                 GameText.plain("Choose"), new CardChoiceContext.CastForManaCost()));
-        InteractionPromptMessage searchForTwo = prompt(new PendingInteraction.SearchLibraryAndOrGraveyardChoice(
-                controllerId, List.of(first, second), Set.of(first.getId(), second.getId()), true, "land card",
-                com.github.laxika.magicalvibes.model.LibrarySearchDestination.HAND, 2));
-        InteractionPromptMessage mustFindInGraveyard = prompt(new PendingInteraction.SearchLibraryAndOrGraveyardChoice(
-                controllerId, List.of(first, second), Set.of(first.getId()), true, "land card"));
 
         assertThat(optionalPlay.maxCount()).isEqualTo(1);
         assertThat(optionalPlay.minCount()).isIn(null, 0);
         assertThat(choosePlayable.maxCount()).isEqualTo(1);
         assertThat(choosePlayable.minCount()).isEqualTo(1);
-        assertThat(searchForTwo.maxCount()).isEqualTo(2);
-        assertThat(mustFindInGraveyard.minCount()).isEqualTo(1);
     }
 
     @Test

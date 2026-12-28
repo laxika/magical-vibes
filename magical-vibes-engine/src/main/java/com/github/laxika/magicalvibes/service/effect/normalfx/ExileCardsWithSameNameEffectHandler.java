@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.CardChoiceContext.ExileFoundCards.SearchedZones;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -160,29 +159,16 @@ public class ExileCardsWithSameNameEffectHandler implements NormalEffectHandlerB
             }
             offered.addAll(matching(cards, names));
         }
-        if (names.isEmpty() && e.cards() != null && searchedZones.contains(Zone.LIBRARY)
-                && searchedZones.contains(Zone.HAND)) {
-            // "Search that player's graveyard, hand, and library" with no card chosen: there is nothing to find, but
-            // the library may still be searched (CR 701.23a).
-            librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
-                    LibrarySearchParams.builder(searcherId, List.<Card>of())
-                            .targetPlayerId(playerId)
-                            .canFailToFind(true)
-                            .shuffleAfterSelection(true)
-                            .build(),
-                    "You may search the library; no card was named, so there is nothing to find.", true,
-                    gameData.playerIdToName.get(searcherId) + " may search "
-                            + gameData.playerIdToName.get(playerId) + "'s library.");
-            return;
-        }
         // A search looks at every card of the zones searched even when none of them can be found (CR 701.23a), so the
-        // searcher is shown a hidden zone searched for a name with no match; a search for no name is no search here.
+        // searcher is shown a hidden zone searched for a name with no match. "Search that player's graveyard, hand, and
+        // library" with no card chosen shows them too, with nothing to find; any other search for no name is none.
         boolean looksAtHiddenZone = !names.isEmpty()
-                && (searchedZones.contains(Zone.LIBRARY) || searchedZones.contains(Zone.HAND));
+                ? searchedZones.contains(Zone.LIBRARY) || searchedZones.contains(Zone.HAND)
+                : e.cards() != null && searchedZones.contains(Zone.LIBRARY) && searchedZones.contains(Zone.HAND);
         if (!offered.isEmpty() || looksAtHiddenZone) {
             playerInputService.beginSameNameExileChoice(gameData, searcherId, offered, e.maxCount(), playerId,
-                    String.join(", ", names), sourceId, new SearchedZones(searchedZones, libraryTopCards), shuffles,
-                    graveyardFoundWithTheRest);
+                    names.isEmpty() ? null : String.join(", ", names), sourceId,
+                    new SearchedZones(searchedZones, libraryTopCards), shuffles, graveyardFoundWithTheRest);
             return;
         }
         if (shuffles && gameData.playerDecks.get(playerId) != null) {

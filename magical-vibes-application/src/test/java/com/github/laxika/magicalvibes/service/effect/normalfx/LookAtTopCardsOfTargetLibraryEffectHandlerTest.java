@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -147,7 +146,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
             PendingInteraction.LibrarySearch search =
                     gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-            assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.CHOOSE_FOR_STEP);
+            assertThat(search.params().onlyChooses()).isTrue();
         }
 
         @Test

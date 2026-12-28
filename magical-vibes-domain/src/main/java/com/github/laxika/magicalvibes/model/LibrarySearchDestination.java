@@ -5,17 +5,10 @@ public enum LibrarySearchDestination {
     /** The found cards are revealed and stay in the library, which is then shuffled ({@code SearchLibraryEffect}). */
     REVEAL_ONLY,
     /**
-     * The found cards stay in the library, for later steps of the resolution to move
-     * ({@link LibrarySearchParams#onlySelects()}). On an effect it is a search whose own text does nothing more with
-     * them: neither revealed nor moved nor shuffled in by the search.
+     * The found cards stay in the library, for later steps of the resolution to move: a search whose own text does
+     * nothing more with them, neither reveal nor move nor shuffle.
      */
     KEEP_IN_LIBRARY,
-    /**
-     * No search at all: a step of the resolution that chooses among cards its player looked at or was shown asks through
-     * the search window ({@code ChooseCardEffect.pickingInSearchWindow}, {@link LibrarySearchParams#onlyChooses()}).
-     * Nothing moves, and what applies to searching a library doesn't apply.
-     */
-    CHOOSE_FOR_STEP,
     BATTLEFIELD,
     BATTLEFIELD_TAPPED,
     EXILE_IMPRINT,
@@ -29,9 +22,6 @@ public enum LibrarySearchDestination {
     EXILE_FACE_DOWN,
     TOP_OF_LIBRARY,
     GRAVEYARD,
-    /** Put the chosen card (an Aura) onto the battlefield attached to a specific permanent named by
-     *  {@link LibrarySearchParams#attachToPermanentId()} (Sovereigns of Lost Alara). */
-    BATTLEFIELD_ATTACHED_TO_PERMANENT,
     /** Put the chosen card onto the battlefield under the searching player's control (Bribery). */
     BATTLEFIELD_UNDER_SEARCHER
 }

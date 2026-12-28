@@ -7,6 +7,13 @@ import java.util.UUID;
 /**
  * Parameter object for initiating a library search interaction.
  * Use the static {@link #builder(UUID, List)} method to construct instances.
+ *
+ * <p>A search only finds: each card it finds stays where it is, and when the search is over all of them are recorded as
+ * the parked entry's {@code StepKind.SEARCH} step. The effect's following steps move them and shuffle.
+ *
+ * @param onlyChooses whether nothing is searched: the resolving effect only asks which of these cards its player chooses,
+ *                    and is resolved again with the answer ({@link GameData#answerCardPicks}); what applies to searching
+ *                    a library doesn't apply ({@link #choosing})
  */
 public record LibrarySearchParams(
         UUID playerId,
@@ -20,11 +27,9 @@ public record LibrarySearchParams(
         List<SearchPart> laterParts,
         List<Card> sourceCards,
         boolean withoutLibrary,
-        boolean shuffleAfterSelection,
+        boolean onlyChooses,
         String prompt,
-        LibrarySearchDestination destination,
         int topLibraryCardLimit,
-        UUID attachToPermanentId,
         boolean allowCastFromLibraryWhileSearching,
         Set<UUID> castOnlyCardIds
 ) {
@@ -32,28 +37,9 @@ public record LibrarySearchParams(
         if (limits == null) {
             limits = SearchLimits.NONE;
         }
-        // A search that only selects leaves the shuffle to a step of its effect.
-        shuffleAfterSelection &= destination != LibrarySearchDestination.KEEP_IN_LIBRARY;
         found = found == null ? List.of() : List.copyOf(found);
         laterParts = laterParts == null ? List.of() : List.copyOf(laterParts);
         castOnlyCardIds = castOnlyCardIds == null ? Set.of() : Set.copyOf(castOnlyCardIds);
-    }
-
-    /**
-     * Whether this is a search that only selects: each card it finds stays in the library, and when the search is over all
-     * of them are recorded as the parked entry's {@code StepKind.SEARCH} step. The effect's following steps move them
-     * and shuffle.
-     */
-    public boolean onlySelects() {
-        return destination == LibrarySearchDestination.KEEP_IN_LIBRARY;
-    }
-
-    /**
-     * Whether nothing is searched: the resolving effect only asks which of these cards its player chooses, and is resolved
-     * again with the answer ({@link GameData#answerCardPicks}).
-     */
-    public boolean onlyChooses() {
-        return destination == LibrarySearchDestination.CHOOSE_FOR_STEP;
     }
 
     /**
@@ -66,9 +52,8 @@ public record LibrarySearchParams(
                 .canFailToFind(mayChooseNone)
                 .targetPlayerId(libraryOwnerId)
                 .sourceCards(lookedAt)
-                .shuffleAfterSelection(false)
+                .onlyChooses(true)
                 .prompt(prompt)
-                .destination(LibrarySearchDestination.CHOOSE_FOR_STEP)
                 .build();
     }
 
@@ -136,11 +121,9 @@ public record LibrarySearchParams(
         private List<SearchPart> laterParts = List.of();
         private List<Card> sourceCards;
         private boolean withoutLibrary;
-        private boolean shuffleAfterSelection = true;
+        private boolean onlyChooses;
         private String prompt;
-        private LibrarySearchDestination destination = LibrarySearchDestination.HAND;
         private int topLibraryCardLimit;
-        private UUID attachToPermanentId;
         private boolean allowCastFromLibraryWhileSearching;
         private Set<UUID> castOnlyCardIds = Set.of();
 
@@ -161,11 +144,9 @@ public record LibrarySearchParams(
             this.laterParts = params.laterParts;
             this.sourceCards = params.sourceCards;
             this.withoutLibrary = params.withoutLibrary;
-            this.shuffleAfterSelection = params.shuffleAfterSelection;
+            this.onlyChooses = params.onlyChooses;
             this.prompt = params.prompt;
-            this.destination = params.destination;
             this.topLibraryCardLimit = params.topLibraryCardLimit;
-            this.attachToPermanentId = params.attachToPermanentId;
             this.allowCastFromLibraryWhileSearching = params.allowCastFromLibraryWhileSearching;
             this.castOnlyCardIds = params.castOnlyCardIds;
         }
@@ -228,8 +209,8 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder shuffleAfterSelection(boolean shuffleAfterSelection) {
-            this.shuffleAfterSelection = shuffleAfterSelection;
+        private Builder onlyChooses(boolean onlyChooses) {
+            this.onlyChooses = onlyChooses;
             return this;
         }
 
@@ -238,18 +219,8 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder destination(LibrarySearchDestination destination) {
-            this.destination = destination;
-            return this;
-        }
-
         public Builder topLibraryCardLimit(int topLibraryCardLimit) {
             this.topLibraryCardLimit = topLibraryCardLimit;
-            return this;
-        }
-
-        public Builder attachToPermanentId(UUID attachToPermanentId) {
-            this.attachToPermanentId = attachToPermanentId;
             return this;
         }
 
@@ -261,8 +232,8 @@ public record LibrarySearchParams(
         public LibrarySearchParams build() {
             return new LibrarySearchParams(
                     playerId, decisionPlayerId, cards, canFailToFind, targetPlayerId, remainingCount,
-                    limits, found, laterParts, sourceCards, withoutLibrary, shuffleAfterSelection, prompt, destination,
-                    topLibraryCardLimit, attachToPermanentId, allowCastFromLibraryWhileSearching, castOnlyCardIds);
+                    limits, found, laterParts, sourceCards, withoutLibrary, onlyChooses, prompt,
+                    topLibraryCardLimit, allowCastFromLibraryWhileSearching, castOnlyCardIds);
         }
     }
 }

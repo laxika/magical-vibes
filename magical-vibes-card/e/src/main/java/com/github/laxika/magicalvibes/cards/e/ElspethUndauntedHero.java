@@ -7,11 +7,12 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
@@ -32,8 +33,8 @@ public class ElspethUndauntedHero extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new SearchLibraryAndOrGraveyardForCardsEffect(
-                        new CardNamedPredicate("Sunlit Hoplite"), 1, LibrarySearchDestination.BATTLEFIELD)),
+                List.of(new SearchLibraryEffect(new CardNamedPredicate("Sunlit Hoplite"),
+                        LibrarySearchDestination.BATTLEFIELD).andOrIn(Zone.GRAVEYARD)),
                 "−2: Search your library and/or graveyard for a card named Sunlit Hoplite and put it onto the battlefield. "
                         + "If you search your library this way, shuffle."));
 

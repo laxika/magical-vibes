@@ -105,8 +105,8 @@ Owner: `MaySearchLibraryChoiceInteractionHandler`: a yes puts the search, `chose
 Why: one decline can't say both "didn't search" (no shuffle, Boldwyr Heavyweights ruling) and "found nothing".
 
 ### An "and/or" search chooses its zones first (CR 701.23a, 701.23h)
-A search of the library "and/or" another zone asks whether the library is searched (`PendingInteraction.AndOrSearchZonesChoice`) before any card is shown; a searched library counts and shuffles whatever is found. An "and" search asks nothing and searches the library once.
-Owner: `AndOrSearchZonesChoiceInteractionHandler`, `SearchLibraryEffectHandler` (`inLibraryAndGraveyard()`).
+A search of the library "and/or" another zone asks whether the library is searched (`PendingInteraction.MaySearchLibraryChoice`) before any card is shown; a searched library counts and shuffles whatever is found. An "and" search asks nothing and searches the library once.
+Owner: `SearchLibraryEffectHandler` (`andOrIn(...)`, `inLibraryAndGraveyard()`), `MaySearchLibraryChoiceInteractionHandler`.
 Why: reading the zones from the pick made a pick of nothing a library search and a graveyard pick none (the Dark Supplicant rulings).
 
 ### Refining a begun prompt is presentation-only

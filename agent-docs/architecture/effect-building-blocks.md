@@ -239,11 +239,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - A prevention prevents in the damage pools so the affected player orders it (CR 616.1), and every prevention sends the
   damage-prevented event.
 - A library search begins at `LibrarySearchSupport.beginSearch` (a later part of one search: `continueSearch`, CR 701.23h; a "may
-  search": `maySearch`, then `chooseToSearch`), which checks prevention, records it once and fixes Aven Mindcensor's top N (kept on the resolving `StackEntry` for the later
+  search" asks `maySearch` before), which checks prevention, records it once and fixes Aven Mindcensor's top N (kept on the resolving `StackEntry` for the later
   parts); it then ends with `endSearch` or presents with the `BegunSearch` send. Finding nothing is still a search (CR 701.23a).
   What a search can find, and which cards together, is its `SearchLimits`; the first offer, each later one and an Opposition
   Agent's player all ask `LibrarySearchSupport.stillFindable`.
-- A search only selects (`LibrarySearchParams.onlySelects`, `LibrarySelectionService`): the found
+- A search only selects (`LibrarySelectionService`): the found
   cards stay in the library until the last pick, are recorded once as the SEARCH step, and the steps
   `SearchLibraryEffect.followingSteps()` adds as the search begins (a put step, then the shuffle) move them together. One
   search for several cards goes through its `SearchPart`s (`LibrarySearchParams.laterParts`, `LibrarySearchSupport.atNextPart`):

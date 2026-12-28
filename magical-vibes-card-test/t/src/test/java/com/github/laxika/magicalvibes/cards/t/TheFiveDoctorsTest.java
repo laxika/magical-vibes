@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
@@ -16,10 +17,10 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TheFiveDoctors.class, TheFourthDoctor.class, TheTenthDoctor.class, Forest.class, LeoninArbiter.class,
-        PsychogenicProbe.class})
+        PsychogenicProbe.class,
+        GrafdiggersCage.class})
 class TheFiveDoctorsTest extends BaseCardTest {
 
     @Test
@@ -36,9 +37,8 @@ class TheFiveDoctorsTest extends BaseCardTest {
         harness.castKickedSorcery(player1, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class)
-                .validCardIds()).containsExactly(graveyardDoctor.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardDoctor.getId()));
+        assertThat(offered()).containsExactly(graveyardDoctor);
+        harness.handleCardFound(player1, graveyardDoctor);
 
         harness.assertOnBattlefield(player1, "The Fourth Doctor");
         assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
@@ -59,7 +59,7 @@ class TheFiveDoctorsTest extends BaseCardTest {
         harness.castKickedSorcery(player1, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryDoctor);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardDoctor);
@@ -87,16 +87,10 @@ class TheFiveDoctorsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactlyInAnyOrderElementsOf(
-                doctors.stream().map(Card::getId).toList());
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
-                doctors.stream().map(Card::getId).toList())).isInstanceOf(IllegalStateException.class);
+        assertThat(offered()).containsExactlyInAnyOrderElementsOf(doctors);
+        doctors.subList(0, 5).forEach(doctor -> harness.handleCardFound(player1, doctor));
 
-        harness.handleMultipleCardsChosen(player1,
-                doctors.subList(0, 5).stream().map(Card::getId).toList());
-
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrderElementsOf(doctors.subList(0, 5));
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(doctors.get(5));
@@ -120,12 +114,10 @@ class TheFiveDoctorsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.maxCount()).isEqualTo(5);
-        assertThat(choice.validCardIds()).containsExactly(libraryDoctor.getId(), graveyardDoctor.getId());
+        assertThat(offered()).containsExactly(libraryDoctor, graveyardDoctor);
 
-        harness.handleMultipleCardsChosen(player1, List.of(libraryDoctor.getId(), graveyardDoctor.getId()));
+        harness.handleCardFound(player1, libraryDoctor);
+        harness.handleCardFound(player1, graveyardDoctor);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(libraryDoctor, graveyardDoctor);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonDoctor);
@@ -148,9 +140,8 @@ class TheFiveDoctorsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class))
-                .isNotNull();
-        harness.handleMultipleCardsChosen(player1, List.of(libraryDoctor.getId(), graveyardDoctor.getId()));
+        harness.handleCardFound(player1, libraryDoctor);
+        harness.handleCardFound(player1, graveyardDoctor);
 
         harness.assertOnBattlefield(player1, "The Tenth Doctor");
         harness.assertOnBattlefield(player1, "The Fourth Doctor");
@@ -173,12 +164,38 @@ class TheFiveDoctorsTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
-        PendingInteraction.SearchLibraryAndOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(graveyardDoctor.getId());
-        harness.handleMultipleCardsChosen(player1, List.of());
+        assertThat(offered()).containsExactly(graveyardDoctor);
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Kicked under Grafdigger's Cage, the Doctors found stay in the zones they were found in")
+    void kickedDoctorsThatCannotEnterStay() {
+        Card libraryDoctor = new TheTenthDoctor();
+        Card graveyardDoctor = new TheFourthDoctor();
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        harness.setLibrary(player1, List.of(libraryDoctor));
+        harness.setGraveyard(player1, List.of(graveyardDoctor));
+        harness.setHand(player1, List.of(new TheFiveDoctors()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 10);
+
+        harness.castKickedSorcery(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardFound(player1, libraryDoctor);
+        harness.handleCardFound(player1, graveyardDoctor);
+
+        harness.assertNotOnBattlefield(player1, "The Tenth Doctor");
+        harness.assertNotOnBattlefield(player1, "The Fourth Doctor");
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryDoctor);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardDoctor);
+    }
+
+    private List<Card> offered() {
+        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
     }
 }

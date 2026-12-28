@@ -26,11 +26,11 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The picks of a library search that only selects ({@link LibrarySearchParams#onlySelects()}): one card is found at a
- * time within the search's {@link SearchLimits}, and every card found stays where it is, offered no more. One part of
- * the search follows another ({@link LibrarySearchParams#laterParts()}). When the search is over, the cards it found are
- * recorded as the parked entry's {@link StepKind#SEARCH} step and the resolution goes on with the steps behind the
- * search, which move the cards together and shuffle. The search itself never shuffles.
+ * The picks of a library search: one card is found at a time within the search's {@link SearchLimits}, and every card
+ * found stays where it is, offered no more. One part of the search follows another ({@link
+ * LibrarySearchParams#laterParts()}). When the search is over, the cards it found are recorded as the parked entry's
+ * {@link StepKind#SEARCH} step and the resolution goes on with the steps behind the search, which move the cards
+ * together and shuffle. The search itself never shuffles.
  *
  * <p>Under an Opposition Agent each card found is exiled as it is found, so the following steps don't see it.
  */
@@ -118,7 +118,7 @@ public class LibrarySelectionService {
      * Opposition Agent: the searching opponent exiles the card found, and the Agent's controller
      * ({@code player}, who made the choice) may play it for as long as it remains exiled.
      */
-    void exileUnderOppositionAgent(GameData gameData, Player player, PendingInteraction.LibrarySearch search,
+    private void exileUnderOppositionAgent(GameData gameData, Player player, PendingInteraction.LibrarySearch search,
                                    Card chosenCard, List<Card> sourceZone, UUID zoneOwnerId) {
         if (!sourceZone.removeIf(card -> card.getId().equals(chosenCard.getId()))) {
             throw new IllegalStateException("Chosen card not found in library");
