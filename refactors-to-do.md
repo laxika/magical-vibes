@@ -9,37 +9,28 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 136. A spell's targets in graveyards are chosen by two separate `if` chains over eight effect types
+## 136. The last two steps of one description for targets in graveyards
 
-**Status:** open · **Found:** 2026-12-28, architecture survey
+**Status:** in progress · **Found:** 2026-12-28, architecture survey
 
-**Problem.** `SpellCastingService.handCastGraveyardTargets` (562 lines) handles a cast from hand and
-`zoneCastGraveyardTargetChoice` (173 lines) a cast from any other zone. Both look for the same effect records one by one
-(`ReturnTargetCardsFromGraveyardToHandEffect`, `...ToBattlefieldEffect`, `ShuffleTargetCardsFromGraveyardIntoLibraryEffect`,
-`PutTargetCardsFromGraveyardOnTopOfLibraryEffect`, `ExileCardsFromGraveyardEffect`, `IndependentlyTargetedGraveyardCardsEffect`,
-`ReturnUpToOneOfEachFilter...`, `ReturnTargetCreaturesOfChosenType...`) and work out scope, count and refusal for each. The hand
-version's `oneOfEachFilterGraveyardEffect != null` branch is in its `else if` chain twice, word for word, so the second can never
-run. The answers go through `GraveyardTargetOperationState`, about 28 loose fields that each branch sets and clears by hand.
-`GraveyardTargetingService`, `GraveyardTargetingSupport`, `TargetLegalityService`, `CastTargetSupport`, `ActivationTargets`,
-`ValidTargetService` and the AI test for some of the same types again.
+**What there is.** Every effect states the target cards it takes in graveyards (`CardEffect.graveyardTargets()`), one service judges them
+(`GraveyardTargetGroups`), and a spell's are chosen in its cast session before its costs. The separate chains for each zone are gone.
 
-**Why it matters.** A rule fixed for one zone is not fixed for the other, a new "target cards in a graveyard" effect needs a branch
-in each place, and a field a branch forgets to clear leaks into the next cast.
+**Left.**
 
-**Proposed direction.** `CardSubject.TargetGraveyardCards` (filter, scope, minimum and maximum, X, single graveyard, target player)
-already describes such a target and 11 cards use it. Make it, or a list of it for several groups, the only description: each effect
-states its own, and one method turns it into candidates, bounds, a refusal or a prompt for every zone. Then fold the effect records
-into a verb over that subject. The state object becomes the prompt's own context record. Expected to remove 1,000 lines or more.
+1. `GraveyardTargetOperationState` still holds loose fields for the open question, which one use can leave behind for the next. Each use should be
+   a context record on `PendingInteraction.MultiGraveyardChoice`. Written, compiled and not tested: ref `refactor/R136-stage5` in the work
+   repository `~/.cache/mv-refactor/repo.git`; `progress/R136.md` there says how to go on.
+2. Fold the records that hold nothing but "which cards" and "where to" into the verbs over `Subjects.targetGraveyardCards(...)`: put on top of the
+   library, shuffle into the library, one of each filter, the chosen creature type, and the plain returns to hand and exiles (plan, stage 6).
+   `ReturnTargetCardsFromGraveyardToBattlefieldEffect` stays for entry 137.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 136: one description and one code path for a spell's targets in graveyards. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and architecture/casting-stack.md first. Start by deleting the unreachable second
-oneOfEachFilterGraveyardEffect branch in SpellCastingService.handCastGraveyardTargets. Then tabulate, for each effect type, what the
-hand and the zone path compute (scope, min, max, X, refusal), and list every difference; settle each with the rules and rulings
-before merging, since one of the two is wrong. Show me the table and the target design, then migrate one effect type at a time with
-tests for a hand cast, a flashback cast and a cast from exile. Don't commit.
+Do the rest of refactors-to-do.md entry 136. Read AGENTS.md, agent-docs/ARCHITECTURE.md, architecture/casting-stack.md and the graveyard target part of
+agent-docs/SUBJECTS_REFERENCE.md first. Take the state object first, with a cast cancelled at its graveyard question as a test. Then fold one record per
+batch, with the card tests of its cards. Don't commit.
 ```
 
 ---
@@ -563,6 +554,20 @@ No card and no service creates the amount `CardsDelved`; Murktide Regent, for wh
 branch and `countDelvedCards`, and `StackEntry.delvedCardIds` is set by `SpellCastingService` and copied by `CopySupport`.
 
 **Likely fix:** delete the record, its branch, the stack entry's field with its two writers and the lines on it in `EFFECTS_INDEX.md` and `EFFECTS_QUICK_REFERENCE.md`.
+
+---
+
+## 160. Two kinds of graveyard targets still have checks of their own
+**Found:** 2026-12-28, while giving a spell's and an ability's graveyard targets one description
+
+`GraveyardTargetGroups` judges the target cards of every effect that states target groups (`CardEffect.graveyardTargets()`), for spells, abilities,
+triggers, new targets and the check on resolution. Two kinds state none and keep branches of their own:
+
+- `ExileCardsEffect` with a scope `TARGET_CARDS_ANY_GRAVEYARD`, `TARGET_CARDS_OPPONENT_GRAVEYARD` or `TARGET_CARDS_CONTROLLER_GRAVEYARD` (Rag Dealer): three
+  branches of about 30 lines each in `TargetLegalityService.checkMultiTargetGraveyardAbility`, and their own cases in `ValidTargetService`, `GraveyardTargetingSupport`
+  and `ActivationTargets`. The same exile written with the subject `Subjects.targetGraveyardCards(...)` needs none of them, so the scopes could go.
+- a single target card of `ReturnCardFromGraveyardEffect` (`targetGraveyard`), which entry 137 takes apart: with a `CardSubject` for "which card" it becomes a target
+  group of one, and `SpellCastingService.checkTargetLegality` loses `needsSingleGraveyardTargeting` and what hangs on it.
 
 ---
 
