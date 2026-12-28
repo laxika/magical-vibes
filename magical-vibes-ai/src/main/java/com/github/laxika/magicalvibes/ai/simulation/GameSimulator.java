@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.ai.SpellEvaluator;
 import com.github.laxika.magicalvibes.ai.TargetPolarity;
 import com.github.laxika.magicalvibes.ai.TargetPolarityClassifier;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.ai.interaction.LibraryRevealPick;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastStep;
@@ -1321,18 +1322,9 @@ public class GameSimulator {
                 for (int k = 0; k < distribution.cards().size(); k++) cardIndices.add(k);
                 gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardDistribution(cardIndices));
             }
-            case PendingInteraction.LibraryRevealChoice lrc -> {
-                if (lrc.validCardIds() != null && !lrc.validCardIds().isEmpty()) {
-                    if (lrc.lifeCostPerSelection() > 0) {
-                        // Each card costs life (Moonlight Bargain): none is chosen, as LibraryRevealChoiceAiStrategy does.
-                        gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardsChosen(List.of()));
-                    } else {
-                        // Normal library reveal: choose as many valid cards as the interaction allows.
-                        gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardsChosen(
-                                lrc.validCardIds().stream().limit(Math.max(0, lrc.maxCount())).toList()));
-                    }
-                }
-            }
+            case PendingInteraction.LibraryRevealChoice choice -> gameService.handleInteractionAnswer(gd,
+                    senderFor(gd, player),
+                    new InteractionAnswer.CardsChosen(LibraryRevealPick.of(choice, gd, gameQueryService)));
             case PendingInteraction.MultiPermanentChoice choice
                     when choice.context() instanceof MultiPermanentChoiceContext.ActivatedAbilityCostPermanents cost
                     && cost.fewest() != null ->

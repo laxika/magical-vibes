@@ -47,6 +47,9 @@ import com.github.laxika.magicalvibes.cards.g.GriffinCanyon;
 import com.github.laxika.magicalvibes.cards.g.GriffinSentinel;
 import com.github.laxika.magicalvibes.cards.b.BloodArtist;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.Terror;
+import com.github.laxika.magicalvibes.cards.r.RipSpawnHunter;
+import com.github.laxika.magicalvibes.cards.a.AoTheDawnSky;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.t.TymaretTheMurderKing;
@@ -2147,5 +2150,49 @@ class GameSimulatorTest {
 
         assertThatThrownBy(() -> simulator.applyAction(unbound, player1.getId(), new SimulationAction.PassPriority()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("trigger pipeline");
+    }
+
+    @Test
+    @DisplayName("Cards put onto the battlefield within a total mana value are chosen within it in a simulated game")
+    void choosesCardsWithinATotalManaValue() {
+        harness.setLibrary(player1, List.of(new HillGiant(), new GrizzlyBears(), new GrizzlyBears()));
+        harness.addToBattlefield(player1, new AoTheDawnSky());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new Terror()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Ao, the Dawn Sky"));
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Look at the top seven cards of your library. Put any number of nonland "
+                + "permanent cards with total mana value 4 or less from among them onto the battlefield. Put the rest on "
+                + "the bottom of your library in a random order.");
+        assertThat(gd.stack).hasSize(1);
+
+        GameData copy = simulator.copyOf(gd);
+        simulator.applyAction(copy, player1.getId(), new SimulationAction.PassPriority());
+
+        assertThat(copy.interaction.isAwaitingInput()).isFalse();
+        assertThat(copy.playerBattlefields.get(player1.getId())).extracting(permanent -> permanent.getCard().getName())
+                .containsExactly("Hill Giant");
+    }
+
+    @Test
+    @DisplayName("Cards that must have different powers are chosen with different powers in a simulated game")
+    void choosesCardsWithDifferentPowers() {
+        Permanent rip = harness.addToBattlefieldAndReturn(player1, new RipSpawnHunter());
+        rip.tap();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new HillGiant(), new Forest()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
+        assertThat(gd.stack).hasSize(1);
+
+        GameData copy = simulator.copyOf(gd);
+        simulator.applyAction(copy, player1.getId(), new SimulationAction.PassPriority());
+
+        assertThat(copy.interaction.isAwaitingInput()).isFalse();
+        assertThat(copy.playerHands.get(player1.getId())).extracting(Card::getName)
+                .containsExactlyInAnyOrder("Grizzly Bears", "Hill Giant");
     }
 }
