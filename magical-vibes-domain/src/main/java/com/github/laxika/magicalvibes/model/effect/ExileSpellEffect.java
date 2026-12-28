@@ -32,10 +32,6 @@ public record ExileSpellEffect(int suspendTimeCounters, int screamCounterCount,
         this(suspendTimeCounters, 0, null);
     }
 
-    public ExileSpellEffect(int suspendTimeCounters, int screamCounterCount) {
-        this(suspendTimeCounters, screamCounterCount, null);
-    }
-
     public static ExileSpellEffect withScreamCounters(int screamCounterCount) {
         return new ExileSpellEffect(0, screamCounterCount, null);
     }

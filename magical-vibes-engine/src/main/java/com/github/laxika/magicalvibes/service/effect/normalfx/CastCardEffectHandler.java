@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces;
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -60,7 +59,6 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final SubjectResolutionService subjectResolutionService;
     private final AmountEvaluationService amountEvaluationService;
-    private final CastingPermissionService castingPermissionService;
     private final HandFreeCastOfferSupport handFreeCastOfferSupport;
     private final ResolutionPlayFaces resolutionPlayFaces;
     private final SearchWindowCastSupport searchWindowCastSupport;

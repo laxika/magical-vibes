@@ -12,9 +12,4 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
  * @param ability the activated ability the copy was made from, or {@code null}
  */
 public record CopyAbilityRetargetEffect(ActivatedAbility ability) implements CardEffect {
-
-    /** Targets recomputed from the copy's own effects and target filter. */
-    public CopyAbilityRetargetEffect() {
-        this(null);
-    }
 }

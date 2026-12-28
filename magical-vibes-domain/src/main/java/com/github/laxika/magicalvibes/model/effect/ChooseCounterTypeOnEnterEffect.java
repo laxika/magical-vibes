@@ -17,10 +17,6 @@ public record ChooseCounterTypeOnEnterEffect(List<CounterType> counterTypes, int
         this(Arrays.asList(counterTypes), choicesRequired);
     }
 
-    public ChooseCounterTypeOnEnterEffect(List<CounterType> counterTypes) {
-        this(counterTypes, 1);
-    }
-
     public ChooseCounterTypeOnEnterEffect {
         counterTypes = List.copyOf(counterTypes);
         if (counterTypes.isEmpty()) {

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
@@ -26,7 +25,6 @@ import java.util.UUID;
  * replacements), then transfers the resulting pool (Drain Power) or makes that player lose it for
  * delayed {C} (Pygmy Hippo).
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class DrainTargetPlayersLandManaEffectHandler implements NormalEffectHandlerBean {

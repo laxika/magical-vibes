@@ -13,11 +13,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
  */
 public record ReorderTopCardsOfLibraryEffect(DynamicAmount count, PlayerSubject player,
                                              LibraryDecisionMaker decisionMaker) implements CardEffect {
-    /** Convenience constructor using the controller as the decision-maker. */
-    public ReorderTopCardsOfLibraryEffect(DynamicAmount count, PlayerSubject player) {
-        this(count, player, LibraryDecisionMaker.CONTROLLER);
-    }
-
     /** Convenience constructor for a fixed number of cards in a specified library. */
     public ReorderTopCardsOfLibraryEffect(int count, PlayerSubject player) {
         this(new Fixed(count), player, LibraryDecisionMaker.CONTROLLER);

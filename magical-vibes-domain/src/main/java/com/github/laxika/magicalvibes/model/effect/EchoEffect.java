@@ -38,23 +38,11 @@ public record EchoEffect(String manaCost, DynamicAmount dynamicManaCost, HandCar
         this(null, dynamicManaCost, null, null, List.of());
     }
 
-    public EchoEffect(DynamicAmount dynamicManaCost, List<CardEffect> paidEffects) {
-        this(null, dynamicManaCost, null, null, paidEffects);
-    }
-
     public EchoEffect(HandCardCost handCardCost) {
         this(null, null, handCardCost, null, List.of());
     }
 
-    public EchoEffect(HandCardCost handCardCost, List<CardEffect> paidEffects) {
-        this(null, null, handCardCost, null, paidEffects);
-    }
-
     public EchoEffect(CostEffect cost) {
         this(null, null, null, cost, List.of());
-    }
-
-    public EchoEffect(CostEffect cost, List<CardEffect> paidEffects) {
-        this(null, null, null, cost, paidEffects);
     }
 }

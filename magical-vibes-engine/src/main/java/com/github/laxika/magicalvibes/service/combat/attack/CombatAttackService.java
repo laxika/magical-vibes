@@ -60,7 +60,6 @@ import com.github.laxika.magicalvibes.service.combat.CombatTriggerService;
 import com.github.laxika.magicalvibes.service.combat.MaxGainFlow;
 import com.github.laxika.magicalvibes.service.effect.CombatCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -144,8 +143,6 @@ public class CombatAttackService {
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PlayerInputService playerInputService;
     private final CombatCostPaymentService combatCostPaymentService;
-    private final com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
-    private final StaticEffectConditionResolver staticEffectConditionResolver;
     private final CardCatalog cardCatalog;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final CombatCompanionRestrictions combatCompanionRestrictions;

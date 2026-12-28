@@ -155,15 +155,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     record Teach() implements PermanentChoiceContext {}
 
-    /**
-     * Stonehewer Giant and Quest for the Holy Relic: attach the just-placed Equipment
-     * {@code equipmentPermanentId} to the chosen creature. When {@code shuffleLibraryAfterAttach} is set,
-     * the controller's library is shuffled once the attachment choice is made.
-     */
-    record AttachEquipmentToCreature(UUID equipmentPermanentId, UUID controllerId,
-                                     boolean shuffleLibraryAfterAttach) implements PermanentChoiceContext {
-            }
-
     record AttachSacrificedEquipmentToTarget(UUID targetCreatureId, List<UUID> equipmentPermanentIds)
             implements PermanentChoiceContext {
         public AttachSacrificedEquipmentToTarget {

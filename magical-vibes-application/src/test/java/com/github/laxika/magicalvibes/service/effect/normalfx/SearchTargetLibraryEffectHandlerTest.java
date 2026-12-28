@@ -94,7 +94,7 @@ class SearchTargetLibraryEffectHandlerTest {
         lenient().when(amountEvaluationService.evaluate(any(GameData.class), any(), any())).thenReturn(2);
         lenient().when(subjectResolutionService.bindCardSubjects(any(), any(), any(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(3));
-        handler = new SearchTargetLibraryEffectHandler(gameLogService, support, amountEvaluationService,
+        handler = new SearchTargetLibraryEffectHandler(support, amountEvaluationService,
                 subjectResolutionService);
     }
 

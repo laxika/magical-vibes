@@ -10,9 +10,4 @@ package com.github.laxika.magicalvibes.model.effect;
  * {@code MadnessCast} option.
  */
 public record MadnessMayCastEffect(String madnessCost) implements CardEffect {
-
-    /** Resolve cost from the card's MadnessCast at resolution time. */
-    public MadnessMayCastEffect() {
-        this(null);
-    }
 }

@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicLong;
 @Slf4j
 public class AiDecisionScheduler {
 
-    private static final long DEFAULT_DECISION_DELAY_MS = 800;
     private static final long SLOW_DISPATCH_THRESHOLD_MS = 1_000;
 
     private final String schedulerId;
@@ -28,10 +27,6 @@ public class AiDecisionScheduler {
     private boolean gameStateDirty;
     private volatile AiDecisionKind activeDecisionKind;
     private volatile AiDecisionKind lastHandledDecisionKind;
-
-    public AiDecisionScheduler(String schedulerId, AiDecisionEngine engine) {
-        this(schedulerId, engine, DEFAULT_DECISION_DELAY_MS);
-    }
 
     public AiDecisionScheduler(String schedulerId, AiDecisionEngine engine, long decisionDelayMs) {
         this.schedulerId = schedulerId;

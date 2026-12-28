@@ -71,27 +71,12 @@ public record CopyTriggeringSpellEffect(boolean tokenCopy, boolean retargetToSou
         }
     }
 
-    public CopyTriggeringSpellEffect(boolean tokenCopy, boolean retargetToSource, boolean mayChooseNewTargets,
-                                     boolean permanentSpellToken, boolean grantHasteToPermanentSpell,
-                                     boolean sacrificeAtEndStep, Set<Keyword> grantedKeywords,
-                                     Set<CardType> additionalTypes, Set<CardSupertype> removedSupertypes,
-                                     List<CardSubtype> additionalSubtypes, Integer powerOverride,
-                                     Integer toughnessOverride, int copies, DynamicAmount dynamicCopies) {
-        this(tokenCopy, retargetToSource, mayChooseNewTargets, permanentSpellToken, grantHasteToPermanentSpell,
-                sacrificeAtEndStep, grantedKeywords, additionalTypes, removedSupertypes, additionalSubtypes,
-                powerOverride, toughnessOverride, copies, dynamicCopies, false, null, false, null);
-    }
-
     public CopyTriggeringSpellEffect() {
         this(false, false, true);
     }
 
     public CopyTriggeringSpellEffect(boolean tokenCopy) {
         this(tokenCopy, false, true);
-    }
-
-    public CopyTriggeringSpellEffect(boolean tokenCopy, boolean retargetToSource) {
-        this(tokenCopy, retargetToSource, true);
     }
 
     public CopyTriggeringSpellEffect(boolean tokenCopy, boolean retargetToSource, boolean mayChooseNewTargets) {

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AlternatingHandExileEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Component;
  * {@link com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService} once the hand is
  * empty.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AlternatingHandExileEffectHandler implements NormalEffectHandlerBean {

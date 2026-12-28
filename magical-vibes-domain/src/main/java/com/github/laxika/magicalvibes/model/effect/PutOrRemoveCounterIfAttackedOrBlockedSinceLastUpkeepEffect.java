@@ -10,8 +10,4 @@ public record PutOrRemoveCounterIfAttackedOrBlockedSinceLastUpkeepEffect(
         PermanentSubject subject,
         CounterType counterType
 ) implements CardEffect {
-
-    public PutOrRemoveCounterIfAttackedOrBlockedSinceLastUpkeepEffect(CounterType counterType) {
-        this(Subjects.source(), counterType);
-    }
 }

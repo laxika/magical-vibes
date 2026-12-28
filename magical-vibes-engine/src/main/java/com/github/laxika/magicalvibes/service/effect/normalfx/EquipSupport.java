@@ -12,12 +12,9 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -29,14 +26,11 @@ import java.util.UUID;
  * Shared equip and attach helpers. {@link #canAttach} is the attach verb's legality for any Aura, Equipment or
  * Fortification (CR 701.3), {@link #attachTogether} the move of all that one instruction attaches; the {@code canAttachEquipment} forms are the Equipment part.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class EquipSupport {
 
     private final GameQueryService gameQueryService;
-    private final GameLogService gameLogService;
-    private final PermanentRemovalService permanentRemovalService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final UnattachTriggerSupport unattachTriggerSupport;
     private final AttachmentTriggers attachmentTriggers;

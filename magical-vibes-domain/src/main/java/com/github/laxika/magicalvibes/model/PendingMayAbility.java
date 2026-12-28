@@ -39,7 +39,6 @@ public record PendingMayAbility(
         Integer xValue,
         Integer triggeringPermanentToughnessAtTrigger,
         long triggeringCardGraveyardEntryVersion,
-        Card heldCard,
         UUID grantingPermanentId,
         StackEntry triggeringSpellSnapshot,
         long sourceGraveyardEntryVersion,
@@ -58,12 +57,12 @@ public record PendingMayAbility(
                              Permanent sourcePermanentSnapshot, UUID sourceControllerId, UUID triggeringCardId,
                              int eventValue, UUID triggeringPermanentId, Integer sourcePowerAtTrigger,
                              Integer xValue, Integer triggeringPermanentToughnessAtTrigger,
-                             long triggeringCardGraveyardEntryVersion, Card heldCard, UUID grantingPermanentId,
+                             long triggeringCardGraveyardEntryVersion, UUID grantingPermanentId,
                              StackEntry triggeringSpellSnapshot, long sourceGraveyardEntryVersion) {
         this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId, lifeCost,
                 additionalLifeCost, attackedTargetId, activePlayerId, choicePlayerId, sourcePermanentSnapshot,
                 sourceControllerId, triggeringCardId, eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
-                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, heldCard,
+                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
                 grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, null);
     }
 
@@ -81,13 +80,13 @@ public record PendingMayAbility(
                              Permanent sourcePermanentSnapshot, UUID sourceControllerId, UUID triggeringCardId,
                              int eventValue, UUID triggeringPermanentId, Integer sourcePowerAtTrigger,
                              Integer xValue, Integer triggeringPermanentToughnessAtTrigger,
-                             long triggeringCardGraveyardEntryVersion, Card heldCard, UUID grantingPermanentId,
+                             long triggeringCardGraveyardEntryVersion, UUID grantingPermanentId,
                              StackEntry triggeringSpellSnapshot) {
         this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId,
                 lifeCost, additionalLifeCost, attackedTargetId, activePlayerId,
                 choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId, eventValue,
                 triggeringPermanentId, sourcePowerAtTrigger, xValue, triggeringPermanentToughnessAtTrigger,
-                triggeringCardGraveyardEntryVersion, heldCard, grantingPermanentId, triggeringSpellSnapshot, -1L);
+                triggeringCardGraveyardEntryVersion, grantingPermanentId, triggeringSpellSnapshot, -1L);
     }
 
     /**
@@ -102,37 +101,18 @@ public record PendingMayAbility(
                              Permanent sourcePermanentSnapshot, UUID sourceControllerId, UUID triggeringCardId,
                              int eventValue, UUID triggeringPermanentId, Integer sourcePowerAtTrigger,
                              Integer xValue, Integer triggeringPermanentToughnessAtTrigger,
-                             long triggeringCardGraveyardEntryVersion, Card heldCard, UUID grantingPermanentId) {
+                             long triggeringCardGraveyardEntryVersion, UUID grantingPermanentId) {
         this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId,
                 lifeCost, additionalLifeCost, attackedTargetId, activePlayerId,
                 choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId, eventValue,
                 triggeringPermanentId, sourcePowerAtTrigger, xValue, triggeringPermanentToughnessAtTrigger,
-                triggeringCardGraveyardEntryVersion, heldCard, grantingPermanentId, null);
+                triggeringCardGraveyardEntryVersion, grantingPermanentId, null);
     }
 
     /**
      * Constructor for a question no granted triggered ability asked. {@code grantingPermanentId} is the permanent that
      * granted the triggered ability that asked it (the Equipment of "you may sacrifice this Equipment"), which the
      * stack entry the accepted ability resolves as carries ({@code StackEntry.getGrantingPermanentId()}).
-     */
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
-                             UUID targetCardId, String manaCost, UUID sourcePermanentId,
-                             int lifeCost, int additionalLifeCost,
-                             UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
-                             Permanent sourcePermanentSnapshot, UUID sourceControllerId, UUID triggeringCardId,
-                             int eventValue, UUID triggeringPermanentId, Integer sourcePowerAtTrigger,
-                             Integer xValue, Integer triggeringPermanentToughnessAtTrigger,
-                             long triggeringCardGraveyardEntryVersion, Card heldCard) {
-        this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId,
-                lifeCost, additionalLifeCost, attackedTargetId, activePlayerId,
-                choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId, eventValue,
-                triggeringPermanentId, sourcePowerAtTrigger, xValue, triggeringPermanentToughnessAtTrigger,
-                triggeringCardGraveyardEntryVersion, heldCard, null);
-    }
-
-    /**
-     * Constructor without a held card: the card, in no zone, that a resolving ability held out of its destination
-     * until this question is answered ("you may put it onto the battlefield; otherwise put it into your hand").
      */
     public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
@@ -193,16 +173,6 @@ public record PendingMayAbility(
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
-                             Permanent sourcePermanentSnapshot, UUID sourceControllerId, UUID triggeringCardId) {
-        this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId,
-                lifeCost, additionalLifeCost, attackedTargetId, activePlayerId,
-                choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId, 0);
-    }
-
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
-                             UUID targetCardId, String manaCost, UUID sourcePermanentId,
-                             int lifeCost, int additionalLifeCost,
-                             UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
                              Permanent sourcePermanentSnapshot, UUID sourceControllerId, int eventValue) {
         this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId,
                 lifeCost, additionalLifeCost, attackedTargetId, activePlayerId,
@@ -230,25 +200,11 @@ public record PendingMayAbility(
     }
 
     public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
-                             UUID targetCardId, UUID sourceControllerId) {
-        this(sourceCard, controllerId, effects, description, targetCardId, null, null,
-                0, 0, null, null, null, null, sourceControllerId, null, 0);
-    }
-
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId) {
         this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId,
                 lifeCost, additionalLifeCost, attackedTargetId, activePlayerId, null, null);
-    }
-
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
-                             UUID targetCardId, String manaCost, UUID sourcePermanentId,
-                             int lifeCost, int additionalLifeCost,
-                             UUID attackedTargetId) {
-        this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId,
-                lifeCost, additionalLifeCost, attackedTargetId, null);
     }
 
     public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description) {
@@ -287,13 +243,6 @@ public record PendingMayAbility(
                 0, additionalLifeCost, null, null);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
-                             UUID targetCardId, String manaCost, UUID sourcePermanentId,
-                             int lifeCost, int additionalLifeCost) {
-        this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId,
-                lifeCost, additionalLifeCost, null, null);
-    }
-
     /**
      * This ability with {@code cardId} as the card the trigger event was about ("that card") and the graveyard
      * incarnation it had ({@code -1}: none), carried from the stack entry that asked the question.
@@ -304,7 +253,7 @@ public record PendingMayAbility(
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, cardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
                 triggeringPermanentToughnessAtTrigger, graveyardEntryVersion,
-                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
+                grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
     }
 
     /**
@@ -316,7 +265,7 @@ public record PendingMayAbility(
                 sourcePermanentId, lifeCost, additionalLifeCost, attackedTargetId,
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
-                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, heldCard,
+                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
                 grantingPermanentId, triggeringSpellSnapshot, version, gainLink);
     }
 
@@ -326,7 +275,7 @@ public record PendingMayAbility(
                 sourcePermanentId, lifeCost, additionalLifeCost, attackedTargetId,
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
-                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, heldCard,
+                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
                 grantingPermanentId, spell == null ? null : new StackEntry(spell), sourceGraveyardEntryVersion, gainLink);
     }
 
@@ -336,7 +285,7 @@ public record PendingMayAbility(
                 sourcePermanentId, lifeCost, additionalLifeCost, attackedTargetId,
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
-                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, heldCard, permanentId,
+                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, permanentId,
                 triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
     }
 
@@ -346,7 +295,7 @@ public record PendingMayAbility(
                 sourcePermanentId, lifeCost, additionalLifeCost, attackedTargetId,
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
-                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, heldCard,
+                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
                 grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, link);
     }
 
@@ -356,7 +305,7 @@ public record PendingMayAbility(
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
                 updatedEventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
                 triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
-                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
+                grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
     }
 
     /**

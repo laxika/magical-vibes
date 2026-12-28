@@ -163,11 +163,6 @@ public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boole
         this(castableTypes, false, null, false, List.copyOf(additionalCosts));
     }
 
-    public AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boolean castableColorless,
-                                           CardPredicate filter) {
-        this(castableTypes, castableColorless, filter, false);
-    }
-
     public AllowCastFromTopOfLibraryEffect(CardPredicate filter) {
         this(Set.of(), false, filter, false);
     }

@@ -30,10 +30,6 @@ public record RemoveCounterFromControlledPermanentCost(List<CounterType> allowed
         this(List.of(CounterType.ANY), 1, null, false);
     }
 
-    public RemoveCounterFromControlledPermanentCost(List<CounterType> allowedCounterTypes) {
-        this(allowedCounterTypes, 1, null, false);
-    }
-
     public RemoveCounterFromControlledPermanentCost(CounterType... allowedCounterTypes) {
         this(List.of(allowedCounterTypes), 1, null, false);
     }

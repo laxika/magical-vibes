@@ -73,8 +73,6 @@ class ExileCardsEffectHandlerTest {
     @Mock
     private GraveyardReturnSupport graveyardReturnSupport;
     @Mock
-    private PermanentCounterSupport permanentCounterSupport;
-    @Mock
     private SubjectResolutionService subjectResolutionService;
 
     private GameData gd;
@@ -97,8 +95,7 @@ class ExileCardsEffectHandlerTest {
         gd.playerGraveyards.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
 
         GraveyardService graveyardService = new GraveyardService(
-                gameQueryService, gameLogService, exileService, predicateEvaluationService,
-                permanentCounterSupport);
+                gameQueryService, gameLogService, exileService, predicateEvaluationService);
         handler = new ExileCardsEffectHandler(gameQueryService, gameLogService, exileService,
                 permanentRemovalService, predicateEvaluationService, graveyardReturnSupport, graveyardService,
                 subjectResolutionService);

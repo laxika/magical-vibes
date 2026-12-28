@@ -11,10 +11,6 @@ public record WaterbendCost(int amount, boolean scalesWithX, boolean optional) i
         this(amount, false, false);
     }
 
-    public WaterbendCost(int amount, boolean scalesWithX) {
-        this(amount, scalesWithX, false);
-    }
-
     public static WaterbendCost optional(int amount) {
         return new WaterbendCost(amount, false, true);
     }

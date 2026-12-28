@@ -57,11 +57,6 @@ public record TokenCopyBatch(StackEntry entry, Permanent sourcePermanent, Create
         }
     }
 
-    public TokenCopyBatch(StackEntry entry, Permanent sourcePermanent, CreateTokenCopyOfTargetPermanentEffect effect,
-                          Consumer<Card> copyException) {
-        this(entry, sourcePermanent, effect, copyException, null, null, null, null, false, null);
-    }
-
     /** The attack target of the copies of {@code copiedCard}, or {@code null} when none was given for it. */
     public UUID attackTargetOf(Card copiedCard) {
         return attackTargets == null ? null : attackTargets.get(copiedCard);

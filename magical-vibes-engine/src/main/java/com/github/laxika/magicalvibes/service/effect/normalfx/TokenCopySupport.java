@@ -80,7 +80,6 @@ public class TokenCopySupport {
     private final BattlefieldEntryService battlefieldEntryService;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final PermanentCounterSupport permanentCounterSupport;
     private final SagaChapterService sagaChapterService;
     private final PlayerInputService playerInputService;
     private final com.github.laxika.magicalvibes.service.aura.AuraAttachmentService auraAttachmentService;

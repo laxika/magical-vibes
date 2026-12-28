@@ -405,8 +405,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
                     mock(InventoryManagementEffectHandler.class),
                     mock(ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler.class),
                     choosePermanentsEffectHandler, mock(JuxtaposeSupport.class),
-                    provider(resolutionCostPaymentService),
-                    provider(mock(com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService.class)));
+                    provider(resolutionCostPaymentService));
         }
 
         @Test

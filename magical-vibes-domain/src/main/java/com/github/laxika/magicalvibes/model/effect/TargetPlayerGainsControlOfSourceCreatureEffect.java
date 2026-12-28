@@ -50,10 +50,6 @@ public record TargetPlayerGainsControlOfSourceCreatureEffect(PlayerSubject playe
         this(true, null, Duration.PERMANENT);
     }
 
-    public TargetPlayerGainsControlOfSourceCreatureEffect(boolean targetsPlayer) {
-        this(targetsPlayer, null, Duration.PERMANENT);
-    }
-
     public TargetPlayerGainsControlOfSourceCreatureEffect(boolean targetsPlayer, CardEffect thenEffect) {
         this(targetsPlayer, thenEffect, Duration.PERMANENT);
     }

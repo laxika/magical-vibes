@@ -101,13 +101,6 @@ public record ReturnTargetCardsFromGraveyardToBattlefieldEffect(
                 GraveyardSearchScope.CONTROLLERS_GRAVEYARD, false, false, false);
     }
 
-    /** Creates a fixed-cap form that puts counters on each returned permanent. */
-    public ReturnTargetCardsFromGraveyardToBattlefieldEffect(CardPredicate filter, int maxTargets,
-                                                              CounterType counterType, int counterCount) {
-        this(filter, maxTargets, false, false, null, 0, null, null, counterType, counterCount,
-                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, false, false, false);
-    }
-
     /** Creates a fixed-cap form that also restricts the chosen cards' total mana value. */
     public ReturnTargetCardsFromGraveyardToBattlefieldEffect(CardPredicate filter, int maxTargets,
                                                               int maxTotalManaValue) {
@@ -184,25 +177,6 @@ public record ReturnTargetCardsFromGraveyardToBattlefieldEffect(
                 filter, 3, false, false, null, 0, null, null, null, null, 0,
                 GraveyardSearchScope.CONTROLLERS_GRAVEYARD, false, false, false,
                 3, 0, false, false, true);
-    }
-
-    public ReturnTargetCardsFromGraveyardToBattlefieldEffect(CardPredicate filter, int maxTargets,
-                                                              boolean fromBattlefieldThisTurn,
-                                                              boolean enterTapped,
-                                                              DynamicAmount dynamicMaxTargets,
-                                                              int maxTotalManaValue,
-                                                              CardColor grantColor,
-                                                              CardSubtype grantSubtype,
-                                                              CounterType counterType,
-                                                              int counterCount,
-                                                              GraveyardSearchScope source,
-                                                              boolean singleGraveyard,
-                                                              boolean grantHaste,
-                                                              boolean sacrificeAtEndStep,
-                                                              int minTargets) {
-        this(filter, maxTargets, fromBattlefieldThisTurn, enterTapped, dynamicMaxTargets, maxTotalManaValue,
-                null, grantColor, grantSubtype, counterType, counterCount, source, singleGraveyard,
-                grantHaste, sacrificeAtEndStep, minTargets, 0);
     }
 
     public ReturnTargetCardsFromGraveyardToBattlefieldEffect(CardPredicate filter, int maxTargets,

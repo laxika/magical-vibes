@@ -25,15 +25,6 @@ public record CraftMaterialCost(int minimumCount, CardType requiredType, CardSub
                 requireActivatedAbility, allowsAdditionalMaterials, null, false, false);
     }
 
-    public CraftMaterialCost(int minimumCount, CardType requiredType, CardSubtype requiredSubtype,
-                             List<CardSubtype> requiredSubtypes, boolean nonlandOnly,
-                             boolean requireActivatedAbility, boolean allowsAdditionalMaterials,
-                             CardPredicate requiredCardPredicate, boolean graveyardOnly) {
-        this(minimumCount, requiredType, requiredSubtype, requiredSubtypes, nonlandOnly,
-                requireActivatedAbility, allowsAdditionalMaterials, requiredCardPredicate,
-                graveyardOnly, false);
-    }
-
     public CraftMaterialCost() {
         this(1, CardType.ARTIFACT, null, List.of(), false, false, false, null, false, false);
     }
@@ -42,12 +33,6 @@ public record CraftMaterialCost(int minimumCount, CardType requiredType, CardSub
                              boolean requireActivatedAbility) {
         this(minimumCount, requiredType, null, List.of(), nonlandOnly, requireActivatedAbility, false,
                 null, false, false);
-    }
-
-    public CraftMaterialCost(int minimumCount, CardType requiredType, CardSubtype requiredSubtype,
-                             boolean nonlandOnly, boolean requireActivatedAbility) {
-        this(minimumCount, requiredType, requiredSubtype, List.of(), nonlandOnly,
-                requireActivatedAbility, false, null, false, false);
     }
 
     public CraftMaterialCost(CardSubtype requiredSubtype) {

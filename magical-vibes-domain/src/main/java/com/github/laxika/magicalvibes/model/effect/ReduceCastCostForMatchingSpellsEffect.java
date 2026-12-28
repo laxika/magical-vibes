@@ -42,12 +42,6 @@ public record ReduceCastCostForMatchingSpellsEffect(
 ) implements AmountsFixedWhenFloatedEffect {
 
     public ReduceCastCostForMatchingSpellsEffect(CardPredicate predicate, DynamicAmount amount,
-                                                  CostModificationScope scope, Set<Zone> sourceZones,
-                                                  boolean plotFromHandOnly) {
-        this(predicate, amount, scope, sourceZones, plotFromHandOnly, false);
-    }
-
-    public ReduceCastCostForMatchingSpellsEffect(CardPredicate predicate, DynamicAmount amount,
                                                   CostModificationScope scope) {
         this(predicate, amount, scope, Set.of(), false, false);
     }

@@ -112,15 +112,6 @@ public record ExchangeControlOfTargetPermanentsEffect(
     }
 
     public ExchangeControlOfTargetPermanentsEffect(
-            PermanentPredicate targetPredicate, boolean requireOpponentManaValueNotGreater,
-            boolean requireFirstTargetControlledByController, boolean sourceIsFirstTarget,
-            boolean requireSharedArtifactOrCreatureType, boolean triggeringPermanentIsFirstTarget) {
-        this(targetPredicate, requireOpponentManaValueNotGreater, false, requireFirstTargetControlledByController,
-                sourceIsFirstTarget, requireSharedArtifactOrCreatureType, triggeringPermanentIsFirstTarget,
-                false, false, null, false);
-    }
-
-    public ExchangeControlOfTargetPermanentsEffect(
             PermanentPredicate targetPredicate, boolean requireOpponentManaValueNotGreater) {
         this(targetPredicate, requireOpponentManaValueNotGreater, false, true, false, false, false,
                 false, false, null, false);

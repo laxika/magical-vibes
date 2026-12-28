@@ -9,10 +9,6 @@ import java.util.Set;
 public record GrantKeywordsToOwnCreaturesWithPowerAtMostTargetEffect(Set<Keyword> keywords)
         implements KeywordGrantingEffect {
 
-    public GrantKeywordsToOwnCreaturesWithPowerAtMostTargetEffect(Keyword keyword) {
-        this(Set.of(keyword));
-    }
-
     public GrantKeywordsToOwnCreaturesWithPowerAtMostTargetEffect {
         keywords = Set.copyOf(keywords);
         if (keywords.isEmpty()) {

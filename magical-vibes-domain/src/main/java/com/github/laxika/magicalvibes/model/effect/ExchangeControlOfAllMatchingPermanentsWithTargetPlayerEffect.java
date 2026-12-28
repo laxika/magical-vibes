@@ -9,10 +9,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 public record ExchangeControlOfAllMatchingPermanentsWithTargetPlayerEffect(
         PermanentPredicate filter, Duration duration) implements CardEffect, ControlStealingEffect {
 
-    public ExchangeControlOfAllMatchingPermanentsWithTargetPlayerEffect(PermanentPredicate filter) {
-        this(filter, Duration.PERMANENT);
-    }
-
     @Override
     public Duration controlDuration() {
         return duration;

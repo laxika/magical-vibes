@@ -35,7 +35,6 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RagingRiverEffectHandler;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.MayEffectHandlerRegistry;
@@ -55,7 +54,6 @@ public class MayAbilityHandlerService {
     private final MayCastHandlerService mayCastHandlerService;
     private final MayCopyHandlerService mayCopyHandlerService;
     private final MayMiscHandlerService mayMiscHandlerService;
-    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final EffectResolutionService effectResolutionService;
     private final BendOrBreakEffectHandler bendOrBreakEffectHandler;
@@ -75,7 +73,6 @@ public class MayAbilityHandlerService {
                                     MayCastHandlerService mayCastHandlerService,
                                     MayCopyHandlerService mayCopyHandlerService,
                                     MayMiscHandlerService mayMiscHandlerService,
-                                    GameQueryService gameQueryService,
                                     GameLogService gameLogService,
                                     EffectResolutionService effectResolutionService,
                                     BendOrBreakEffectHandler bendOrBreakEffectHandler,
@@ -87,7 +84,6 @@ public class MayAbilityHandlerService {
         this.mayCastHandlerService = mayCastHandlerService;
         this.mayCopyHandlerService = mayCopyHandlerService;
         this.mayMiscHandlerService = mayMiscHandlerService;
-        this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.effectResolutionService = effectResolutionService;
         this.bendOrBreakEffectHandler = bendOrBreakEffectHandler;

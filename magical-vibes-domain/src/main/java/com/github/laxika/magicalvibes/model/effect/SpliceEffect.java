@@ -54,10 +54,6 @@ public record SpliceEffect(SpliceHost host, List<CastingCost> costs,
         this(host, costs, splicedEffects, Set.of());
     }
 
-    public SpliceEffect(CardSubtype ontoSubtype, List<CastingCost> costs, List<CardEffect> splicedEffects) {
-        this(SpliceHost.subtype(ontoSubtype), costs, splicedEffects);
-    }
-
     public SpliceEffect(CardSubtype ontoSubtype, List<CastingCost> costs) {
         this(SpliceHost.subtype(ontoSubtype), costs, List.of());
     }

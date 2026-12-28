@@ -45,9 +45,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 @Component
 public class DamagePreventionService {
 
-    @org.springframework.beans.factory.annotation.Autowired
-    private com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
-
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
     private final DamagePreventionReplacementSupport damagePreventionReplacementSupport;

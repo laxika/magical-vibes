@@ -65,7 +65,7 @@ class UnstableFootingTest extends BaseCardTest {
     void preventionLockClearedAtEndOfTurn() {
         gd.addShield(new DamageCantBePreventedEffect());
 
-        new com.github.laxika.magicalvibes.service.turn.TurnCleanupService(null, null)
+        new com.github.laxika.magicalvibes.service.turn.TurnCleanupService(null)
                 .resetEndOfTurnModifiers(gd);
 
         assertThat(gd.damageCantBePreventedThisTurn()).isFalse();

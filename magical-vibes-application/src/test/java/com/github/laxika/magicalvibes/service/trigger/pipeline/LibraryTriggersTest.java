@@ -153,7 +153,7 @@ class LibraryTriggersTest {
         });
         EventAbilitySupport abilities = new EventAbilitySupport(triggerIndex, stackService, conditionEvaluationService,
                 gameLogService, gameQueryService);
-        sut = new LibraryTriggers(abilities, triggerIndex, stackService, predicateEvaluationService,
+        sut = new LibraryTriggers(abilities, stackService, predicateEvaluationService,
                 conditionEvaluationService, gameQueryService, gameOutcomeService, gameLogService, playerInputService,
                 stateTriggerService);
         player1Id = UUID.randomUUID();

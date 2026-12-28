@@ -20,10 +20,6 @@ public record ExileTargetCreatureCardFromGraveyardPutCounterOnSourceEffect(
         this(scope, ABILITY_LINK);
     }
 
-    public ExileTargetCreatureCardFromGraveyardPutCounterOnSourceEffect() {
-        this(GraveyardSearchScope.ALL_GRAVEYARDS);
-    }
-
     /**
      * This exile as another object borrowed it, recording {@code link} instead: the borrower's own "cards exiled with
      * it" don't count what it exiles (CR 607.2a, 607.5).

@@ -141,7 +141,7 @@ class TriggeredAbilityStackServiceTest {
     @BeforeEach
     void setUp() {
         stackService = new TriggeredAbilityStackService(conditionEvaluationService, gameQueryService,
-                gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), targetTriggers, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class), amountEvaluationService,
+                gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), targetTriggers, amountEvaluationService,
                 predicateEvaluationService, triggerTargetCollector);
         org.springframework.test.util.ReflectionTestUtils.setField(stackService, "attackTriggers", attackTriggers);
         gd = new GameData(UUID.randomUUID(), "test-game", PLAYER1_ID, "Player1");

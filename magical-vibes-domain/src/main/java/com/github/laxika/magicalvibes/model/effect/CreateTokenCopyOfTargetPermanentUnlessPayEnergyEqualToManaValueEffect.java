@@ -8,10 +8,6 @@ package com.github.laxika.magicalvibes.model.effect;
 public record CreateTokenCopyOfTargetPermanentUnlessPayEnergyEqualToManaValueEffect(
         CreateTokenCopyOfTargetPermanentEffect copyEffect) implements CardEffect {
 
-    public CreateTokenCopyOfTargetPermanentUnlessPayEnergyEqualToManaValueEffect() {
-        this(new CreateTokenCopyOfTargetPermanentEffect(false, false, false, true));
-    }
-
     public CreateTokenCopyOfTargetPermanentUnlessPayEnergyEqualToManaValueEffect(
             CreateTokenCopyOfTargetPermanentEffect copyEffect) {
         this.copyEffect = java.util.Objects.requireNonNull(copyEffect, "copyEffect");

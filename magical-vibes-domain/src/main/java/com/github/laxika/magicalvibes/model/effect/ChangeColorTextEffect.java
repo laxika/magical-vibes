@@ -33,13 +33,6 @@ public record ChangeColorTextEffect(boolean colorWordsAllowed, boolean landTypes
                                     CardSubtype fixedReplacementCreatureType) implements CardEffect {
 
     public ChangeColorTextEffect(boolean colorWordsAllowed, boolean landTypesAllowed, boolean canTargetSpell,
-                                boolean untilEndOfTurn, boolean creatureTypesAllowed,
-                                CardSubtype excludedReplacementCreatureType) {
-        this(colorWordsAllowed, landTypesAllowed, canTargetSpell, untilEndOfTurn, creatureTypesAllowed,
-                excludedReplacementCreatureType, null);
-    }
-
-    public ChangeColorTextEffect(boolean colorWordsAllowed, boolean landTypesAllowed, boolean canTargetSpell,
                                 boolean untilEndOfTurn, boolean creatureTypesAllowed) {
         this(colorWordsAllowed, landTypesAllowed, canTargetSpell, untilEndOfTurn, creatureTypesAllowed,
                 creatureTypesAllowed ? CardSubtype.WALL : null, null);

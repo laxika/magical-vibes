@@ -38,10 +38,6 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
      */
     public record PaymentOption(String manaCost, boolean multikicker, int maxPayments, int graveyardCards,
                                 int handCards) {
-
-        public PaymentOption(String manaCost, boolean multikicker, int maxPayments) {
-            this(manaCost, multikicker, maxPayments, 0, 0);
-        }
     }
 
     public RepeatableAdditionalManaCost {
@@ -71,18 +67,9 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
         this(manaCosts, false, Integer.MAX_VALUE, null, 0);
     }
 
-    public RepeatableAdditionalManaCost(List<String> manaCosts, boolean multikicker) {
-        this(manaCosts, multikicker, Integer.MAX_VALUE, null, 0);
-    }
-
     public RepeatableAdditionalManaCost(List<String> manaCosts, boolean multikicker,
                                         int maxPaymentsPerCost) {
         this(manaCosts, multikicker, maxPaymentsPerCost, null, 0);
-    }
-
-    public RepeatableAdditionalManaCost(List<String> manaCosts, boolean multikicker,
-                                        int maxPaymentsPerCost, List<PaymentOption> paymentOptions) {
-        this(manaCosts, multikicker, maxPaymentsPerCost, paymentOptions, 0);
     }
 
     public static RepeatableAdditionalManaCost multikicker(List<String> manaCosts) {

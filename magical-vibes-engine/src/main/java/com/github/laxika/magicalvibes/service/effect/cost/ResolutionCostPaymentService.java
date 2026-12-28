@@ -116,8 +116,6 @@ import com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
@@ -316,13 +314,7 @@ public class ResolutionCostPaymentService {
     private PlayerInputService playerInputService;
     @Autowired
     @Lazy
-    private PlayerInteractionSupport playerInteractionSupport;
-    @Autowired
-    @Lazy
     private ManaSpendRules manaSpendRules;
-    @Autowired
-    @Lazy
-    private PermanentCounterSupport permanentCounterSupport;
     @Autowired
     @Lazy
     private CounterPaymentSupport counterPaymentSupport;

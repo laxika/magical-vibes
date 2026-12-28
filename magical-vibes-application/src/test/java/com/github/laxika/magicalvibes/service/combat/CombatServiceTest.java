@@ -7,11 +7,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
-import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
@@ -56,14 +53,8 @@ class CombatServiceTest {
     @Mock
     private GameMutationCoordinator mutationCoordinator;
 
-    @Mock
-    private GameLogService gameLogService;
 
-    @Mock
-    private PermanentRemovalService permanentRemovalService;
 
-    @Mock
-    private BattlefieldEntryService battlefieldEntryService;
 
     @Mock
     private GameQueryService gameQueryService;
@@ -99,8 +90,6 @@ class CombatServiceTest {
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
         // The stack door puts a delayed ability on the stack (its own routes are TriggeredAbilityStackServiceTest's).
-        org.springframework.test.util.ReflectionTestUtils.setField(combatService, "triggeredAbilityStackService",
-                triggeredAbilityStackService);
         org.mockito.Mockito.lenient().doAnswer(invocation -> {
             com.github.laxika.magicalvibes.testutil.TestStackDoor.enqueue(invocation.getArgument(0), invocation.getArgument(1));
             return null;

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 
@@ -15,7 +14,6 @@ import org.springframework.stereotype.Component;
  * {@link MayAbilityHandlerService}, which owns the per-effect dispatch (cast-from-zone,
  * penalty choices, copy effects, targeted triggers, …) and removes the queue head.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class MayAbilityChoiceInteractionHandler implements InteractionHandler<PendingInteraction.MayAbilityChoice> {

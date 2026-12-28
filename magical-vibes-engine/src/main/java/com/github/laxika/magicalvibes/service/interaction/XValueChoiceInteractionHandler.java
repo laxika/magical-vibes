@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.service.input.choice.CounterAssignmentCont
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 
@@ -25,7 +24,6 @@ import org.springframework.stereotype.Component;
  * activated ability's variable source-counter cost instead resumes through
  * {@link AbilityActivationService}.
  */
-@Slf4j
 @Component
 public class XValueChoiceInteractionHandler implements InteractionHandler<PendingInteraction.XValueChoice> {
 

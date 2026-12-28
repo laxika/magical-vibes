@@ -28,9 +28,6 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
 
     private static final ReplacementOption.Kind REDIRECT = ReplacementOption.Kind.REDIRECT;
 
-    private final DamagePreventionService prevention;
-    private final ObjectProvider<DamageSupport> damageSupport;
-    private final ObjectProvider<CombatDamageService> combatDamageService;
     private final DamageRedirectionRules<PermanentDamageContext> redirections;
     private final List<Rule<PermanentDamageContext>> rules;
 
@@ -39,9 +36,6 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
                              ObjectProvider<DamageSupport> damageSupport,
                              ObjectProvider<CombatDamageService> combatDamageService) {
         super(gameQueryService, gameLogService);
-        this.prevention = prevention;
-        this.damageSupport = damageSupport;
-        this.combatDamageService = combatDamageService;
         this.redirections = new DamageRedirectionRules<>(prevention, modifications, gameQueryService, damageSupport);
         List<Rule<PermanentDamageContext>> all = new ArrayList<>(redirections.rules());
         all.addAll(List.of(

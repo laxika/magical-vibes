@@ -52,25 +52,8 @@ public record StateTriggerEffect(
                 trigger.referencedPermanentPredicate(), List.copyOf(effects), null);
     }
 
-    public StateTriggerEffect(StateTriggerPredicate predicate,
-                              PermanentPredicate sourcePredicate,
-                              PermanentPredicate battlefieldPredicate,
-                              int maximumBattlefieldMatches,
-                              PermanentPredicate referencedPermanentPredicate,
-                              List<CardEffect> effects,
-                              String description) {
-        this(predicate, sourcePredicate, battlefieldPredicate, maximumBattlefieldMatches, 0,
-                referencedPermanentPredicate, effects, description);
-    }
-
     public StateTriggerEffect(StateTriggerPredicate predicate, List<CardEffect> effects, String description) {
         this(predicate, null, null, 0, 0, null, effects, description);
-    }
-
-    public StateTriggerEffect(StateTriggerPredicate predicate,
-                              PermanentPredicate referencedPermanentPredicate,
-                              List<CardEffect> effects, String description) {
-        this(predicate, null, null, 0, 0, referencedPermanentPredicate, effects, description);
     }
 
     public StateTriggerEffect(PermanentPredicate sourcePredicate, List<CardEffect> effects, String description) {

@@ -40,11 +40,6 @@ public record PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect(
                 Destination.CHOOSE);
     }
 
-    public PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect(Destination destination) {
-        this(new PermanentColorInPredicate(RED_OR_GREEN), new StackEntryColorInPredicate(RED_OR_GREEN),
-                destination);
-    }
-
     public PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect(
             PermanentPredicate permanentPredicate, StackEntryPredicate spellPredicate) {
         this(permanentPredicate, spellPredicate, Destination.CHOOSE);

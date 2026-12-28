@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -27,7 +26,6 @@ import org.springframework.stereotype.Component;
  * clearing the remaining offers. The cards live in the targeted player's hand, so the may handler
  * removes the chosen card from whichever hand holds it.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class MayCastFromTargetPlayerHandWithoutPayingManaCostEffectHandler implements NormalEffectHandlerBean {

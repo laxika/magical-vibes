@@ -47,11 +47,6 @@ public record ReturnPermanentControlledByPlayerToHandEffect(PermanentPredicate f
         this(filter, noun, false, null, null);
     }
 
-    public ReturnPermanentControlledByPlayerToHandEffect(PermanentPredicate filter, String noun,
-                                                         boolean controllerChooses) {
-        this(filter, noun, controllerChooses, null, null);
-    }
-
     public static ReturnPermanentControlledByPlayerToHandEffect controller(PermanentPredicate filter,
                                                                             String noun) {
         return byPlayer(Subjects.you(), filter, noun);

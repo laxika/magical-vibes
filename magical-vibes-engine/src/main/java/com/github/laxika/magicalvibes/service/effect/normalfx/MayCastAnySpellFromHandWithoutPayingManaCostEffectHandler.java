@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -31,7 +30,6 @@ import org.springframework.stereotype.Component;
  * instant-or-sorcery filter. An "if you don't" rider ({@code declineEffect}) goes with the offers' choice group, and
  * resolves next when nothing is offered.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler implements NormalEffectHandlerBean {

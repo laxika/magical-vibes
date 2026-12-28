@@ -99,7 +99,6 @@ class BattlefieldPlacementServiceTest {
     @Mock private PlayerInputService playerInputService;
     @Mock private PermanentCopierService permanentCopierService;
     @Mock private com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
-    @Mock private PermanentRemovalService permanentRemovalService;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.BecomeDayAsEntersEffectHandler becomeDayAsEntersEffectHandler;
     @Mock private AsEntersDiscardSupport asEntersDiscardSupport;
     @Mock private PreEntryChoiceSupport preEntryChoiceSupport;
@@ -147,7 +146,7 @@ class BattlefieldPlacementServiceTest {
         BattlefieldPlacementService placementService = new BattlefieldPlacementService(
                 queryService, gameLogService, playerInputService, permanentCopierService,
                 amountService, conditionService, predicateService,
-                counterSupport, graveyardService, permanentRemovalService, becomeDayAsEntersEffectHandler);
+                counterSupport, graveyardService, becomeDayAsEntersEffectHandler);
         ReflectionTestUtils.setField(placementService, "asEntersDiscardSupport", asEntersDiscardSupport);
         ReflectionTestUtils.setField(placementService, "preEntryChoiceSupport", preEntryChoiceSupport);
         ReflectionTestUtils.setField(placementService, "resolvedPermanentSpellEntrySupport",

@@ -97,10 +97,7 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.battlefield.GraveyardTransformedReturnService;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -108,7 +105,6 @@ import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupp
 import com.github.laxika.magicalvibes.service.trigger.pipeline.RulesEventPipeline;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggerIndex;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
@@ -170,17 +166,9 @@ class StepTriggerServiceTest {
     @Mock
     private PermanentRemovalService permanentRemovalService;
 
-    @Mock
-    private LifeSupport lifeSupport;
 
-    @Mock
-    private GraveyardTransformedReturnService graveyardTransformedReturnService;
 
-    @Mock
-    private GraveyardService graveyardService;
 
-    @Mock
-    private TriggeredAbilityQueueService triggeredAbilityQueueService;
 
     @Mock
     private GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
@@ -232,20 +220,12 @@ class StepTriggerServiceTest {
         sut = new StepTriggerService(
                 drawService,
                 gameQueryService,
-                predicateEvaluationService,
-                new ConditionEvaluationService(gameQueryService, predicateEvaluationService),
                 gameLogService,
                 playerInputService,
-                permanentRemovalService,
-                lifeSupport,
-                graveyardTransformedReturnService,
-                graveyardService,
-                triggerTargetCollector,
-                amountEvaluationService,
                 sagaChapterService);
         TriggeredAbilityStackService stackService = new TriggeredAbilityStackService(new ConditionEvaluationService(gameQueryService, predicateEvaluationService),
                 gameQueryService,
-                gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), triggeredAbilityQueueService, amountEvaluationService,
+                gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), amountEvaluationService,
                 predicateEvaluationService, triggerTargetCollector);
         org.springframework.test.util.ReflectionTestUtils.setField(sut, "triggeredAbilityStackService", stackService);
         // The step abilities are the trigger pipeline's: a step's beginning is a rules event it matches.

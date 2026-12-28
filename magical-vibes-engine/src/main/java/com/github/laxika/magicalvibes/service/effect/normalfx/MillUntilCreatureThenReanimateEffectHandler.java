@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,7 +29,6 @@ import org.springframework.stereotype.Component;
  * the candidates, and the controller chooses one when there is more than one. A creature card that
  * never reaches the graveyard (a replacement moved it elsewhere) does not stop the loop.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class MillUntilCreatureThenReanimateEffectHandler implements NormalEffectHandlerBean {

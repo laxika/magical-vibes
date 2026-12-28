@@ -36,8 +36,4 @@ public record ControllerExtraTurnEffect(DynamicAmount count, boolean skipUntapSt
     public ControllerExtraTurnEffect(DynamicAmount count) {
         this(count, false, false);
     }
-
-    public ControllerExtraTurnEffect(DynamicAmount count, boolean skipUntapStep) {
-        this(count, skipUntapStep, false);
-    }
 }

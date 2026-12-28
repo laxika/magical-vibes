@@ -19,8 +19,4 @@ public record PutAllCardsExiledWithSourceIntoOwnersHandsEffect(boolean onlyContr
     public PutAllCardsExiledWithSourceIntoOwnersHandsEffect(boolean onlyControllerOwned) {
         this(onlyControllerOwned, false, false);
     }
-
-    public PutAllCardsExiledWithSourceIntoOwnersHandsEffect(boolean onlyControllerOwned, boolean onlyIntelCounters) {
-        this(onlyControllerOwned, onlyIntelCounters, false);
-    }
 }

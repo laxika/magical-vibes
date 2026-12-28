@@ -16,14 +16,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 public record MultiplyTokenCreationEffect(int multiplier, CardSubtype affectedSubtype, boolean creatureTokensOnly,
                                           boolean appliesToAllPlayers)
         implements TokenCreationReplacementEffect, DoublingEffect {
-    public MultiplyTokenCreationEffect(int multiplier, CardSubtype affectedSubtype) {
-        this(multiplier, affectedSubtype, false, false);
-    }
-
-    public MultiplyTokenCreationEffect(int multiplier, CardSubtype affectedSubtype, boolean creatureTokensOnly) {
-        this(multiplier, affectedSubtype, creatureTokensOnly, false);
-    }
-
     public MultiplyTokenCreationEffect(int multiplier, boolean creatureTokensOnly) {
         this(multiplier, null, creatureTokensOnly, false);
     }

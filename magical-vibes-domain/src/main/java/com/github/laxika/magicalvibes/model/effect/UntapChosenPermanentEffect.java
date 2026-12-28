@@ -19,8 +19,4 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  */
 public record UntapChosenPermanentEffect(PermanentPredicate predicate, boolean targetPlayerChooses)
         implements CardEffect {
-
-    public UntapChosenPermanentEffect(PermanentPredicate predicate) {
-        this(predicate, false);
-    }
 }

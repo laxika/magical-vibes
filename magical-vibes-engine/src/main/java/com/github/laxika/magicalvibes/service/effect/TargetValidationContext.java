@@ -125,13 +125,6 @@ public record TargetValidationContext(
 
     public TargetValidationContext(GameData gameData, UUID targetId, Zone targetZone, Card sourceCard,
                                    int xValue, UUID sourceControllerId, Permanent sourcePermanentSnapshot,
-                                   boolean deferCostDerivedXValueChecks) {
-        this(gameData, targetId, targetZone, sourceCard, xValue, sourceControllerId,
-                sourcePermanentSnapshot, deferCostDerivedXValueChecks, null, null, null, null);
-    }
-
-    public TargetValidationContext(GameData gameData, UUID targetId, Zone targetZone, Card sourceCard,
-                                   int xValue, UUID sourceControllerId, Permanent sourcePermanentSnapshot,
                                    UUID sourcePermanentId, Integer sourcePowerAtTrigger) {
         this(gameData, targetId, targetZone, sourceCard, xValue, sourceControllerId,
                 sourcePermanentSnapshot, false, sourcePermanentId, sourcePowerAtTrigger, null, null);

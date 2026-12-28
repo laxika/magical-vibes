@@ -44,8 +44,6 @@ class ShuffleGraveyardIntoLibraryEffectHandlerTest {
     private ExileService exileService;
     @Mock
     private PredicateEvaluationService predicateEvaluationService;
-    @Mock
-    private PermanentCounterSupport permanentCounterSupport;
     private GameData gd;
     private UUID player1Id;
     private UUID player2Id;
@@ -74,8 +72,7 @@ player1Id = UUID.randomUUID();
         gd.playerDecks.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         gd.activePlayerId = player1Id;
         GraveyardService graveyardService = new GraveyardService(
-                gameQueryService, gameLogService, exileService, predicateEvaluationService,
-                permanentCounterSupport);
+                gameQueryService, gameLogService, exileService, predicateEvaluationService);
         shuffleGraveyardIntoLibraryEffectHandler =
                 new ShuffleGraveyardIntoLibraryEffectHandler(gameLogService, graveyardService);
 

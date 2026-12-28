@@ -51,18 +51,6 @@ public record GrantTargetGraveyardCardCastEffect(
         this(filter, scope, exileInsteadOfGraveyard, additionalGenericCost, false, 0, false);
     }
 
-    public GrantTargetGraveyardCardCastEffect(
-            CardPredicate filter, GraveyardSearchScope scope, boolean exileInsteadOfGraveyard,
-            boolean anyManaType) {
-        this(filter, scope, exileInsteadOfGraveyard, 0, anyManaType, 0, false);
-    }
-
-    public GrantTargetGraveyardCardCastEffect(
-            CardPredicate filter, GraveyardSearchScope scope, boolean exileInsteadOfGraveyard,
-            int additionalGenericCost, boolean anyManaType) {
-        this(filter, scope, exileInsteadOfGraveyard, additionalGenericCost, anyManaType, 0, false);
-    }
-
     /**
      * "Until end of turn, you may cast target [filter] card from [scope] graveyard without paying its
      * mana cost. If that spell would be put into a graveyard, exile it instead." (Sins of the Past)

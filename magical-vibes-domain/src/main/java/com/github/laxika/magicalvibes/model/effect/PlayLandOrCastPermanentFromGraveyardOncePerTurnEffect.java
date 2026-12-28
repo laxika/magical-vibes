@@ -22,12 +22,6 @@ public record PlayLandOrCastPermanentFromGraveyardOncePerTurnEffect(
     }
 
     public PlayLandOrCastPermanentFromGraveyardOncePerTurnEffect(
-            CardPredicate filter, GrantTriggeredAbilityToCastSpellEffect entryTriggeredAbilityGrant,
-            boolean exileIfLeavesBattlefield) {
-        this(filter, null, entryTriggeredAbilityGrant, false, false, exileIfLeavesBattlefield);
-    }
-
-    public PlayLandOrCastPermanentFromGraveyardOncePerTurnEffect(
             CardPredicate filter, CardPredicate landFilter,
             GrantTriggeredAbilityToCastSpellEffect entryTriggeredAbilityGrant,
             boolean exileIfLeavesBattlefield) {

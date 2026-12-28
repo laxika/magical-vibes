@@ -87,12 +87,6 @@ public record SeekLibraryEffect(DynamicAmount count, CardPredicate filter,
         this(count, filter, destination, manaValueBound, false, false, null, false, true);
     }
 
-    public SeekLibraryEffect(DynamicAmount count, CardPredicate filter,
-                             LibrarySearchDestination destination, ManaValueBound manaValueBound,
-                             CardSubtype grantSubtype) {
-        this(count, filter, destination, manaValueBound, false, false, grantSubtype, false, true);
-    }
-
     public SeekLibraryEffect(int count, CardPredicate filter, LibrarySearchDestination destination,
                              ManaValueBound manaValueBound, CardSubtype grantSubtype) {
         this(new Fixed(nonNegative(count)), filter, destination, manaValueBound, false, false, grantSubtype,
@@ -109,12 +103,6 @@ public record SeekLibraryEffect(DynamicAmount count, CardPredicate filter,
                              LibrarySearchDestination destination, ManaValueBound manaValueBound,
                              boolean faceDown, boolean grantPlayUntilNextTurn) {
         this(count, filter, destination, manaValueBound, faceDown, grantPlayUntilNextTurn, null, false, true);
-    }
-
-    public SeekLibraryEffect(DynamicAmount count, CardPredicate filter,
-                             LibrarySearchDestination destination, ManaValueBound manaValueBound,
-                             boolean faceDown, CardSubtype grantSubtype) {
-        this(count, filter, destination, manaValueBound, faceDown, false, grantSubtype, false, true);
     }
 
     public SeekLibraryEffect(int count, CardPredicate filter) {

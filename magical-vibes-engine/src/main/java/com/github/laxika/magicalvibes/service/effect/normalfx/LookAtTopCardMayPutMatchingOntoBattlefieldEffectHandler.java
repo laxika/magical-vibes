@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,7 +29,6 @@ import org.springframework.stereotype.Component;
  * the battlefield. A card not offered stays on top, goes into the hand, or may go to the bottom, as the effect says.
  * A {@link StepKind#RETURN} step: nothing as it begins, the permanent once the put is accepted.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class LookAtTopCardMayPutMatchingOntoBattlefieldEffectHandler implements NormalEffectHandlerBean {

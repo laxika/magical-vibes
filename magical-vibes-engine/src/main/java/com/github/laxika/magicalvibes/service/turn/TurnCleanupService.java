@@ -27,8 +27,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -61,12 +59,10 @@ import java.util.UUID;
  *       control effect, or to the owner (CR 613.7).</li>
  * </ul>
  */
-@Slf4j
 @Service
 public class TurnCleanupService {
 
     private final CreatureControlService creatureControlService;
-    private final PermanentRemovalService permanentRemovalService;
     private final ThreadLocal<Boolean> checkingGrantedHandSizeEffects = ThreadLocal.withInitial(() -> false);
     private final ThreadLocal<Boolean> computingMaxHandSize = ThreadLocal.withInitial(() -> false);
 
@@ -80,10 +76,8 @@ public class TurnCleanupService {
     @Lazy
     private AmountEvaluationService amountEvaluationService;
 
-    public TurnCleanupService(CreatureControlService creatureControlService,
-                              @Lazy PermanentRemovalService permanentRemovalService) {
+    public TurnCleanupService(CreatureControlService creatureControlService) {
         this.creatureControlService = creatureControlService;
-        this.permanentRemovalService = permanentRemovalService;
     }
 
     /**

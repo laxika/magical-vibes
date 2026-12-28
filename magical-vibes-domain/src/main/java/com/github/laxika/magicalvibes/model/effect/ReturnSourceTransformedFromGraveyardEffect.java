@@ -21,17 +21,8 @@ public record ReturnSourceTransformedFromGraveyardEffect(
         this(false, null, 0, false);
     }
 
-    public ReturnSourceTransformedFromGraveyardEffect(boolean tapped) {
-        this(tapped, null, 0, false);
-    }
-
     public ReturnSourceTransformedFromGraveyardEffect(boolean tapped, boolean underOwnersControl) {
         this(tapped, null, 0, underOwnersControl);
-    }
-
-    public ReturnSourceTransformedFromGraveyardEffect(boolean tapped, CounterType enteringCounterType,
-                                                      int enteringCounterCount) {
-        this(tapped, enteringCounterType, enteringCounterCount, false);
     }
 
     public ReturnSourceTransformedFromGraveyardEffect {

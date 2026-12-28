@@ -24,14 +24,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
  * Reveals the top card of the library of the player {@link SubjectResolutionService} finds for the effect's subject
  * (the controller's own when it names nobody), with Prophecy's land life-gain rider.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RevealTopCardOfLibraryEffectHandler implements NormalEffectHandlerBean {

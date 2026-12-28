@@ -59,7 +59,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.effect.EffectHandler;
@@ -68,7 +67,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.UnattachTriggerSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.trigger.DyingCreatureAttachmentSnapshot;
 import com.github.laxika.magicalvibes.service.turn.PhasingService;
@@ -119,8 +117,6 @@ public class PermanentRemovalService {
             Triggers.dies(ObjectRelation.THIS), new PersistReturnEffect());
 
     private final GraveyardService graveyardService;
-    private final BattlefieldEntryService battlefieldEntryService;
-    private final DamagePreventionService damagePreventionService;
     private final AuraAttachmentService auraAttachmentService;
     private final GameQueryService gameQueryService;
     private final ObjectProvider<LayerSystemService> layerSystemServiceProvider;
@@ -130,7 +126,6 @@ public class PermanentRemovalService {
     private final CreatureControlService creatureControlService;
     private final UnattachTriggerSupport unattachTriggerSupport;
     private final LifeSupport lifeSupport;
-    private final PlayerInputService playerInputService;
     private final EffectHandlerRegistry effectHandlerRegistry;
     private final PhasingService phasingService;
     private final VisualCueService visualCueService;
@@ -147,8 +142,6 @@ public class PermanentRemovalService {
     private ZoneMoveReplacementService zoneMoveReplacementService;
 
     public PermanentRemovalService(GraveyardService graveyardService,
-                                   BattlefieldEntryService battlefieldEntryService,
-                                   DamagePreventionService damagePreventionService,
                                    AuraAttachmentService auraAttachmentService,
                                    GameQueryService gameQueryService,
                                    ObjectProvider<LayerSystemService> layerSystemServiceProvider,
@@ -158,13 +151,10 @@ public class PermanentRemovalService {
                                    @Lazy CreatureControlService creatureControlService,
                                    UnattachTriggerSupport unattachTriggerSupport,
                                    @Lazy LifeSupport lifeSupport,
-                                   @Lazy PlayerInputService playerInputService,
                                    EffectHandlerRegistry effectHandlerRegistry,
                                    PhasingService phasingService,
                                    VisualCueService visualCueService) {
         this.graveyardService = graveyardService;
-        this.battlefieldEntryService = battlefieldEntryService;
-        this.damagePreventionService = damagePreventionService;
         this.auraAttachmentService = auraAttachmentService;
         this.gameQueryService = gameQueryService;
         this.layerSystemServiceProvider = layerSystemServiceProvider;
@@ -174,7 +164,6 @@ public class PermanentRemovalService {
         this.creatureControlService = creatureControlService;
         this.unattachTriggerSupport = unattachTriggerSupport;
         this.lifeSupport = lifeSupport;
-        this.playerInputService = playerInputService;
         this.effectHandlerRegistry = effectHandlerRegistry;
         this.phasingService = phasingService;
         this.visualCueService = visualCueService;

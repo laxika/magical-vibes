@@ -136,13 +136,6 @@ public record AmountContext(
         this(controllerId, sourcePermanent, targetPermanentId, xValue, eventValue, null);
     }
 
-    /** Convenience for sites that know the chosen permanent but have no separate source card. */
-    public AmountContext(UUID controllerId, Permanent sourcePermanent, UUID targetPermanentId,
-                         int xValue, int eventValue, boolean staticEvaluation, UUID chosenPermanentId) {
-        this(controllerId, sourcePermanent, targetPermanentId, xValue, eventValue, staticEvaluation,
-                chosenPermanentId, List.of(), null);
-    }
-
     /** Adds the complete flat target selection used while activating a multi-target ability. */
     public AmountContext withTargetIds(List<UUID> selectedTargetIds) {
         return new AmountContext(controllerId, sourcePermanent, targetPermanentId, xValue,

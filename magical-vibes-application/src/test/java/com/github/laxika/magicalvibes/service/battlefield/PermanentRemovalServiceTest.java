@@ -32,7 +32,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -175,14 +174,10 @@ class PermanentRemovalServiceTest {
     @Mock
     private GraveyardService graveyardService;
 
-    @Mock
-    private BattlefieldEntryService battlefieldEntryService;
 
     @Mock
     private com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
 
-    @Mock
-    private DamagePreventionService damagePreventionService;
 
     @Mock
     private AuraAttachmentService auraAttachmentService;

@@ -38,19 +38,8 @@ public record MayCastExiledCardWithNormalCostEffect(UUID offerGroupId,
         this(offerGroupId, putOnBottomOfOwnersLibraryInsteadOfGraveyard, anyManaType, genericCostReduction, null);
     }
 
-    /** Creates the source-linked variant, which returns the spell to the bottom of its owner's library. */
-    public MayCastExiledCardWithNormalCostEffect(UUID offerGroupId) {
-        this(offerGroupId, true, false, null);
-    }
-
     public MayCastExiledCardWithNormalCostEffect(UUID offerGroupId,
                                                   boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard) {
         this(offerGroupId, putOnBottomOfOwnersLibraryInsteadOfGraveyard, false, null);
-    }
-
-    public MayCastExiledCardWithNormalCostEffect(UUID offerGroupId,
-                                                  boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
-                                                  boolean anyManaType) {
-        this(offerGroupId, putOnBottomOfOwnersLibraryInsteadOfGraveyard, anyManaType, null);
     }
 }

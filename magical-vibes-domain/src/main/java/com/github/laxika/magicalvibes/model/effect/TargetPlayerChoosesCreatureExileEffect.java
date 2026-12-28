@@ -34,11 +34,6 @@ public record TargetPlayerChoosesCreatureExileEffect(boolean greatestPowerOnly,
         this(false, permanentFilter, false, false);
     }
 
-    public TargetPlayerChoosesCreatureExileEffect(boolean greatestPowerOnly,
-                                                   PermanentPredicate permanentFilter) {
-        this(greatestPowerOnly, permanentFilter, false, false);
-    }
-
     public TargetPlayerChoosesCreatureExileEffect(boolean greatestPowerOnly, boolean nontokenOnly,
                                                    boolean trackWithSource) {
         this(greatestPowerOnly, null, nontokenOnly, trackWithSource);

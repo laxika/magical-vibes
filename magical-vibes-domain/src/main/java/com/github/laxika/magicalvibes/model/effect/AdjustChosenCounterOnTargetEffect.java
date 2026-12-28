@@ -16,10 +16,6 @@ public record AdjustChosenCounterOnTargetEffect(boolean suspendedCardOwnedOnly, 
         this(false, null, false);
     }
 
-    public AdjustChosenCounterOnTargetEffect(boolean suspendedCardOwnedOnly) {
-        this(suspendedCardOwnedOnly, null, false);
-    }
-
     @Override
     public TargetSpec targetSpec() {
         return TargetSpec.benign(TargetPredicates.anyOf(

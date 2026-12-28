@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -42,7 +41,6 @@ import java.util.concurrent.ConcurrentHashMap;
  *       the graveyard abilities of both, and every watcher's "whenever a player gains life".</li>
  * </ul>
  */
-@Slf4j
 @Service
 public class LifeTriggers {
 

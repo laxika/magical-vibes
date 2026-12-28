@@ -16,10 +16,6 @@ public record ReturnUpToNTargetPermanentsToHandEffect(
         boolean opponentChooses
 ) implements CardEffect {
 
-    public ReturnUpToNTargetPermanentsToHandEffect(int maxCount) {
-        this(maxCount, null, false);
-    }
-
     public static ReturnUpToNTargetPermanentsToHandEffect opponentChooses(
             int maxCount, PermanentPredicate filter) {
         return new ReturnUpToNTargetPermanentsToHandEffect(maxCount, filter, true);

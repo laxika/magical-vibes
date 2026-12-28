@@ -5,10 +5,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredic
 public record EquipEffect(TargetPredicate targetPredicate, boolean permitsNonCreatureTarget,
                           boolean permitsCreatureEquipment) implements CardEffect {
 
-    public EquipEffect(TargetPredicate targetPredicate, boolean permitsNonCreatureTarget) {
-        this(targetPredicate, permitsNonCreatureTarget, false);
-    }
-
     public EquipEffect() {
         this(TargetPredicates.creature(), false, false);
     }

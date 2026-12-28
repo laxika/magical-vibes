@@ -88,12 +88,6 @@ public record RevealUntilCardPredicateRestOnBottomRandomEffect(
 
     public RevealUntilCardPredicateRestOnBottomRandomEffect(
             CardPredicate predicate, LibrarySearchDestination destination,
-            boolean enterTappedAndAttacking) {
-        this(predicate, destination, enterTappedAndAttacking, false, false);
-    }
-
-    public RevealUntilCardPredicateRestOnBottomRandomEffect(
-            CardPredicate predicate, LibrarySearchDestination destination,
             boolean enterTappedAndAttacking, boolean recordRevealedCount) {
         this(predicate, destination, enterTappedAndAttacking, recordRevealedCount, false);
     }

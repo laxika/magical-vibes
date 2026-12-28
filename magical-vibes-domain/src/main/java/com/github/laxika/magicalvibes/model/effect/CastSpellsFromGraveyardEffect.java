@@ -49,12 +49,6 @@ public record CastSpellsFromGraveyardEffect(CardPredicate filter, List<CastingCo
         this(filter, List.of(), null, 0, false, requiresLifeLossAbilityMana);
     }
 
-    public CastSpellsFromGraveyardEffect(CardPredicate filter, List<CastingCost> additionalCosts,
-                                         CounterType enterWithCounter, int enterWithCounterCount,
-                                         boolean onlyDuringControllerTurn) {
-        this(filter, additionalCosts, enterWithCounter, enterWithCounterCount, onlyDuringControllerTurn, false);
-    }
-
     public CastSpellsFromGraveyardEffect(CardPredicate filter, List<? extends CastingCost> additionalCosts,
                                          CounterType enterWithCounter) {
         this(filter, List.copyOf(additionalCosts), enterWithCounter,

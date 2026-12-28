@@ -24,10 +24,6 @@ public record PutCountersOnTurnFaceUpEffect(CounterType counterType, DynamicAmou
         this(new Fixed(counterCount));
     }
 
-    public PutCountersOnTurnFaceUpEffect(CounterType counterType, int counterCount) {
-        this(counterType, new Fixed(counterCount), true);
-    }
-
     public PutCountersOnTurnFaceUpEffect(CounterType counterType, int counterCount,
                                          boolean appliesWithoutPayingCost) {
         this(counterType, new Fixed(counterCount), appliesWithoutPayingCost);

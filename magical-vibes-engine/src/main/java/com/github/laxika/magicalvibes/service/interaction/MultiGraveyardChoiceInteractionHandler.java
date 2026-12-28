@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.input.GraveyardChoiceHandlerService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -17,7 +16,6 @@ import java.util.UUID;
  * IDs and card views are derived from the record's begin-time card list; the answer is
  * applied by {@link GraveyardChoiceHandlerService#handleMultipleCardsChosen}.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class MultiGraveyardChoiceInteractionHandler

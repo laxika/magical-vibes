@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-
 
 /**
  * Flaming Gambit's "that player or that planeswalker's controller may have this spell deal that damage to a creature
@@ -15,18 +13,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 public record DealDamageToTargetCreatureDamagedPlayerControlsEffect(DynamicAmount damage,
                                                                     boolean targetPlayerChooses)
         implements DamageDealingEffect {
-
-    public DealDamageToTargetCreatureDamagedPlayerControlsEffect(DynamicAmount damage) {
-        this(damage, false);
-    }
-
-    public DealDamageToTargetCreatureDamagedPlayerControlsEffect(int damage) {
-        this(new Fixed(damage), false);
-    }
-
-    public DealDamageToTargetCreatureDamagedPlayerControlsEffect(int damage, boolean targetPlayerChooses) {
-        this(new Fixed(damage), targetPlayerChooses);
-    }
 
     @Override
     public DynamicAmount damageAmount() {

@@ -48,7 +48,6 @@ import com.github.laxika.magicalvibes.service.combat.CombatTriggerService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.effect.CombatCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
-import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -83,10 +82,8 @@ public class CombatBlockService {
     private final CombatAttackService combatAttackService;
     private final CombatTriggerService combatTriggerService;
     private final CombatCostPaymentService combatCostPaymentService;
-    private final ConditionEvaluationService conditionEvaluationService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final StaticEffectConditionResolver staticEffectConditionResolver;
-    private final com.github.laxika.magicalvibes.service.target.TargetLegalityService targetLegalityService;
     private final PlayerInputService playerInputService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final CombatCompanionRestrictions combatCompanionRestrictions;

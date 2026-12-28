@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -45,7 +44,6 @@ import java.util.UUID;
 public class HandAbilitySteps {
 
     private final AbilityActivationService abilityActivationService;
-    private final GameQueryService gameQueryService;
     private final CastingPermissionService castingPermissionService;
     private final GraveyardService graveyardService;
     private final ExileService exileService;
@@ -55,14 +53,12 @@ public class HandAbilitySteps {
     private final GameMutationCoordinator mutationCoordinator;
 
     public HandAbilitySteps(@Lazy AbilityActivationService abilityActivationService,
-                            @Lazy GameQueryService gameQueryService,
                             @Lazy CastingPermissionService castingPermissionService,
                             @Lazy GraveyardService graveyardService, @Lazy ExileService exileService,
                             @Lazy CardRevealService cardRevealService,
                             @Lazy PlayerInputService playerInputService, @Lazy GameLogService gameLogService,
                             @Lazy GameMutationCoordinator mutationCoordinator) {
         this.abilityActivationService = abilityActivationService;
-        this.gameQueryService = gameQueryService;
         this.castingPermissionService = castingPermissionService;
         this.graveyardService = graveyardService;
         this.exileService = exileService;

@@ -16,10 +16,6 @@ public record PerpetuallyBoostCreatureCardInHandEffect(int powerBoost, int tough
         this(powerBoost, 0, keywords, new CardTypePredicate(CardType.CREATURE));
     }
 
-    public PerpetuallyBoostCreatureCardInHandEffect(int powerBoost, Set<Keyword> keywords, CardPredicate cardFilter) {
-        this(powerBoost, 0, keywords, cardFilter);
-    }
-
     public PerpetuallyBoostCreatureCardInHandEffect {
         keywords = Set.copyOf(keywords);
         if (cardFilter == null) {

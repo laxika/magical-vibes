@@ -18,10 +18,6 @@ public record MakeAllCreaturesUnblockableEffect(boolean controllerOnly, Permanen
         this(false, null);
     }
 
-    public MakeAllCreaturesUnblockableEffect(boolean controllerOnly) {
-        this(controllerOnly, null);
-    }
-
     /** Only the controller's creatures can't be blocked this turn. */
     public static MakeAllCreaturesUnblockableEffect ownCreatures() {
         return new MakeAllCreaturesUnblockableEffect(true, null);

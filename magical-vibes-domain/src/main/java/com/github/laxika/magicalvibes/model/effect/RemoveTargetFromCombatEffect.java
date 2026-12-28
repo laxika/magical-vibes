@@ -24,14 +24,6 @@ public record RemoveTargetFromCombatEffect(PermanentSubject subject, boolean unb
         this(Subjects.target(), false);
     }
 
-    /**
-     * @param triggeringPermanent whether it acts on the stack entry's triggering permanent without targeting it
-     *                            ("untap it and remove it from combat", Melee)
-     */
-    public RemoveTargetFromCombatEffect(boolean triggeringPermanent) {
-        this(triggeringPermanent ? Subjects.triggering() : Subjects.target(), false);
-    }
-
     public RemoveTargetFromCombatEffect(PermanentSubject subject) {
         this(subject, false);
     }

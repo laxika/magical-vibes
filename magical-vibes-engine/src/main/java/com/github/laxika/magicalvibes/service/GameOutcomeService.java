@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.outcome.LossOutcome;
@@ -34,13 +33,7 @@ public class GameOutcomeService {
     private final GameLogService gameLogService;
     private final List<LossReplacer> lossReplacers;
     private final GameMutationCoordinator mutationCoordinator;
-    private ConditionEvaluationService conditionEvaluationService;
     private PlayerInputService playerInputService;
-
-    @Autowired
-    void setConditionEvaluationService(@Lazy ConditionEvaluationService conditionEvaluationService) {
-        this.conditionEvaluationService = conditionEvaluationService;
-    }
 
     @Autowired
     void setPlayerInputService(@Lazy PlayerInputService playerInputService) {

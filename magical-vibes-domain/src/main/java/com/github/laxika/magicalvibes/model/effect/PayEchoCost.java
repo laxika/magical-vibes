@@ -24,14 +24,6 @@ public record PayEchoCost(String echoCost, HandCardCost handCardCost, CostEffect
         this(echoCost, null, null, null);
     }
 
-    public PayEchoCost(String echoCost, HandCardCost handCardCost) {
-        this(echoCost, handCardCost, null, null);
-    }
-
-    public PayEchoCost(String echoCost, HandCardCost handCardCost, CostEffect cost) {
-        this(echoCost, handCardCost, cost, null);
-    }
-
     public PayEchoCost(HandCardCost handCardCost) {
         this(null, handCardCost, null, null);
     }

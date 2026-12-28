@@ -89,17 +89,6 @@ public record AlternativeCostForSpellsEffect(String manaCost, CardPredicate filt
                 manaValueCapAmount, false, false);
     }
 
-    public AlternativeCostForSpellsEffect(String manaCost, CardPredicate filter,
-                                          CounterType manaValueCapCounter, boolean oncePerTurn,
-                                          boolean fromHandOnly, boolean appliesToAllPlayers,
-                                          boolean genericEqualToManaValue, boolean controllerTurnOnly,
-                                          Set<Zone> allowedZones, CostEffect nonManaCost,
-                                          DynamicAmount manaValueCapAmount, boolean castsWithWarp) {
-        this(manaCost, filter, manaValueCapCounter, oncePerTurn, fromHandOnly, appliesToAllPlayers,
-                genericEqualToManaValue, controllerTurnOnly, allowedZones, nonManaCost,
-                manaValueCapAmount, castsWithWarp, false);
-    }
-
     public AlternativeCostForSpellsEffect(String manaCost, CardPredicate filter, CounterType manaValueCapCounter,
                                           boolean oncePerTurn, boolean fromHandOnly, boolean appliesToAllPlayers,
                                           boolean genericEqualToManaValue, boolean controllerTurnOnly) {
@@ -129,15 +118,6 @@ public record AlternativeCostForSpellsEffect(String manaCost, CardPredicate filt
                                           boolean fromHandOnly, boolean appliesToAllPlayers) {
         this(manaCost, filter, manaValueCapCounter, oncePerTurn, fromHandOnly, appliesToAllPlayers,
                 false, false, null, null, null, false, false);
-    }
-
-    public AlternativeCostForSpellsEffect(String manaCost, CardPredicate filter,
-                                          CounterType manaValueCapCounter, boolean oncePerTurn,
-                                          boolean fromHandOnly, boolean appliesToAllPlayers,
-                                          boolean genericEqualToManaValue, boolean controllerTurnOnly,
-                                          Set<Zone> allowedZones) {
-        this(manaCost, filter, manaValueCapCounter, oncePerTurn, fromHandOnly, appliesToAllPlayers,
-                genericEqualToManaValue, controllerTurnOnly, allowedZones, null, null, false, false);
     }
 
     /**

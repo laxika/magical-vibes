@@ -52,10 +52,6 @@ public record ControllerSpellsCantBeCounteredEffect(PlayerSubject players,
         this(noncreatureOnly, null, Set.of(), null);
     }
 
-    public ControllerSpellsCantBeCounteredEffect(boolean noncreatureOnly, Integer minimumManaValue) {
-        this(noncreatureOnly, minimumManaValue, Set.of(), null);
-    }
-
     public ControllerSpellsCantBeCounteredEffect(int minimumManaValue) {
         this(false, minimumManaValue, Set.of(), null);
     }

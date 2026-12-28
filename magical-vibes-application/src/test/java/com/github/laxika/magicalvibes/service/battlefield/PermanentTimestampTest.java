@@ -52,7 +52,6 @@ class PermanentTimestampTest {
     @Mock private com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService predicateEvaluationService;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
     @Mock private com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
-    @Mock private PermanentRemovalService permanentRemovalService;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.BecomeDayAsEntersEffectHandler becomeDayAsEntersEffectHandler;
     @Mock private AsEntersInteractionService asEntersInteractionService;
     @Mock private EtbTriggerService etbTriggerService;
@@ -75,15 +74,14 @@ class PermanentTimestampTest {
         BattlefieldPlacementService placementService = new BattlefieldPlacementService(
                 gameQueryService, gameLogService, playerInputService, permanentCopierService,
                 amountEvaluationService, conditionEvaluationService,
-                predicateEvaluationService, permanentCounterSupport, graveyardService,
-                permanentRemovalService, becomeDayAsEntersEffectHandler);
+                predicateEvaluationService, permanentCounterSupport, graveyardService, becomeDayAsEntersEffectHandler);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 placementService, "asEntersDiscardSupport", asEntersDiscardSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 placementService, "preEntryChoiceSupport", preEntryChoiceSupport);
         battlefieldEntryService = new BattlefieldEntryService(
                 placementService, asEntersInteractionService, etbTriggerService);
-        equipSupport = new EquipSupport(gameQueryService, gameLogService, permanentRemovalService,
+        equipSupport = new EquipSupport(gameQueryService,
                 predicateEvaluationService, unattachTriggerSupport,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers.class),
                 durationClock, auraAttachmentService, creatureControlService);

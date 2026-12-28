@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -29,7 +28,6 @@ import org.springframework.beans.factory.annotation.Autowired;
  * characteristics (CR 709.3a, 712.8c, 716.3a), its caster announcing its modes, with the one more mode the
  * permission gives, kicker, X and targets as the cast asks for them.
  */
-@Slf4j
 @Component
 public class OutsideGameNormalCostCastSupport {
 

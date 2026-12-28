@@ -10,14 +10,12 @@ import com.github.laxika.magicalvibes.model.effect.AddAnotherCounterOfEachKindTo
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AddAnotherCounterOfEachKindToTargetEffectHandler implements NormalEffectHandlerBean {

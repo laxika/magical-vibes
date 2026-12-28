@@ -9,14 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 public record RemoveCounterFromGrantingPermanentCost(int count, CounterType counterType)
         implements CostEffect {
 
-    public RemoveCounterFromGrantingPermanentCost() {
-        this(1, CounterType.ANY);
-    }
-
-    public RemoveCounterFromGrantingPermanentCost(int count) {
-        this(count, CounterType.ANY);
-    }
-
     @Override
     public int sourceCountersRemoved() {
         return count;

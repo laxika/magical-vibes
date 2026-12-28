@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.service.combat;
 
-import com.github.laxika.magicalvibes.service.GameLogService;
-
 import com.github.laxika.magicalvibes.model.CombatRecords;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -13,13 +11,9 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -35,7 +29,6 @@ import java.util.UUID;
  *   <li>{@link CombatTriggerService} — shared trigger helpers (aura triggers, APNAP ordering)</li>
  * </ul>
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CombatService {
@@ -43,16 +36,9 @@ public class CombatService {
     private static final RemoveCountersEffect REMOVE_PARALYZATION_COUNTER_EFFECT =
             RemoveCountersEffect.fromSelf(CounterType.PARALYZATION, 1);
 
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService triggeredAbilityStackService;
     private final CombatAttackService combatAttackService;
     private final CombatBlockService combatBlockService;
     private final CombatDamageService combatDamageService;
-    private final GameLogService gameLogService;
-    private final PermanentRemovalService permanentRemovalService;
-    private final BattlefieldEntryService battlefieldEntryService;
-    private final GameQueryService gameQueryService;
 
     public void handleDeclareAttackersStep(GameData gameData) {
         combatAttackService.handleDeclareAttackersStep(gameData);

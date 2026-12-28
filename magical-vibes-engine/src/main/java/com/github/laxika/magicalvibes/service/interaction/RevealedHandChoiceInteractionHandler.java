@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 
@@ -17,7 +16,6 @@ import org.springframework.stereotype.Component;
  * hand, countdown, and the final batch action) is applied by
  * {@link CardChoiceHandlerService#handleRevealedHandCardChosen}.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RevealedHandChoiceInteractionHandler

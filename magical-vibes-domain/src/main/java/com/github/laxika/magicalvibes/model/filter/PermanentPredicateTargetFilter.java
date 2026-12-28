@@ -28,12 +28,6 @@ public record PermanentPredicateTargetFilter(
 
     public PermanentPredicateTargetFilter(PermanentPredicate predicate, String errorMessage,
                                           PermanentPredicate kickedPredicate,
-                                          boolean activePlayerChoosesTarget) {
-        this(predicate, errorMessage, kickedPredicate, null, null, activePlayerChoosesTarget, null, null);
-    }
-
-    public PermanentPredicateTargetFilter(PermanentPredicate predicate, String errorMessage,
-                                          PermanentPredicate kickedPredicate,
                                           PermanentPredicate giftPredicate,
                                           String giftErrorMessage) {
         this(predicate, errorMessage, kickedPredicate, giftPredicate, giftErrorMessage, false, null, null);
@@ -43,15 +37,6 @@ public record PermanentPredicateTargetFilter(
                                           PermanentPredicate teamworkPredicate,
                                           String teamworkErrorMessage) {
         this(predicate, errorMessage, null, null, null, false, teamworkPredicate, teamworkErrorMessage);
-    }
-
-    public PermanentPredicateTargetFilter(PermanentPredicate predicate, String errorMessage,
-                                          PermanentPredicate kickedPredicate,
-                                          PermanentPredicate giftPredicate,
-                                          String giftErrorMessage,
-                                          boolean activePlayerChoosesTarget) {
-        this(predicate, errorMessage, kickedPredicate, giftPredicate, giftErrorMessage,
-                activePlayerChoosesTarget, null, null);
     }
 
     public PermanentPredicate predicateFor(boolean kicked) {

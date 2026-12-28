@@ -18,10 +18,6 @@ public record ManaReflectionEffect(PermanentPredicate permanentFilter, int multi
         this(new PermanentTruePredicate(), 2);
     }
 
-    public ManaReflectionEffect(PermanentPredicate permanentFilter) {
-        this(permanentFilter, 2);
-    }
-
     public ManaReflectionEffect(int multiplier) {
         this(new PermanentTruePredicate(), multiplier);
     }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 
@@ -23,7 +22,6 @@ import org.springframework.stereotype.Component;
  * a wire answer to. A {@link InteractionAnswer.ListChoiceMade} that reaches the handler unmapped is
  * taken as a key.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ColorChoiceInteractionHandler

@@ -12,10 +12,6 @@ public record BeholdCost(CardSubtype subtype, int count, boolean optional, boole
         this(subtype, count, optional, chosenCreatureType, null);
     }
 
-    public BeholdCost(CardSubtype subtype) {
-        this(subtype, 1, false, false);
-    }
-
     public BeholdCost(CardSubtype subtype, int count) {
         this(subtype, count, false, false);
     }

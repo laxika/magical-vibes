@@ -168,20 +168,6 @@ public record FilterContext(
     }
 
     public FilterContext(GameData gameData, UUID sourceCardId, UUID sourceControllerId,
-                         Integer xValue, Permanent sourcePermanentSnapshot, UUID sourcePermanentId,
-                         boolean madness, UUID defendingPlayerId, UUID triggeringPermanentId) {
-        this(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
-                sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, null, null);
-    }
-
-    public FilterContext(GameData gameData, UUID sourceCardId, UUID sourceControllerId,
-                         Integer xValue, Permanent sourcePermanentSnapshot, UUID sourcePermanentId,
-                         boolean madness, UUID defendingPlayerId) {
-        this(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
-                sourcePermanentId, madness, defendingPlayerId, null, null, null);
-    }
-
-    public FilterContext(GameData gameData, UUID sourceCardId, UUID sourceControllerId,
                          Integer xValue, Permanent sourcePermanentSnapshot) {
         this(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 null, false, null, null, null, null);
@@ -191,20 +177,6 @@ public record FilterContext(
                          Integer xValue, Permanent sourcePermanentSnapshot, UUID sourcePermanentId) {
         this(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, false, null, null, null, null);
-    }
-
-    public FilterContext(GameData gameData, UUID sourceCardId, UUID sourceControllerId,
-                         Integer xValue, Permanent sourcePermanentSnapshot, UUID sourcePermanentId,
-                         boolean madness) {
-        this(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
-                sourcePermanentId, madness, null, null, null, null);
-    }
-
-    public FilterContext(GameData gameData, UUID sourceCardId, UUID sourceControllerId,
-                         Integer xValue, Permanent sourcePermanentSnapshot, UUID sourcePermanentId,
-                         UUID defendingPlayerId) {
-        this(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
-                sourcePermanentId, false, defendingPlayerId, null, null, null);
     }
 
     public static FilterContext empty() {

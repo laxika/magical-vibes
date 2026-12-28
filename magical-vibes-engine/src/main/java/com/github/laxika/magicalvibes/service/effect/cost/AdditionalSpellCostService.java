@@ -433,51 +433,11 @@ public class AdditionalSpellCostService {
                              List<Integer> discardHandCardIndices, int escalateModeCount, int spellCardIndex,
                              List<UUID> sacrificePermanentIds, UUID beholdPermanentId,
                              Integer beholdHandCardIndex, List<UUID> beholdPermanentIds,
-                             List<Integer> beholdHandCardIndices, CardSubtype beholdChosenSubtype,
-                             UUID chosenObjectId) {
-            this(sacrificePermanentId, exileGraveyardCardIndices,
-                    discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
-                    sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
-                    beholdHandCardIndices, beholdChosenSubtype, chosenObjectId, Map.of());
-        }
-
-        public CostSelection(UUID sacrificePermanentId,
-                             List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
-                             List<Integer> discardHandCardIndices, int escalateModeCount, int spellCardIndex,
-                             List<UUID> sacrificePermanentIds, UUID beholdPermanentId,
-                             Integer beholdHandCardIndex, List<UUID> beholdPermanentIds,
                              List<Integer> beholdHandCardIndices) {
             this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
                     beholdHandCardIndices, null, null, Map.of());
-        }
-
-        public CostSelection(UUID sacrificePermanentId,
-                             List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
-                             List<Integer> discardHandCardIndices, int escalateModeCount, int spellCardIndex,
-                             List<UUID> sacrificePermanentIds, UUID beholdPermanentId,
-                             Integer beholdHandCardIndex) {
-            this(sacrificePermanentId, exileGraveyardCardIndices,
-                    discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
-                    sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, List.of(), List.of());
-        }
-
-        /** Convenience for the common single-discard / no-escalate case. */
-        public CostSelection(UUID sacrificePermanentId,
-                             List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
-                             int spellCardIndex) {
-            this(sacrificePermanentId, exileGraveyardCardIndices,
-                    discardHandCardIndex, null, 0, spellCardIndex, List.of(), null, null,
-                    List.of(), List.of());
-        }
-
-        public CostSelection(UUID sacrificePermanentId,
-                             List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
-                             List<Integer> discardHandCardIndices, int escalateModeCount, int spellCardIndex) {
-            this(sacrificePermanentId, exileGraveyardCardIndices,
-                    discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
-                    List.of(), null, null, List.of(), List.of());
         }
 
         public CostSelection(UUID sacrificePermanentId,

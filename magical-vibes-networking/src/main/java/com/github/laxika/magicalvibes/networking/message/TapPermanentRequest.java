@@ -8,8 +8,4 @@ import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
  *                      {@link ManaPaymentIntent}.
  */
 public record TapPermanentRequest(int permanentIndex, ManaPaymentIntent paymentIntent) {
-
-    public TapPermanentRequest(int permanentIndex) {
-        this(permanentIndex, null);
-    }
 }

@@ -22,7 +22,6 @@ public class ReanimateEnchantedCreatureCardEffectHandler implements NormalEffect
     private final GameQueryService gameQueryService;
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final AuraAttachmentService auraAttachmentService;
-    private final DestructionSupport destructionSupport;
     private final GameLogService gameLogService;
 
     @Override

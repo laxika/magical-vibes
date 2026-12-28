@@ -55,24 +55,6 @@ public record DepartureResult(UUID permanentId, Zone destination, UUID destinati
                 DepartedAttachments.NONE);
     }
 
-    /** A result without a last-known mana value. */
-    public DepartureResult(UUID permanentId, Zone destination, UUID destinationOwnerId, UUID newCardId,
-                           Integer lastKnownPower, Integer lastKnownToughness,
-                           boolean destroyed, boolean sacrificed, UUID lastKnownControllerId,
-                           Set<CardType> lastKnownCardTypes, Set<CardSubtype> lastKnownSubtypes) {
-        this(permanentId, destination, destinationOwnerId, newCardId, lastKnownPower, lastKnownToughness,
-                destroyed, sacrificed, lastKnownControllerId, lastKnownCardTypes, lastKnownSubtypes, null);
-    }
-
-    /** A result without last-known subtypes. */
-    public DepartureResult(UUID permanentId, Zone destination, UUID destinationOwnerId, UUID newCardId,
-                           Integer lastKnownPower, Integer lastKnownToughness,
-                           boolean destroyed, boolean sacrificed, UUID lastKnownControllerId,
-                           Set<CardType> lastKnownCardTypes) {
-        this(permanentId, destination, destinationOwnerId, newCardId, lastKnownPower, lastKnownToughness,
-                destroyed, sacrificed, lastKnownControllerId, lastKnownCardTypes, Set.of(), null);
-    }
-
     /** A result without last-known card types or subtypes. */
     public DepartureResult(UUID permanentId, Zone destination, UUID destinationOwnerId, UUID newCardId,
                            Integer lastKnownPower, Integer lastKnownToughness,

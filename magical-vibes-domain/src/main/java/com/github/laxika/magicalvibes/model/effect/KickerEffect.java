@@ -95,13 +95,6 @@ public record KickerEffect(String cost, PermanentPredicate sacrificePredicate, S
                 ? Set.of() : Set.copyOf(xColorRestrictions);
     }
 
-    /** Compatibility constructor for kicker costs without a return-to-hand component. */
-    public KickerEffect(String cost, PermanentPredicate sacrificePredicate, String sacrificeDescription,
-                        PermanentPredicate tapPredicate, String tapDescription) {
-        this(cost, sacrificePredicate, sacrificeDescription, tapPredicate, tapDescription, null, null, null, null,
-                sacrificePredicate == null ? 0 : 1, null, null, false, null);
-    }
-
     /** Convenience constructor for mana-only kicker costs. */
     public KickerEffect(String cost) {
         this(cost, null, null, null, null, null, null, null, null, 0, null, null, false, null);
@@ -122,13 +115,6 @@ public record KickerEffect(String cost, PermanentPredicate sacrificePredicate, S
     /** Convenience constructor for a fixed-count sacrifice kicker. */
     public KickerEffect(int sacrificeCount, PermanentPredicate sacrificePredicate, String sacrificeDescription) {
         this(null, sacrificePredicate, sacrificeDescription, null, null, null, null, null, null, sacrificeCount, null,
-                null, false, null);
-    }
-
-    /** Convenience constructor for a mana and fixed-count sacrifice kicker. */
-    public KickerEffect(String cost, int sacrificeCount, PermanentPredicate sacrificePredicate,
-                        String sacrificeDescription) {
-        this(cost, sacrificePredicate, sacrificeDescription, null, null, null, null, null, null, sacrificeCount, null,
                 null, false, null);
     }
 

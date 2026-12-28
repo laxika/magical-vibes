@@ -72,19 +72,9 @@ public record MayCastFromHandWithoutPayingManaCostEffect(
     }
 
     public MayCastFromHandWithoutPayingManaCostEffect(boolean revealCardOnDecline,
-                                                       boolean exileInsteadOfGraveyard) {
-        this(revealCardOnDecline, null, null, exileInsteadOfGraveyard, null);
-    }
-
-    public MayCastFromHandWithoutPayingManaCostEffect(boolean revealCardOnDecline,
                                                        UUID choiceGroupId,
                                                        CardEffect declineEffect) {
         this(revealCardOnDecline, choiceGroupId, declineEffect, false, null);
-    }
-
-    public MayCastFromHandWithoutPayingManaCostEffect(boolean revealCardOnDecline,
-                                                       CardEffect afterSuccessfulCastEffect) {
-        this(revealCardOnDecline, null, null, false, afterSuccessfulCastEffect);
     }
 
     /** This permission letting a split card be cast only as {@code modes}. */

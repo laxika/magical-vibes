@@ -45,15 +45,6 @@ public record PendingPileSeparation(UUID controllerId, UUID targetPlayerId,
         pile2Ids = List.copyOf(pile2Ids);
     }
 
-    /** Card-pile variant with the usual opponent-separates/controller-chooses roles. */
-    public PendingPileSeparation(UUID controllerId, UUID targetPlayerId,
-                                 List<Card> cards, Map<UUID, UUID> cardOwners,
-                                 List<UUID> pile1Ids, List<UUID> pile2Ids,
-                                 CardPileDisposition disposition) {
-        this(controllerId, targetPlayerId, cards, cardOwners, pile1Ids, pile2Ids,
-                disposition, true);
-    }
-
     /** Card-pile mode (Unesh) when the held-out card list is non-empty. */
     public boolean cardPileMode() {
         return !cards.isEmpty();

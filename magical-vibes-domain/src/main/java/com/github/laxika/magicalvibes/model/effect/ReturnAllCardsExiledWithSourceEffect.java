@@ -103,23 +103,10 @@ public record ReturnAllCardsExiledWithSourceEffect(boolean underControllerContro
     }
 
     public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl, CardPredicate filter,
-            boolean turnFaceUp, Set<Keyword> grantedKeywords, boolean enterTapped, boolean sacrificeAtEndStep) {
-        this(underControllerControl, filter, turnFaceUp, grantedKeywords, null, null, null, null,
-                enterTapped, sacrificeAtEndStep, false, null);
-    }
-
-    public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl, CardPredicate filter,
             boolean turnFaceUp, Set<Keyword> grantedKeywords, Integer basePower, Integer baseToughness,
             CardSubtype grantedSubtype, CounterType enteringCounterType) {
         this(underControllerControl, filter, turnFaceUp, grantedKeywords, basePower, baseToughness,
                 grantedSubtype, enteringCounterType, false, false, false, null);
-    }
-
-    public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl, CardPredicate filter,
-            boolean turnFaceUp, Set<Keyword> grantedKeywords, Integer basePower, Integer baseToughness,
-            CardSubtype grantedSubtype, CounterType enteringCounterType, boolean enterTapped) {
-        this(underControllerControl, filter, turnFaceUp, grantedKeywords, basePower, baseToughness,
-                grantedSubtype, enteringCounterType, enterTapped, false, false, null);
     }
 
     public ReturnAllCardsExiledWithSourceEffect(boolean underControllerControl, CardPredicate filter,

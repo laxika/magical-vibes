@@ -75,11 +75,6 @@ public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, b
     }
 
     public ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, boolean faceDown,
-                           UUID exilerId) {
-        this(card, ownerId, sourcePermanentId, faceDown, exilerId, -1, -1);
-    }
-
-    public ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, boolean faceDown,
                            int exiledTurnNumber) {
         this(card, ownerId, sourcePermanentId, faceDown, null, exiledTurnNumber, -1);
     }

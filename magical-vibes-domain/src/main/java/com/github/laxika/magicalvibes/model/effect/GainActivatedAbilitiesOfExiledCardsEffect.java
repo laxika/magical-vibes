@@ -40,11 +40,6 @@ public record GainActivatedAbilitiesOfExiledCardsEffect(CardSubject cards, CardP
         return new GainActivatedAbilitiesOfExiledCardsEffect(cards, null, false, true);
     }
 
-    /** "All activated abilities of all cards exiled with it". */
-    public GainActivatedAbilitiesOfExiledCardsEffect() {
-        this(Subjects.exiledWithSource(), null, false);
-    }
-
     /** "All activated abilities of [cards]". */
     public GainActivatedAbilitiesOfExiledCardsEffect(CardSubject cards) {
         this(cards, null, false);

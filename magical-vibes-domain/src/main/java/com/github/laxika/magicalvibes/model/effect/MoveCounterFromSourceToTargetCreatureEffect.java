@@ -93,10 +93,6 @@ public record MoveCounterFromSourceToTargetCreatureEffect(CounterType counterTyp
         this(counterType, new Fixed(1));
     }
 
-    public MoveCounterFromSourceToTargetCreatureEffect(CounterType counterType, int amount) {
-        this(counterType, new Fixed(amount));
-    }
-
     /** "Move [amount] counters from this creature onto another target creature" (Tester of the Tangential). */
     public static MoveCounterFromSourceToTargetCreatureEffect ontoAnotherCreature(CounterType counterType,
                                                                                  DynamicAmount amount) {

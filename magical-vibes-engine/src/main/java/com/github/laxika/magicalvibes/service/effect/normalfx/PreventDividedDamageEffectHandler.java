@@ -18,7 +18,6 @@ import java.util.UUID;
 import com.github.laxika.magicalvibes.service.target.TargetSource;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -26,7 +25,6 @@ import org.springframework.stereotype.Component;
  * each target per the controller-announced split on {@code StackEntry.damageAssignments}. Mirrors
  * {@link PreventDamageToTargetEffectHandler} but applies one shield per assigned target.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class PreventDividedDamageEffectHandler implements NormalEffectHandlerBean {

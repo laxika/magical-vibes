@@ -48,13 +48,6 @@ public record GraveyardCast(PermanentPredicate controllerControlsPredicate, Stri
 
     public GraveyardCast(PermanentPredicate controllerControlsPredicate, String alternateManaCost,
                          List<CastingCost> additionalCosts, Condition availabilityCondition,
-                         boolean onlyFromGraveyard) {
-        this(controllerControlsPredicate, alternateManaCost, additionalCosts, availabilityCondition,
-                onlyFromGraveyard, false, false);
-    }
-
-    public GraveyardCast(PermanentPredicate controllerControlsPredicate, String alternateManaCost,
-                         List<CastingCost> additionalCosts, Condition availabilityCondition,
                          boolean onlyFromGraveyard, boolean exileAfterResolution) {
         this(controllerControlsPredicate, alternateManaCost, additionalCosts, availabilityCondition,
                 onlyFromGraveyard, exileAfterResolution, false);
@@ -76,10 +69,6 @@ public record GraveyardCast(PermanentPredicate controllerControlsPredicate, Stri
         this(null, null, List.of(), availabilityCondition, false, false, false);
     }
 
-    public GraveyardCast(PermanentPredicate controllerControlsPredicate, String alternateManaCost) {
-        this(controllerControlsPredicate, alternateManaCost, List.of(), null, false, false, false);
-    }
-
     public GraveyardCast(PermanentPredicate controllerControlsPredicate, String alternateManaCost,
                          List<CastingCost> additionalCosts) {
         this(controllerControlsPredicate, alternateManaCost, additionalCosts, null, false, false, false);
@@ -87,10 +76,6 @@ public record GraveyardCast(PermanentPredicate controllerControlsPredicate, Stri
 
     public GraveyardCast(List<CastingCost> additionalCosts) {
         this(null, null, additionalCosts, null, false, false, false);
-    }
-
-    public GraveyardCast(PermanentPredicate controllerControlsPredicate, List<CastingCost> additionalCosts) {
-        this(controllerControlsPredicate, null, additionalCosts, null, false, false, false);
     }
 
     public static GraveyardCast castOnlyFromGraveyard() {

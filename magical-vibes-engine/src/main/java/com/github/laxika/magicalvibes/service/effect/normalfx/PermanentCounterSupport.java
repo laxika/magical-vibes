@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
-import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
@@ -82,27 +81,14 @@ public class PermanentCounterSupport {
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
-    private final ConditionEvaluationService conditionEvaluationService;
-
-    @Autowired
-    public PermanentCounterSupport(GameQueryService gameQueryService,
-                                   PredicateEvaluationService predicateEvaluationService,
-                                   GameLogService gameLogService,
-                                   PlayerInputService playerInputService,
-                                   ConditionEvaluationService conditionEvaluationService) {
-        this.gameQueryService = gameQueryService;
-        this.predicateEvaluationService = predicateEvaluationService;
-        this.gameLogService = gameLogService;
-        this.playerInputService = playerInputService;
-        this.conditionEvaluationService = conditionEvaluationService;
-    }
-
     public PermanentCounterSupport(GameQueryService gameQueryService,
                                    PredicateEvaluationService predicateEvaluationService,
                                    GameLogService gameLogService,
                                    PlayerInputService playerInputService) {
-        this(gameQueryService, predicateEvaluationService, gameLogService, playerInputService,
-                new ConditionEvaluationService(gameQueryService, predicateEvaluationService));
+        this.gameQueryService = gameQueryService;
+        this.predicateEvaluationService = predicateEvaluationService;
+        this.gameLogService = gameLogService;
+        this.playerInputService = playerInputService;
     }
 
     public void applyPlusOnePlusOneCounters(GameData gameData, StackEntry entry, Permanent target, int counters) {

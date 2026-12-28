@@ -15,11 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /** Resolves tap-any-number effects that scale a temporary self-boost with the number tapped. */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class TapAnyNumberBoostSelfEffectHandler implements NormalEffectHandlerBean {

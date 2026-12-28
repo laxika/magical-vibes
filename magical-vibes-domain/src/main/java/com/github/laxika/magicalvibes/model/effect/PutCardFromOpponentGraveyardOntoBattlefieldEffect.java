@@ -43,12 +43,6 @@ public record PutCardFromOpponentGraveyardOntoBattlefieldEffect(
         this(tapped, filter, requireManaValueEqualsX, null, false);
     }
 
-    public PutCardFromOpponentGraveyardOntoBattlefieldEffect(
-            boolean tapped, CardPredicate filter, boolean requireManaValueEqualsX,
-            DynamicAmount maxManaValue) {
-        this(tapped, filter, requireManaValueEqualsX, maxManaValue, false);
-    }
-
     /** "Up to one target card from an opponent's graveyard". */
     @Override
     public boolean hasOptionalTarget() {

@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.service.spell.SplitCards;
@@ -30,7 +29,6 @@ import com.github.laxika.magicalvibes.service.spell.SplitCards;
  * admits, each judged by its own characteristics (CR 709.3a, 712.8c, 716.3a). Timing restrictions are ignored (the
  * cast is part of another effect's resolution); a card that can't be cast stays exiled.
  */
-@Slf4j
 @Component
 public class ExileFreeCastSupport {
 

@@ -47,7 +47,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 
 /**
@@ -60,7 +59,6 @@ import org.springframework.context.annotation.Lazy;
  * triggering spell and its controller as the triggering player. The abilities of one event trigger together, under one
  * query scope: what they write isn't read by the layered board.
  */
-@Slf4j
 @Service
 public class TargetTriggers {
 

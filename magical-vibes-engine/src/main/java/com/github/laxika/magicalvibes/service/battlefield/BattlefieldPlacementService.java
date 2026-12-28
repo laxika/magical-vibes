@@ -162,7 +162,6 @@ public class BattlefieldPlacementService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
     private com.github.laxika.magicalvibes.service.effect.normalfx.SacrificeAllPermanentsAsEntersEffectHandler sacrificeAllPermanentsAsEntersEffectHandler;
     private final com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
-    private final PermanentRemovalService permanentRemovalService;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.BecomeDayAsEntersEffectHandler becomeDayAsEntersEffectHandler;
     private com.github.laxika.magicalvibes.service.effect.normalfx.NoteControllerLifeTotalEffectHandler noteControllerLifeTotalEffectHandler;
     private LandEquilibriumSupport landEquilibriumSupport;
@@ -203,7 +202,6 @@ public class BattlefieldPlacementService {
                                        EntryReplacementHandlerRegistry entryReplacementHandlerRegistry,
                                        @Lazy com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport,
                                        com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService,
-                                       @Lazy PermanentRemovalService permanentRemovalService,
                                        com.github.laxika.magicalvibes.service.effect.normalfx.BecomeDayAsEntersEffectHandler becomeDayAsEntersEffectHandler) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
@@ -215,7 +213,6 @@ public class BattlefieldPlacementService {
         this.entryReplacementHandlerRegistry = entryReplacementHandlerRegistry;
         this.permanentCounterSupport = permanentCounterSupport;
         this.graveyardService = graveyardService;
-        this.permanentRemovalService = permanentRemovalService;
         this.becomeDayAsEntersEffectHandler = becomeDayAsEntersEffectHandler;
     }
 
@@ -228,13 +225,11 @@ public class BattlefieldPlacementService {
                                        PredicateEvaluationService predicateEvaluationService,
                                        @Lazy com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport,
                                        com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService,
-                                       @Lazy PermanentRemovalService permanentRemovalService,
                                        com.github.laxika.magicalvibes.service.effect.normalfx.BecomeDayAsEntersEffectHandler becomeDayAsEntersEffectHandler) {
         this(gameQueryService, gameLogService, playerInputService, permanentCopierService,
                 amountEvaluationService, conditionEvaluationService,
                 predicateEvaluationService, new EntryReplacementHandlerRegistry(List.of()),
-                permanentCounterSupport, graveyardService, permanentRemovalService,
-                becomeDayAsEntersEffectHandler);
+                permanentCounterSupport, graveyardService, becomeDayAsEntersEffectHandler);
     }
 
     @Autowired

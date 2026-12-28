@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Component;
  * discard. Both stages reuse the same pending-interaction family; prompt projection is centralized
  * and the answer is applied by {@link CardChoiceHandlerService#handleRevealCardsDiscardChosen}.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RevealCardsDiscardChoiceInteractionHandler

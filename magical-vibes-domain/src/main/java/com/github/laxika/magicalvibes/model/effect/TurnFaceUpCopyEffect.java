@@ -12,8 +12,4 @@ import java.util.List;
 public record TurnFaceUpCopyEffect(PermanentPredicate filter,
                                    List<Ability> additionalAbilities)
         implements ReplacementEffect {
-
-    public TurnFaceUpCopyEffect(PermanentPredicate filter) {
-        this(filter, List.of());
-    }
 }

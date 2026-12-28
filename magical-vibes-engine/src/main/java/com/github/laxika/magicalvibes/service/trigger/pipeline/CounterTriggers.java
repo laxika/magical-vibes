@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -113,19 +112,16 @@ public class CounterTriggers {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final ConditionEvaluationService conditionEvaluationService;
-    private final GameLogService gameLogService;
     private final BattleDefeatSupport battleDefeatSupport;
 
     public CounterTriggers(EventAbilitySupport abilities, @Lazy GameQueryService gameQueryService,
                            @Lazy PredicateEvaluationService predicateEvaluationService,
                            @Lazy ConditionEvaluationService conditionEvaluationService,
-                           @Lazy GameLogService gameLogService,
                            @Lazy BattleDefeatSupport battleDefeatSupport) {
         this.abilities = abilities;
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.conditionEvaluationService = conditionEvaluationService;
-        this.gameLogService = gameLogService;
         this.battleDefeatSupport = battleDefeatSupport;
     }
 

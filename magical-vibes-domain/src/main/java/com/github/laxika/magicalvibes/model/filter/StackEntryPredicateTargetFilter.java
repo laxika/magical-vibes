@@ -14,11 +14,6 @@ public record StackEntryPredicateTargetFilter(
     }
 
     public StackEntryPredicateTargetFilter(StackEntryPredicate predicate, String errorMessage,
-                                           StackEntryPredicate kickedPredicate) {
-        this(predicate, errorMessage, kickedPredicate, null, null);
-    }
-
-    public StackEntryPredicateTargetFilter(StackEntryPredicate predicate, String errorMessage,
                                            StackEntryPredicate giftPredicate, String giftErrorMessage) {
         this(predicate, errorMessage, null, giftPredicate, giftErrorMessage);
     }

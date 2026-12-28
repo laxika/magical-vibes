@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.state.StateTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -55,7 +54,6 @@ import java.util.stream.Collectors;
  * player's events this turn triggers it. The door judges the intervening "if" (CR 603.4), the limit (CR 603.2h) and
  * the additional times an ability triggers (a draw's among them, CR 603.3), and chooses targets (CR 603.3d).
  */
-@Slf4j
 @Service
 public class LibraryTriggers {
 
@@ -88,7 +86,6 @@ public class LibraryTriggers {
     private static final CardPredicate NONLAND_CARD = new CardNotPredicate(new CardTypePredicate(CardType.LAND));
 
     private final EventAbilitySupport abilities;
-    private final TriggerIndex triggerIndex;
     private final TriggeredAbilityStackService stackService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final ConditionEvaluationService conditionEvaluationService;
@@ -98,7 +95,7 @@ public class LibraryTriggers {
     private final PlayerInputService playerInputService;
     private final StateTriggerService stateTriggerService;
 
-    public LibraryTriggers(EventAbilitySupport abilities, TriggerIndex triggerIndex,
+    public LibraryTriggers(EventAbilitySupport abilities,
                            @Lazy TriggeredAbilityStackService stackService,
                            @Lazy PredicateEvaluationService predicateEvaluationService,
                            @Lazy ConditionEvaluationService conditionEvaluationService,
@@ -106,7 +103,6 @@ public class LibraryTriggers {
                            @Lazy GameLogService gameLogService, @Lazy PlayerInputService playerInputService,
                            @Lazy StateTriggerService stateTriggerService) {
         this.abilities = abilities;
-        this.triggerIndex = triggerIndex;
         this.stackService = stackService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.conditionEvaluationService = conditionEvaluationService;

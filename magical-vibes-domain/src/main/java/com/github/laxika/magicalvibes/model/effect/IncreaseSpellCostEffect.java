@@ -38,11 +38,6 @@ public record IncreaseSpellCostEffect(CardPredicate predicate,
         this(predicate, amount, manaCost, scope, sourceZones, null);
     }
 
-    public IncreaseSpellCostEffect(CardPredicate predicate, DynamicAmount amount,
-                                   String manaCost, CostModificationScope scope) {
-        this(predicate, amount, manaCost, scope, Set.of());
-    }
-
     /** "Spells [players] cast cost {N} more": whose spells is a static player subject, not a scope. */
     public IncreaseSpellCostEffect(CardPredicate predicate, int amount, PlayerSubject players) {
         this(predicate, new Fixed(amount), null, CostModificationScope.ALL, Set.of(), players);

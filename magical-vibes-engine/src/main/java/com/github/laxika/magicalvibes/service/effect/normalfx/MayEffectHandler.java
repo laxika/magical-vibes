@@ -49,7 +49,6 @@ import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -62,7 +61,6 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final LibrarySearchSupport librarySearchSupport;
     private final SubjectResolutionService subjectResolutionService;
-    private final EffectHandlerRegistry effectHandlerRegistry;
     private final DrawService drawService;
     private final OptionalDrawSupport optionalDrawSupport;
     private final PredicateEvaluationService predicateEvaluationService;

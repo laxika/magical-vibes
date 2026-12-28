@@ -111,14 +111,6 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
                 false);
     }
 
-    public AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration, boolean freeCast,
-                                         boolean anyManaType, boolean exileInsteadOfGraveyard,
-                                         Condition playCondition, boolean ownerPlays, boolean laterExiles,
-                                         boolean asThoughAnyColor, boolean ownersOnYourClock, boolean castOnly) {
-        this(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard, playCondition, ownerPlays, laterExiles,
-                asThoughAnyColor, ownersOnYourClock, castOnly, false);
-    }
-
     /**
      * Warp's "its owner may cast this card after the current turn has ended for as long as it remains exiled"
      * (CR 702.185a), after the exile of warp's delayed triggered ability: each card is a warped card while it stays in

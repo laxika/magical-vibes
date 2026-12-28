@@ -1495,31 +1495,6 @@ public class GameData {
                                               int additionalGraveyardExileCount,
                                               boolean escape) implements CardEffect {
         public GraveyardCardCastPermission(UUID sourcePermanentId, UUID castingPlayerId,
-                                           boolean copySourceActivatedAbilities,
-                                           boolean exileInsteadOfGraveyard,
-                                           int additionalGenericCost,
-                                           boolean anyManaType) {
-            this(sourcePermanentId, castingPlayerId, copySourceActivatedAbilities,
-                    exileInsteadOfGraveyard, additionalGenericCost, anyManaType, false, 0, false);
-        }
-
-        public GraveyardCardCastPermission(UUID sourcePermanentId, UUID castingPlayerId,
-                                           boolean copySourceActivatedAbilities,
-                                           boolean exileInsteadOfGraveyard,
-                                           boolean withoutPayingManaCost) {
-            this(sourcePermanentId, castingPlayerId, copySourceActivatedAbilities,
-                    exileInsteadOfGraveyard, 0, false, withoutPayingManaCost, 0, false);
-        }
-
-        public GraveyardCardCastPermission(UUID sourcePermanentId, UUID castingPlayerId,
-                                           boolean copySourceActivatedAbilities,
-                                           boolean exileInsteadOfGraveyard,
-                                           int additionalGenericCost) {
-            this(sourcePermanentId, castingPlayerId, copySourceActivatedAbilities,
-                    exileInsteadOfGraveyard, additionalGenericCost, false, false, 0, false);
-        }
-
-        public GraveyardCardCastPermission(UUID sourcePermanentId, UUID castingPlayerId,
                                             boolean copySourceActivatedAbilities,
                                             boolean exileInsteadOfGraveyard) {
             this(sourcePermanentId, castingPlayerId, copySourceActivatedAbilities,
@@ -1571,19 +1546,6 @@ public class GameData {
         /** How mana may be spent to cast a card this way. */
         public AnyManaSpending manaSpending() {
             return AnyManaSpending.of(anyManaType, asThoughAnyColor);
-        }
-
-        public GraveyardCastFilterPermission(UUID playerId, CardPredicate filter,
-                                             boolean singleUse, CounterType entryCounterType,
-                                             CardSubtype grantedSubtype) {
-            this(playerId, filter, singleUse, entryCounterType, grantedSubtype,
-                    false, false, null, null, 0, null, false, false);
-        }
-
-        public GraveyardCastFilterPermission(UUID playerId, CardPredicate filter,
-                                             boolean anyGraveyard, boolean exileInsteadOfGraveyard) {
-            this(playerId, filter, false, null, null, anyGraveyard,
-                    exileInsteadOfGraveyard, null, null, 0, null, false, false);
         }
 
         public GraveyardCastFilterPermission(UUID playerId, CardPredicate filter,
@@ -1650,13 +1612,6 @@ public class GameData {
                                    UUID cardId, boolean withoutPayingManaCost) {
             this(grantId, sourcePermanentId, castingPlayerId, cardId, withoutPayingManaCost,
                     false, false);
-        }
-
-        public ExileCastPermission(UUID grantId, UUID sourcePermanentId, UUID castingPlayerId,
-                                   UUID cardId, boolean withoutPayingManaCost,
-                                   boolean putOnBottomOfOwnersLibrary) {
-            this(grantId, sourcePermanentId, castingPlayerId, cardId, withoutPayingManaCost,
-                    putOnBottomOfOwnersLibrary, false);
         }
     }
 

@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.rules.StepEvent;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import com.github.laxika.magicalvibes.model.effect.VentureIntoDungeonEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.FastingEffect;
@@ -25,17 +23,11 @@ import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.model.effect.DrawDuringEachOpponentsDrawStepEffect;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.battlefield.GraveyardTransformedReturnService;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,54 +54,23 @@ public class StepTriggerService {
     @Autowired
     @Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
-    @Autowired
-    @Lazy
-    private com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService stackedModalTriggerService;
-    @Autowired
-    @Lazy
-    private com.github.laxika.magicalvibes.service.trigger.StackedDividedDamageTriggerService
-            stackedDividedDamageTriggerService;
 
 
     private final DrawService drawService;
     private final GameQueryService gameQueryService;
-    private final PredicateEvaluationService predicateEvaluationService;
-    private final ConditionEvaluationService conditionEvaluationService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
-    private final PermanentRemovalService permanentRemovalService;
-    private final LifeSupport lifeSupport;
-    private final GraveyardTransformedReturnService graveyardTransformedReturnService;
-    private final GraveyardService graveyardService;
-    private final TriggerTargetCollector triggerTargetCollector;
-    private final AmountEvaluationService amountEvaluationService;
     private final SagaChapterService sagaChapterService;
 
     public StepTriggerService(DrawService drawService,
                               GameQueryService gameQueryService,
-                              PredicateEvaluationService predicateEvaluationService,
-                              ConditionEvaluationService conditionEvaluationService,
                               GameLogService gameLogService,
                               PlayerInputService playerInputService,
-                              PermanentRemovalService permanentRemovalService,
-                              LifeSupport lifeSupport,
-                              GraveyardTransformedReturnService graveyardTransformedReturnService,
-                              GraveyardService graveyardService,
-                              TriggerTargetCollector triggerTargetCollector,
-                              AmountEvaluationService amountEvaluationService,
                               @Lazy SagaChapterService sagaChapterService) {
         this.drawService = drawService;
         this.gameQueryService = gameQueryService;
-        this.predicateEvaluationService = predicateEvaluationService;
-        this.conditionEvaluationService = conditionEvaluationService;
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
-        this.permanentRemovalService = permanentRemovalService;
-        this.lifeSupport = lifeSupport;
-        this.graveyardTransformedReturnService = graveyardTransformedReturnService;
-        this.graveyardService = graveyardService;
-        this.triggerTargetCollector = triggerTargetCollector;
-        this.amountEvaluationService = amountEvaluationService;
         this.sagaChapterService = sagaChapterService;
     }
 

@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,7 +20,6 @@ import org.springframework.stereotype.Component;
  * repeats while any two cards milled this way share a color, including cards moved to exile
  * by a replacement effect.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class MillTwoRepeatIfSharedColorEffectHandler implements NormalEffectHandlerBean {

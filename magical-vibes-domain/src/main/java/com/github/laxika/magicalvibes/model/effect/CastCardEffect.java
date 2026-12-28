@@ -143,29 +143,6 @@ public record CastCardEffect(
             CardEffect ifNotCastEffect,
             int copies,
             boolean eachOffered,
-            boolean landsPlayable,
-            boolean lifeEqualToManaValue) {
-        this(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, withoutPayingManaCost,
-                afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster,
-                ifNotCastEffect, copies, eachOffered, landsPlayable, lifeEqualToManaValue, null);
-    }
-
-    public CastCardEffect(
-            CardPredicate filter,
-            GraveyardSearchScope scope,
-            CardPredicate exileInsteadOfGraveyardFilter,
-            boolean allowAdventure,
-            boolean withoutPayingManaCost,
-            CardEffect afterSuccessfulCastEffect,
-            boolean anyManaType,
-            CardSubject cards,
-            UUID choiceGroupId,
-            CardEffect nextOffers,
-            Integer maxSpellManaValue,
-            PlayerSubject caster,
-            CardEffect ifNotCastEffect,
-            int copies,
-            boolean eachOffered,
             boolean landsPlayable) {
         this(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, withoutPayingManaCost,
                 afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster,

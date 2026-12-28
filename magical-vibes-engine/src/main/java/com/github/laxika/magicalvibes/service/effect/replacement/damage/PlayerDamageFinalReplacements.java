@@ -34,19 +34,14 @@ import java.util.function.ToIntFunction;
 @Component
 class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
 
-    private static final ReplacementOption.Kind PREVENTION = ReplacementOption.Kind.PREVENTION;
     private static final ReplacementOption.Kind REPLACEMENT = ReplacementOption.Kind.REPLACEMENT;
 
-    private final ObjectProvider<DamageSupport> damageSupport;
-    private final ObjectProvider<CombatDamageService> combatDamageService;
     private final List<Rule<PlayerDamageContext>> rules;
 
     PlayerDamageFinalReplacements(GameQueryService gameQueryService, GameLogService gameLogService,
                                   ObjectProvider<DamageSupport> damageSupport,
                                   ObjectProvider<CombatDamageService> combatDamageService) {
         super(gameQueryService, gameLogService);
-        this.damageSupport = damageSupport;
-        this.combatDamageService = combatDamageService;
         this.rules = List.of(
                 effect("CombatDamageMill", REPLACEMENT,
                         ctx -> ctx.combat() && ctx.sourcePermanent() != null

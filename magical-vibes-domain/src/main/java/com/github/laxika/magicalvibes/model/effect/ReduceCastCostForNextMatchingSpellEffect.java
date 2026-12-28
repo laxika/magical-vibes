@@ -52,11 +52,6 @@ public record ReduceCastCostForNextMatchingSpellEffect(CardPredicate predicate, 
         this(predicate, new Fixed(amount), faceDownOnly, true);
     }
 
-    public ReduceCastCostForNextMatchingSpellEffect(CardPredicate predicate, DynamicAmount amount,
-                                                    boolean faceDownOnly) {
-        this(predicate, amount, faceDownOnly, true);
-    }
-
     /** This change for the next matching spell the player {@code player} names casts, found as it resolves. */
     public ReduceCastCostForNextMatchingSpellEffect castBy(PlayerSubject player) {
         return new ReduceCastCostForNextMatchingSpellEffect(predicate, amount, faceDownOnly, expiresAtCleanup,

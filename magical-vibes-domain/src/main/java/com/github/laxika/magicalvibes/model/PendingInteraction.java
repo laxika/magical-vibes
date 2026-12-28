@@ -423,12 +423,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         public LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,
                               UUID deckOwnerId, String prompt, int drawAfterReorder,
-                              java.util.List<UUID> topCardIds, boolean planar) {
-            this(playerId, cards, toBottom, deckOwnerId, prompt, drawAfterReorder, topCardIds, planar, false);
-        }
-
-        public LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,
-                              UUID deckOwnerId, String prompt, int drawAfterReorder,
                               java.util.List<UUID> topCardIds) {
             this(playerId, cards, toBottom, deckOwnerId, prompt, drawAfterReorder, topCardIds, false, false);
         }
@@ -436,16 +430,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,
                               UUID deckOwnerId, String prompt) {
             this(playerId, cards, toBottom, deckOwnerId, prompt, 0, null);
-        }
-
-        public LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,
-                              UUID deckOwnerId, String prompt, int drawAfterReorder) {
-            this(playerId, cards, toBottom, deckOwnerId, prompt, drawAfterReorder, null);
-        }
-
-        public LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,
-                              UUID deckOwnerId, String prompt, java.util.List<UUID> topCardIds) {
-            this(playerId, cards, toBottom, deckOwnerId, prompt, 0, topCardIds);
         }
 
         @Override
@@ -837,28 +821,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean grantPlayPermission,
                                   boolean returnAtNextEndStep,
                                   int exilePlayOpponentTax,
-                                  boolean plot,
-                                  CardEffect declineEffect) {
-            this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
-                    chosenCards, sourcePermanentId, prompt, optional,
-                    declineFallbackDiscardCount, choosableFilter,
-                    imprintOnSource, shuffleIntoLibraryMode,
-                    grantPlayPermission, returnAtNextEndStep, exilePlayOpponentTax, plot,
-                    declineEffect, null, null, 0);
-        }
-
-        public RevealedHandChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                  java.util.List<Integer> validIndices, int remainingCount,
-                                  boolean discardMode, boolean exileMode,
-                                  java.util.List<Card> chosenCards, UUID sourcePermanentId,
-                                  String prompt, boolean optional,
-                                  int declineFallbackDiscardCount,
-                                  com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
-                                  boolean imprintOnSource,
-                                  boolean shuffleIntoLibraryMode,
-                                  boolean grantPlayPermission,
-                                  boolean returnAtNextEndStep,
-                                  int exilePlayOpponentTax,
                                   int libraryPosition) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
@@ -931,28 +893,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean returnAtNextEndStep,
                                   int exilePlayOpponentTax,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate chosenCardCondition,
-                                  CardEffect chosenCardThenEffect) {
-            this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
-                    chosenCards, sourcePermanentId, prompt, optional,
-                    declineFallbackDiscardCount, choosableFilter,
-                    imprintOnSource, shuffleIntoLibraryMode,
-                    grantPlayPermission, returnAtNextEndStep, exilePlayOpponentTax,
-                    chosenCardCondition, chosenCardThenEffect, 0);
-        }
-
-        public RevealedHandChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                  java.util.List<Integer> validIndices, int remainingCount,
-                                  boolean discardMode, boolean exileMode,
-                                  java.util.List<Card> chosenCards, UUID sourcePermanentId,
-                                  String prompt, boolean optional,
-                                  int declineFallbackDiscardCount,
-                                  com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
-                                  boolean imprintOnSource,
-                                  boolean shuffleIntoLibraryMode,
-                                  boolean grantPlayPermission,
-                                  boolean returnAtNextEndStep,
-                                  int exilePlayOpponentTax,
-                                  com.github.laxika.magicalvibes.model.filter.CardPredicate chosenCardCondition,
                                   CardEffect chosenCardThenEffect,
                                   int libraryPosition) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
@@ -985,61 +925,10 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   java.util.List<Integer> validIndices, int remainingCount,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
-                                  String prompt, boolean optional,
-                                  int declineFallbackDiscardCount,
-                                  com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
-                                  boolean imprintOnSource,
-                                  boolean shuffleIntoLibraryMode) {
-            this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
-                    chosenCards, sourcePermanentId, prompt, optional,
-                    declineFallbackDiscardCount, choosableFilter,
-                    imprintOnSource, shuffleIntoLibraryMode, false, false);
-        }
-
-        public RevealedHandChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                  java.util.List<Integer> validIndices, int remainingCount,
-                                  boolean discardMode, boolean exileMode,
-                                  java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
                     0, null, false, false, false, false);
-        }
-
-        public RevealedHandChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                  java.util.List<Integer> validIndices, int remainingCount,
-                                  boolean discardMode, boolean exileMode,
-                                  java.util.List<Card> chosenCards, UUID sourcePermanentId,
-                                  String prompt, boolean optional,
-                                  int declineFallbackDiscardCount) {
-            this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
-                    chosenCards, sourcePermanentId, prompt, optional,
-                    declineFallbackDiscardCount, null, false, false);
-        }
-
-        public RevealedHandChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                  java.util.List<Integer> validIndices, int remainingCount,
-                                  boolean discardMode, boolean exileMode,
-                                  java.util.List<Card> chosenCards, UUID sourcePermanentId,
-                                  String prompt, boolean optional,
-                                  com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter) {
-            this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
-                    chosenCards, sourcePermanentId, prompt, optional,
-                    0, choosableFilter, false, false);
-        }
-
-        public RevealedHandChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                  java.util.List<Integer> validIndices, int remainingCount,
-                                  boolean discardMode, boolean exileMode,
-                                  java.util.List<Card> chosenCards, UUID sourcePermanentId,
-                                  String prompt, boolean optional,
-                                  com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
-                                  boolean imprintOnSource,
-                                  boolean shuffleIntoLibraryMode) {
-            this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
-                    chosenCards, sourcePermanentId, prompt, optional,
-                    0, choosableFilter, imprintOnSource,
-                    shuffleIntoLibraryMode);
         }
 
         @Override
@@ -1478,18 +1367,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public DiscardChoice(UUID playerId, java.util.List<Integer> validIndices,
                              int remainingCount, DiscardFollowUp followUp, String prompt) {
             this(playerId, validIndices, remainingCount, followUp, prompt, null, null, false);
-        }
-
-        public DiscardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                             int remainingCount, DiscardFollowUp followUp, GameText prompt) {
-            this(playerId, validIndices, remainingCount, followUp, prompt, null, null, false);
-        }
-
-        public DiscardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                             int remainingCount, DiscardFollowUp followUp, String prompt,
-                             CardType stopAfterDiscardingType, boolean declinable) {
-            this(playerId, validIndices, remainingCount, followUp, prompt,
-                    stopAfterDiscardingType, null, declinable);
         }
 
         @Override

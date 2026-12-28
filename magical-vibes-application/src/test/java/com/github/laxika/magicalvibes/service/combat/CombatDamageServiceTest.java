@@ -158,15 +158,14 @@ class CombatDamageServiceTest {
         damageSupport = org.mockito.Mockito.spy(newDamageSupport());
         com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService stackService =
                 new com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService(conditionEvaluationService, gameQueryService,
-                        gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class),
+                        gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class),
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class),
                         predicateEvaluationService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector.class));
         combatDamageService = new CombatDamageService(gameQueryService,
                 predicateEvaluationService,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class),
-                gameLogService, damagePreventionService, graveyardService,
-                permanentRemovalService, playerInputService, registry,
+                gameLogService, damagePreventionService, graveyardService, playerInputService, registry,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.TriggerBatchService.class),
                 combatAttackService, combatTriggerService,
                 damageSupport,

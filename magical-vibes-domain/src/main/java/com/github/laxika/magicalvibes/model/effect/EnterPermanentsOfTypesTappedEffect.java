@@ -46,21 +46,12 @@ public record EnterPermanentsOfTypesTappedEffect(
         this(cardTypes, playersOf(opponentsOnly), filter, castOnly);
     }
 
-    public EnterPermanentsOfTypesTappedEffect(Set<CardType> cardTypes, boolean opponentsOnly,
-                                             PermanentPredicate filter) {
-        this(cardTypes, playersOf(opponentsOnly), filter, false);
-    }
-
     public EnterPermanentsOfTypesTappedEffect(Set<CardType> cardTypes) {
         this(cardTypes, Subjects.eachPlayer(), null, false);
     }
 
     public EnterPermanentsOfTypesTappedEffect(Set<CardType> cardTypes, boolean opponentsOnly) {
         this(cardTypes, playersOf(opponentsOnly), null, false);
-    }
-
-    public EnterPermanentsOfTypesTappedEffect(Set<CardType> cardTypes, PlayerSubject players) {
-        this(cardTypes, players, null, false);
     }
 
     /** Permanents matching {@code filter} enter tapped (optionally opponents-only). */

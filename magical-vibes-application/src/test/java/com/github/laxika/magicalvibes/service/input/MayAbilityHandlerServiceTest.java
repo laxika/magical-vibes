@@ -94,7 +94,6 @@ class MayAbilityHandlerServiceTest {
                 mock(MayCastHandlerService.class),
                 mock(MayCopyHandlerService.class),
                 mock(MayMiscHandlerService.class),
-                gameQueryService,
                 mock(GameLogService.class),
                 effectResolutionService,
                 mock(BendOrBreakEffectHandler.class),

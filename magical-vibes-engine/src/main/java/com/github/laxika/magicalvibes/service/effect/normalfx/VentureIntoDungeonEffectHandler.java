@@ -57,7 +57,6 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
     private final GameQueryService gameQueryService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
-    private final com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector triggerTargetCollector;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {

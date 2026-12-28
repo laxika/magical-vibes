@@ -38,7 +38,6 @@ public class EachOpponentExilesNonlandNontokenPermanentAndRandomNonlandCardThenD
 
     private final DamageSupport damageSupport;
     private final ExileService exileService;
-    private final ExileSupport exileSupport;
     private final GameLogService gameLogService;
     private final GameOutcomeService gameOutcomeService;
     private final GameQueryService gameQueryService;

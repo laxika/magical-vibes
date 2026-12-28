@@ -18,9 +18,4 @@ public record AvailableAttackersMessage(MessageType type, List<Integer> attacker
         this(MessageType.AVAILABLE_ATTACKERS, attackerIndices, mustAttackIndices, availableTargets,
                 taxPerCreature, mustAttackWithAtLeastOne, choosingForOpponent);
     }
-
-    /** Backward-compatible constructor without mustAttackWithAtLeastOne. */
-    public AvailableAttackersMessage(List<Integer> attackerIndices, List<Integer> mustAttackIndices, List<AttackTarget> availableTargets, int taxPerCreature) {
-        this(attackerIndices, mustAttackIndices, availableTargets, taxPerCreature, false);
-    }
 }

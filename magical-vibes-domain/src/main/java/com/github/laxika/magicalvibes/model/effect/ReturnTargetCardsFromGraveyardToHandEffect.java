@@ -107,24 +107,6 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
         this(filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets, requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX, targetGroups, targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, recordsReturnedCount, false);
     }
 
-        public ReturnTargetCardsFromGraveyardToHandEffect(
-        CardPredicate filter,
-        int maxTargets,
-        DynamicAmount dynamicMaxTargets,
-        boolean xScaled,
-        boolean exactTargets,
-        int minTargets,
-        boolean requireSharedCreatureType,
-        Set<CardType> maxOnePerCardType,
-        boolean unlessAnyPlayerPaysX,
-        List<Integer> targetGroups,
-        boolean targetGroupsMustShareGraveyard,
-        boolean returnToOwnersHand,
-        Integer bargainedBattlefieldMaxManaValue
-) {
-            this(filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets, requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX, targetGroups, targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, false);
-        }
-
 
     public ReturnTargetCardsFromGraveyardToHandEffect {
         maxOnePerCardType = maxOnePerCardType == null ? Set.of() : Set.copyOf(maxOnePerCardType);

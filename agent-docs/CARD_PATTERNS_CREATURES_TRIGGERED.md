@@ -75,7 +75,7 @@
 | Heroic/ETB may-pay X counters | `h/HeroOfLeinaTower.java`, `r/RemnantOfTheRisingStar.java` | Triggers.youCastSpell() uses `UnlessPaysEffect.youMayPayX("{X}", PutCountersEffect.onSelf(PLUS_ONE_PLUS_ONE, new XValue()))`; "when you do, put X counters on that creature" wraps it in `QueueReflexiveAbilityEffect(new PutCountersEffect(Subjects.triggering(), …, new XValue()))`; X=0 declines |
 
 | Cards exiled during your turn → once-per-turn +1/+1 counter | `s/StonebindersFamiliar.java` | Triggers.exiledFrom(Set.of(), Triggers.NONTOKEN, ObjectRelation.ANY).onlyDuringYourTurn() with `TriggerOptions.ONE_OR_MORE.withLimit(TriggerLimit.ONCE_EACH_TURN)` + `PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)` — the active player's exile event is watched regardless of the card's origin |
-| Delve creature: ETB counters for delved instants/sorceries plus a graveyard-leave counter trigger | `m/MurktideRegent.java` | `STATIC EnterWithCountersEffect(PLUS_ONE_PLUS_ONE, CardsDelved(instant/sorcery))` + `Triggers.leavesGraveyard(null, ObjectRelation.YOU_OWN) PutCountersEffect.onSelf(PLUS_ONE_PLUS_ONE)` |
+| Delve creature: ETB counters for delved instants/sorceries plus a graveyard-leave counter trigger | `m/MurktideRegent.java` | `STATIC EnterWithCountersEffect(PLUS_ONE_PLUS_ONE, CardsExiledWithSource(instant/sorcery))` + `Triggers.leavesGraveyard(null, ObjectRelation.YOU_OWN) PutCountersEffect.onSelf(PLUS_ONE_PLUS_ONE)` |
 
 All paths relative to `cards/`.
 

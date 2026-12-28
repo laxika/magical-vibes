@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -38,7 +37,6 @@ import java.util.UUID;
  * permanent is then instructed to enter with a keyword counter for each listed keyword found on a discarded card
  * ({@link Permanent#enterWithCounters}), which the placement puts with its other entry counters.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AsEntersDiscardSupport {

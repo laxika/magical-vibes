@@ -47,7 +47,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
@@ -86,7 +85,6 @@ public class GraveyardService {
     private final GameLogService gameLogService;
     private final ExileService exileService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final PermanentCounterSupport permanentCounterSupport;
     private final PermanentRemovalService permanentRemovalService;
 
     @Autowired
@@ -116,10 +114,8 @@ public class GraveyardService {
     public GraveyardService(GameQueryService gameQueryService,
                             GameLogService gameLogService,
                             ExileService exileService,
-                            PredicateEvaluationService predicateEvaluationService,
-                            PermanentCounterSupport permanentCounterSupport) {
-        this(gameQueryService, gameLogService, exileService, predicateEvaluationService,
-                permanentCounterSupport, null);
+                            PredicateEvaluationService predicateEvaluationService) {
+        this(gameQueryService, gameLogService, exileService, predicateEvaluationService, null);
     }
 
     @Autowired
@@ -127,13 +123,11 @@ public class GraveyardService {
                             GameLogService gameLogService,
                             ExileService exileService,
                             PredicateEvaluationService predicateEvaluationService,
-                            PermanentCounterSupport permanentCounterSupport,
                             @Lazy PermanentRemovalService permanentRemovalService) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.exileService = exileService;
         this.predicateEvaluationService = predicateEvaluationService;
-        this.permanentCounterSupport = permanentCounterSupport;
         this.permanentRemovalService = permanentRemovalService;
     }
 

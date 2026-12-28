@@ -36,11 +36,6 @@ public record ReplaceTokenSubtypeCreationEffect(
         this(TokenKind.withAnySubtype(sourceSubtype), replacementToken, minimumSourceLevel);
     }
 
-    public ReplaceTokenSubtypeCreationEffect(CardSubtype sourceSubtype,
-                                             CreateTokenEffect replacementToken) {
-        this(sourceSubtype, replacementToken, 0);
-    }
-
     /** "If one or more creature tokens would be created under your control, that many [token] are created instead." */
     public static ReplaceTokenSubtypeCreationEffect creatureTokens(CreateTokenEffect replacementToken) {
         return new ReplaceTokenSubtypeCreationEffect(TokenKind.creature(), replacementToken, 0);

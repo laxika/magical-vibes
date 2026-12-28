@@ -81,12 +81,6 @@ public record RegenerateEffect(
         this(targetsPermanent, opponentMayDrawOnRegenerate, false, false, false, false);
     }
 
-    public RegenerateEffect(boolean targetsPermanent,
-                            boolean opponentMayDrawOnRegenerate,
-                            boolean putMinusOneCounterOnRegenerate) {
-        this(targetsPermanent, opponentMayDrawOnRegenerate, putMinusOneCounterOnRegenerate, false, false, false);
-    }
-
     /** Matopi Golem: regenerate self; put a -1/-1 counter only when the shield is spent. */
     public static RegenerateEffect withMinusOneCounterOnRegenerate() {
         return new RegenerateEffect(false, false, true, false, false, false);

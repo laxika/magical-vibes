@@ -10,9 +10,4 @@ package com.github.laxika.magicalvibes.model.effect;
  * @param asThoughAnyColor the any-color wording rather than any type
  */
 public record ExileAnyManaTypeEffect(boolean asThoughAnyColor) implements CardEffect {
-
-    /** The any-type rider. */
-    public ExileAnyManaTypeEffect() {
-        this(false);
-    }
 }

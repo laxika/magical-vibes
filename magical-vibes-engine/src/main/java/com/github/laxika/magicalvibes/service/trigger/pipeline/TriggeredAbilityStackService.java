@@ -97,8 +97,6 @@ public class TriggeredAbilityStackService extends StackDoor {
 
     private final TargetTriggers targetTriggers;
 
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
-
     private final AmountEvaluationService amountEvaluationService;
 
     private final PredicateEvaluationService predicateEvaluationService;
@@ -114,7 +112,6 @@ public class TriggeredAbilityStackService extends StackDoor {
                                         @Lazy GameLogService gameLogService,
                                         @Lazy ZoneChangeRequests zoneChangeRequests,
                                         @Lazy TargetTriggers targetTriggers,
-                                        @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
                                         @Lazy AmountEvaluationService amountEvaluationService,
                                         @Lazy PredicateEvaluationService predicateEvaluationService,
                                         @Lazy TriggerTargetCollector triggerTargetCollector) {
@@ -122,7 +119,6 @@ public class TriggeredAbilityStackService extends StackDoor {
         this.triggerTargetCollector = triggerTargetCollector;
         this.zoneChangeRequests = zoneChangeRequests;
         this.targetTriggers = targetTriggers;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.conditionEvaluationService = conditionEvaluationService;
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;

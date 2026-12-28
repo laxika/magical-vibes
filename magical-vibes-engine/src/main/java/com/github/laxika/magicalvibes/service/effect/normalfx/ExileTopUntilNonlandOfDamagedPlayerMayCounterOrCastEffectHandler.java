@@ -18,11 +18,9 @@ import com.github.laxika.magicalvibes.service.exile.ExileService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /** Resolves Black Widow, Super Spy's combat-damage trigger. */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ExileTopUntilNonlandOfDamagedPlayerMayCounterOrCastEffectHandler

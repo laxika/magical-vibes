@@ -11,10 +11,8 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import java.util.ArrayList;
 import java.util.stream.Stream;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -32,17 +30,14 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
 
     private final DamagePreventionService prevention;
     private final DamageMatcher damageMatcher;
-    private final ObjectProvider<DamageSupport> damageSupport;
     private final List<Rule<PlayerDamageContext>> rules;
 
     PlayerDamagePreventions(GameQueryService gameQueryService, GameLogService gameLogService,
                             DamagePreventionService prevention, DamageModifications modifications, PreventionRiders riders,
-                            DamageMatcher damageMatcher,
-                            ObjectProvider<DamageSupport> damageSupport) {
+                            DamageMatcher damageMatcher) {
         super(gameQueryService, gameLogService);
         this.prevention = prevention;
         this.damageMatcher = damageMatcher;
-        this.damageSupport = damageSupport;
         List<Rule<PlayerDamageContext>> all = new ArrayList<>(List.of(
                 pure("Flying", PREVENTION,
                         ctx -> preventable(ctx)

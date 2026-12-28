@@ -29,10 +29,6 @@ public record ExileDiscardedCardFromGraveyardEffect(
         this(trackWithSource, false, false);
     }
 
-    public ExileDiscardedCardFromGraveyardEffect(boolean trackWithSource, boolean addStashCounter) {
-        this(trackWithSource, addStashCounter, false);
-    }
-
     public static ExileDiscardedCardFromGraveyardEffect withStashCounter() {
         return new ExileDiscardedCardFromGraveyardEffect(true, true, false);
     }

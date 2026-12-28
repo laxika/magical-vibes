@@ -36,7 +36,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.WerewhatSupport;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.github.laxika.magicalvibes.service.effect.entryfx.NoteMostPrevalentCreatureTypeOnEnterEffectHandler;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -46,7 +45,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-@Slf4j
 @Component
 public class AsEntersInteractionService {
 

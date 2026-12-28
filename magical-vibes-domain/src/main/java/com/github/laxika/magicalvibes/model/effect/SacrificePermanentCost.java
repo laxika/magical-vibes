@@ -154,14 +154,6 @@ public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel 
                 trackSacrificedToughness, false, false, 1);
     }
 
-    public SacrificePermanentCost(PermanentPredicate filter, String description, boolean excludeSource,
-                                  boolean trackSacrificedPower, boolean trackSacrificedManaValue,
-                                  boolean trackSacrificedToughness,
-                                  boolean recordSacrificedPermanentSnapshot) {
-        this(filter, description, excludeSource, trackSacrificedPower, trackSacrificedManaValue,
-                trackSacrificedToughness, recordSacrificedPermanentSnapshot, false, 1);
-    }
-
     /**
      * "Sacrifice {@code count} [permanents]": that many permanents matching {@code filter}, the source among them when
      * it matches ("Sacrifice three artifacts"); prompts name them "permanents".

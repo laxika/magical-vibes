@@ -111,14 +111,6 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
     }
 
     public AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
-                                                       boolean thenEffectOptionalTarget,
-                                                       PermanentPredicate targetPredicate,
-                                                       PermanentSubject equipment,
-                                                       PermanentSubject host) {
-        this(thenEffect, thenEffectOptionalTarget, targetPredicate, equipment, host, null);
-    }
-
-    public AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
                                                         boolean thenEffectOptionalTarget,
                                                         PermanentPredicate targetPredicate) {
         this(thenEffect, thenEffectOptionalTarget, targetPredicate, null, null, null);
@@ -126,10 +118,6 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
 
     public AttachSourceEquipmentToTargetCreatureEffect() {
         this(null, false, null);
-    }
-
-    public AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect) {
-        this(thenEffect, false, null);
     }
 
     public AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,

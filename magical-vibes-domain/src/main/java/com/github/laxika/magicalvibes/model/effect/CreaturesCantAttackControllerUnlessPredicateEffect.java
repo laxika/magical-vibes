@@ -34,10 +34,4 @@ public record CreaturesCantAttackControllerUnlessPredicateEffect(
                                                                boolean protectsPlaneswalkers) {
         this(exemptionPredicate, protectsPlaneswalkers, null, false);
     }
-
-    public CreaturesCantAttackControllerUnlessPredicateEffect(PermanentPredicate exemptionPredicate,
-                                                               boolean protectsPlaneswalkers,
-                                                               UUID restrictedAttackerId) {
-        this(exemptionPredicate, protectsPlaneswalkers, restrictedAttackerId, false);
-    }
 }

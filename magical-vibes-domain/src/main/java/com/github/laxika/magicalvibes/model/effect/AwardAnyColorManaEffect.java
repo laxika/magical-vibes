@@ -55,24 +55,6 @@ public record AwardAnyColorManaEffect(DynamicAmount amount,
                 ? ManaColor.COLORS : List.copyOf(allowedColors);
     }
 
-    /** Preserves the pre-recipient-choice constructor shape for existing effects. */
-    public AwardAnyColorManaEffect(DynamicAmount amount, ManaSpendRestriction restriction,
-                                   CardSubtype subtype, boolean sourceBecomesProducedColorUntilEndOfTurn,
-                                   boolean targetsPlayer, boolean manaRecipientIsTargetPlayer,
-                                   boolean markSourceAsHavingAddedManaThisTurn, boolean anyColorCombination,
-                                   boolean grantsAdditionalPlusOneCounter, Set<CardSubtype> spellOnlySubtypes,
-                                   boolean differentColors, List<ManaColor> allowedColors,
-                                   boolean grantsCommanderCounter,
-                                   boolean grantsAdditionalPlusOneCounterToNonHuman,
-                                   boolean tracksProducingSourceForSpellCastTriggers) {
-        this(amount, restriction, subtype, sourceBecomesProducedColorUntilEndOfTurn,
-                targetsPlayer, manaRecipientIsTargetPlayer, markSourceAsHavingAddedManaThisTurn,
-                anyColorCombination, grantsAdditionalPlusOneCounter, spellOnlySubtypes,
-                differentColors, allowedColors, grantsCommanderCounter,
-                grantsAdditionalPlusOneCounterToNonHuman, tracksProducingSourceForSpellCastTriggers,
-                false, false, false);
-    }
-
     public AwardAnyColorManaEffect(DynamicAmount amount, ManaSpendRestriction restriction,
                                    CardSubtype subtype, boolean sourceBecomesProducedColorUntilEndOfTurn,
                                    boolean targetsPlayer, boolean manaRecipientIsTargetPlayer,
@@ -319,13 +301,6 @@ public record AwardAnyColorManaEffect(DynamicAmount amount,
                                    Set<CardSubtype> spellOnlySubtypes, boolean anyColorCombination) {
         this(new Fixed(amount), restriction, null, false, false, false, false, anyColorCombination,
                 false, spellOnlySubtypes, false);
-    }
-
-    public AwardAnyColorManaEffect(int amount, ManaSpendRestriction restriction, CardSubtype subtype,
-                                   boolean sourceBecomesProducedColorUntilEndOfTurn) {
-        this(new Fixed(amount), restriction, subtype, sourceBecomesProducedColorUntilEndOfTurn,
-                false, false, false, restriction == ManaSpendRestriction.SUBTYPE_SPELL_OR_ABILITY,
-                false, Set.of(), false);
     }
 
     public AwardAnyColorManaEffect(DynamicAmount amount, ManaSpendRestriction restriction, CardSubtype subtype,

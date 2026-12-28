@@ -29,11 +29,6 @@ public record ScryEffect(DynamicAmount count, PlayerSubject player, boolean caus
         this(count, player, true);
     }
 
-    /** Shares the top/bottom choice for operations such as clash that are not scry events. */
-    public ScryEffect(int count, PlayerSubject player, boolean causesScryTriggers) {
-        this(new Fixed(count), player, causesScryTriggers);
-    }
-
     public ScryEffect(DynamicAmount count) {
         this(count, Subjects.you());
     }

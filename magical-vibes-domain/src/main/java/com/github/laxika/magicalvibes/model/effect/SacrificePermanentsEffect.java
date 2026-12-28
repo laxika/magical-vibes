@@ -82,19 +82,6 @@ public record SacrificePermanentsEffect(DynamicAmount count, PermanentPredicate 
         return new SacrificePermanentsEffect(new Fixed(count), filter, player, false, false, false, false, true);
     }
 
-    public SacrificePermanentsEffect(DynamicAmount count, PermanentPredicate filter,
-            PlayerSubject player, boolean countPerSacrificingPlayer,
-            boolean recordSacrificedCount, boolean recordSacrificedPower) {
-        this(count, filter, player, countPerSacrificingPlayer, recordSacrificedCount,
-                recordSacrificedPower, false);
-    }
-
-    public SacrificePermanentsEffect(DynamicAmount count, PermanentPredicate filter,
-            PlayerSubject player, boolean countPerSacrificingPlayer,
-            boolean recordSacrificedCount) {
-        this(count, filter, player, countPerSacrificingPlayer, recordSacrificedCount, false, false);
-    }
-
     /** Count evaluated once, from the spell's controller's perspective. */
     public SacrificePermanentsEffect(DynamicAmount count, PermanentPredicate filter,
             PlayerSubject player) {

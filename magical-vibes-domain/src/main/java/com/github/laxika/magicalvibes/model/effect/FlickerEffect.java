@@ -207,47 +207,6 @@ public record FlickerEffect(
                 chooseAnyNumber, returnAtControllerNextStep, false);
     }
 
-    public FlickerEffect(
-            PermanentSubject subject, PermanentPredicate filter, ReturnTiming timing,
-            TurnStep returnStep, boolean returnTapped, CardSubtype bonusSubtype,
-            CardEffect bonusEffect, int plusOnePlusOneCountersOnReturn,
-            boolean returnUnderController, boolean grantHaste,
-            boolean returnAtOwnerNextEndStep, boolean plusOnePlusOneCountersOnlyOnCreatures,
-            int loyaltyCountersOnPlaneswalkersOnReturn,
-            boolean addCounterIfReturnedUnderControllerOtherwiseTap,
-            Set<Keyword> grantedKeywordsOnReturn, boolean chooseAnyNumber,
-            boolean returnAtControllerNextStep, boolean addAdditionalEndStepIfFirst,
-            CounterType counterTypeOnReturn, int counterAmountOnReturn,
-            Set<CardSubtype> bonusSubtypes) {
-        this(subject, filter, timing, returnStep, returnTapped, bonusSubtype, bonusEffect,
-                plusOnePlusOneCountersOnReturn, returnUnderController, grantHaste,
-                returnAtOwnerNextEndStep, plusOnePlusOneCountersOnlyOnCreatures,
-                loyaltyCountersOnPlaneswalkersOnReturn,
-                addCounterIfReturnedUnderControllerOtherwiseTap, grantedKeywordsOnReturn,
-                chooseAnyNumber, returnAtControllerNextStep, addAdditionalEndStepIfFirst,
-                counterTypeOnReturn, counterAmountOnReturn, bonusSubtypes, false, false);
-    }
-
-    public FlickerEffect(
-            PermanentSubject subject, PermanentPredicate filter, ReturnTiming timing,
-            TurnStep returnStep, boolean returnTapped, CardSubtype bonusSubtype,
-            CardEffect bonusEffect, int plusOnePlusOneCountersOnReturn,
-            boolean returnUnderController, boolean grantHaste,
-            boolean returnAtOwnerNextEndStep, boolean plusOnePlusOneCountersOnlyOnCreatures,
-            int loyaltyCountersOnPlaneswalkersOnReturn,
-            boolean addCounterIfReturnedUnderControllerOtherwiseTap,
-            Set<Keyword> grantedKeywordsOnReturn, boolean chooseAnyNumber,
-            boolean returnAtControllerNextStep, boolean addAdditionalEndStepIfFirst,
-            boolean returnAttacking) {
-        this(subject, filter, timing, returnStep, returnTapped, bonusSubtype, bonusEffect,
-                plusOnePlusOneCountersOnReturn, returnUnderController, grantHaste,
-                returnAtOwnerNextEndStep, plusOnePlusOneCountersOnlyOnCreatures,
-                loyaltyCountersOnPlaneswalkersOnReturn,
-                addCounterIfReturnedUnderControllerOtherwiseTap, grantedKeywordsOnReturn,
-                chooseAnyNumber, returnAtControllerNextStep, addAdditionalEndStepIfFirst,
-                null, 0, Set.of(), false, returnAttacking);
-    }
-
     public FlickerEffect(PermanentSubject subject, PermanentPredicate filter, ReturnTiming timing,
                          TurnStep returnStep, boolean returnTapped, CardSubtype bonusSubtype,
                          CardEffect bonusEffect, int plusOnePlusOneCountersOnReturn,

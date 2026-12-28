@@ -69,11 +69,6 @@ public sealed interface InteractionOptions {
         public MultiPermanentPick(List<UUID> validIds, int minCount, int maxCount) {
             this(validIds, List.of(), List.of(), minCount, maxCount);
         }
-
-        public MultiPermanentPick(List<UUID> validIds, List<UUID> validPlayerIds,
-                                  int minCount, int maxCount) {
-            this(validIds, validPlayerIds, List.of(), minCount, maxCount);
-        }
     }
 
     /** Pick one value from a presented list (colors, keywords, card names, top/bottom, …). */

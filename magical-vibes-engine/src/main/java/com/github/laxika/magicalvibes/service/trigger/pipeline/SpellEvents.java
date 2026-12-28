@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.event.VisualCueService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Lazy;
@@ -51,7 +50,6 @@ import java.util.UUID;
 public class SpellEvents {
 
     private final GameQueryService gameQueryService;
-    private final PredicateEvaluationService predicateEvaluationService;
     private final PlayerInputService playerInputService;
     private final ObjectProvider<VisualCueService> visualCueService;
     private final DurationClock durationClock;
@@ -59,14 +57,12 @@ public class SpellEvents {
     private final ManaSpendRules manaSpendRules;
 
     public SpellEvents(@Lazy GameQueryService gameQueryService,
-                       @Lazy PredicateEvaluationService predicateEvaluationService,
                        @Lazy PlayerInputService playerInputService,
                        ObjectProvider<VisualCueService> visualCueService,
                        @Lazy DurationClock durationClock,
                        @Lazy AdditionalSpellCostService additionalSpellCostService,
                        @Lazy ManaSpendRules manaSpendRules) {
         this.gameQueryService = gameQueryService;
-        this.predicateEvaluationService = predicateEvaluationService;
         this.playerInputService = playerInputService;
         this.visualCueService = visualCueService;
         this.durationClock = durationClock;

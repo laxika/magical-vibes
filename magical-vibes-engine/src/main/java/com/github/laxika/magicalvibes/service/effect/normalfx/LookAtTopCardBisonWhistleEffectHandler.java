@@ -19,14 +19,12 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
 
 /** Resolves Bison Whistle's private top-card look and queues its first applicable choice. */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class LookAtTopCardBisonWhistleEffectHandler implements NormalEffectHandlerBean {

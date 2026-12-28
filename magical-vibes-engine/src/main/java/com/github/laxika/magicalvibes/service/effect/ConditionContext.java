@@ -552,24 +552,6 @@ public record ConditionContext(
                 false, false, 0);
     }
 
-    public ConditionContext(
-            UUID controllerId, UUID sourcePermanentId, Permanent sourcePermanent, Card sourceCard,
-            boolean kicked, boolean buyback, boolean prowl, boolean madness,
-            boolean castForForetell, boolean overloaded, Zone sourceZone, int xValue,
-            UUID targetId, Card triggeringCard, boolean staticEvaluation,
-            boolean putCounterCostPaid, boolean beholdCostPaid, UUID triggeringPermanentId,
-            Integer triggeringPermanentPowerAtTrigger, Card sacrificedCard,
-            List<String> repeatedAdditionalCosts, boolean alternateCost, boolean spectacle,
-            boolean controlledMountAsCast, boolean controlledFaerieAsCast,
-            boolean castDuringMainPhase, int eventValue) {
-        this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl,
-                madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard,
-                staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId,
-                triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts,
-                alternateCost, spectacle, controlledMountAsCast, controlledFaerieAsCast, false,
-                castDuringMainPhase, eventValue, false, false, false, false, 0);
-    }
-
     public ConditionContext(UUID controllerId, UUID sourcePermanentId, Permanent sourcePermanent,
                             Card sourceCard, boolean kicked, boolean buyback, boolean prowl,
                             boolean madness, boolean castForForetell, boolean overloaded,
@@ -593,81 +575,11 @@ public record ConditionContext(
                             boolean staticEvaluation, boolean putCounterCostPaid,
                             boolean beholdCostPaid, UUID triggeringPermanentId,
                             Integer triggeringPermanentPowerAtTrigger, Card sacrificedCard,
-                            List<String> repeatedAdditionalCosts, boolean alternateCost,
-                            int eventValue) {
-        this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl,
-                madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard,
-                staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId,
-                triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts,
-                alternateCost, false, false, false, false, eventValue, false);
-    }
-
-    public ConditionContext(UUID controllerId, UUID sourcePermanentId, Permanent sourcePermanent,
-                            Card sourceCard, boolean kicked, boolean buyback, boolean prowl,
-                            boolean madness, boolean castForForetell, boolean overloaded,
-                            Zone sourceZone, int xValue, UUID targetId, Card triggeringCard,
-                            boolean staticEvaluation, boolean putCounterCostPaid,
-                            boolean beholdCostPaid, UUID triggeringPermanentId,
-                            Integer triggeringPermanentPowerAtTrigger, Card sacrificedCard,
-                            List<String> repeatedAdditionalCosts, boolean alternateCost) {
-        this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl,
-                madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard,
-                staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId,
-                triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts,
-                alternateCost, false);
-    }
-
-    public ConditionContext(UUID controllerId, UUID sourcePermanentId, Permanent sourcePermanent,
-                            Card sourceCard, boolean kicked, boolean buyback, boolean prowl,
-                            boolean madness, boolean castForForetell, boolean overloaded,
-                            Zone sourceZone, int xValue, UUID targetId, Card triggeringCard,
-                            boolean staticEvaluation, boolean putCounterCostPaid,
-                            boolean beholdCostPaid, UUID triggeringPermanentId,
-                            Integer triggeringPermanentPowerAtTrigger, Card sacrificedCard,
                             List<String> repeatedAdditionalCosts) {
         this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl,
                 madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard,
                 staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId,
                 triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts, false, false);
-    }
-
-    public ConditionContext(UUID controllerId, UUID sourcePermanentId, Permanent sourcePermanent,
-                            Card sourceCard, boolean kicked, boolean buyback, boolean prowl,
-                            boolean madness, boolean overloaded, Zone sourceZone, int xValue,
-                            UUID targetId, Card triggeringCard, boolean staticEvaluation,
-                            boolean putCounterCostPaid, UUID triggeringPermanentId,
-                            Integer triggeringPermanentPowerAtTrigger, Card sacrificedCard,
-                            List<String> repeatedAdditionalCosts) {
-        this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl,
-                madness, false, overloaded, sourceZone, xValue, targetId, triggeringCard,
-                staticEvaluation, putCounterCostPaid, false, triggeringPermanentId,
-                triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts);
-    }
-
-    public ConditionContext(UUID controllerId, UUID sourcePermanentId, Permanent sourcePermanent,
-                            Card sourceCard, boolean kicked, boolean buyback, boolean prowl,
-                            boolean madness, boolean overloaded, Zone sourceZone, int xValue,
-                            UUID targetId, Card triggeringCard, boolean staticEvaluation,
-                            boolean putCounterCostPaid, UUID triggeringPermanentId,
-                            Integer triggeringPermanentPowerAtTrigger, Card sacrificedCard) {
-        this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl,
-                madness, overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation,
-                putCounterCostPaid, triggeringPermanentId, triggeringPermanentPowerAtTrigger,
-                sacrificedCard, List.of());
-    }
-
-    public ConditionContext(UUID controllerId, UUID sourcePermanentId, Permanent sourcePermanent,
-                            Card sourceCard, boolean kicked, boolean buyback, boolean prowl,
-                            boolean madness, boolean overloaded, Zone sourceZone, int xValue,
-                            UUID targetId, Card triggeringCard, boolean staticEvaluation,
-                            boolean putCounterCostPaid, UUID triggeringPermanentId,
-                            Integer triggeringPermanentPowerAtTrigger, Card sacrificedCard,
-                            List<String> repeatedAdditionalCosts, boolean alternateCost) {
-        this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl,
-                madness, false, overloaded, sourceZone, xValue, targetId, triggeringCard,
-                staticEvaluation, putCounterCostPaid, false, triggeringPermanentId,
-                triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts,
-                alternateCost, false, false, false, false, 0, false);
     }
 
     public ConditionContext(UUID controllerId, UUID sourcePermanentId, Permanent sourcePermanent,
@@ -688,26 +600,6 @@ public record ConditionContext(
         this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl,
                 overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation,
                 false, null);
-    }
-
-    public ConditionContext(UUID controllerId, UUID sourcePermanentId, Permanent sourcePermanent,
-                            Card sourceCard, boolean kicked, boolean buyback, boolean prowl,
-                            boolean overloaded, Zone sourceZone, int xValue, UUID targetId,
-                            Card triggeringCard, boolean staticEvaluation,
-                            boolean putCounterCostPaid) {
-        this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl,
-                overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation,
-                putCounterCostPaid, null);
-    }
-
-    public ConditionContext(UUID controllerId, UUID sourcePermanentId, Permanent sourcePermanent,
-                            Card sourceCard, boolean kicked, boolean buyback, boolean prowl,
-                            boolean overloaded, Zone sourceZone, int xValue, UUID targetId,
-                            Card triggeringCard, boolean staticEvaluation,
-                            UUID triggeringPermanentId) {
-        this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl,
-                overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation,
-                false, triggeringPermanentId);
     }
 
     public static ConditionContext forStackEntry(StackEntry entry) {

@@ -81,7 +81,6 @@ class StackResolutionServiceTest {
     @Mock private GameLogService gameLogService;
     @Mock private EffectResolutionService effectResolutionService;
     @Mock private PlayerInputService playerInputService;
-    @Mock private TriggeredAbilityQueueService triggeredAbilityQueueService;
     @Mock private CreatureControlService creatureControlService;
     @Mock private StateTriggerService stateTriggerService;
     @Mock private ExileService exileService;
@@ -465,7 +464,6 @@ class StackResolutionServiceTest {
                     gameLogService,
                     org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class),
                     org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class),
-                    triggeredAbilityQueueService,
                     new com.github.laxika.magicalvibes.service.effect.AmountEvaluationService(predicates, gameQueryService),
                     predicates,
                     new com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector(

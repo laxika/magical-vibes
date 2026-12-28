@@ -99,14 +99,6 @@ public record BattlefieldEntryRequest(UUID controllerId,
 
     public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
                                    List<Permanent> simultaneouslyEntered, int xValue, boolean kicked,
-                                   List<String> repeatedAdditionalCosts, int convokeCreatureCount,
-                                   EnterBattlefieldOnDiscardEffect discardReplacement, Zone landPlayZone) {
-        this(controllerId, permanent, enterTappedTypes, simultaneouslyEntered, xValue, kicked,
-                repeatedAdditionalCosts, convokeCreatureCount, discardReplacement, landPlayZone, null);
-    }
-
-    public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
-                                   List<Permanent> simultaneouslyEntered, int xValue, boolean kicked,
                                    List<String> repeatedAdditionalCosts,
                                    EnterBattlefieldOnDiscardEffect discardReplacement) {
         this(controllerId, permanent, enterTappedTypes, simultaneouslyEntered, xValue, kicked,

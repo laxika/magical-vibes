@@ -25,12 +25,6 @@ public record AllowCastCardsExiledWithSourceUntilEndOfTurnEffect(
         this(filter, withoutPayingManaCost, false, false, false, false);
     }
 
-    public AllowCastCardsExiledWithSourceUntilEndOfTurnEffect(CardPredicate filter,
-                                                               boolean withoutPayingManaCost,
-                                                               boolean ownOnly) {
-        this(filter, withoutPayingManaCost, false, false, ownOnly, false);
-    }
-
     public static AllowCastCardsExiledWithSourceUntilEndOfTurnEffect targeted(
             CardPredicate filter, boolean withoutPayingManaCost, boolean putOnBottomOfOwnersLibrary) {
         return new AllowCastCardsExiledWithSourceUntilEndOfTurnEffect(

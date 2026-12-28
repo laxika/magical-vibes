@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceKind;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -25,7 +24,6 @@ import java.util.UUID;
  * on the stack (CR 603.3d): the answer finishes the parked ability (or records the choice on the stacked object) and
  * ends, and the ending begins the next choice.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuation<PermanentChoiceContext> {

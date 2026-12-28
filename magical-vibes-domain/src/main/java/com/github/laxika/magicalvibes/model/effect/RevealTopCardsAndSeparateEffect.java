@@ -51,11 +51,6 @@ public record RevealTopCardsAndSeparateEffect(DynamicAmount count, CardPileDispo
                 isFaceDownPileDisposition(disposition), false);
     }
 
-    public RevealTopCardsAndSeparateEffect(DynamicAmount count, CardPileDisposition disposition) {
-        this(count, disposition, false, false,
-                isFaceDownPileDisposition(disposition), false);
-    }
-
     /** Steam Augury variant: the controller separates and an opponent chooses a pile. */
     public RevealTopCardsAndSeparateEffect(int count, boolean controllerSeparates) {
         this(new Fixed(count), CardPileDisposition.HAND, controllerSeparates, false, false, false);

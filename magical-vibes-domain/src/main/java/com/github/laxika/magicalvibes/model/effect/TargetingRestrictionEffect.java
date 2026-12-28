@@ -52,11 +52,6 @@ public record TargetingRestrictionEffect(
     }
 
     public TargetingRestrictionEffect(TargetingSourceKind kind, boolean opponentOnly,
-                                      Set<CardColor> colors, TargetColorMode mode) {
-        this(kind, opponentOnly, colors, mode, false, Set.of());
-    }
-
-    public TargetingRestrictionEffect(TargetingSourceKind kind, boolean opponentOnly,
                                       Set<CardColor> colors, TargetColorMode mode,
                                       boolean hexproofLike) {
         this(kind, opponentOnly, colors, mode, hexproofLike, Set.of());

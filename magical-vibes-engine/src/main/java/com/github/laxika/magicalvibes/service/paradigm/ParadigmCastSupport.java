@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -13,7 +12,6 @@ import org.springframework.stereotype.Component;
  * Casts an exiled Paradigm copy without paying its mana cost (timing restrictions ignored per
  * paradigm reminder text for copies cast at the beginning of the first main phase).
  */
-@Slf4j
 @Component
 public class ParadigmCastSupport {
 

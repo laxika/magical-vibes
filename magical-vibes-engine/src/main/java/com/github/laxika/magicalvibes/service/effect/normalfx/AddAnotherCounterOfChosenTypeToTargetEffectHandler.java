@@ -20,7 +20,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -29,7 +28,6 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
  * Resolves {@link AddAnotherCounterOfChosenTypeToTargetEffect}: asks which kind of counter on the target permanent or
  * player gets another one, or, over a set, asks for each permanent in turn (or skip).
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AddAnotherCounterOfChosenTypeToTargetEffectHandler implements NormalEffectHandlerBean {

@@ -67,10 +67,6 @@ public record RedirectPlayerDamageToSelfEffect(boolean includeOtherPermanents,
         this(includeOtherPermanents, onlyFromUnblockedCreatures, null, onlyFromUnblockedCreatures);
     }
 
-    public RedirectPlayerDamageToSelfEffect(PermanentPredicate sourcePredicate) {
-        this(false, false, sourcePredicate, false);
-    }
-
     public RedirectPlayerDamageToSelfEffect(PermanentPredicate sourcePredicate, boolean requiresUntapped) {
         this(false, false, sourcePredicate, requiresUntapped);
     }

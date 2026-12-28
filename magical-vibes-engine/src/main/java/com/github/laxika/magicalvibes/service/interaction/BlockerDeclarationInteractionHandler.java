@@ -6,14 +6,12 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.combat.CombatService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
  * Handles the defending player's blocker declaration answer. The canonical event subscriber
  * owns prompt projection from finalized legal-pair and requirement metadata.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class BlockerDeclarationInteractionHandler

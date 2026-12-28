@@ -127,13 +127,6 @@ public record CreateTokenCopyOfTargetPermanentEffect(
             this(noManaCost, startingLoyalty, withoutEffects, withoutKeywords, null, null, false);
         }
 
-        /** Exceptions that keep the copied color. */
-        public CopyExceptions(boolean noManaCost, Integer startingLoyalty,
-                              Set<Class<? extends CardEffect>> withoutEffects, Set<Keyword> withoutKeywords,
-                              DynamicAmount basePower, DynamicAmount baseToughness) {
-            this(noManaCost, startingLoyalty, withoutEffects, withoutKeywords, basePower, baseToughness, false);
-        }
-
         /** Whether these change nothing. */
         public boolean isNone() {
             return !noManaCost && startingLoyalty == null && withoutEffects.isEmpty() && withoutKeywords.isEmpty()
@@ -340,41 +333,6 @@ public record CreateTokenCopyOfTargetPermanentEffect(
                 additionalAbilities, creatureSubtypeOverride, tapped, removeLegendary, amount,
                 exileAtEndOfCombat, additionalSupertypes, chooseAttackTarget, additionalColors, nameOverride,
                 replaceCardTypes, hasteUntilEndOfTurn, null);
-    }
-
-    /** Backward-compatible constructor for copies whose granted haste lasts for the token's whole life. */
-    public CreateTokenCopyOfTargetPermanentEffect(
-            List<CardSubtype> additionalSubtypes,
-            Set<CardType> additionalTypes,
-            Integer powerOverride,
-            Integer toughnessOverride,
-            Map<CounterType, Integer> initialCounters,
-            boolean grantHaste,
-            boolean exileAtEndStep,
-            boolean sacrificeAtEndStep,
-            boolean tappedAndAttacking,
-            boolean trackWithSource,
-            boolean createForTargetController,
-            CardColor colorOverride,
-            Set<Keyword> additionalKeywords,
-            boolean sacrificeAtNextUpkeep,
-            List<Ability> additionalAbilities,
-            List<CardSubtype> creatureSubtypeOverride,
-            boolean tapped,
-            boolean removeLegendary,
-            DynamicAmount amount,
-            boolean exileAtEndOfCombat,
-            Set<CardSupertype> additionalSupertypes,
-            boolean chooseAttackTarget,
-            List<CardColor> additionalColors,
-            String nameOverride,
-            boolean replaceCardTypes) {
-        this(additionalSubtypes, additionalTypes, powerOverride, toughnessOverride, initialCounters,
-                grantHaste, exileAtEndStep, sacrificeAtEndStep, tappedAndAttacking, trackWithSource,
-                createForTargetController, colorOverride, additionalKeywords, sacrificeAtNextUpkeep,
-                additionalAbilities, creatureSubtypeOverride, tapped, removeLegendary, amount,
-                exileAtEndOfCombat, additionalSupertypes, chooseAttackTarget, additionalColors, nameOverride,
-                replaceCardTypes, false);
     }
 
     /** Backward-compatible constructor for copies whose card types are added to, not replaced. */
@@ -786,15 +744,6 @@ public record CreateTokenCopyOfTargetPermanentEffect(
         this(additionalSubtypes, additionalTypes, powerOverride, toughnessOverride, initialCounters, grantHaste, exileAtEndStep, sacrificeAtEndStep, tappedAndAttacking, trackWithSource, createForTargetController, colorOverride, additionalKeywords, sacrificeAtNextUpkeep, additionalAbilities, creatureSubtypeOverride, tapped, removeLegendary, amount, exileAtEndOfCombat, additionalSupertypes, false);
     }
 
-    /** Creates a copy with additional subtypes and supertypes and an explicit name. */
-    public CreateTokenCopyOfTargetPermanentEffect(
-            String nameOverride, List<CardSubtype> additionalSubtypes,
-            Set<CardSupertype> additionalSupertypes) {
-        this(additionalSubtypes, Set.of(), null, null, Map.of(), false, false, false, false,
-                false, false, null, Set.of(), false, List.of(), List.of(), false, false,
-                new Fixed(1), false, additionalSupertypes, false, List.of(), nameOverride);
-    }
-
     public CreateTokenCopyOfTargetPermanentEffect(
             List<CardSubtype> additionalSubtypes, Set<CardType> additionalTypes,
             Integer powerOverride, Integer toughnessOverride,
@@ -806,20 +755,6 @@ public record CreateTokenCopyOfTargetPermanentEffect(
                 grantHaste, exileAtEndStep, sacrificeAtEndStep, tappedAndAttacking,
                 trackWithSource, createForTargetController, colorOverride, additionalKeywords,
                 false, List.of(), List.of(), false, false, new Fixed(1), false, Set.of(), false);
-    }
-
-    public CreateTokenCopyOfTargetPermanentEffect(
-            List<CardSubtype> additionalSubtypes, Set<CardType> additionalTypes,
-            Integer powerOverride, Integer toughnessOverride,
-            Map<CounterType, Integer> initialCounters, boolean grantHaste,
-            boolean exileAtEndStep, boolean sacrificeAtEndStep, boolean tappedAndAttacking,
-            boolean trackWithSource, boolean createForTargetController,
-            CardColor colorOverride, Set<Keyword> additionalKeywords,
-            List<CardSubtype> creatureSubtypeOverride) {
-        this(additionalSubtypes, additionalTypes, powerOverride, toughnessOverride, initialCounters,
-                grantHaste, exileAtEndStep, sacrificeAtEndStep, tappedAndAttacking,
-                trackWithSource, createForTargetController, colorOverride, additionalKeywords,
-                false, List.of(), creatureSubtypeOverride, false, false, new Fixed(1), false, Set.of(), false);
     }
 
     public CreateTokenCopyOfTargetPermanentEffect(

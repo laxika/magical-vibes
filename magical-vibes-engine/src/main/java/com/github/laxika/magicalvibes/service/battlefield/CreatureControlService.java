@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.PermanentLockEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.UnattachTriggerSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.rules.ControlChangeEvent;
 import lombok.extern.slf4j.Slf4j;
@@ -51,7 +50,6 @@ public class CreatureControlService {
 
     private final GameLogService gameLogService;
     private final GameQueryService gameQueryService;
-    private final UnattachTriggerSupport unattachTriggerSupport;
 
     @Autowired
     @Lazy
@@ -73,16 +71,9 @@ public class CreatureControlService {
     @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.StoriedEffectHandler storiedEffectHandler;
 
-    @Autowired
-    public CreatureControlService(GameLogService gameLogService, GameQueryService gameQueryService,
-                                  UnattachTriggerSupport unattachTriggerSupport) {
+    public CreatureControlService(GameLogService gameLogService, GameQueryService gameQueryService) {
         this.gameLogService = gameLogService;
         this.gameQueryService = gameQueryService;
-        this.unattachTriggerSupport = unattachTriggerSupport;
-    }
-
-    public CreatureControlService(GameLogService gameLogService, GameQueryService gameQueryService) {
-        this(gameLogService, gameQueryService, new UnattachTriggerSupport());
     }
 
     /**

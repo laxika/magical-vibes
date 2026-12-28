@@ -20,10 +20,6 @@ public record CollectEvidenceCost(int minimumManaValue, boolean optional, boolea
         this(minimumManaValue, optional, false, null, null, true);
     }
 
-    public CollectEvidenceCost(int minimumManaValue, boolean optional, boolean targetManaValue) {
-        this(minimumManaValue, optional, targetManaValue, null, null, true);
-    }
-
     public static CollectEvidenceCost forTargetManaValue() {
         return new CollectEvidenceCost(0, false, true, null, null, true);
     }

@@ -15,11 +15,9 @@ import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /** Handles accepting or declining Geode Golem's command-zone free-cast offer. */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class MayCastCommanderFromCommandZoneWithoutPayingManaCostHandler implements MayEffectHandlerBean {

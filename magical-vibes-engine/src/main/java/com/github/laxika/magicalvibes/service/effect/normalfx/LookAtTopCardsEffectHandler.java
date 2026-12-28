@@ -26,7 +26,6 @@ import java.util.List;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -35,7 +34,6 @@ import org.springframework.stereotype.Component;
  * {@link LookAtTopCardsEffect#followingSteps} do the rest, but for the look that cloaks the chosen cards: that asks with
  * a {@link PendingInteraction.LibraryRevealChoice}, the cards out of the library meanwhile.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import java.util.UUID;
 import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -23,7 +22,6 @@ import org.springframework.stereotype.Service;
  * Answers permanent choices through their contexts' choice continuations ({@link ChoiceContinuationRegistry}), and
  * completes an answer that stopped to ask its death replacements first again once they are chosen (CR 616.1).
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PermanentChoiceHandlerService {

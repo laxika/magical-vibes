@@ -21,7 +21,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -33,7 +32,6 @@ import org.springframework.stereotype.Component;
  * A disposition whose piles are both face down ({@link CardPileDisposition#bothPilesFaceDown()}) has the
  * separating player only look at the cards (Phyrexian Portal).
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RevealTopCardsAndSeparateEffectHandler implements NormalEffectHandlerBean {

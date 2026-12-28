@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.model.rules.RulesEventBatch;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,9 +64,6 @@ class TurnCleanupServiceTest {
 
     @Mock
     private CreatureControlService creatureControlService;
-
-    @Mock
-    private PermanentRemovalService permanentRemovalService;
 
     @Mock
     private GameQueryService gameQueryService;

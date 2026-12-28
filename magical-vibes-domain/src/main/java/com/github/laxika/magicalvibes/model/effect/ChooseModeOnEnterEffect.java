@@ -14,10 +14,6 @@ public record ChooseModeOnEnterEffect(List<String> modes, boolean eachPlayer, in
         this(modes, eachPlayer, 1);
     }
 
-    public ChooseModeOnEnterEffect(List<String> modes, int choicesRequired) {
-        this(modes, false, choicesRequired);
-    }
-
     public ChooseModeOnEnterEffect {
         modes = List.copyOf(modes);
         if (modes.isEmpty()) {

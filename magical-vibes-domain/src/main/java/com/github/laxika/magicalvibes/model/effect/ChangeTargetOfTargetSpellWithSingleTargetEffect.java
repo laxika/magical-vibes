@@ -33,10 +33,6 @@ public record ChangeTargetOfTargetSpellWithSingleTargetEffect(NewTargetKind newT
         this(NewTargetKind.ANY, false, false);
     }
 
-    public ChangeTargetOfTargetSpellWithSingleTargetEffect(NewTargetKind newTargetKind) {
-        this(newTargetKind, false, false);
-    }
-
     public ChangeTargetOfTargetSpellWithSingleTargetEffect(boolean creatureTargetsOnly) {
         this(creatureTargetsOnly ? NewTargetKind.CREATURE : NewTargetKind.ANY, false, false);
     }

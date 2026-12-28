@@ -9,9 +9,4 @@ package com.github.laxika.magicalvibes.model.amount;
  * @param controlledByYou count only the Auras the ability's controller controlled then
  */
 public record AurasAttachedToTriggeringPermanent(boolean controlledByYou) implements DynamicAmount {
-
-    /** Every Aura that was attached to it. */
-    public AurasAttachedToTriggeringPermanent() {
-        this(false);
-    }
 }

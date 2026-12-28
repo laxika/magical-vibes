@@ -52,11 +52,6 @@ public record BuybackEffect(String cost, PermanentPredicate sacrificePredicate, 
         this(null, null, 0, null, discardCount, randomDiscard, lifeCost);
     }
 
-    public BuybackEffect(String cost, PermanentPredicate sacrificePredicate, String sacrificeDescription) {
-        this(cost, sacrificePredicate, sacrificePredicate == null ? 0 : 1, sacrificeDescription,
-                0, false, null);
-    }
-
     public BuybackEffect {
         if (sacrificeCount < 0) {
             throw new IllegalArgumentException("sacrificeCount must be non-negative");

@@ -123,13 +123,6 @@ public record DestroyTargetPermanentEffect(
         this(cannotBeRegenerated, tokenForController, targetGroup, targetFilter, false, 1, false);
     }
 
-    public DestroyTargetPermanentEffect(boolean cannotBeRegenerated, CreateTokenEffect tokenForController,
-                                        int targetGroup, PermanentPredicate targetFilter,
-                                        boolean tokenOnlyForSourceController, int tokenCount) {
-        this(cannotBeRegenerated, tokenForController, targetGroup, targetFilter,
-                tokenOnlyForSourceController, tokenCount, false);
-    }
-
     public DestroyTargetPermanentEffect(PermanentPredicate targetFilter) {
         this(false, null, -1, targetFilter, false, 1, false);
     }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Component;
  * hand and pick one card by index; the answer is applied by
  * {@link CardChoiceHandlerService#handleAlternatingHandExileChosen}.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AlternatingHandExileChoiceInteractionHandler

@@ -23,11 +23,6 @@ public record ControlledPermanentsEnterUntappedEffect(PermanentPredicate filter,
         }
     }
 
-    /** Matching permanents you control enter untapped. */
-    public ControlledPermanentsEnterUntappedEffect(PermanentPredicate filter) {
-        this(filter, Subjects.you());
-    }
-
     /** "Lands you control enter untapped." */
     public static ControlledPermanentsEnterUntappedEffect lands() {
         return new ControlledPermanentsEnterUntappedEffect(new PermanentIsLandPredicate(), Subjects.you());

@@ -37,16 +37,8 @@ public record ExploreEffect(boolean targeted, PermanentSubject subject, DynamicA
         this(false, subject, null, false, null, null);
     }
 
-    public ExploreEffect(boolean targeted, PermanentSubject subject) {
-        this(targeted, subject, null, false, null, null);
-    }
-
     public ExploreEffect(DynamicAmount amount) {
         this(false, null, amount, false, null, null);
-    }
-
-    public ExploreEffect(boolean targeted, PermanentSubject subject, DynamicAmount amount) {
-        this(targeted, subject, amount, false, null, null);
     }
 
     public static ExploreEffect afterReplacement(boolean targeted, PermanentSubject subject,

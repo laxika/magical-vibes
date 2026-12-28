@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -31,7 +30,6 @@ import org.springframework.stereotype.Component;
  * one event rather than one player at a time; only after that does each library get drained and
  * shuffled.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class EachPlayerShufflesZonesIntoLibraryEffectHandler implements NormalEffectHandlerBean {

@@ -896,14 +896,6 @@ public sealed interface ChoiceContext {
      */
     record ProtectionColorChoice(List<UUID> targetIds, List<UUID> playerIds, boolean includeArtifacts,
                                  boolean includeColorless) implements ChoiceContext {
-
-        public ProtectionColorChoice(UUID targetId, boolean includeArtifacts) {
-            this(List.of(targetId), List.of(), includeArtifacts, false);
-        }
-
-        public ProtectionColorChoice(List<UUID> targetIds, boolean includeArtifacts) {
-            this(targetIds, List.of(), includeArtifacts, false);
-        }
     }
 
 
@@ -1088,11 +1080,6 @@ public sealed interface ChoiceContext {
         public RemoveCountersForManaChoice {
             colors = List.copyOf(colors);
         }
-
-        public RemoveCountersForManaChoice(UUID playerId, UUID permanentId, ManaColor color,
-                                           CounterType counterType, int manaMultiplier) {
-            this(playerId, permanentId, List.of(color), counterType, manaMultiplier);
-        }
     }
 
     /**
@@ -1213,11 +1200,6 @@ public sealed interface ChoiceContext {
         public AddBasicLandTypeChoice {
             landIds = List.copyOf(landIds);
             allowedTypes = allowedTypes == null ? List.of() : List.copyOf(allowedTypes);
-        }
-
-        public AddBasicLandTypeChoice(UUID targetLandId, Duration duration, boolean replacing,
-                                      List<CardSubtype> allowedTypes) {
-            this(List.of(targetLandId), duration, replacing, allowedTypes);
         }
 
     }
@@ -1514,13 +1496,6 @@ public sealed interface ChoiceContext {
             permanentOptions = java.util.Collections.unmodifiableMap(
                     new java.util.LinkedHashMap<>(permanentOptions));
             picked = picked == null ? List.of() : List.copyOf(picked);
-        }
-
-        public ResolutionCostCounterRemoval(UUID payerId,
-                                            com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost cost,
-                                            UUID sourcePermanentId, int remaining,
-                                            Map<String, CounterSelection> permanentOptions) {
-            this(payerId, cost, sourcePermanentId, remaining, permanentOptions, List.of());
         }
     }
 

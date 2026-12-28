@@ -40,14 +40,6 @@ public record ReturnDyingCreatureToOwnerBattlefieldEffect(
                                                        int enterWithCounterCount,
                                                        CardSubtype grantSubtype,
                                                        Set<Keyword> grantKeywords,
-                                                       boolean enterTapped) {
-        this(enterWithCounter, enterWithCounterCount, grantSubtype, grantKeywords, enterTapped, false, List.of());
-    }
-
-    public ReturnDyingCreatureToOwnerBattlefieldEffect(CounterType enterWithCounter,
-                                                       int enterWithCounterCount,
-                                                       CardSubtype grantSubtype,
-                                                       Set<Keyword> grantKeywords,
                                                        boolean enterTapped,
                                                        boolean returnUnderController) {
         this(enterWithCounter, enterWithCounterCount, grantSubtype, grantKeywords,

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
-import com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler;
@@ -44,7 +43,6 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
     private final ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
     private final JuxtaposeSupport juxtaposeSupport;
     private final ObjectProvider<ResolutionCostPaymentService> resolutionCostPaymentService;
-    private final ObjectProvider<CardChoiceHandlerService> cardChoiceHandlerService;
 
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {

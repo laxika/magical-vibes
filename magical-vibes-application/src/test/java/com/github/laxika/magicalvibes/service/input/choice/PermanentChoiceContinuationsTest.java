@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
-import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BalduvianWarlordEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BlightEffectHandler;
@@ -31,7 +30,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfT
 import com.github.laxika.magicalvibes.service.effect.normalfx.DemonstrateEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DrawDiscardAndConniveEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachFightsADifferentOneEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExploreEffectHandler;
@@ -127,7 +125,7 @@ class PermanentChoiceContinuationsTest {
             populateSupport = mock(PopulateSupport.class);
             soulbondSupport = mock(SoulbondSupport.class);
             continuation = new ChosenPermanentActionContinuation(gameQueryService, mock(GameLogService.class),
-                    cloneService, mock(EquipSupport.class), mock(DurationClock.class),
+                    cloneService,
                     mock(ExileSupport.class), mock(SimultaneousCounterSupport.class),
                     mock(PermanentRemovalService.class), populateSupport, soulbondSupport,
                     mock(BlightEffectHandler.class), mock(AttackLegalityService.class), destructionSupport);

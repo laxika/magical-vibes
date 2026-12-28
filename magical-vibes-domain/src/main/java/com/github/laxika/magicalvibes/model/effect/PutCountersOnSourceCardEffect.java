@@ -11,10 +11,6 @@ public record PutCountersOnSourceCardEffect(CounterType counterType, int count, 
         this(counterType, 1, null);
     }
 
-    public PutCountersOnSourceCardEffect(CounterType counterType, int count) {
-        this(counterType, count, null);
-    }
-
     public PutCountersOnSourceCardEffect(CounterType counterType, DynamicAmount amount) {
         this(counterType, 0, amount);
     }

@@ -11,8 +11,4 @@ public record CardTypesAmongControlledPermanents(
         CountScope scope,
         boolean excludeSource
 ) implements DynamicAmount {
-
-    public CardTypesAmongControlledPermanents(PermanentPredicate filter, CountScope scope) {
-        this(filter, scope, false);
-    }
 }

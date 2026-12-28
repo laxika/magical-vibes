@@ -763,7 +763,6 @@ class ResolutionCostPaymentServiceTest {
 
         private PredicateEvaluationService predicates;
         private PlayerInputService input;
-        private com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport counters;
         private com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyards;
         private Player payer;
 
@@ -772,12 +771,9 @@ class ResolutionCostPaymentServiceTest {
             payer = new Player(payerId, "Payer");
             predicates = org.mockito.Mockito.mock(PredicateEvaluationService.class);
             input = org.mockito.Mockito.mock(PlayerInputService.class);
-            counters = org.mockito.Mockito.mock(
-                    com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport.class);
             graveyards = org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.graveyard.GraveyardService.class);
             ReflectionTestUtils.setField(service, "predicateEvaluationService", predicates);
             ReflectionTestUtils.setField(service, "playerInputService", input);
-            ReflectionTestUtils.setField(service, "permanentCounterSupport", counters);
             // The return handler judges what may be returned with the same predicates; the mill handler mills
             // through the mocked graveyard service; the energy handler logs its payment to a mocked log.
             ReflectionTestUtils.setField(service, "costHandlerRegistry",

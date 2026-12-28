@@ -81,7 +81,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -102,7 +101,6 @@ import org.springframework.stereotype.Service;
  * cast's payment made ({@link SpellEvent.Cast}: the mana that copies the spell it is spent on, conspire and casualty)
  * and the replicate and demonstrate a grant gave the spell. Their controllers order them all the same (CR 603.3b).
  */
-@Slf4j
 @Service
 public class SpellTriggers {
 

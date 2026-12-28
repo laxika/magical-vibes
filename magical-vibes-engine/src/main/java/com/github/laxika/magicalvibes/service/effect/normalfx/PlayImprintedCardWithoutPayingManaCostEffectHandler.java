@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,7 +23,6 @@ import org.springframework.stereotype.Component;
  * permanent's imprinted (face-down exiled) card; the actual play is carried out by
  * {@link com.github.laxika.magicalvibes.service.input.MayCastHandlerService#handlePlayImprintedCardChoice}.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class PlayImprintedCardWithoutPayingManaCostEffectHandler implements NormalEffectHandlerBean {

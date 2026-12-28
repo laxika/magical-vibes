@@ -43,14 +43,6 @@ public record AdditionalTriggeredAbilityEffect(PermanentPredicate sourcePredicat
     public AdditionalTriggeredAbilityEffect(PermanentPredicate sourcePredicate, Condition condition,
                                              boolean attackOnly, boolean includeSourcePermanent,
                                              boolean allControllers, boolean instantSorceryCastOrCopyOnly,
-                                             boolean allyCreatureBecomesTarget) {
-        this(sourcePredicate, condition, attackOnly, includeSourcePermanent,
-                allControllers, instantSorceryCastOrCopyOnly, allyCreatureBecomesTarget, false, false, false, false);
-    }
-
-    public AdditionalTriggeredAbilityEffect(PermanentPredicate sourcePredicate, Condition condition,
-                                             boolean attackOnly, boolean includeSourcePermanent,
-                                             boolean allControllers, boolean instantSorceryCastOrCopyOnly,
                                              boolean allyCreatureBecomesTarget, boolean combatDamageToPlayerOnly) {
         this(sourcePredicate, condition, attackOnly, includeSourcePermanent,
                 allControllers, instantSorceryCastOrCopyOnly, allyCreatureBecomesTarget,

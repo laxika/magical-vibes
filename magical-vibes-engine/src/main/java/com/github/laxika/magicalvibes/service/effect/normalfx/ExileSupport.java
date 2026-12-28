@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -35,18 +34,15 @@ public class ExileSupport {
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
-    private final PlayerInputService playerInputService;
 
     public ExileSupport(GameQueryService gameQueryService,
                         PredicateEvaluationService predicateEvaluationService,
                         GameLogService gameLogService,
-                        PermanentRemovalService permanentRemovalService,
-                        PlayerInputService playerInputService) {
+                        PermanentRemovalService permanentRemovalService) {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.gameLogService = gameLogService;
         this.permanentRemovalService = permanentRemovalService;
-        this.playerInputService = playerInputService;
     }
 
     /**

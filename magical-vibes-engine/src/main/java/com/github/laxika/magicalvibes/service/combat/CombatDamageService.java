@@ -35,13 +35,11 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.RedirectedDamageRules;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSameNameAsSourcePredicate;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -68,9 +66,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class CombatDamageService {
 
-    private static final PermanentHasSameNameAsSourcePredicate SAME_NAME_AS_SOURCE =
-            new PermanentHasSameNameAsSourcePredicate();
-
     private enum DamagePhase {
         FIRSTEST_STRIKE,
         FIRST_STRIKE,
@@ -83,7 +78,6 @@ public class CombatDamageService {
     private final GameLogService gameLogService;
     private final DamagePreventionService damagePreventionService;
     private final GraveyardService graveyardService;
-    private final PermanentRemovalService permanentRemovalService;
     private final PlayerInputService playerInputService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final TriggerBatchService triggerBatchService;

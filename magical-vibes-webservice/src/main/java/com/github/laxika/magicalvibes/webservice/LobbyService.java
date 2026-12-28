@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameResyncProjectionService;
 import com.github.laxika.magicalvibes.service.GameSetupService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,7 +16,6 @@ import java.util.List;
  * Application-layer lobby: produces the lobby/game wire views and delegates the actual game
  * bootstrap (seating players, opening sequence) to the engine's {@link GameSetupService}.
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LobbyService {

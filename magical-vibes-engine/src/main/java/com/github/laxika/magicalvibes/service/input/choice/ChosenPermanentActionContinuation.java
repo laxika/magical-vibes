@@ -19,16 +19,13 @@ import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
-import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BlightEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnStepSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SoulbondSupport;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -62,8 +59,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final CloneService cloneService;
-    private final EquipSupport equipSupport;
-    private final DurationClock durationClock;
     private final ExileSupport exileSupport;
     private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final PermanentRemovalService permanentRemovalService;
@@ -76,7 +71,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.CloneCopy.class,
-                PermanentChoiceContext.AttachEquipmentToCreature.class,
                 PermanentChoiceContext.CannibalizeChoice.class,
                 PermanentChoiceContext.BounceCreature.class,
                 PermanentChoiceContext.ChampionCreature.class,
@@ -121,7 +115,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
             case PermanentChoiceContext.CloneCopy ignored -> {
                 return cloneCopy(gameData, chosenId);
             }
-            case PermanentChoiceContext.AttachEquipmentToCreature ctx -> attachEquipment(gameData, chosenId, ctx);
             case PermanentChoiceContext.CannibalizeChoice ctx -> cannibalize(gameData, chosenId, ctx);
             case PermanentChoiceContext.BounceCreature ctx -> bounce(gameData, chosenId, ctx);
             case PermanentChoiceContext.ChampionCreature ctx when chosenId == null -> championDeclined(gameData, ctx);
@@ -148,34 +141,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
         // A clone choice can also arise mid-resolution (token-copy effects), so the canonical
         // epilogue must run to resume the parked entry.
         return Epilogue.FINISH;
-    }
-
-    private void attachEquipment(GameData gameData, UUID creatureId,
-                                 PermanentChoiceContext.AttachEquipmentToCreature context) {
-        Permanent equipment = gameQueryService.findPermanentById(gameData, context.equipmentPermanentId());
-        Permanent creature = gameQueryService.findPermanentById(gameData, creatureId);
-        if (equipment != null && creature != null
-                && equipSupport.canAttachEquipment(gameData, equipment, creature)) {
-            UUID oldAttachedTo = equipment.getAttachedTo();
-            durationClock.sourceUnattached(gameData, equipment.getId());
-            equipment.setAttachedTo(creature.getId());
-            // CR 613.7e: an Equipment receives a new timestamp each time it becomes attached.
-            equipment.setTimestamp(gameData.nextTimestamp());
-            equipSupport.applySacrificeOnUnattachIfNeeded(
-                    gameData, equipment, oldAttachedTo, creature.getId());
-            equipment.setAttachedTo(creature.getId());
-            // CR 613.7e: an Equipment receives a new timestamp each time it becomes attached.
-            equipment.setTimestamp(gameData.nextTimestamp());
-            equipSupport.notifyEquipmentAttached(gameData, equipment, oldAttachedTo);
-            gameLogService.append(gameData, GameLog.cardTextCard(equipment.getCard(), " is now attached to ",
-                    creature.getCard(), "."));
-        }
-        if (context.shuffleLibraryAfterAttach()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, context.controllerId());
-            gameLogService.append(gameData, GameLog.text("Library is shuffled."));
-        }
-        // Begun from a library-search resume (Stonehewer Giant) while the search's stack entry is
-        // still parked — the canonical epilogue resumes it.
     }
 
     /** Cannibalize: the spell's controller chose which target to exile; the other gets two +1/+1 counters. */

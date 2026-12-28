@@ -50,10 +50,6 @@ public record RequirePaymentToAttackEffect(DynamicAmount amountPerAttacker,
         this(new Fixed(amountPerAttacker));
     }
 
-    public RequirePaymentToAttackEffect(int amountPerAttacker, boolean protectsPlaneswalkers) {
-        this(new Fixed(amountPerAttacker), protectsPlaneswalkers, false, null);
-    }
-
     public RequirePaymentToAttackEffect(int amountPerAttacker, Condition activeCondition) {
         this(new Fixed(amountPerAttacker), true, false, activeCondition);
     }

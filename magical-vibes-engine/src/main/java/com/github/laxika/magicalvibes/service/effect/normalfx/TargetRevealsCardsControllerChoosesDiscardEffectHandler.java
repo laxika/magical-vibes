@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetRevealsCardsControllerChoosesDiscardEffect;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -13,7 +12,6 @@ import org.springframework.stereotype.Component;
  * that card." (Blackmail). Delegates the two-stage reveal/discard flow to
  * {@link PlayerInteractionSupport#beginRevealCardsChooseDiscard}.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class TargetRevealsCardsControllerChoosesDiscardEffectHandler implements NormalEffectHandlerBean {

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.input.MultiPermanentChoiceHandlerService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -16,7 +15,6 @@ import java.util.UUID;
  * combat-damage bounce, counter placement, …). The answer is applied by
  * {@link MultiPermanentChoiceHandlerService}, through the choice continuation of the choice's context.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class MultiPermanentChoiceInteractionHandler

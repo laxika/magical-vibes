@@ -58,7 +58,6 @@ import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.ExileArtifactsWithTotalManaValueCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
-import com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificePermanentCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
@@ -100,7 +99,6 @@ import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent.ProducedMana;
-import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -117,10 +115,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
-import com.github.laxika.magicalvibes.service.exile.ExileService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.AbilityDivision;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
@@ -165,20 +159,14 @@ public class AbilityActivationService {
     @org.springframework.context.annotation.Lazy
     private AbilityActivationPipeline abilityActivationPipeline;
 
-    private final CardRevealService cardRevealService;
 
-    private final GraveyardService graveyardService;
     private final CostHandlerRegistry costHandlerRegistry;
     /** Moves the permanents an activation's costs exile together. */
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private PermanentMovePaymentSupport permanentMovePaymentSupport;
 
     private final GameQueryService gameQueryService;
 
     private final com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport manaAbilityManaSupport;
 
-    private final PredicateEvaluationService predicateEvaluationService;
 
     private final AmountEvaluationService amountEvaluationService;
 
@@ -192,7 +180,6 @@ public class AbilityActivationService {
 
     private final AbilityStackEntryFactory abilityStackEntryFactory;
 
-    private final PlayerInputService playerInputService;
 
     private final PermanentRemovalService permanentRemovalService;
 
@@ -200,7 +187,6 @@ public class AbilityActivationService {
 
     private final SpellEvents spellEvents;
 
-    private final ExileService exileService;
 
     private final LifeSupport lifeSupport;
 

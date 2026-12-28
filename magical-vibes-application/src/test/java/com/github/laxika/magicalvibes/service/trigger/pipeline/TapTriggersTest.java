@@ -45,7 +45,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -102,8 +101,6 @@ class TapTriggersTest {
     @Mock
     private DealDamageEffectHandler dealDamageHandler;
 
-    @Mock
-    private TriggeredAbilityQueueService triggeredAbilityQueueService;
 
     @Mock
     private ConditionEvaluationService conditionEvaluationService;
@@ -136,7 +133,7 @@ class TapTriggersTest {
         gd.playerManaPools.put(player2Id, new ManaPool());
         gd.playerIds.addAll(List.of(player1Id, player2Id));
         TriggeredAbilityStackService door = new TriggeredAbilityStackService(conditionEvaluationService,
-                gameQueryService, gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), triggeredAbilityQueueService,
+                gameQueryService, gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class),
                 amountEvaluationService, predicateEvaluationService, triggerTargetCollector);
         sut = new TapTriggers(null, gameQueryService, predicateEvaluationService, conditionEvaluationService,
                 gameLogService, null, effectHandlerRegistry, door);

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,7 +22,6 @@ import org.springframework.stereotype.Component;
  * graveyard, or a nontoken permanent with the same name is on any battlefield. The spell itself is
  * on the stack while this resolves, so it never matches itself.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class CounterSpellIfNameFoundElsewhereEffectHandler implements NormalEffectHandlerBean {

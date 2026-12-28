@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -23,7 +22,6 @@ import org.springframework.stereotype.Component;
  * it ({@link #castCopyThroughSession}), its caster announcing face, modes, kicker, X and targets as the cast asks for
  * them, a split card's copy as a half chosen as it is cast (CR 709.3).
  */
-@Slf4j
 @Component
 public class ExileNormalCostCopySupport {
 

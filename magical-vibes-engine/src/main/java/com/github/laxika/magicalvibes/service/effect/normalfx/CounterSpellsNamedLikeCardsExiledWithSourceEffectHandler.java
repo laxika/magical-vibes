@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,7 +23,6 @@ import org.springframework.stereotype.Component;
  * up by the resolving entry's {@code sourcePermanentId} (set even though the source was sacrificed as
  * a cost) and stay in exile.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class CounterSpellsNamedLikeCardsExiledWithSourceEffectHandler implements NormalEffectHandlerBean {

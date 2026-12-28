@@ -90,10 +90,6 @@ public record PayManaCost(
         this(manaCost, genericReduction, null, false, 0, false);
     }
 
-    public PayManaCost(String manaCost, DynamicAmount genericReduction, boolean forCumulativeUpkeep) {
-        this(manaCost, genericReduction, null, forCumulativeUpkeep, 0, false);
-    }
-
     public PayManaCost(String manaCost, DynamicAmount genericReduction, boolean forCumulativeUpkeep, int lifeAmount) {
         this(manaCost, genericReduction, null, forCumulativeUpkeep, lifeAmount, false);
     }

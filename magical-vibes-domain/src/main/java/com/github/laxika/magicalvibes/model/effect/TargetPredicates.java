@@ -70,7 +70,6 @@ public final class TargetPredicates {
     private static final TargetPredicate CREATURE = permanents(IS_CREATURE);
     private static final TargetPredicate LAND = permanents(IS_LAND);
     private static final TargetPredicate CREATURE_OR_PLANESWALKER = permanents(IS_CREATURE_OR_PLANESWALKER);
-    private static final TargetPredicate CREATURE_OR_PLAYER = anyOf(PLAYER, CREATURE);
     private static final TargetPredicate PLAYER_OR_PERMANENT = anyOf(PLAYER, PERMANENT);
     private static final TargetPredicate PLAYER_OR_PLANESWALKER = anyOf(PLAYER, permanents(IS_PLANESWALKER));
     private static final TargetPredicate ANY_TARGET = anyOf(PLAYER, permanents(IS_ANY_TARGET_PERMANENT));

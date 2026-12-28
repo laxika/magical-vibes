@@ -2844,7 +2844,6 @@ public class LayerSystemService {
         subtypes.forEach(state::addSubtype);
     }
 
-    private static final PermanentSubject SOURCE = Subjects.source();
     private static final PermanentSubject ATTACHED = Subjects.attached();
     private static final PermanentSubject LANDS_YOU_CONTROL = StaticEffectSupport.LANDS_YOU_CONTROL;
 

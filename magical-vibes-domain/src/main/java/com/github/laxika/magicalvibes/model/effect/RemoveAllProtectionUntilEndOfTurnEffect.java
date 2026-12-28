@@ -8,10 +8,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 public record RemoveAllProtectionUntilEndOfTurnEffect(PermanentSubject subject, PermanentPredicate filter)
         implements CardEffect {
 
-    public RemoveAllProtectionUntilEndOfTurnEffect(PermanentSubject subject) {
-        this(subject, null);
-    }
-
     @Override
     public TargetSpec targetSpec() {
         return switch (subject) {

@@ -54,14 +54,6 @@ public record MayCastCardExiledWithSourceEffect(DynamicAmount manaValue, CardPre
         this(null, filter, false, true, null);
     }
 
-    public MayCastCardExiledWithSourceEffect(DynamicAmount manaValue, CardPredicate filter) {
-        this(manaValue, filter, false, true, null);
-    }
-
-    public MayCastCardExiledWithSourceEffect(boolean random) {
-        this(null, null, random, true, null);
-    }
-
     /** "You may cast the exiled card without paying its mana cost. If you do, return this permanent to its owner's hand." */
     public static MayCastCardExiledWithSourceEffect returningSourceToHandIfCast() {
         return new MayCastCardExiledWithSourceEffect(null, null, false, true, null, false, true);

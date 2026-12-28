@@ -5,8 +5,4 @@ package com.github.laxika.magicalvibes.model.effect;
  * controller and can allow that action during any player's turn.
  */
 public record ForetellCostReductionEffect(int amount, boolean allowDuringAnyTurn) implements CardEffect {
-
-    public ForetellCostReductionEffect(int amount) {
-        this(amount, false);
-    }
 }

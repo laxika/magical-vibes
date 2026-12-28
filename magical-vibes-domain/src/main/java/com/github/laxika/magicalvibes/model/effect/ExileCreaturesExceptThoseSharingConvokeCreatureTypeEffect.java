@@ -14,10 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 public record ExileCreaturesExceptThoseSharingConvokeCreatureTypeEffect(PermanentPredicate alsoExile)
         implements BoardWipeEffect {
 
-    public ExileCreaturesExceptThoseSharingConvokeCreatureTypeEffect() {
-        this(null);
-    }
-
     @Override
     public boolean sweepsBoard() {
         return true;

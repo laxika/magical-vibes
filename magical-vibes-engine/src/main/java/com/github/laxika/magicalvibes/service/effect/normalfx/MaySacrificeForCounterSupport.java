@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Component;
  * counters on this"), used by its accept handler, the "which permanent" choice completion and
  * {@code ReturnTargetPermanentToHandThenMayCopyEffectHandler}'s candidate list.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class MaySacrificeForCounterSupport {

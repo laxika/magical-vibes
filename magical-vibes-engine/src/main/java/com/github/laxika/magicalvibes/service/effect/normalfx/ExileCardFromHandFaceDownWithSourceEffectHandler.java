@@ -16,14 +16,12 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
  * The controller chooses a card in their hand and exiles it face down, tracked with the source
  * permanent, so only they may look at it while it remains exiled. Gustha's Scepter.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ExileCardFromHandFaceDownWithSourceEffectHandler implements NormalEffectHandlerBean {

@@ -9,14 +9,12 @@ import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
  * Handles the active player's attacker declaration answer. The canonical event subscriber owns
  * prompt projection from the finalized metadata on the pending interaction.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AttackerDeclarationInteractionHandler

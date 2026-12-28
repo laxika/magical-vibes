@@ -28,10 +28,6 @@ public record RevealUntilLandsMillTargetPlayerEffect(DynamicAmount landCount, Pl
         this(new Fixed(landCount), player);
     }
 
-    public RevealUntilLandsMillTargetPlayerEffect(DynamicAmount landCount) {
-        this(landCount, Subjects.targetPlayer());
-    }
-
     @Override
     public TargetSpec targetSpec() {
         return player.declaresTarget()

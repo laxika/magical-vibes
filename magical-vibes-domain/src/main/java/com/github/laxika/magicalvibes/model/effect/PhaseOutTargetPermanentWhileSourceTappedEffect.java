@@ -8,10 +8,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 public record PhaseOutTargetPermanentWhileSourceTappedEffect(PermanentPredicate targetPredicate)
         implements CardEffect {
 
-    public PhaseOutTargetPermanentWhileSourceTappedEffect() {
-        this(null);
-    }
-
     @Override
     public TargetSpec targetSpec() {
         return targetPredicate == null

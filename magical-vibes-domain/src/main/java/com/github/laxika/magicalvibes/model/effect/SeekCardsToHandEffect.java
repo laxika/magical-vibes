@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -27,10 +26,6 @@ public record SeekCardsToHandEffect(DynamicAmount amount, CardPredicate filter, 
 
     public SeekCardsToHandEffect(DynamicAmount amount, CardPredicate filter) {
         this(amount, filter, null);
-    }
-
-    public SeekCardsToHandEffect(CardPredicate filter) {
-        this(new EventValue(), filter, null);
     }
 
 }
