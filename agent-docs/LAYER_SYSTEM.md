@@ -1031,7 +1031,8 @@ open their own, as does the batch's snapshot loop (`DepartureService.perform`, b
 published or removed). So does each batch of zone-change trigger
 detection — `RulesEventPipeline` judges every observer's and moving object's ability for one batch of
 zone-change events in one scope, since matching only puts abilities through the stack door (same
-CR 603.2 argument and write audit as becomes-the-target). State an assembly may read — the death counts and the
+CR 603.2 argument and write audit as becomes-the-target), and `RulesEventPipeline.triggerEnteringObservers`, which runs
+once per entering permanent, does too: unscoped, creating n tokens cost n × permanents fingerprints. State an assembly may read — the death counts and the
 `graveyardLookBackExcludedCardIds` set/cleared around the look-back call — is written between those
 scopes, never inside one; `removeFromBattlefield`'s last-known reads stay unscoped, because they write
 the live permanent's `lastKnownPower` (read by `PermanentPowerDifferentFromBasePowerPredicate` while

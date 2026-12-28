@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -13,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed(TheUnbeatableSquirrelGirl.class)
+@CardUsed({TheUnbeatableSquirrelGirl.class, SoulWarden.class})
 class TheUnbeatableSquirrelGirlTest extends BaseCardTest {
 
     @Test
@@ -107,6 +108,23 @@ class TheUnbeatableSquirrelGirlTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(squirrelTokens(player1)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each token created by one activation triggers another creature's enters ability once")
+    void eachCreatedTokenTriggersSoulWarden() {
+        addCreatureReady(player1, new TheUnbeatableSquirrelGirl());
+        addCreatureReady(player2, new SoulWarden());
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+        harness.addMana(player1, ManaColor.GREEN, 12);
+
+        for (int activation = 0; activation < 3; activation++) {
+            harness.activateAbility(player1, 0, null, null);
+            resolveAllTriggers();
+        }
+
+        assertThat(squirrelTokens(player1)).hasSize(7);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore + 7);
     }
 
     private void castSquirrelGirl() {

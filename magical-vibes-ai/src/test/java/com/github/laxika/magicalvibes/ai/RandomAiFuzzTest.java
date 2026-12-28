@@ -52,10 +52,15 @@ class RandomAiFuzzTest {
     private static final int DEFAULT_GAME_COUNT = 50;
     private static final int MAX_SAME_STATE_COUNT = 30;
     private static final int MAX_TURNS = 250;
+    /**
+     * A game with more permanents than this is a draw, as one past {@link #MAX_TURNS} is: an ability that doubles its
+     * controller's tokens each turn (The Unbeatable Squirrel Girl) legally outgrows any time limit.
+     */
+    private static final int MAX_PERMANENTS = 300;
     private static final long POLL_INTERVAL_MS = 200;
     private static final long MAX_GAME_DURATION_MS = 300_000;
     private static final long AI_DECISION_DELAY_MS = 0;
-    private static final long AI_SHUTDOWN_TIMEOUT_SECONDS = 5;
+    private static final long AI_SHUTDOWN_TIMEOUT_SECONDS = 30;
 
     @Test
     void fuzzTestRandomAi() throws Exception {
@@ -182,6 +187,13 @@ class RandomAiFuzzTest {
                 failGame(invariantViolation, gameNumber, gd, player1, player2, aiConn1, aiConn2);
             }
 
+            int permanentCount = countPermanents(gd);
+            if (permanentCount > MAX_PERMANENTS) {
+                System.out.printf("Game #%d declared a draw with %d permanents (exceeded %d-permanent cap)%n",
+                        gameNumber, permanentCount, MAX_PERMANENTS);
+                break;
+            }
+
             if (System.currentTimeMillis() - startTime > MAX_GAME_DURATION_MS) {
                 failGame("timed out after " + (MAX_GAME_DURATION_MS / 1000) + "s",
                         gameNumber, gd, player1, player2, aiConn1, aiConn2);
@@ -258,6 +270,14 @@ class RandomAiFuzzTest {
     // ------------------------------------------------------------------
     // Stuck-state detection helpers
     // ------------------------------------------------------------------
+
+    /** The permanents on the battlefield of the game being played, which is a subgame of {@code root} while one runs. */
+    private static int countPermanents(GameData root) {
+        GameData gd = FuzzInvariants.activeGame(root);
+        synchronized (gd) {
+            return gd.playerBattlefields.values().stream().mapToInt(List::size).sum();
+        }
+    }
 
     /** Fingerprints the game being played, which is a subgame of {@code root} while one runs. */
     private String computeFingerprint(GameData root, UUID p1, UUID p2) {

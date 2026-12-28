@@ -769,25 +769,29 @@ public class RulesEventPipeline {
                 .filter(candidate -> candidate.to() == Zone.BATTLEFIELD && candidate.permanent() != null
                         && candidate.permanent().getId().equals(entering.getId()))
                 .reduce((first, second) -> second).orElseThrow().withPermanent(asEntered);
-        for (TriggerCandidate candidate : triggerIndex.observerCandidates(gameData, event, batch)) {
-            ZoneChangeTrigger trigger = TriggerMatcher.matchedTrigger(gameData, predicateEvaluationService,
-                    candidate, event, false);
-            if (trigger == null || !matchedAsItsEntryIsProcessed(candidate, trigger) || trigger.equals(OWN_ENTRY)) {
-                continue;
-            }
-            if (candidate.ability().options().multiplicity() == TriggerMultiplicity.ONE_OR_MORE
-                    && gameData.collectingSimultaneousCreatureEntryTriggers) {
-                // Keyed by the whole ability, which triggers once for the event (CR 603.2c); another ability of the
-                // source triggers on its own.
-                if (!gameData.simultaneousCreatureEntryTriggers
-                        .computeIfAbsent(candidate.sourceObjectId(), ignored -> new HashSet<>())
-                        .add(candidate.ability())) {
-                    joinTriggeredEntry(gameData, candidate, entering.getId());
+        // The same scan as a batch's, under the same single query scope: unscoped, every permanent scanned for every
+        // permanent that enters paid a board fingerprint.
+        inScope(gameData, () -> {
+            for (TriggerCandidate candidate : triggerIndex.observerCandidates(gameData, event, batch)) {
+                ZoneChangeTrigger trigger = TriggerMatcher.matchedTrigger(gameData, predicateEvaluationService,
+                        candidate, event, false);
+                if (trigger == null || !matchedAsItsEntryIsProcessed(candidate, trigger) || trigger.equals(OWN_ENTRY)) {
                     continue;
                 }
+                if (candidate.ability().options().multiplicity() == TriggerMultiplicity.ONE_OR_MORE
+                        && gameData.collectingSimultaneousCreatureEntryTriggers) {
+                    // Keyed by the whole ability, which triggers once for the event (CR 603.2c); another ability of the
+                    // source triggers on its own.
+                    if (!gameData.simultaneousCreatureEntryTriggers
+                            .computeIfAbsent(candidate.sourceObjectId(), ignored -> new HashSet<>())
+                            .add(candidate.ability())) {
+                        joinTriggeredEntry(gameData, candidate, entering.getId());
+                        continue;
+                    }
+                }
+                stackService.trigger(gameData, candidate, event, trigger);
             }
-            stackService.trigger(gameData, candidate, event, trigger);
-        }
+        });
     }
 
     /**
