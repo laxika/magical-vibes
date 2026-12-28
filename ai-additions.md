@@ -76,6 +76,33 @@ classes by FQCN. Don't commit.
 
 ---
 
+## 3. The AI values a spell that repeats a process at nothing
+
+**Status:** open · **Found:** 2026-12-28, when a hard AI test turned out to depend on the search's seed
+
+**Tests to add:**
+- None yet. Add to `UnlessAlternativeRansomAiTest`: in its postcombat main phase, with twelve Swamps and the opponent at 10
+  life with four cards and creatures to give up, the hard AI casts Torment of Hailfire (it wins the game with X = 10).
+
+**What it should do.** `SpellEvaluator` has no case for `RepeatEffect`, so a spell whose text is "repeat the following process
+X times" scores nothing. With one castable spell in the postcombat main phase the hard AI ranks by that score and doesn't
+search, so it held Torment of Hailfire in 20 of 20 tries in that position. In the precombat main phase it searches, and passing
+looks as good as casting, since the simulated player can still cast the spell after combat; the real AI then doesn't. Score
+`RepeatEffect` as its effect's value times the number of repeats, with X the most the AI can pay. For an "unless" penalty the
+later repeats cost the opponent more, once they have nothing left to sacrifice or discard.
+
+**Why it's large.** It isn't; one scoring rule, but it changes how the AI ranks every spell and ability that repeats a process.
+
+**Prompt to start it:**
+
+```
+Do ai-additions.md entry 3: have SpellEvaluator value RepeatEffect. Read AGENTS.md first, then SpellEvaluator's UnlessPaysEffect
+cases, HardAiDecisionEngine.tryCastSpellMCTS and UnlessAlternativeRansomAiTest. Add a hard AI test that casts a winning Torment
+of Hailfire after combat, and check it with several search seeds. Run only touched test classes by FQCN. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

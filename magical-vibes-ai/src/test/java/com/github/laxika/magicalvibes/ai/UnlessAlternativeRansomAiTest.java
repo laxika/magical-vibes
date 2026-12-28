@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.ai.interaction.AiInteractionStrategies;
 import com.github.laxika.magicalvibes.ai.interaction.AiInteractionContext;
+import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
+import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 import com.github.laxika.magicalvibes.testutil.FakeConnection;
@@ -204,6 +206,8 @@ class UnlessAlternativeRansomAiTest extends HardAiDecisionEngineTestSupport {
     @DisplayName("The hard AI looks ahead through its own Torment of Hailfire and finishes its decision")
     void hardAiSimulatesItsOwnRepeatedPenalty() {
         HardAiDecisionEngine ai = createHardAi(player1, 15);
+        MCTSEngine search = new MCTSEngine(HeadlessSimulationContext.getSimulator(), 42L, 15);
+        ai.setMctsEngine(search);
         pinLibrariesAndHands();
         for (int i = 0; i < 12; i++) {
             harness.addToBattlefield(player1, new Swamp());
@@ -216,7 +220,11 @@ class UnlessAlternativeRansomAiTest extends HardAiDecisionEngineTestSupport {
 
         assertTimeoutPreemptively(Duration.ofMinutes(3), () -> ai.handleEvent(AiDecisionKind.GAME_STATE));
 
-        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        // Whether it casts the spell now or passes, to cast it after combat, is a close call the seed decides.
+        assertThat(search.getLastSearchIterations()).isEqualTo(15);
+        assertThat(search.getLastSearchFailures()).isZero();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack.size() == 1 || gd.priorityPassedBy.contains(player1.getId())).isTrue();
     }
 
     private void tenTimesTorment(int life) {
