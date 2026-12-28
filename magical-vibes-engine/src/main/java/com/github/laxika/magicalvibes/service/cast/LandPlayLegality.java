@@ -78,7 +78,7 @@ public class LandPlayLegality {
      * Triplets.
      */
     public Optional<GameText> check(GameData gameData, CastCandidate candidate, ManaPool pool) {
-        return checkBeforeCost(gameData, candidate).or(() -> playCostPayable(gameData, candidate, pool)
+        return checkBesidesManaCost(gameData, candidate).or(() -> playCostPayable(gameData, candidate, pool)
                 ? Optional.empty() : Optional.of(CANT_PAY));
     }
 
@@ -99,14 +99,18 @@ public class LandPlayLegality {
      * {@link GameActionException} otherwise.
      */
     public void requirePlayable(GameData gameData, CastCandidate candidate) {
-        GameActionException.throwIfPresent(checkBeforeCost(gameData, candidate));
+        GameActionException.throwIfPresent(checkBesidesManaCost(gameData, candidate));
         if (!playCostPayable(gameData, candidate,
                 gameData.playerManaPools.get(candidate.playerId()))) {
             throw new NotEnoughManaException(NOT_ENOUGH_MANA);
         }
     }
 
-    private Optional<GameText> checkBeforeCost(GameData gameData, CastCandidate candidate) {
+    /**
+     * {@link #check} without its mana cost, which hardly any land has: what a play asks before its player may activate
+     * mana abilities to pay for it.
+     */
+    public Optional<GameText> checkBesidesManaCost(GameData gameData, CastCandidate candidate) {
         UUID playerId = candidate.playerId();
         Card land = candidate.face();
         Zone zone = candidate.zone();

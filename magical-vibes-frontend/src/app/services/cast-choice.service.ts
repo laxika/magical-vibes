@@ -3,6 +3,7 @@ import {
   AlternativeCostView, BeginCastMessage, Card, CastInProgress, CastPermissionView, MessageType, PlayCardMessage,
   WebsocketService
 } from './websocket.service';
+import { hasCardType } from '../utils/format-utils';
 
 /** The alternativeCostId that pays the mana cost, declining a free cast (the server's HandAlternativeCost.MANA_COST_ID). */
 export const MANA_COST_ALTERNATIVE_ID = 'mana-cost';
@@ -59,7 +60,7 @@ export class CastChoiceService {
     this.origin = { cardIndex: 0 };
   }
 
-  /** Casts the card at `index` of the player's hand. */
+  /** Casts the card at `index` of the player's hand, or plays it when it is a land. */
   castFromHand(index: number, card: Card): void {
     this.offer(card, { cardIndex: index }, true);
   }
@@ -215,7 +216,7 @@ export class CastChoiceService {
 }
 
 /**
- * The ways `card` can be cast, each adding `fields` to its zone's: its mana cost, or the free cast it is offered and
+ * The ways `card` can be cast, each adding `fields` to its zone's: its mana cost (a land is played instead), or the free cast it is offered and
  * its mana cost as the alternative (CR 118.9); each alternative cost it lists by id; plotting and a face-down cast
  * from the owner's hand as the special action and the cast they are (CR 116.2k, 702.37c); and, when
  * `withAdventures`, its Adventures, whose own ways follow (CR 716.3). A card with prototype may be cast prototyped too,
@@ -247,7 +248,7 @@ export function castWays(card: Card, fields: Partial<CastWayFields>, ownHand: bo
     }
     ways.push({ label: `Pay its mana cost${cost}`, begin: { ...fields, alternativeCostId: MANA_COST_ALTERNATIVE_ID } });
   } else {
-    ways.push({ label: `Pay mana${cost}`, begin: { ...fields } });
+    ways.push({ label: hasCardType(card, 'LAND') ? 'Play it as a land' : `Pay mana${cost}`, begin: { ...fields } });
   }
   const options = card.alternativeCosts ?? [];
   for (const option of options) {
@@ -304,10 +305,15 @@ export function alternativeCostText(option: AlternativeCostView): string {
   return parts.join(', ');
 }
 
+/** What a cast's prompt says is done with its card: a land card asked for its face is played, not cast. */
+export function castVerb(cast: CastInProgress): string {
+  return cast.step === 'FACE' && !!cast.card && hasCardType(cast.card, 'LAND') ? 'Playing' : 'Casting';
+}
+
 /** What the step a cast prompt asks reads as beside the spell's name (a `CastInProgress.step`). */
 export function castStepLabel(step: string): string {
   switch (step) {
-    case 'FACE': return 'choose which face to cast';
+    case 'FACE': return 'choose a face';
     case 'MODES': return 'choose its modes';
     case 'COST_WAY': return 'choose how to pay an additional cost';
     case 'KICKER': return 'kicker';

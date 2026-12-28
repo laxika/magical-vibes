@@ -231,7 +231,8 @@ public class CastSessionService {
             case FACE -> {
                 SpellFace face = SpellFace.values()[answer];
                 if (resolutionOf(cast) == null) {
-                    castAgain(gameData, cast.withRequest(CastAnnouncer.withPlayerFace(cast.request(), face)));
+                    castAgain(gameData, cast.withRequest(castAnnouncer.withPlayerFace(gameData,
+                            cast.request(), context.face(), face)));
                 } else {
                     cast(gameData, cast.player(), CastAnnouncer.withFace(cast.request(), face), cast.castSource(),
                             true);

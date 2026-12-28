@@ -1,4 +1,4 @@
-import { CastChoiceService, castStepLabel, MANA_COST_ALTERNATIVE_ID } from './cast-choice.service';
+import { CastChoiceService, castStepLabel, castVerb, MANA_COST_ALTERNATIVE_ID } from './cast-choice.service';
 import { AlternativeCostView, Card, CastPermissionView, MessageType, WebsocketService } from './websocket.service';
 
 function makeService(): { service: CastChoiceService; sent: any[] } {
@@ -27,6 +27,23 @@ describe('CastChoiceService beginning a cast from hand', () => {
     service.castFromHand(2, card());
     expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 2 }]);
     expect(service.wayChoice()).toBeNull();
+  });
+
+  it('plays a land with the same message, naming only the card', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(1, card({ type: 'LAND', manaCost: null }));
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 1 }]);
+  });
+
+  it('offers a land with morph as a land beside its face-down cast', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(0, card({
+      type: 'LAND', manaCost: null, keywords: ['MORPH'], alternativeCosts: [alternativeCost('printed', 'Morph', '{3}')]
+    }));
+    const ways = service.wayChoice()!.ways;
+    expect(ways.map(way => way.label)).toEqual(['Play it as a land', 'Morph, {3}']);
+    service.chooseWay(ways[0]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0 }]);
   });
 
   it('offers its mana cost beside each alternative cost and begins the cast naming the one chosen', () => {
@@ -324,6 +341,14 @@ describe('CastChoiceService cast in progress', () => {
     expect(service.isCastCard(card({ id: 'spell' }))).toBe(true);
     expect(service.isCastCard(card({ id: 'other' }))).toBe(false);
     expect(service.payingForCast).toBe(true);
+  });
+
+  it('says a land card asked for its face is played, and any other card cast', () => {
+    const land = card({ type: 'LAND' });
+    expect(castVerb({ card: land, step: 'FACE', cancellable: true })).toBe('Playing');
+    expect(castVerb({ card: land, step: 'PAYMENT', cancellable: true })).toBe('Casting');
+    expect(castVerb({ card: card({ type: 'CREATURE' }), step: 'FACE', cancellable: true })).toBe('Casting');
+    expect(castVerb({ card: null, step: 'FACE', cancellable: true })).toBe('Casting');
   });
 
   it('labels each cast step', () => {

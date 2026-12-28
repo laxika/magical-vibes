@@ -258,7 +258,7 @@
 
     @if (choice.casting.castInProgress(); as cast) {
       <div class="side-prompt prompt-casting">
-        <span class="side-prompt-text">Casting {{ cast.card?.name ?? 'a spell' }} &mdash; {{ castStepLabel(cast.step) }}</span>
+        <span class="side-prompt-text">{{ castVerb(cast) }} {{ cast.card?.name ?? 'a spell' }} &mdash; {{ castStepLabel(cast.step) }}</span>
         @if (cast.cancellable) {
           <div class="side-prompt-buttons">
             <button class="btn-side-prompt" (click)="choice.cancelCast()">Cancel cast</button>

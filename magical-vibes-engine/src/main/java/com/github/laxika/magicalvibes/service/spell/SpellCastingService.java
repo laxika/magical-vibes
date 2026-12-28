@@ -3686,7 +3686,7 @@ public class SpellCastingService {
      * The player whose hand {@code playerId} casts or plays from now: another player's while Sen Triplets lets them play
      * from it, otherwise their own.
      */
-    private static UUID handOwnerOf(GameData gameData, UUID playerId) {
+    static UUID handOwnerOf(GameData gameData, UUID playerId) {
         return gameData.isForeignHandPlay(playerId) ? gameData.foreignHandOwnerId : playerId;
     }
 

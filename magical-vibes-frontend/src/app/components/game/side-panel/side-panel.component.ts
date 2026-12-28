@@ -1,8 +1,8 @@
 import { Component, Input, Output, EventEmitter, signal, inject, HostListener, ViewChild, ElementRef, OnChanges, OnDestroy, SimpleChanges, AfterViewChecked } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { Card, DelayedTriggerPayment, GameLogEntry, Permanent, StackEntry } from '../../../services/websocket.service';
+import { Card, CastInProgress, DelayedTriggerPayment, GameLogEntry, Permanent, StackEntry } from '../../../services/websocket.service';
 import { GameChoiceService } from '../../../services/game-choice.service';
-import { castStepLabel } from '../../../services/cast-choice.service';
+import { castStepLabel, castVerb } from '../../../services/cast-choice.service';
 import { PreviewTarget, previewTarget } from '../../../services/card-preview.service';
 import { manaSymbolHtml } from '../../../utils/mana-symbols';
 import { CardDisplayComponent } from '../card-display/card-display.component';
@@ -246,6 +246,10 @@ export class SidePanelComponent implements OnChanges, OnDestroy, AfterViewChecke
 
   manaSymbol(color: string): SafeHtml {
     return this.sanitizer.bypassSecurityTrustHtml(manaSymbolHtml(`{${color}}`));
+  }
+
+  castVerb(cast: CastInProgress): string {
+    return castVerb(cast);
   }
 
   castStepLabel(step: string): string {

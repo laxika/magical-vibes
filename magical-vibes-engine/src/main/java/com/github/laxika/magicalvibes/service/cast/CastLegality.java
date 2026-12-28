@@ -285,6 +285,16 @@ public class CastLegality {
     }
 
     /**
+     * Whether {@code candidate}, one face exactly as given, could be cast as a spell now with {@code pool} paying for
+     * it, for its mana cost or an alternative one: nothing prohibits it, a legal set of targets exists and its costs
+     * can be paid (CR 601.3, 712.8c). None of the card's other faces is judged.
+     */
+    public boolean faceCastable(GameData gameData, CastCandidate candidate, ManaPool pool) {
+        return gameQueryService.withQueryScope(gameData, () -> faceWay(gameData, candidate, pool, 0, 0,
+                buildSpellPlayabilityContext(gameData, candidate.playerId())) == Way.CAST);
+    }
+
+    /**
      * Whether a cast of {@code card} that names no face is cast as its {@code face}: the front face, or the back face
      * of a modal double-faced card whose spell chooses it by a mode ({@link CastAnnouncer#selectsFace}). An Adventure,
      * an Omen, a prototype, a face-down cast and any other back face have to be named.
@@ -465,8 +475,8 @@ public class CastLegality {
 
     /**
      * How {@code candidate}, one face exactly as given, may be used now: a land face played as a land
-     * ({@link LandPlayLegality}) or cast as a spell, a spell face cast when it may be cast now, some legal set of
-     * targets exists, and its additional costs that need graveyard cards, or
+     * ({@link LandPlayLegality}) or cast face down for its morph cost, a spell face cast when it may be cast now, some
+     * legal set of targets exists, and its additional costs that need graveyard cards, or
      * that mana may pay instead, can be paid.
      */
     private Way faceWay(GameData gameData, CastCandidate candidate, ManaPool pool, int extraConvokeMana,
@@ -479,8 +489,10 @@ public class CastLegality {
             if (landPlayLegality.check(gameData, candidate, pool).isEmpty()) {
                 return Way.PLAY_LAND;
             }
-            // The 601.2c/601.2b filters below never apply to a land.
-            return castableAsSpell(gameData, candidate, pool, extraConvokeMana, additionalGenericCost, ctx)
+            // A land can't be cast as a spell (CR 305.9) but face down, when it isn't a land (CR 702.37c). The
+            // 601.2c/601.2b filters below never apply to that.
+            return card.getMorphCost() != null
+                    && castableAsSpell(gameData, candidate, pool, extraConvokeMana, additionalGenericCost, ctx)
                     ? Way.CAST : Way.NONE;
         }
         return castableAsSpell(gameData, candidate, pool, extraConvokeMana, additionalGenericCost, ctx)

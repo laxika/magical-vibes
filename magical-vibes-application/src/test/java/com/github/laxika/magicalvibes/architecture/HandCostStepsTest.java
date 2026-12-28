@@ -198,6 +198,7 @@ class HandCostStepsTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.RED, 3);
 
             begin(0);
+            harness.handleListChoice(player1, "Cast Kazuul's Fury");
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handlePermanentChosen(player1, giant.getId());
             assertCast(fury);

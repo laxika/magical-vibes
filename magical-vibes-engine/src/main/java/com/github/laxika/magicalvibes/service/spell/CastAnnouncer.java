@@ -84,8 +84,11 @@ import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.cast.CastCandidate;
+import com.github.laxika.magicalvibes.service.cast.CastLegality;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.cast.LandPlayLegality;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -166,6 +169,8 @@ public class CastAnnouncer {
     @Autowired @Lazy private PlayerInputService playerInputService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.battlefield.GameQueryService gameQueryService;
     @Autowired @Lazy private CastingPermissionService castingPermissionService;
+    @Autowired @Lazy private CastLegality castLegality;
+    @Autowired @Lazy private LandPlayLegality landPlayLegality;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.battlefield.MutationSupport mutationSupport;
 
     /**
@@ -217,11 +222,16 @@ public class CastAnnouncer {
      * request casts it; with several, the cast stops and its caster is asked ({@link CastStepStop}). A split card's
      * half is a mode of its spell, asked with the modes (CR 709.3).
      *
+     * <p>A card in a hand may also be played as each of its faces that is a land its player may play now (CR 305.1,
+     * 712.9), unless the cast names an alternative cost, which only a spell pays (CR 118.9a). Beside such a face a
+     * spell its caster couldn't cast with all the mana they could make isn't offered, so a card that can only be played
+     * is played unasked, but for one whose player said they would pay its mana cost.
+     *
      * <p>{@code namedCard} are the characteristics the card has when it is cast as though it were the card a static
      * effect names, {@code null} when none offers it or the request says which it casts. They are a further answer, as
      * is the card itself when the request names that face: naming a face doesn't choose between the two.
      *
-     * @throws IllegalStateException when no face can be cast now
+     * @throws IllegalStateException when no face can be cast or played now
      */
     CastRequest announcePlayerFace(GameData gameData, UUID playerId, Card card, CastRequest request, Zone zone,
                                    Predicate<Card> timing, Card namedCard) {
@@ -232,27 +242,82 @@ public class CastAnnouncer {
         if (namedCard == null && SplitCards.isSplitCard(card)) {
             return withFace(request, SpellFace.CARD);
         }
+        if (namedCard == null && card.getMorphCost() != null
+                && HandAlternativeCost.PRINTED_ID.equals(gameData.announcedAlternativeCostId)) {
+            // Naming the morph cost casts the card face down: its face-up characteristics aren't judged (CR 702.37c).
+            return withFace(request, SpellFace.CARD);
+        }
+        boolean namesManaCost = HandAlternativeCost.MANA_COST_ID.equals(gameData.announcedAlternativeCostId);
+        Set<SpellFace> landFaces = faceOpen && zone == Zone.HAND && gameData.castSourceOf(playerId) == null
+                && (gameData.announcedAlternativeCostId == null || namesManaCost) && !request.forceAlternateCost()
+                ? playableLandFaces(gameData, playerId, card) : Set.of();
         Map<String, Integer> faces = new LinkedHashMap<>();
         Set<SpellFace> offered = faceOpen ? EnumSet.copyOf(SpellFace.CASTABLE) : EnumSet.of(SpellFace.CARD);
         offered.add(SpellFace.NAMED_CARD);
         for (SpellFace face : offered) {
+            if (landFaces.contains(face)) {
+                faces.put("Play " + landCharacteristics(card, face).getName(), face.ordinal());
+                continue;
+            }
             Card characteristics = face == SpellFace.NAMED_CARD ? namedCard : characteristics(card, face);
             if (characteristics != null && !characteristics.hasType(CardType.LAND)
                     && playerFaceMayBeCast(gameData, playerId, characteristics, zone)
-                    && timing.test(characteristics)) {
+                    && timing.test(characteristics)
+                    && (landFaces.isEmpty() || castableFromHand(gameData, playerId, characteristics))) {
                 faces.put(faceLabel(characteristics, face), face.ordinal());
             }
         }
         if (faces.isEmpty()) {
-            throw new IllegalStateException("No face of the card can be cast now");
+            throw new IllegalStateException(landCharacteristics(card, SpellFace.CARD) != null
+                    ? "The land can't be played now" : "No face of the card can be cast now");
         }
-        if (faces.size() == 1) {
-            return withPlayerFace(request, SpellFace.values()[faces.values().iterator().next()]);
+        if (faces.size() == 1 && !(namesManaCost && !landFaces.isEmpty())) {
+            return withPlayerFace(gameData, request, card, SpellFace.values()[faces.values().iterator().next()]);
         }
+        String prompt = landFaces.isEmpty() ? "Choose which spell to cast."
+                : landFaces.size() == faces.size() ? "Choose which land to play."
+                : "Choose whether to cast the spell or play the land.";
         throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
                 new PendingInteraction.ColorChoice(playerId, null, null,
                         new ChoiceContext.CastStepChoice(cast, CastStep.FACE, card, faces, List.of()),
-                        new ArrayList<>(faces.keySet()), "Choose which spell to cast.")));
+                        new ArrayList<>(faces.keySet()), prompt)));
+    }
+
+    /** The faces of {@code card}, in the hand its player plays from, that are lands they may play now. */
+    private Set<SpellFace> playableLandFaces(GameData gameData, UUID playerId, Card card) {
+        Set<SpellFace> faces = EnumSet.noneOf(SpellFace.class);
+        for (SpellFace face : List.of(SpellFace.CARD, SpellFace.BACK_FACE)) {
+            Card land = landCharacteristics(card, face);
+            if (land != null && landPlayLegality.checkBesidesManaCost(gameData, inHand(gameData, playerId, land))
+                    .isEmpty()) {
+                faces.add(face);
+            }
+        }
+        return faces;
+    }
+
+    /**
+     * The characteristics {@code card} is played with as {@code face}, its own or a modal double-faced card's back
+     * face (CR 712.9), or {@code null} when that face isn't a land.
+     */
+    private static Card landCharacteristics(Card card, SpellFace face) {
+        return switch (face) {
+            case CARD -> card.hasType(CardType.LAND) ? card : null;
+            case BACK_FACE -> CastingPermissionService.modalBackLandCharacteristics(card);
+            default -> null;
+        };
+    }
+
+    /** Whether {@code playerId} could cast {@code face} from the hand they cast from with the mana they could make. */
+    private boolean castableFromHand(GameData gameData, UUID playerId, Card face) {
+        CastCandidate candidate = inHand(gameData, playerId, face);
+        return castLegality.faceCastable(gameData, candidate, gameData.playerManaPools.get(playerId))
+                || castLegality.faceCastable(gameData, candidate,
+                potentialManaService.buildManaWindowPool(gameData, playerId));
+    }
+
+    private static CastCandidate inHand(GameData gameData, UUID playerId, Card face) {
+        return new CastCandidate(playerId, face, Zone.HAND, SpellCastingService.handOwnerOf(gameData, playerId));
     }
 
     /**
@@ -317,10 +382,17 @@ public class CastAnnouncer {
 
     /**
      * {@link #withFace} for a cast its player begins, which also says whether the card is cast as though it were the
-     * card a static effect names.
+     * card a static effect names. A {@code face} of {@code card} that is a land is played, which chooses nothing else
+     * (CR 116.2a), so every other step closes too, but for the payment of a land that has a mana cost.
      */
-    static CastRequest withPlayerFace(CastRequest request, SpellFace face) {
-        return withFace(request, face).toBuilder().asNamedCard(face == SpellFace.NAMED_CARD).build();
+    CastRequest withPlayerFace(GameData gameData, CastRequest request, Card card, SpellFace face) {
+        CastRequest.Builder announced = withFace(request, face).toBuilder().asNamedCard(face == SpellFace.NAMED_CARD);
+        Card land = landCharacteristics(card, face);
+        if (land != null) {
+            announced.openSteps(gameData.manaCostOf(land) == null || !request.isOpen(CastStep.PAYMENT)
+                    ? Set.of() : Set.of(CastStep.PAYMENT));
+        }
+        return announced.build();
     }
 
     /** {@code request} casting {@code face} of its card, the face step closed. */
