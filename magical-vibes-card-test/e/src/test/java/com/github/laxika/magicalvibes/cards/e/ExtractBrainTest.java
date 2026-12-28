@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.t.Threaten;
 import com.github.laxika.magicalvibes.model.Card;
@@ -29,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ExtractBrain.class, BonecrusherGiant.class, Divination.class, Forest.class, GrizzlyBears.class,
-        Naturalize.class, RuleOfLaw.class, ThaliaGuardianOfThraben.class, Threaten.class})
+        Naturalize.class, RuleOfLaw.class, Shock.class, ThaliaGuardianOfThraben.class, Threaten.class})
 class ExtractBrainTest extends BaseCardTest {
 
     @Nested
@@ -165,8 +166,8 @@ class ExtractBrainTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A creature cast from the opponent's hand enters under the caster's control and stays theirs")
-        void creatureEntersUnderCastersControl() {
+        @DisplayName("A creature cast from the opponent's hand enters under the caster's control and goes to its owner's graveyard when it dies")
+        void creatureEntersUnderCastersControlAndDiesToItsOwnersGraveyard() {
             Card creature = new GrizzlyBears();
             harness.setHand(player2, new ArrayList<>(List.of(creature)));
             castExtractBrain(1);
@@ -177,9 +178,15 @@ class ExtractBrainTest extends BaseCardTest {
             Permanent bears = gd.playerBattlefields.get(player1.getId()).stream()
                     .filter(permanent -> permanent.getCard().getId().equals(creature.getId()))
                     .findFirst().orElseThrow();
-            assertThat(gd.ownerOf(bears.getCard())).isEqualTo(player2.getId());
             assertThat(gd.playerBattlefields.get(player2.getId()))
                     .noneMatch(permanent -> permanent.getCard().getId().equals(creature.getId()));
+
+            harness.setHand(player1, List.of(new Shock()));
+            harness.addMana(player1, ManaColor.RED, 1);
+            harness.castAndResolveInstant(player1, 0, bears.getId());
+
+            assertThat(gd.playerGraveyards.get(player2.getId())).contains(creature);
+            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature);
         }
 
         @Test
