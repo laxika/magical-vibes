@@ -466,6 +466,18 @@ public class FreeCastChecks {
     }
 
     /**
+     * Whether the front face of the modal double-faced {@code card}, whose spell chooses its face by a mode
+     * ({@link CastAnnouncer#selectsFace}), has a legal target when it needs one, cast from {@code zone} (CR 601.2c,
+     * 712.8c): the mode naming the back face is no mode of that spell.
+     */
+    public boolean frontFaceHasLegalTargets(GameData gameData, UUID playerId, Card card, Zone zone) {
+        ChooseOneEffect modal = (ChooseOneEffect) card.getSpellEffects().stream()
+                .filter(ChooseOneEffect::isCastersModal).findFirst().orElseThrow();
+        return !legalNextModeIndices(gameData, card.createRuntimeCopy(), playerId, modal, List.of(),
+                modal.choicesMax(), false, modeIndex -> modeIndex == 0, zone, "").isEmpty();
+    }
+
+    /**
      * Whether {@code card} has a mode it may be cast with, and a legal target for a spell that needs one, the graveyard
      * cards it must target among them.
      */

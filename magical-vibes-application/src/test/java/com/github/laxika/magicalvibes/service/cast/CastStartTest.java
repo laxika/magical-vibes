@@ -350,21 +350,48 @@ class CastStartTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A card cast face down can't be begun so, nor has a hand card another zone's cast characteristics")
-    void refusesFaceDownCasts() {
+    @DisplayName("A card's characteristics are asked only of a cast from another zone than a hand")
+    void refusesHandCharacteristics() {
         Card bears = new GrizzlyBears();
         harness.setHand(player1, List.of(bears));
-        Card walker = new DogWalker();
-        playableFrom(Zone.EXILE, walker);
         harness.addMana(player1, ManaColor.GREEN, 3);
-
         CastOption fromHand = option(bears, Face.FRONT);
-        CastOption faceDown = option(walker, Face.FACE_DOWN);
 
         assertThatThrownBy(() -> castLegality.characteristicsOf(gd, fromHand))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> CastStart.of(faceDown))
-                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A face-down cast listed by the engine is begun as it is listed, and pays {3}")
+    void beginsAListedFaceDownCast() {
+        Card walker = new DogWalker();
+        playableFrom(Zone.EXILE, walker);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.getGameService().beginCast(gd, player1, CastStart.of(option(walker, Face.FACE_DOWN)));
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastFaceDown()).isTrue());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A message casting a card face down names no Adventure, prototype or other alternative cost")
+    void faceDownNamesNothingElse() {
+        assertThat(CastStart.of(message(fields -> fields.faceDown = true)))
+                .isEqualTo(new CastStart(new CastStart.Source.Hand(2, null), Face.FACE_DOWN,
+                        HandAlternativeCost.PRINTED_ID, null, false));
+        assertThat(CastStart.of(message(fields -> {
+            fields.faceDown = true;
+            fields.fromGraveyard = true;
+        })).source()).isEqualTo(new CastStart.Source.Graveyard(2, false));
+        for (Consumer<Message> other : List.<Consumer<Message>>of(fields -> fields.adventure = true,
+                fields -> fields.prototyped = true, fields -> fields.alternateCost = true,
+                fields -> fields.alternativeCostId = HandAlternativeCost.MANA_COST_ID)) {
+            assertThatThrownBy(() -> CastStart.of(message(fields -> {
+                fields.faceDown = true;
+                other.accept(fields);
+            }))).isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     private static BeginCastRequest message(Consumer<Message> fields) {
@@ -373,7 +400,7 @@ class CastStartTest extends BaseCardTest {
         return new BeginCastRequest(2, message.handOwnerId, message.fromGraveyard, message.fromExileCardId,
                 message.fromLibraryTop, message.libraryOwnerId, message.commandCardId, message.alternativeCostId,
                 message.castPermissionId, message.flashback, message.adventure, message.grantedAdventure,
-                message.alternateCost, message.prototyped);
+                message.alternateCost, message.prototyped, message.faceDown);
     }
 
     private static final class Message {
@@ -390,6 +417,7 @@ class CastStartTest extends BaseCardTest {
         private Boolean grantedAdventure;
         private Boolean alternateCost;
         private Boolean prototyped;
+        private Boolean faceDown;
     }
 
     @Test

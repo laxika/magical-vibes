@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
+import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.service.spell.SplitCards;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import lombok.RequiredArgsConstructor;
@@ -75,6 +76,7 @@ public class CastLegality {
     private final ManaSpendRules manaSpendRules;
     private final LandPlayLegality landPlayLegality;
     private final CastCosts castCosts;
+    private final FreeCastChecks freeCastChecks;
 
     /**
      * Why {@code candidate} can't begin to be cast now, or empty when it may: a card cast only from a graveyard
@@ -294,6 +296,22 @@ public class CastLegality {
                 buildSpellPlayabilityContext(gameData, candidate.playerId())) == Way.CAST);
     }
 
+    /** Whether {@code candidate}'s land could be played now, once its mana cost, which hardly any land has, is paid. */
+    public boolean landPlayable(GameData gameData, CastCandidate candidate) {
+        return gameQueryService.withQueryScope(gameData,
+                () -> landPlayLegality.checkBesidesManaCost(gameData, candidate).isEmpty());
+    }
+
+    /**
+     * Whether {@code candidate}'s card, a land card with morph or disguise in a hand, could be cast face down now with
+     * {@code pool} paying for it (CR 702.37c). Its face-up characteristics can't be cast as a spell (CR 305.9).
+     */
+    public boolean landCastableFaceDown(GameData gameData, CastCandidate candidate, ManaPool pool) {
+        return candidate.face().getMorphCost() != null && gameQueryService.withQueryScope(gameData,
+                () -> castableAsSpell(gameData, candidate, pool, 0, 0,
+                        buildSpellPlayabilityContext(gameData, candidate.playerId())));
+    }
+
     /**
      * Whether a cast of {@code card} that names no face is cast as its {@code face}: the front face, or the back face
      * of a modal double-faced card whose spell chooses it by a mode ({@link CastAnnouncer#selectsFace}). An Adventure,
@@ -505,6 +523,9 @@ public class CastLegality {
                                      int additionalGenericCost, boolean namedCosts) {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
+        if (CastAnnouncer.selectsFace(card)) {
+            return freeCastChecks.frontFaceHasLegalTargets(gameData, playerId, card, candidate.zone());
+        }
         ManaSpendContext spendContext = spellContext(gameData, playerId, pool, card, candidate.zone());
         // MTG rule 601.2c: a spell can't be cast unless a legal set of targets can be chosen for it.
         // Spells whose declared targets are all optional ("up to one/N target …") can always be

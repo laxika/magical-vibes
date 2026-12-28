@@ -14,7 +14,8 @@ import java.util.UUID;
  * @param face                   the face cast or played, {@code null} to be asked when more than one is possible; the
  *                               permission a graveyard cast uses decides its face when none is named
  * @param alternativeCostId      which alternative cost the cast pays ({@link HandAlternativeCost#id}), {@code null} for
- *                               none (CR 118.9a)
+ *                               none (CR 118.9a); a face-down cast pays the card's own, the {3} of its morph or
+ *                               disguise (CR 702.37c)
  * @param castPermissionId       which permission a cast from a graveyard or the top of a library uses, {@code null} when
  *                               the engine finds it
  * @param forcesAlternativeCost  whether the cast pays the one alternative cost the card has without naming it: the
@@ -50,12 +51,19 @@ public record CastStart(Source source, CastOption.Face face, String alternativeC
     public CastStart {
         Objects.requireNonNull(source, "source");
         if (face == CastOption.Face.FACE_DOWN) {
-            throw new IllegalArgumentException("A face-down cast can't be begun step by step");
+            if (forcesAlternativeCost
+                    || alternativeCostId != null && !alternativeCostId.equals(HandAlternativeCost.PRINTED_ID)) {
+                throw new IllegalArgumentException("A face-down cast pays no other alternative cost");
+            }
+            alternativeCostId = HandAlternativeCost.PRINTED_ID;
         }
         if (face == CastOption.Face.SECOND_ADVENTURE && !(source instanceof Source.Hand)) {
             throw new IllegalArgumentException("Only an Adventure cast from hand names a granted Adventure");
         }
         boolean graveyardLand = source instanceof Source.Graveyard graveyard && graveyard.land();
+        if (graveyardLand && face != null && face != CastOption.Face.FRONT && face != CastOption.Face.BACK) {
+            throw new IllegalArgumentException("Only a card's own face is played as a land");
+        }
         if (graveyardLand && alternativeCostId != null) {
             throw new IllegalArgumentException("Only a cast names an alternative cost");
         }
@@ -126,10 +134,15 @@ public record CastStart(Source source, CastOption.Face face, String alternativeC
         if (grantedAdventure && !adventure) {
             throw new IllegalArgumentException("Only an Adventure cast from hand names a granted Adventure");
         }
-        if (adventure && Boolean.TRUE.equals(request.prototyped())) {
+        boolean faceDown = Boolean.TRUE.equals(request.faceDown());
+        if ((adventure || faceDown) && Boolean.TRUE.equals(request.prototyped())) {
             throw new IllegalArgumentException("A prototyped cast has only its prototype characteristics");
         }
-        CastOption.Face face = grantedAdventure ? CastOption.Face.SECOND_ADVENTURE
+        if (faceDown && adventure) {
+            throw new IllegalArgumentException("A face-down spell can't be cast as an Adventure");
+        }
+        CastOption.Face face = faceDown ? CastOption.Face.FACE_DOWN
+                : grantedAdventure ? CastOption.Face.SECOND_ADVENTURE
                 : adventure ? CastOption.Face.ADVENTURE
                 : request.prototyped() == null ? null
                 : request.prototyped() ? CastOption.Face.PROTOTYPED : CastOption.Face.FRONT;
@@ -148,6 +161,7 @@ public record CastStart(Source source, CastOption.Face face, String alternativeC
         if (graveyard) {
             // Playing a land from a graveyard is a special action (CR 116.2a); a cast names one of these ways.
             boolean cast = Boolean.TRUE.equals(request.flashback()) || Boolean.TRUE.equals(request.adventure())
+                    || Boolean.TRUE.equals(request.faceDown())
                     || HandAlternativeCost.Source.GRANTED_DISCARD.id().equals(request.alternativeCostId());
             return new Source.Graveyard(request.cardIndex(), !cast);
         }

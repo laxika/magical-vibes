@@ -58,7 +58,6 @@ public class AiGameActions {
         this.aiPlayer = aiPlayer;
         this.gameService = gameService;
         this.gameRegistry = gameRegistry;
-        // Stateless; constructed directly because AiGameActions is a per-game object, not a bean.
     }
 
     private com.github.laxika.magicalvibes.model.GameContext decisionContext;

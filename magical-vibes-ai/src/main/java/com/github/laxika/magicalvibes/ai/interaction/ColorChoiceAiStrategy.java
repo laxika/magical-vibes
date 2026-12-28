@@ -150,9 +150,8 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             // its decision engine didn't answer (it taps mana for one, AiDecisionEngine#answerCastPayment) is left
             // uncast, unless the cast must be made, which only offers to pay.
             String chosen = step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT
-                    ? interaction.keys().contains(com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY)
-                    ? com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY
-                    : com.github.laxika.magicalvibes.service.spell.CastAnnouncer.PAY
+                    ? java.util.Objects.requireNonNullElse(com.github.laxika.magicalvibes.service.spell.CastAnnouncer
+                    .declinedPayment(interaction.keys()), com.github.laxika.magicalvibes.service.spell.CastAnnouncer.PAY)
                     : step.step() == com.github.laxika.magicalvibes.model.CastStep.KICKER
                     && step.face() != null && kickerGivesUpObjects(gameData.kickerOf(step.face()))
                     || step.step() == com.github.laxika.magicalvibes.model.CastStep.BUYBACK

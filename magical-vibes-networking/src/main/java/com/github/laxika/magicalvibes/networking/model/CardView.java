@@ -62,6 +62,9 @@ import java.util.UUID;
  *                   client draws that printing's back face, as it does for a transformed permanent
  * @param plotFromLibraryTop set on a playable library-top entry that plots the card rather than casts it, listed apart
  *                           from the entry that casts it: the client sends {@code plot} with {@code fromLibraryTop}
+ * @param landOnlyFaceDown set on a land card with morph or disguise its viewer can't play as a land now but may cast
+ *                         face down: the client doesn't offer the land play. The view of one that can only be played
+ *                         lists no alternative cost
  */
 @Builder(toBuilder = true)
 public record CardView(
@@ -103,7 +106,8 @@ public record CardView(
         CardView grantedAdventure,
         CardView prototyped,
         boolean backFaceUp,
-        boolean plotFromLibraryTop
+        boolean plotFromLibraryTop,
+        boolean landOnlyFaceDown
 ) {
 
     public CardView {

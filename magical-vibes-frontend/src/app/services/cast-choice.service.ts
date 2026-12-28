@@ -11,13 +11,16 @@ export const MANA_COST_ALTERNATIVE_ID = 'mana-cost';
 /** The id of a card's printed alternative cost (the server's HandAlternativeCost.PRINTED_ID). */
 const PRINTED_ALTERNATIVE_ID = 'printed';
 
+/** The button that plays a land card, rather than casting it, among its ways. */
+const LAND_PLAY_LABEL = 'Play it as a land';
+
 /** The fields of a BEGIN_CAST message beyond its type: the card, where it is cast from and the way it is cast. */
 export type CastWayFields = Omit<BeginCastMessage, 'type'>;
 
 /**
  * One way the player may begin casting a card, as its button reads: `begin` the BEGIN_CAST fields it adds to the
- * card's zone, or `play` a PLAY_CARD request for a special action or a face-down cast the server makes in one go
- * (plotting, a face-down cast), or `face` an Adventure, or the card prototyped, whose own ways are offered next.
+ * card's zone, or `play` a PLAY_CARD request for plotting, a special action the server takes in one go, or `face` an
+ * Adventure, or the card prototyped, whose own ways are offered next.
  */
 export interface CastWay {
   label: string;
@@ -124,19 +127,29 @@ export class CastChoiceService {
    * Casts the card at `index` of the player's graveyard through a permission, asking which when several are listed,
    * and which cost it pays when the card's view lists alternatives to the mana cost a permission has it pay.
    * A single listed permission is named too: it is listed when other permissions apply to the card but can't be used
-   * now, so the cast must say which one it uses.
+   * now, so the cast must say which one it uses. When it may be played from there as a land too (`playableAsLand`),
+   * that is offered beside its casts.
    */
-  castFromGraveyard(index: number, card: Card | undefined): void {
+  castFromGraveyard(index: number, card: Card | undefined, playableAsLand = false): void {
     this.origin = { cardIndex: index, flashback: true };
     const ways: CastWay[] = !card ? [] : card.prototyped
       ? [...graveyardWays(card, { prototyped: false }, ''),
         ...graveyardWays(card.prototyped, { prototyped: true }, 'Prototype: ')]
       : graveyardWays(card, {}, '');
+    if (card && playableAsLand) {
+      ways.unshift({ label: LAND_PLAY_LABEL, begin: { flashback: undefined, fromGraveyard: true } });
+    }
     if (card && ways.length > 0) {
       this.wayChoice.set({ cardName: card.name, ways });
       if (ways.length === 1) this.chooseWay(ways[0]);
       return;
     }
+    this.begin({});
+  }
+
+  /** Plays the card at `index` of the player's graveyard as a land; the server asks which face when it has two. */
+  playLandFromGraveyard(index: number): void {
+    this.origin = { cardIndex: index, fromGraveyard: true };
     this.begin({});
   }
 
@@ -216,10 +229,10 @@ export class CastChoiceService {
 }
 
 /**
- * The ways `card` can be cast, each adding `fields` to its zone's: its mana cost (a land is played instead), or the free cast it is offered and
- * its mana cost as the alternative (CR 118.9); each alternative cost it lists by id; plotting and a face-down cast
- * from the owner's hand as the special action and the cast they are (CR 116.2k, 702.37c); and, when
- * `withAdventures`, its Adventures, whose own ways follow (CR 716.3). A card with prototype may be cast prototyped too,
+ * The ways `card` can be cast, each adding `fields` to its zone's: its mana cost (a land is played instead, unless it
+ * can only be cast face down), or the free cast it is offered and its mana cost as the alternative (CR 118.9); each
+ * alternative cost it lists by id, that of a card with morph or disguise as its face-down cast (CR 702.37c); plotting
+ * from the owner's hand, a special action (CR 116.2k); and, when `withAdventures`, its Adventures, whose own ways follow (CR 716.3). A card with prototype may be cast prototyped too,
  * its own ways following; every way of it says which cast it is (CR 719.3).
  */
 export function castWays(card: Card, fields: Partial<CastWayFields>, ownHand: boolean,
@@ -247,17 +260,18 @@ export function castWays(card: Card, fields: Partial<CastWayFields>, ownHand: bo
       ways.push({ label: 'Without paying its mana cost', begin: { ...fields } });
     }
     ways.push({ label: `Pay its mana cost${cost}`, begin: { ...fields, alternativeCostId: MANA_COST_ALTERNATIVE_ID } });
-  } else {
-    ways.push({ label: hasCardType(card, 'LAND') ? 'Play it as a land' : `Pay mana${cost}`, begin: { ...fields } });
+  } else if (!card.landOnlyFaceDown) {
+    ways.push({ label: hasCardType(card, 'LAND') ? LAND_PLAY_LABEL : `Pay mana${cost}`, begin: { ...fields } });
   }
+  const castsFaceDown = ['MORPH', 'DISGUISE'].some(keyword => card.keywords?.includes(keyword));
   const options = card.alternativeCosts ?? [];
   for (const option of options) {
     if (option.id === PRINTED_ALTERNATIVE_ID && card.keywords?.includes('PLOT')) {
       if (ownHand && !fields.adventure) {
         ways.push({ label: `Plot${option.manaCost ? ' ' + option.manaCost : ''}`, play: { plot: true } });
       }
-    } else if (option.id === PRINTED_ALTERNATIVE_ID && card.keywords?.includes('MORPH')) {
-      ways.push({ label: alternativeCostText(option), play: { ...fields, alternateCost: true, morph: true, alternativeCostId: option.id } });
+    } else if (option.id === PRINTED_ALTERNATIVE_ID && castsFaceDown) {
+      ways.push({ label: alternativeCostText(option), begin: { ...fields, faceDown: true } });
     } else {
       ways.push({ label: alternativeCostText(option), begin: { ...fields, alternativeCostId: option.id } });
     }
@@ -265,8 +279,8 @@ export function castWays(card: Card, fields: Partial<CastWayFields>, ownHand: bo
   if (options.length === 0 && card.hasAlternateCastingCost) {
     if (card.keywords?.includes('PLOT')) {
       if (ownHand) ways.push({ label: `Plot${card.alternateCostManaCost ? ' ' + card.alternateCostManaCost : ''}`, play: { plot: true } });
-    } else if (card.keywords?.includes('MORPH')) {
-      ways.push({ label: 'Cast face down', play: { ...fields, alternateCost: true, morph: true } });
+    } else if (castsFaceDown) {
+      ways.push({ label: 'Cast face down', begin: { ...fields, faceDown: true } });
     } else {
       ways.push({ label: 'Pay its alternative cost', begin: { ...fields, alternateCost: true } });
     }
@@ -353,7 +367,7 @@ function graveyardWays(card: Card, fields: Partial<CastWayFields>, prefix: strin
   return permissions.flatMap(permission => {
     const through = { ...fields, castPermissionId: permission.id };
     if (permission.faceDown) {
-      return [{ label: `Cast face down, ${permissionLabel(permission)}`, play: { ...through, morph: true } }];
+      return [{ label: `Cast face down, ${permissionLabel(permission)}`, begin: { ...through, faceDown: true } }];
     }
     return [
       { label: prefix + permissionLabel(permission), begin: through },

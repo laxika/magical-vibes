@@ -81,6 +81,18 @@ public class CastSessionService {
      * those of the cast in progress ({@code GameService#beginCast}).
      */
     public void begin(GameData gameData, Player player, CastStart start) {
+        if (start.face() == null) {
+            Map<SpellFace, CastOption> faces = castAnnouncer.landCardFaces(gameData, player.getId(), start);
+            boolean namesHowToCast = start.alternativeCostId() != null || start.castPermissionId() != null;
+            if (faces.size() > 1 || faces.size() == 1 && namesHowToCast) {
+                castAnnouncer.askLandCardFace(gameData, player, start, faces);
+                return;
+            }
+            if (faces.size() == 1) {
+                begin(gameData, player, start.as(faces.values().iterator().next().face()));
+                return;
+            }
+        }
         EnumSet<CastStep> open = EnumSet.allOf(CastStep.class);
         // The permission a card is cast from a graveyard through decides its face.
         if (start.face() != null || start.source() instanceof CastStart.Source.Graveyard) {
@@ -93,7 +105,7 @@ public class CastSessionService {
             case BACK -> request.xValue(1);
             case ADVENTURE, OMEN, SECOND_ADVENTURE -> request.adventure(true);
             case PROTOTYPED -> request.prototyped(true);
-            case FACE_DOWN -> throw new IllegalArgumentException("A face-down cast can't be begun step by step");
+            case FACE_DOWN -> request.castFaceDown(true);
         }
         boolean forced = start.forcesAlternativeCost();
         switch (start.source()) {
@@ -110,6 +122,34 @@ public class CastSessionService {
                     request.cardIndex(-1).cardId(exile.cardId()).flashforwardCast(forced).build());
             case CastStart.Source.LibraryTop top -> spellCastingService.playCardFromLibraryTop(gameData, player,
                     request.libraryOwnerId(top.ownerId()).forceAlternateCost(forced).build());
+        }
+    }
+
+    /**
+     * Casts or plays {@code card}, whose player answered {@code face} to {@link CastAnnouncer#askLandCardFace}, from
+     * the zone {@code asked} names: a spell for the cost and through the permission its player named with it, a land
+     * for neither, as it isn't cast (CR 116.2a).
+     */
+    private void beginLandCardAs(GameData gameData, GameData.SpellCastReplay asked, Card card, SpellFace face) {
+        CastOption.Face named = face == SpellFace.BACK_FACE ? CastOption.Face.BACK : CastOption.Face.FRONT;
+        boolean land = CastAnnouncer.landCharacteristics(card, face) != null;
+        CastStart start = switch (asked.castSource()) {
+            case CastSource.LibraryTop top -> new CastStart(new CastStart.Source.LibraryTop(top.libraryOwnerId()), named,
+                    land ? null : asked.alternativeCostId(), land ? null : top.permissionId(), false);
+            case CastSource.Graveyard graveyard -> new CastStart(new CastStart.Source.Graveyard(
+                    gameData.playerGraveyards.get(graveyard.ownerId()).indexOf(card), true), named, null, null, false);
+            default -> new CastStart(new CastStart.Source.Exile(card.getId()), named,
+                    land ? null : asked.alternativeCostId(), null, false);
+        };
+        String previousCost = gameData.announcedAlternativeCostId;
+        String previousPermission = gameData.announcedCastPermissionId;
+        gameData.announcedAlternativeCostId = start.alternativeCostId();
+        gameData.announcedCastPermissionId = start.castPermissionId();
+        try {
+            begin(gameData, asked.player(), start);
+        } finally {
+            gameData.announcedAlternativeCostId = previousCost;
+            gameData.announcedCastPermissionId = previousPermission;
         }
     }
 
@@ -278,7 +318,9 @@ public class CastSessionService {
         switch (context.step()) {
             case FACE -> {
                 SpellFace face = SpellFace.values()[answer];
-                if (resolutionOf(cast) == null) {
+                if (CastAnnouncer.asksLandCardFace(context)) {
+                    beginLandCardAs(gameData, cast, context.face(), face);
+                } else if (resolutionOf(cast) == null) {
                     castAgain(gameData, cast.withRequest(CastAnnouncer.withPlayerFace(gameData,
                             cast.request(), context.face(), face)));
                 } else {

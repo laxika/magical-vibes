@@ -46,6 +46,7 @@ import com.github.laxika.magicalvibes.networking.service.StackEntryViewFactory;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.cast.CastLegality;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -716,10 +717,11 @@ public class GameViewProjectionFactory {
                 return opponentHand.stream()
                         .filter(card -> revealEntireOpponentHand
                                 || gameData.isCardRevealedInHand(card.getId(), opponentId))
-                        .map(c -> withPrototyped(c, withAdventure(gameData, playerId, c, null,
+                        .map(c -> withLandUsesFromHand(gameData, playerId, opponentId, c,
+                                withPrototyped(c, withAdventure(gameData, playerId, c, null,
                                 withPerpetualCharacteristics(gameData, c, cardViewFactory.create(c, granted, List.of(),
                                         gameQueryService.computeGrantedHandAbilitiesForOwnedCard(
-                                                gameData, opponentId, c)))), prototyped -> inGameCardView(gameData, prototyped)))
+                                                gameData, opponentId, c)))), prototyped -> inGameCardView(gameData, prototyped))))
                         .toList();
             }
         }
@@ -851,6 +853,14 @@ public class GameViewProjectionFactory {
             if (faces.stream().anyMatch(face -> face != CastOption.Face.ADVENTURE)
                     || faces.isEmpty() && hasExileAbility && canActivateAnExileAbility(gameData, playerId, card, pool)) {
                 CardView view = exileCardView(gameData, playerId, card);
+                if (isLandWithFaceDownCast(card)) {
+                    view = withLandUses(view, faces.contains(CastOption.Face.FRONT),
+                            faces.contains(CastOption.Face.FACE_DOWN) || castLegality.exileCasts(gameData, playerId,
+                                    actionAvailabilityService.potentialManaService()
+                                            .buildManaWindowPool(gameData, playerId)).stream()
+                                    .anyMatch(option -> option.cardId().equals(card.getId())
+                                            && option.face() == CastOption.Face.FACE_DOWN));
+                }
                 playable.add(faces.contains(CastOption.Face.PROTOTYPED) ? withPrototyped(card, view,
                         prototyped -> exileCardView(gameData, playerId, prototyped)) : view);
             }
@@ -917,6 +927,14 @@ public class GameViewProjectionFactory {
                     view = libraryTopSpellView(gameData, playerId,
                             onlyPrototyped ? topCard : cardCast.getValue(),
                             faceDown ? cardCast.getValue() : topCard, view, faceDown);
+                }
+                if (isLandWithFaceDownCast(topCard)) {
+                    view = withLandUses(view, casts.containsKey(CastOption.Face.FRONT),
+                            casts.containsKey(CastOption.Face.FACE_DOWN) || actionAvailabilityService.castLegality()
+                                    .libraryTopCasts(gameData, playerId, actionAvailabilityService
+                                            .potentialManaService().buildManaWindowPool(gameData, playerId)).stream()
+                                    .anyMatch(option -> option.zoneOwnerId().equals(libraryOwnerId)
+                                            && option.face() == CastOption.Face.FACE_DOWN));
                 }
                 if (casts.containsKey(CastOption.Face.PROTOTYPED)) {
                     view = withPrototyped(topCard, view, prototyped -> libraryTopSpellView(gameData, playerId,
@@ -1184,7 +1202,44 @@ public class GameViewProjectionFactory {
         view = withPrototyped(HandCastCardCharacteristicsService.effectiveCard(gameData, playerId, card,
                 gameQueryService), view, prototyped -> withHandAlternativeCosts(gameData, playerId, List.of(prototyped),
                 spellFaceView(gameData, playerId, prototyped, Zone.HAND)));
-        return withHandAlternativeCosts(gameData, playerId, castableFaces(card), view);
+        return withLandUsesFromHand(gameData, playerId, playerId, card,
+                withHandAlternativeCosts(gameData, playerId, castableFaces(card), view));
+    }
+
+    /**
+     * {@link #withLandUses} for {@code card} in {@code handOwnerId}'s hand, which {@code playerId} plays from: their own
+     * or one an effect lets them play from.
+     */
+    private CardView withLandUsesFromHand(GameData gameData, UUID playerId, UUID handOwnerId, Card card,
+                                          CardView view) {
+        if (!isLandWithFaceDownCast(card)) {
+            return view;
+        }
+        CastCandidate candidate = new CastCandidate(playerId, card, Zone.HAND, handOwnerId);
+        CastLegality castLegality = actionAvailabilityService.castLegality();
+        return withLandUses(view, castLegality.landPlayable(gameData, candidate),
+                castLegality.landCastableFaceDown(gameData, candidate, gameData.playerManaPools.get(playerId))
+                        || castLegality.landCastableFaceDown(gameData, candidate,
+                        actionAvailabilityService.potentialManaService().buildManaWindowPool(gameData, playerId)));
+    }
+
+    private static boolean isLandWithFaceDownCast(Card card) {
+        return card.hasType(CardType.LAND) && card.getMorphCost() != null;
+    }
+
+    /**
+     * {@code view} of a land card with morph or disguise with the one use its player can make of it now, when it is
+     * only one: played as a land (CR 305.1), it lists no cost to cast it for; cast face down (CR 702.37c), it says so
+     * ({@link CardView#landOnlyFaceDown}).
+     */
+    private static CardView withLandUses(CardView view, boolean playable, boolean castableFaceDown) {
+        if (playable == castableFaceDown) {
+            return view;
+        }
+        return playable
+                ? view.toBuilder().hasAlternateCastingCost(false).alternateCostManaCost(null)
+                .alternativeCosts(List.of()).build()
+                : view.toBuilder().landOnlyFaceDown(true).build();
     }
 
     /**

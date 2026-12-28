@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -86,6 +87,8 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.cast.CastLegality;
+import com.github.laxika.magicalvibes.service.cast.CastOption;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.LandPlayLegality;
@@ -106,6 +109,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Collections;
@@ -134,6 +138,9 @@ public class CastAnnouncer {
     public static final String PAY = "Pay";
     /** The payment step's answer that doesn't cast the spell. */
     public static final String DONT_PAY = "Don't cast it";
+
+    /** As {@link #DONT_PAY}, for the mana cost of a land, which is played rather than cast (CR 116.2a). */
+    public static final String DONT_PAY_FOR_LAND = "Don't play it";
     /**
      * The modes step's answer that pays the optional additional cost whose payment makes the spell choose every mode,
      * and chooses them all ({@link #allModesCost}).
@@ -275,13 +282,107 @@ public class CastAnnouncer {
         if (faces.size() == 1 && !(namesManaCost && !landFaces.isEmpty())) {
             return withPlayerFace(gameData, request, card, SpellFace.values()[faces.values().iterator().next()]);
         }
-        String prompt = landFaces.isEmpty() ? "Choose which spell to cast."
-                : landFaces.size() == faces.size() ? "Choose which land to play."
-                : "Choose whether to cast the spell or play the land.";
+        String prompt = landFacePrompt(faces.size(), landFaces.size());
         throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
                 new PendingInteraction.ColorChoice(playerId, null, null,
                         new ChoiceContext.CastStepChoice(cast, CastStep.FACE, card, faces, List.of()),
                         new ArrayList<>(faces.keySet()), prompt)));
+    }
+
+    /**
+     * The faces {@code playerId} may cast or play now of the card {@code start} names in exile, outside the game, on top
+     * of a library, or in a graveyard to be played from there, when one of them is a land face of a modal double-faced
+     * card they may play (CR 712.9); a spell counts when they could pay for it with all the mana they could make. Empty
+     * for any other card: it is cast, or played as the one land it is, with no face to ask here. So is a cast that names
+     * an alternative cost other than its mana cost, which only a spell pays (CR 118.9a).
+     */
+    Map<SpellFace, CastOption> landCardFaces(GameData gameData, UUID playerId, CastStart start) {
+        if (start.forcesAlternativeCost() || start.alternativeCostId() != null
+                && !start.alternativeCostId().equals(HandAlternativeCost.MANA_COST_ID)) {
+            return Map.of();
+        }
+        Card card = switch (start.source()) {
+            case CastStart.Source.Exile exile -> {
+                ExiledCardEntry entry = gameData.findExiledCard(exile.cardId());
+                yield entry != null ? entry.card() : SpellCastingService.outsideGameCard(gameData, playerId, exile.cardId());
+            }
+            case CastStart.Source.LibraryTop top -> topCard(gameData, playerId, top.ownerId());
+            case CastStart.Source.Graveyard graveyard when graveyard.land() -> {
+                List<Card> cards = gameData.playerGraveyards.getOrDefault(playerId, List.of());
+                yield graveyard.index() >= 0 && graveyard.index() < cards.size() ? cards.get(graveyard.index()) : null;
+            }
+            case CastStart.Source.Graveyard ignored -> null;
+            case CastStart.Source.Hand ignored -> null;
+            case CastStart.Source.Command ignored -> null;
+        };
+        if (card == null || !card.isModalDoubleFaced() || landCharacteristics(card, SpellFace.CARD) == null
+                && landCharacteristics(card, SpellFace.BACK_FACE) == null) {
+            return Map.of();
+        }
+        Map<SpellFace, CastOption> faces = new EnumMap<>(SpellFace.class);
+        for (ManaPool pool : List.of(gameData.playerManaPools.get(playerId),
+                potentialManaService.buildManaWindowPool(gameData, playerId))) {
+            List<CastOption> options = switch (start.source()) {
+                case CastStart.Source.Exile ignored -> castLegality.exileCasts(gameData, playerId, pool);
+                case CastStart.Source.LibraryTop ignored -> castLegality.libraryTopCasts(gameData, playerId, pool);
+                default -> castLegality.legalCasts(gameData, playerId, Zone.GRAVEYARD, playerId, pool, 0).stream()
+                        .filter(CastOption::landPlay).toList();
+            };
+            for (CastOption option : options) {
+                if (option.cardId().equals(card.getId()) && (option.face() == CastOption.Face.FRONT
+                        || option.face() == CastOption.Face.BACK)) {
+                    faces.putIfAbsent(option.face() == CastOption.Face.BACK ? SpellFace.BACK_FACE : SpellFace.CARD,
+                            option);
+                }
+            }
+        }
+        return faces.values().stream().anyMatch(CastOption::landPlay) ? faces : Map.of();
+    }
+
+    private Card topCard(GameData gameData, UUID playerId, UUID namedOwnerId) {
+        UUID ownerId = castingPermissionService.resolveLibraryTopOwner(gameData, playerId, namedOwnerId);
+        List<Card> library = ownerId == null ? List.of() : gameData.playerDecks.getOrDefault(ownerId, List.of());
+        return library.isEmpty() ? null : library.getFirst();
+    }
+
+    /**
+     * Asks {@code player} which of {@code faces} ({@link #landCardFaces}) they cast or play the card {@code start} names
+     * as, before anything of it begins; {@link CastSessionService} begins that face with the answer.
+     */
+    void askLandCardFace(GameData gameData, Player player, CastStart start, Map<SpellFace, CastOption> faces) {
+        CastOption first = faces.values().iterator().next();
+        CastSource source = switch (first.zone()) {
+            case LIBRARY -> new CastSource.LibraryTop(first.zoneOwnerId(), start.castPermissionId());
+            case GRAVEYARD -> new CastSource.Graveyard(first.zoneOwnerId(), first.cardId(), null);
+            case OUTSIDE_GAME -> new CastSource.OutsideGame(first.cardId(), null);
+            default -> new CastSource.Exile(first.cardId(), first.zone());
+        };
+        GameData.SpellCastReplay asked = new GameData.SpellCastReplay(player, CastRequest.forCard(first.cardId())
+                .openSteps(EnumSet.allOf(CastStep.class)).build(), first.cardId(), null, null, source,
+                start.alternativeCostId(), false, null);
+        Card card = new StoppedCastQuestion(asked, CastStep.FACE.name(), true).physicalCard(gameData);
+        Map<String, Integer> answers = new LinkedHashMap<>();
+        faces.forEach((face, option) -> answers.put(option.landPlay()
+                ? "Play " + landCharacteristics(card, face).getName()
+                : faceLabel(characteristics(card, face), face), face.ordinal()));
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(player.getId(), null, null,
+                new ChoiceContext.CastStepChoice(asked, CastStep.FACE, card, answers, List.of()),
+                new ArrayList<>(answers.keySet()), landFacePrompt(answers.size(),
+                (int) faces.values().stream().filter(CastOption::landPlay).count())));
+    }
+
+    /** Whether {@code question} is {@link #askLandCardFace}'s: a face asked of a card that isn't in a hand, one a land. */
+    static boolean asksLandCardFace(ChoiceContext.CastStepChoice question) {
+        CastSource source = question.cast().castSource();
+        return question.step() == CastStep.FACE && source != null && source.resolution() == null
+                && question.answers().values().stream()
+                .anyMatch(face -> landCharacteristics(question.face(), SpellFace.values()[face]) != null);
+    }
+
+    private static String landFacePrompt(int faces, int landFaces) {
+        return landFaces == 0 ? "Choose which spell to cast."
+                : landFaces == faces ? "Choose which land to play."
+                : "Choose whether to cast the spell or play the land.";
     }
 
     /** The faces of {@code card}, in the hand its player plays from, that are lands they may play now. */
@@ -301,7 +402,7 @@ public class CastAnnouncer {
      * The characteristics {@code card} is played with as {@code face}, its own or a modal double-faced card's back
      * face (CR 712.9), or {@code null} when that face isn't a land.
      */
-    private static Card landCharacteristics(Card card, SpellFace face) {
+    static Card landCharacteristics(Card card, SpellFace face) {
         return switch (face) {
             case CARD -> card.hasType(CardType.LAND) ? card : null;
             case BACK_FACE -> CastingPermissionService.modalBackLandCharacteristics(card);
@@ -3043,15 +3144,22 @@ public class CastAnnouncer {
                 potentialManaService.buildManaWindowPool(gameData, playerId), 0);
         Map<String, Integer> answers = new LinkedHashMap<>();
         answers.put(PAY, 1);
+        boolean land = manaDue != null && manaDue.paidFor() instanceof ManaPaidFor.SpecialAction;
         if (!mustPay) {
-            answers.put(DONT_PAY, 0);
+            answers.put(land ? DONT_PAY_FOR_LAND : DONT_PAY, 0);
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(playerId, null,
                 null, new ChoiceContext.CastStepChoice(cast, CastStep.PAYMENT, card, answers, List.of(),
                         manaDue),
                 new ArrayList<>(answers.keySet()), mustPay
                 ? "Activate mana abilities to pay for " + card.getName() + ", then pay: it must be cast if able."
-                : "Activate mana abilities to pay for " + card.getName() + ", then pay, or don't cast it."));
+                : "Activate mana abilities to pay for " + card.getName() + ", then pay, or don't "
+                + (land ? "play" : "cast") + " it."));
+    }
+
+    /** The answer among a payment step's {@code keys} that doesn't pay, {@code null} when it offers none. */
+    public static String declinedPayment(List<String> keys) {
+        return keys.contains(DONT_PAY) ? DONT_PAY : keys.contains(DONT_PAY_FOR_LAND) ? DONT_PAY_FOR_LAND : null;
     }
 
     /**

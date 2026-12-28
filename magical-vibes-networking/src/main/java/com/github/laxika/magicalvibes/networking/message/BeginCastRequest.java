@@ -18,18 +18,19 @@ import java.util.UUID;
  * ({@code AlternativeCostView.id}), {@code castPermissionId} which permission a graveyard cast uses
  * ({@code CastPermissionView.id}), {@code flashback} a cast from a graveyard through a permission, {@code adventure}
  * a cast as its Adventure (CR 716.3), {@code grantedAdventure} the Adventure a static effect grants it rather than its
- * printed one, {@code alternateCost} a cast forced onto the alternative cost no other field names, and
- * {@code prototyped} a cast prototyped, or, when {@code false}, one with the card's normal characteristics (CR 719.3).
+ * printed one, {@code alternateCost} a cast forced onto the alternative cost no other field names,,
+ * {@code prototyped} a cast prototyped, or, when {@code false}, one with the card's normal characteristics (CR 719.3),
+ * and {@code faceDown} a cast face down for {3} rather than its mana cost (CR 702.37c).
  */
 public record BeginCastRequest(int cardIndex, UUID handOwnerId, Boolean fromGraveyard, UUID fromExileCardId,
                                Boolean fromLibraryTop, UUID libraryOwnerId, UUID commandCardId,
                                String alternativeCostId, String castPermissionId, Boolean flashback,
                                Boolean adventure, Boolean grantedAdventure, Boolean alternateCost,
-                               Boolean prototyped) {
+                               Boolean prototyped, Boolean faceDown) {
 
     /** A request to begin casting the card at {@code cardIndex} of the caster's own hand, nothing else named. */
     public static BeginCastRequest fromHand(int cardIndex) {
         return new BeginCastRequest(cardIndex, null, null, null, null, null, null, null, null, null, null, null, null,
-                null);
+                null, null);
     }
 }

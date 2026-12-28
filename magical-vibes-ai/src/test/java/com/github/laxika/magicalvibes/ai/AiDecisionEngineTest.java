@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.service.cast.CastOption;
+import com.github.laxika.magicalvibes.cards.g.GladeOfThePumpSpells;
 import com.github.laxika.magicalvibes.cards.k.KineticOoze;
 import com.github.laxika.magicalvibes.cards.c.CharixTheRagingIsle;
 import com.github.laxika.magicalvibes.cards.h.HagraMauling;
@@ -3157,6 +3159,27 @@ class AiDecisionEngineTest {
             harness.setHand(aiPlayer, List.of());
 
             assertThat(ai.buildSpellCastingPlan(gd, 0, null, false)).isNull();
+        }
+
+        @Test
+        @CardUsed({GladeOfThePumpSpells.class, Forest.class})
+        @DisplayName("A land play it gave up isn't tried again in the same step, and is in the next")
+        void landPlayGivenUpIsNotRepeated() {
+            giveAiPriority();
+            for (int i = 0; i < 3; i++) {
+                addUntappedLand(aiPlayer, Forest.class);
+            }
+            harness.setHand(aiPlayer, List.of(new GladeOfThePumpSpells()));
+            CastOption glade = ai.legalLandPlays(gd).getFirst();
+            gd.playerBattlefields.get(aiPlayer.getId()).forEach(Permanent::tap);
+
+            assertThat(ai.playLand(gd, glade)).isFalse();
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            gd.playerBattlefields.get(aiPlayer.getId()).forEach(Permanent::untap);
+
+            assertThat(ai.legalLandPlays(gd)).isEmpty();
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            assertThat(ai.legalLandPlays(gd)).containsExactly(glade);
         }
 
         @Test

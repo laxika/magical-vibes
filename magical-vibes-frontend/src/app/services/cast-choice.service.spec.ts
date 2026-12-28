@@ -104,14 +104,28 @@ describe('CastChoiceService beginning a cast from hand', () => {
     expect(sent).toEqual([{ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: null, plot: true }]);
   });
 
-  it('casts a morph card face down with a play request naming its printed cost', () => {
+  it.each(['MORPH', 'DISGUISE'])('begins the face-down cast of a card with %s', keyword => {
     const { service, sent } = makeService();
-    service.castFromHand(3, card({ keywords: ['MORPH'], alternativeCosts: [alternativeCost('printed', 'Morph', '{3}')] }));
+    service.castFromHand(3, card({ keywords: [keyword], alternativeCosts: [alternativeCost('printed', 'Morph', '{3}')] }));
     service.chooseWay(service.wayChoice()!.ways[1]);
-    expect(sent).toEqual([{
-      type: MessageType.PLAY_CARD, cardIndex: 3, targetId: null, alternateCost: true, morph: true,
-      alternativeCostId: 'printed'
-    }]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 3, faceDown: true }]);
+  });
+
+  it('casts a land with morph that cannot be played now face down without a question', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(0, card({
+      type: 'LAND', manaCost: null, keywords: ['MORPH'], landOnlyFaceDown: true,
+      alternativeCosts: [alternativeCost('printed', 'Morph', '{3}')]
+    }));
+    expect(service.wayChoice()).toBeNull();
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, faceDown: true }]);
+  });
+
+  it('plays a land with morph that cannot be cast now without a question', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(0, card({ type: 'LAND', manaCost: null, keywords: ['MORPH'], alternativeCosts: [] }));
+    expect(service.wayChoice()).toBeNull();
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0 }]);
   });
 
   it('forces an alternative cost the card view lists no id for', () => {
@@ -196,13 +210,28 @@ describe('CastChoiceService beginning a cast from another zone', () => {
     }]);
   });
 
-  it('casts a graveyard card face down with a play request naming its permission', () => {
+  it('plays a land from the graveyard', () => {
+    const { service, sent } = makeService();
+    service.playLandFromGraveyard(6);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 6, fromGraveyard: true }]);
+  });
+
+  it('offers the land play of a graveyard card beside its cast', () => {
+    const { service, sent } = makeService();
+    service.castFromGraveyard(2, card(), true);
+    const ways = service.wayChoice()!.ways;
+    expect(ways.map(way => way.label)).toEqual(['Play it as a land', 'Pay mana {1}{R}']);
+    service.chooseWay(ways[0]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 2, fromGraveyard: true }]);
+  });
+
+  it('casts a graveyard card face down naming its permission', () => {
     const { service, sent } = makeService();
     const faceDown: CastPermissionView = { id: 'play', label: 'Agenda', manaCost: '{3}', faceDown: true };
     service.castFromGraveyard(4, card({ castPermissions: [faceDown] }));
     expect(service.wayChoice()).toBeNull();
     expect(sent).toEqual([{
-      type: MessageType.PLAY_CARD, cardIndex: 4, flashback: true, targetId: null, castPermissionId: 'play', morph: true
+      type: MessageType.BEGIN_CAST, cardIndex: 4, flashback: true, castPermissionId: 'play', faceDown: true
     }]);
   });
 
@@ -270,13 +299,12 @@ describe('CastChoiceService beginning a cast from another zone', () => {
     expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromLibraryTop: true, castPermissionId: 'a' }]);
   });
 
-  it('casts a library-top card face down with a play request naming its library', () => {
+  it('begins the face-down cast of a library-top card', () => {
     const { service, sent } = makeService();
     service.castFromLibraryTop(card({ keywords: ['MORPH'], alternativeCosts: [alternativeCost('printed', 'Morph', '{3}')] }));
     service.chooseWay(service.wayChoice()!.ways[1]);
     expect(sent).toEqual([{
-      type: MessageType.PLAY_CARD, cardIndex: 0, fromLibraryTop: true, targetId: null, alternateCost: true,
-      morph: true, alternativeCostId: 'printed'
+      type: MessageType.BEGIN_CAST, cardIndex: 0, fromLibraryTop: true, faceDown: true
     }]);
   });
 

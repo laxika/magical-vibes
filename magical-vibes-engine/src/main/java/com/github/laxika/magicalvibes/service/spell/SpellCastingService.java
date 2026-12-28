@@ -2009,13 +2009,18 @@ public class SpellCastingService {
      * adventurer card as its Adventure too, as a cast request names that cast that way, and an Omen card as its Omen
      * or plots it; one that already names the Adventure pays an alternative cost of the Adventure's instead (CR 118.9).
      * A spell whose targets opponents choose stops for their choices first (CR 601.2c). A request naming its own way of
-     * casting ({@link CastRequest#namedWay()}) is cast only that way, through neither of those routes.
+     * casting ({@link CastRequest#namedWay()}) is cast only that way, through neither of those routes. One casting the
+     * card face down ({@link CastRequest#castFaceDown()}) announces its printed alternative cost, the {3} of its morph
+     * or disguise (CR 702.37c).
      */
     public void playCard(GameData gameData, Player player, CastRequest request) {
         int cardIndex = request.cardIndex();
         List<Card> hand = gameData.castingSourceCards(player.getId());
         Card attempted = hand != null && cardIndex >= 0 && cardIndex < hand.size()
                 ? hand.get(cardIndex) : null;
+        if (request.castFaceDown() && (attempted == null || attempted.getMorphCost() == null)) {
+            throw new IllegalStateException("Card cannot be cast face down");
+        }
         if (!request.namedWay() && beginsAnotherRoute(gameData, player, request, hand, attempted)) {
             return;
         }
@@ -10070,7 +10075,7 @@ public class SpellCastingService {
     }
 
     /** The card {@code cardId} outside the game that {@code playerId} owns (CR 400.11a), or {@code null}. */
-    private static Card outsideGameCard(GameData gameData, UUID playerId, UUID cardId) {
+    static Card outsideGameCard(GameData gameData, UUID playerId, UUID cardId) {
         return com.github.laxika.magicalvibes.service.OutsideGameCards.view(gameData, playerId).stream()
                 .filter(card -> card.getId().equals(cardId)).findFirst().orElse(null);
     }

@@ -48,7 +48,7 @@ public final class AiCastPayment {
     /**
      * The key {@code playerId} answers the payment step {@code choice} asks with (CR 601.2g, 601.2h):
      * {@link CastAnnouncer#PAY} once its mana sources are tapped for the cast's total cost and its pool covers it,
-     * else {@link CastAnnouncer#DONT_PAY}. A cast that must be made if able may offer no "Don't cast it": when no plan
+     * else the answer that doesn't pay ({@link CastAnnouncer#declinedPayment}). A cast that must be made if able may offer no "Don't cast it": when no plan
      * pays it, it is answered to be paid with nothing tapped, and is asked again with that offer. {@code worthIt} is
      * asked only of a cast that may be declined, before anything is tapped:
      * a cast not worth its mana is not paid. {@code null} when a mana ability asks a question of its own, answered
@@ -60,13 +60,14 @@ public final class AiCastPayment {
         if (tappedBefore && step.manaDue() != null && covers(gameData, playerId, step.manaDue())) {
             return CastAnnouncer.PAY;
         }
-        boolean mustPay = !choice.keys().contains(CastAnnouncer.DONT_PAY);
+        String decline = CastAnnouncer.declinedPayment(choice.keys());
+        boolean mustPay = decline == null;
         boolean pay = (mustPay || worthIt.getAsBoolean())
                 && floatManaForCastPayment(gameData, playerId, step, tap) || mustPay;
         if (gameData.interaction.activeInteraction() != choice) {
             return null;
         }
-        return pay ? CastAnnouncer.PAY : CastAnnouncer.DONT_PAY;
+        return pay ? CastAnnouncer.PAY : decline;
     }
 
     /**

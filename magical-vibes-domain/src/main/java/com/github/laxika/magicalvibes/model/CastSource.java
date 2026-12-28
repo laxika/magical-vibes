@@ -413,6 +413,8 @@ public sealed interface CastSource {
      * not tracked), and {@code grant}, the grant itself with its riders ({@code null} when the permission has none).
      * {@code face} is what the card is cast as (its Adventure, CR 716.3a; a modal double-faced card's back face,
      * CR 712.8c; prototyped, CR 719.3a), whose characteristics alone the permission is checked with.
+     * {@code permissionId} is {@code null} for a card whose player is choosing which of its faces to play as a land:
+     * that isn't a cast (CR 116.2a).
      */
     record Graveyard(UUID ownerId, UUID cardId, String permissionId, UUID grantSourceId, CardEffect grant,
                      SpellFace face) implements CastSource {
@@ -420,7 +422,6 @@ public sealed interface CastSource {
             Objects.requireNonNull(face, "face");
             Objects.requireNonNull(ownerId, "ownerId");
             Objects.requireNonNull(cardId, "cardId");
-            Objects.requireNonNull(permissionId, "permissionId");
         }
 
         /** One cast as the card itself. */
@@ -435,7 +436,7 @@ public sealed interface CastSource {
 
         /** The kind of the permission it is cast through, or {@code null} for an unknown id. */
         public GraveyardCastPermission.Kind permissionKind() {
-            return GraveyardCastPermission.Kind.fromId(permissionId).orElse(null);
+            return permissionId == null ? null : GraveyardCastPermission.Kind.fromId(permissionId).orElse(null);
         }
 
         /** This source, the card cast as {@code castFace}. */

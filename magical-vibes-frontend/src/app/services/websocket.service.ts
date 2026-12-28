@@ -78,35 +78,23 @@ export enum MessageType {
 }
 
 /**
- * A request to play a card in one go; the server's `PlayCardRequest`. The client casts spells with a
- * {@link BeginCastMessage} and sends this only for what the server makes in one go: a land played from a graveyard,
- * foretelling and plotting (special actions, CR 116.2), and a face-down cast (CR 702.37c).
+ * A request to play a card in one go; the server's `PlayCardRequest`. The client casts spells and plays lands with a
+ * {@link BeginCastMessage} and sends this only to foretell or plot a card (special actions, CR 116.2h, 116.2k).
  */
 export interface PlayCardMessage {
   type: MessageType.PLAY_CARD;
   cardIndex: number;
   targetId?: string | null;
-  fromGraveyard?: boolean;
-  fromExileCardId?: string;
   fromLibraryTop?: boolean;
-  morph?: boolean;
-  flashback?: boolean;
-  castPermissionId?: string;
   foretell?: boolean;
-  alternateCost?: boolean;
-  prototyped?: boolean;
-  /** Plots the card from hand, a special action rather than a cast, naming no cost (CR 116.2k). */
+  /** Plots the card, a special action rather than a cast, naming no cost (CR 116.2k). */
   plot?: boolean;
-  commandCardId?: string;
-  handOwnerId?: string;
-  libraryOwnerId?: string;
-  alternativeCostId?: string;
 }
 
 /**
- * Begins a cast naming only the card, where it is cast from and the way it is cast; the server's `BeginCastRequest`.
- * The server then asks each choice of the cast through interaction prompts whose `cast` names it (CR 601.2b). The
- * fields mean what they mean in a `PlayCardMessage`.
+ * Begins a cast, or plays a land, naming only the card, where it is and the way it is cast; the server's
+ * `BeginCastRequest`, whose Javadoc says what the fields mean. The server then asks each choice of the cast through
+ * interaction prompts whose `cast` names it (CR 601.2b).
  */
 export interface BeginCastMessage {
   type: MessageType.BEGIN_CAST;
@@ -125,6 +113,8 @@ export interface BeginCastMessage {
   alternateCost?: boolean;
   /** Casts a card with prototype prototyped, or, when false, with its normal characteristics (CR 719.3). */
   prototyped?: boolean;
+  /** Casts a card with morph or disguise face down for {3} (CR 702.37c). */
+  faceDown?: boolean;
 }
 
 /**
@@ -300,6 +290,8 @@ export interface Card {
   /** A spell with its double-faced card's back face up: its set code and collector number name the whole card's
    *  printing, so its art is that printing's back face, as for a transformed permanent. */
   backFaceUp?: boolean;
+  /** A land card with morph or disguise its viewer can't play as a land now, only cast face down. */
+  landOnlyFaceDown?: boolean;
 }
 
 export interface CastPermissionView {
@@ -308,7 +300,7 @@ export interface CastPermissionView {
   manaCost: string | null;
   /** Whether this way has the card's mana cost paid, so the cast may name one of the card's alternative costs. */
   paysManaCost?: boolean;
-  /** Whether this way casts the card face down, sent with `morph` in a `PlayCardMessage` (CR 702.37c). */
+  /** Whether this way casts the card face down, sent with `faceDown` (CR 702.37c). */
   faceDown?: boolean;
 }
 

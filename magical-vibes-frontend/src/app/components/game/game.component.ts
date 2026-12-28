@@ -659,8 +659,7 @@ export class GameComponent implements OnInit, OnDestroy {
 
   playGraveyardLand(index: number): void {
     if (this.isGraveyardLandPlayable(index)) {
-      const landPlay: PlayCardMessage = { type: MessageType.PLAY_CARD, cardIndex: index, targetId: null, fromGraveyard: true };
-      this.websocketService.send(landPlay);
+      this.choice.casting.playLandFromGraveyard(index);
     }
   }
 
@@ -692,7 +691,7 @@ export class GameComponent implements OnInit, OnDestroy {
 
   playFlashback(index: number): void {
     if (!this.isFlashbackPlayable(index)) return;
-    this.choice.casting.castFromGraveyard(index, this.myGraveyard[index]);
+    this.choice.casting.castFromGraveyard(index, this.myGraveyard[index], this.isGraveyardLandPlayable(index));
   }
 
   hasCommandZoneCards(command: CommanderView): boolean {
