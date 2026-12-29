@@ -700,7 +700,7 @@ public class CastCosts {
                     case SACRIFICE -> "Sacrifice permanents for splice costs";
                     case TAP -> "Tap permanents for splice costs";
                     default -> "Return permanents for splice costs";
-                }, new SpliceCostPermanents(action), action, 0));
+                }, new SpliceCostPermanents(), action, 0));
             }
         }
         return parts;
@@ -1039,8 +1039,8 @@ public class CastCosts {
     public record SpliceReveal() {
     }
 
-    /** The permanents the splice costs of the revealed cards take that do {@code action} (CR 702.47a). */
-    public record SpliceCostPermanents(CostAction action) {
+    /** The permanents the splice costs of the revealed cards take for one action (CR 702.47a). */
+    public record SpliceCostPermanents() {
     }
 
     /** The creature harmonize taps, up to one (CR 702.180a). */

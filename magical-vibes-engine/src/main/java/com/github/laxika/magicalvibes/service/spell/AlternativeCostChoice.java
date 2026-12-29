@@ -19,11 +19,8 @@ import java.util.UUID;
  *                                            (a permanent's or a "next spell" permission's)
  * @param readsCardPrintedAlternativeCost     whether the card's own printed alternative cost may be the one paid
  * @param usingBestowCost                     whether the card is cast bestowed
- * @param usingGrantedProwl                   whether a granted prowl cost is paid
  * @param usingGrantedBlitz                   whether a granted blitz cost is paid
- * @param usingGrantedAlternateCast           whether a perpetual, granted evoke or granted web-slinging cost is paid
- * @param usingGrantedEvoke                   whether that cost is an evoke cost
- * @param usingGrantedFreerunning             whether a granted freerunning cost is paid
+ * @param usingGrantedEvoke                   whether a granted evoke cost is paid
  * @param usingGrantedDiscardAlternativeCost  whether a granted discard cost is paid
  * @param collectEvidenceAlternativeCost      the granted collect evidence cost paid, or null
  * @param usingCollectEvidenceAlternativeCost whether a granted collect evidence cost is paid
@@ -44,9 +41,8 @@ record AlternativeCostChoice(HandAlternativeCost chosenAlternativeCost,
                              SpellCastingService.AlternativeCostObjects alternativeObjects,
                              List<UUID> alternateCostSacrificePermanentIds, boolean payingUnprintedAlternativeCost,
                              boolean choosingBattlefieldAlternativeCost, boolean readsCardPrintedAlternativeCost,
-                             boolean usingBestowCost, boolean usingGrantedProwl, boolean usingGrantedBlitz,
-                             boolean usingGrantedAlternateCast, boolean usingGrantedEvoke,
-                             boolean usingGrantedFreerunning, boolean usingGrantedDiscardAlternativeCost,
+                             boolean usingBestowCost, boolean usingGrantedBlitz,
+                             boolean usingGrantedEvoke, boolean usingGrantedDiscardAlternativeCost,
                              CollectEvidenceCost collectEvidenceAlternativeCost,
                              boolean usingCollectEvidenceAlternativeCost, Integer alternativeCostDiscardHandCardIndex,
                              boolean usingAlternateCost, boolean paysOwnResolutionAlternativeCost,

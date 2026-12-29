@@ -1,10 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
-
-import java.util.List;
 
 /**
  * What paying a spell's total cost (CR 601.2h) leaves for its stack entry and its stamps.
@@ -29,13 +26,11 @@ import java.util.List;
  * @param xOnStack                            the X the stack entry carries: the announced X, replaced by an
  *                                            additional cost's X (instants and sorceries only), the converge count or
  *                                            the mana spent where the card reads them
- * @param convokeContributions                the mana the convoke or improvise sources paid, plus the mana a
- *                                            waterbend cost's tapped permanents paid
  * @param casualtyCopies                      how many granted casualty abilities were paid, each copying the spell
  */
 record CastPayment(SpellCastingService.AdditionalCostPayment additionalCostPayment, KickerEffect kickerEffect,
                    boolean waterbendCostPaid, AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject,
                    SpellCastingService.BeheldCardPayment beholdPayment, int phyrexianManaPaidWithLife,
                    int alternateCostSacrificedToughness, Integer webSlingingReturnedCreatureManaValue, int xOnStack,
-                   List<ManaColor> convokeContributions, int casualtyCopies) {
+                   int casualtyCopies) {
 }

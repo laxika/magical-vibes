@@ -41,9 +41,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class CastPayability {
 
-    /** The forage way that sacrifices a Food (CR 701.61a). */
-    public static final String FORAGE_FOOD = "Forage: sacrifice a Food";
-
     private final AdditionalSpellCostService additionalSpellCostService;
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -67,43 +64,17 @@ public class CastPayability {
     }
 
     /**
-     * One way to pay an "[A] or [B]" additional cost: {@code alternative}, offered as {@code label}. A forage is two
-     * ways, sacrificing a Food or exiling cards from the graveyard, both with the {@link ForageCost} as alternative.
+     * The alternatives of {@code anyOf}, {@code card}'s "[A] or [B]" additional cost, its caster could pay now without
+     * the spell's mana cost (CR 118.3), in the cost's order. A forage is paid with a Food to sacrifice or graveyard
+     * cards to exile (CR 701.61a).
      */
-    public record CostWay(CostEffect alternative, String label) {
-    }
-
-    /**
-     * The ways a caster could pay {@code anyOf}, {@code card}'s "[A] or [B]" additional cost, now without the spell's
-     * mana cost (CR 118.3), in the cost's order.
-     */
-    public List<CostWay> payableWays(GameData gameData, UUID playerId, Card card, AnyOfCost anyOf) {
-        List<CostWay> ways = new ArrayList<>();
-        for (CostEffect alternative : anyOf.alternatives()) {
-            if (alternative instanceof ForageCost forage) {
-                ways.addAll(payableForageWays(gameData, playerId, card, forage));
-            } else if (additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card, alternative, true)) {
-                ways.add(new CostWay(alternative, AdditionalSpellCostService.alternativeLabel(alternative)));
-            }
-        }
-        return ways;
-    }
-
-    /** The ways of paying {@code forage} for {@code card}'s cast its caster could take now (CR 701.61a). */
-    public List<CostWay> payableForageWays(GameData gameData, UUID playerId, Card card, ForageCost forage) {
-        List<CostWay> ways = new ArrayList<>();
-        if (!foodCandidates(gameData, playerId, forage).isEmpty()) {
-            ways.add(new CostWay(forage, FORAGE_FOOD));
-        }
-        if (graveyardCandidates(gameData, playerId, card).size() >= ForageCost.GRAVEYARD_CARD_COUNT) {
-            ways.add(new CostWay(forage, forageGraveyardLabel()));
-        }
-        return ways;
-    }
-
-    /** The label of the forage way that exiles graveyard cards. */
-    public static String forageGraveyardLabel() {
-        return "Forage: exile " + ForageCost.GRAVEYARD_CARD_COUNT + " cards from your graveyard";
+    public List<CostEffect> payableAlternatives(GameData gameData, UUID playerId, Card card, AnyOfCost anyOf) {
+        return anyOf.alternatives().stream()
+                .filter(alternative -> alternative instanceof ForageCost forage
+                        ? !foodCandidates(gameData, playerId, forage).isEmpty()
+                        || graveyardCandidates(gameData, playerId, card).size() >= ForageCost.GRAVEYARD_CARD_COUNT
+                        : additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card, alternative, true))
+                .toList();
     }
 
     /** The Foods {@code playerId} could sacrifice to forage. */

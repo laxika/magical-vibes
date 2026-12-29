@@ -2838,7 +2838,6 @@ public class SpellCastingService {
                 additionalSpellCostService.findRemoveCountersForCostReductionEffect(handEarly.get(cardIndex));
         boolean hasCounterRemovalForCostReduction = !costReductionSacrificeIds.isEmpty()
                 && counterCostReductionEffect != null;
-        boolean hasCostReduction = hasSacrificeForCostReduction || hasCounterRemovalForCostReduction;
         if (hasSacrificeForCostReduction) {
             gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                     .filter(permanent -> costReductionSacrificeIds.contains(permanent.getId()))
@@ -2846,7 +2845,7 @@ public class SpellCastingService {
                     .forEach(gameData.castInProgress.sacrificedPermanentIds::add);
         }
         return new CostReductionChoice(costReductionSacrificeIds, sacrificeReductionFace, hasSacrificeForCostReduction,
-                counterCostReductionEffect, hasCounterRemovalForCostReduction, hasCostReduction);
+                counterCostReductionEffect, hasCounterRemovalForCostReduction);
     }
 
     /**
@@ -2956,8 +2955,8 @@ public class SpellCastingService {
         boolean grantedAlternativeCostPaid = usingAlternateCost && payingUnprintedAlternativeCost && !usingBestowCost;
         return new AlternativeCostChoice(chosenAlternativeCost, chosenAlternativeCostSource, alternativeObjects,
                 alternateCostSacrificePermanentIds, payingUnprintedAlternativeCost, choosingBattlefieldAlternativeCost,
-                readsCardPrintedAlternativeCost, usingBestowCost, usingGrantedProwl, usingGrantedBlitz,
-                usingGrantedAlternateCast, usingGrantedEvoke, usingGrantedFreerunning,
+                readsCardPrintedAlternativeCost, usingBestowCost, usingGrantedBlitz,
+                usingGrantedEvoke,
                 usingGrantedDiscardAlternativeCost, collectEvidenceAlternativeCost, usingCollectEvidenceAlternativeCost,
                 alternativeCostDiscardHandCardIndex, usingAlternateCost, paysOwnResolutionAlternativeCost,
                 usingPrintedAlternativeCost, paysCardsOwnAlternativeCost, usingWarpAlternativeCost,
@@ -3175,7 +3174,7 @@ public class SpellCastingService {
         }
         return new CastFaceChoice(physicalHandCard, castingFaceDown,
                 selectingModalBackFace, castingTransformedByEffect, castingTransformedAlternateCost,
-                castingAftermathHalf, handCardForTiming, sourceUse, sourceFreePlay);
+                castingAftermathHalf, sourceUse, sourceFreePlay);
     }
 
     /**
@@ -5118,7 +5117,7 @@ public class SpellCastingService {
         if (choices.preservePrintedModeManaCost()) card.setManaCost(printedManaCost);
         return new CastPayment(additionalCostPayment, kickerEffect, waterbendCostPaid, chosenObject, beholdPayment,
                 phyrexianManaPaidWithLife, alternateCostSacrificedToughness, webSlingingReturnedCreatureManaValue,
-                resolvedXValue, convokeContributions, casualtyCopies);
+                resolvedXValue, casualtyCopies);
     }
 
     /**

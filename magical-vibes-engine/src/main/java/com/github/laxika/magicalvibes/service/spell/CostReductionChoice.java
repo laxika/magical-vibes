@@ -16,10 +16,9 @@ import java.util.UUID;
  * @param hasSacrificeForCostReduction      whether the cast sacrifices creatures to reduce its cost
  * @param counterCostReductionEffect        the card's remove-counters-for-cost-reduction effect, or null
  * @param hasCounterRemovalForCostReduction whether the cast removes counters to reduce its cost
- * @param hasCostReduction                  whether the cast reduces its cost either way
  */
 record CostReductionChoice(List<UUID> costReductionSacrificeIds, Card sacrificeReductionFace,
                            boolean hasSacrificeForCostReduction,
                            RemoveCountersForCostReductionEffect counterCostReductionEffect,
-                           boolean hasCounterRemovalForCostReduction, boolean hasCostReduction) {
+                           boolean hasCounterRemovalForCostReduction) {
 }

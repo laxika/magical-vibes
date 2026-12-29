@@ -13,12 +13,11 @@ import com.github.laxika.magicalvibes.model.Card;
  * @param castingTransformedByEffect      whether the effect casting it casts it transformed
  * @param castingTransformedAlternateCost whether the card is cast transformed, by its cost or by an effect
  * @param castingAftermathHalf            whether an aftermath half is cast from a graveyard
- * @param handCardForTiming               the face whose timing and restrictions the cast is checked against
  * @param sourceUse                       the use of the permission a cast from outside the hand is made under, or
  *                                        null
  * @param sourceFreePlay                  whether that permission lets the card be cast without paying its mana cost
  */
 record CastFaceChoice(Card physicalHandCard, boolean castingFaceDown, boolean selectingModalBackFace, boolean castingTransformedByEffect,
-                      boolean castingTransformedAlternateCost, boolean castingAftermathHalf, Card handCardForTiming,
+                      boolean castingTransformedAlternateCost, boolean castingAftermathHalf,
                       SpellCastingService.SourceCastUse sourceUse, boolean sourceFreePlay) {
 }

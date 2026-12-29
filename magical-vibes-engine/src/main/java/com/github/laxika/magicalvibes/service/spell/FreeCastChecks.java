@@ -384,7 +384,7 @@ public class FreeCastChecks {
             return false;
         }
         if (cost instanceof AnyOfCost anyOf) {
-            return !castPayability.payableWays(gameData, playerId, card, anyOf).isEmpty();
+            return !castPayability.payableAlternatives(gameData, playerId, card, anyOf).isEmpty();
         }
         return additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card, cost, true);
     }

@@ -2097,11 +2097,10 @@ public class CastAnnouncer {
                 continue;
             }
             Map<String, Integer> answers = new LinkedHashMap<>();
-            for (CastPayability.CostWay way
-                    : castPayability.payableWays(gameData, playerId, face, anyOf)) {
-                int side = anyOf.alternatives().indexOf(way.alternative());
-                if (side >= 0 && !answers.containsValue(side) && !(way.alternative() instanceof PayManaCost)) {
-                    answers.put(AdditionalSpellCostService.alternativeLabel(way.alternative()), side);
+            for (CostEffect alternative : castPayability.payableAlternatives(gameData, playerId, face, anyOf)) {
+                int side = anyOf.alternatives().indexOf(alternative);
+                if (side >= 0 && !answers.containsValue(side) && !(alternative instanceof PayManaCost)) {
+                    answers.put(AdditionalSpellCostService.alternativeLabel(alternative), side);
                 }
             }
             for (int side = 0; side < anyOf.alternatives().size(); side++) {
