@@ -6,10 +6,12 @@ import com.github.laxika.magicalvibes.cards.b.BloodPet;
 import com.github.laxika.magicalvibes.cards.b.BorosSignet;
 import com.github.laxika.magicalvibes.cards.d.DemonOfDarkSchemes;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.Greed;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IcyManipulator;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.k.KataraBendingProdigy;
+import com.github.laxika.magicalvibes.cards.k.KrrikSonOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.m.ManaConfluence;
@@ -232,6 +234,28 @@ class AiCostPaymentTest {
         Permanent mountain = put(new Mountain());
         assertThat(costPayment.pay(plan(dragon, null), activating())).isEqualTo(PaymentResult.PAID);
         assertThat(mountain.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({Greed.class, KrrikSonOfYawgmoth.class, Swamp.class})
+    @DisplayName("Life for black mana counts beside the life the ability's other costs take, and never takes the last")
+    void lifeForManaBesidesALifeCost() {
+        Permanent greed = put(new Greed());
+        put(new KrrikSonOfYawgmoth());
+        harness.setLife(player, 3);
+        assertThat(plan(greed, null)).isNull();
+        harness.setLife(player, 4);
+        assertThat(plan(greed, null)).isNull();
+
+        harness.setLife(player, 5);
+        activates(greed, null);
+        harness.assertLife(player, 1);
+
+        gd.stack.clear();
+        harness.setLife(player, 3);
+        put(new Swamp());
+        activates(greed, null);
+        harness.assertLife(player, 1);
     }
 
     @Test

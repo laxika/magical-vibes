@@ -894,7 +894,8 @@ final class ManaPaymentPlanner {
         return life;
     }
 
-    private int lifePaid(GameData gameData, UUID playerId, Permanent permanent, List<? extends CardEffect> costs) {
+    /** The life {@code playerId} pays for {@code costs} of an ability of {@code permanent}. */
+    int lifePaid(GameData gameData, UUID playerId, Permanent permanent, List<? extends CardEffect> costs) {
         int life = 0;
         for (CardEffect cost : costs) {
             if (cost instanceof PayLifeCost pay) {

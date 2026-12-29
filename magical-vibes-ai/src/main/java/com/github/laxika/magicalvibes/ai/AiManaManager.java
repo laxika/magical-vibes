@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.ability.ActivationMana;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.PutSelfOnBottomOfOwnersLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnSelfToHandCost;
@@ -167,6 +168,11 @@ public class AiManaManager {
 
     boolean canPay(ManaPaymentPlanner.Payment payment) {
         return planner.canPay(payment);
+    }
+
+    /** The life {@code playerId} pays for {@code costs} of an ability of {@code source}. */
+    int lifePaid(GameData gameData, UUID playerId, Permanent source, List<CostEffect> costs) {
+        return planner.lifePaid(gameData, playerId, source, costs);
     }
 
     PaymentResult pay(ManaPaymentPlanner.Payment payment, ManaTapAction action) {

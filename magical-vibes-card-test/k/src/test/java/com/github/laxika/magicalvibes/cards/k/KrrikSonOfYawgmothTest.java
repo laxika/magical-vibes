@@ -332,13 +332,17 @@ class KrrikSonOfYawgmothTest extends BaseCardTest {
     void lifeOfAnotherCostIsNotPaidTwice() {
         addKrrik();
         Permanent tracker = harness.addToBattlefieldAndReturn(player1, new Bloodtracker());
+        harness.setLife(player1, 4);
+        assertThat(canActivate(tracker)).isTrue();
         harness.setLife(player1, 3);
 
+        assertThat(canActivate(tracker)).isFalse();
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertLife(player1, 3);
 
         harness.addMana(player1, ManaColor.BLACK, 1);
+        assertThat(canActivate(tracker)).isTrue();
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
@@ -405,6 +409,10 @@ class KrrikSonOfYawgmothTest extends BaseCardTest {
 
         assertThat(demon.isFaceDown()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+    }
+
+    private boolean canActivate(Permanent permanent) {
+        return gs.canActivateAbility(gd, player1.getId(), permanent, 0, gd.playerManaPools.get(player1.getId()));
     }
 
     private Permanent faceDownDemon() {

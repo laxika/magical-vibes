@@ -303,6 +303,23 @@ class AbilityActivationServiceTest {
         }
 
         @Test
+        @DisplayName("Life the ability's other costs take can't also pay its Phyrexian mana (CR 119.4)")
+        void phyrexianManaNeedsLifeBesidesOtherCosts() {
+            ManaPaidFor paidFor = new ManaPaidFor.Ability(new Card(), null, ManaPaidFor.AbilityKind.ACTIVATED);
+            when(gameQueryService.canPlayerLoseLife(gameData, player1Id)).thenReturn(true);
+            when(gameQueryService.canPayLifeForCosts(gameData, false)).thenReturn(true);
+            ActivatedAbility ability = new ActivatedAbility(false, "{B/P}", List.of(new PayLifeCost(2)), "");
+
+            gameData.playerLifeTotals.put(player1Id, 4);
+            assertThat(service.checkManaCostFor(gameData, player1Id, paidFor, ability,
+                    "{B/P}", 0, 0, new ManaPool())).isEmpty();
+
+            gameData.playerLifeTotals.put(player1Id, 3);
+            assertThat(service.checkManaCostFor(gameData, player1Id, paidFor, ability,
+                    "{B/P}", 0, 0, new ManaPool())).isPresent();
+        }
+
+        @Test
         @DisplayName("Accepts a pool that covers the cost and the cost change, leaving that pool and the player's untouched")
         void acceptsACoveringPoolWithoutSpendingIt() {
             Card card = new Card();

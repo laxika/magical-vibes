@@ -103,8 +103,9 @@ public final class AiCostPayment {
      * How {@code playerId} pays to activate {@code ability}, that at {@code abilityIndex} of {@code source}, at
      * {@code targetId}; {@code null} when they can't activate it, whatever the reason. The source gives no mana when it
      * is tapped for the ability, and neither it nor the target is given up for mana: the mana abilities are activated
-     * before the ability is. Phyrexian mana is paid with life only where no mana source pays it, and never with the last.
-     * X counters it removes from {@code source} are as many as they pay for, but no more than {@code targetId} takes.
+     * before the ability is. Phyrexian mana is paid with life only where no mana source pays it, and never with the last
+     * the ability's other costs leave. X counters it removes from {@code source} are as many as they pay for, but no
+     * more than {@code targetId} takes.
      */
     public AbilityPlan planAbility(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
                                    int abilityIndex, UUID targetId) {
@@ -183,8 +184,9 @@ public final class AiCostPayment {
                 costs.add(cost);
             }
         }
+        int otherLife = manaManager.lifePaid(gameData, playerId, source, costs);
         for (int symbols = 0; symbols <= mana.mostLifeSymbols(); symbols++) {
-            if (symbols > 0 && 2 * symbols >= gameData.getLife(playerId)) {
+            if (symbols > 0 && otherLife + 2 * symbols >= gameData.getLife(playerId)) {
                 return null;
             }
             for (int taps = 0; taps <= mana.mostTaps(); taps++) {

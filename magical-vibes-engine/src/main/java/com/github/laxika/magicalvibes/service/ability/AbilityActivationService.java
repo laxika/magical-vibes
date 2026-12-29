@@ -2339,7 +2339,7 @@ public class AbilityActivationService {
             Optional<GameText> costsRefused = activationCosts.checkPayable(activationCostContext(gameData, playerId,
                     permanent.getCard(), permanent.getId()), ability, ActivationCosts.costsOf(ability), xValue);
             return costsRefused.map(JudgedActivation::refused).orElseGet(() -> JudgedActivation.taking(
-                    specialActionMana(gameData, playerId, ability, manaPool)));
+                    specialActionMana(gameData, playerId, permanent, ability, xValue, manaPool)));
         }
 
         // Every cost a handler pays, as the activation of an ability of a card in any other zone asks it.
@@ -2408,7 +2408,7 @@ public class AbilityActivationService {
         return JudgedActivation.taking(activationMana(gameData, playerId, manaCosts,
                 new ActivationMana.Payment(pool -> activationContext(gameData, playerId, pool, permanent, ability),
                         spendContext, xValue, ability.getXColorRestrictions(), moreGeneric),
-                lifeAllowed, mostTaps, mostTaps == 0 ? List.of()
+                lifeAllowed, lifeOfCosts(waterbendContext, costs, xValue), mostTaps, mostTaps == 0 ? List.of()
                         : activationCosts.waterbendCandidates(waterbendContext, costs, xValue), multicoloredMana,
                 waterbends ? ActivationCosts.CANNOT_WATERBEND : "Not enough mana to activate ability",
                 !lifeAllowed || !gameQueryService.canPlayerLoseLife(gameData, playerId)
@@ -2436,25 +2436,31 @@ public class AbilityActivationService {
         return null;
     }
 
-    private ActivationMana specialActionMana(GameData gameData, UUID playerId, ActivatedAbility ability,
-                                             ManaPool manaPool) {
+    private ActivationMana specialActionMana(GameData gameData, UUID playerId, Permanent permanent,
+                                             ActivatedAbility ability, int xValue, ManaPool manaPool) {
         Function<ManaPool, ManaSpendContext> contexts = pool -> manaSpendRules.contextFor(gameData, playerId, pool,
                 new ManaPaidFor.SpecialAction());
         String notEnough = "Not enough mana to pay for this special action";
         return activationMana(gameData, playerId,
                 List.of(new ManaCost(ability.getManaCost() == null ? "{0}" : ability.getManaCost())),
                 new ActivationMana.Payment(contexts, contexts.apply(manaPool != null ? manaPool : new ManaPool()), 0, null, 0),
-                true, 0, List.of(), false, notEnough, notEnough);
+                true, lifeOfCosts(activationCostContext(gameData, playerId, permanent.getCard(), permanent.getId()),
+                ActivationCosts.costsOf(ability), xValue), 0, List.of(), false, notEnough, notEnough);
     }
 
+    /**
+     * The mana one of {@code costs} takes, whose Phyrexian symbols are paid only with the life {@code otherLife}, that
+     * the activation's other costs take, leaves (CR 119.4).
+     */
     private ActivationMana activationMana(GameData gameData, UUID playerId, List<ManaCost> costs,
-                                          ActivationMana.Payment payment, boolean lifeAllowed, int mostTaps,
-                                          List<UUID> tappable, boolean multicoloredMana, String notEnoughMana, String notEnoughLife) {
+                                          ActivationMana.Payment payment, boolean lifeAllowed, int otherLife,
+                                          int mostTaps, List<UUID> tappable, boolean multicoloredMana,
+                                          String notEnoughMana, String notEnoughLife) {
         List<ManaCost> settled = gameQueryService.canPayBlackManaWithLife(gameData, playerId)
                 ? costs.stream().map(ManaCost::withBlackManaAsPhyrexian).toList() : costs;
         int symbols = lifeAllowed ? settled.stream().mapToInt(ManaCost::getPhyrexianManaCount).max().orElse(0) : 0;
         int mostLifeSymbols = symbols > 0 && gameQueryService.canPlayerLoseLife(gameData, playerId)
-                ? Math.min(symbols, gameData.getLife(playerId) / 2) : 0;
+                ? Math.min(symbols, (gameData.getLife(playerId) - otherLife) / 2) : 0;
         return new ActivationMana(settled, payment, Math.max(0, mostLifeSymbols), mostTaps, tappable, multicoloredMana,
                 GameText.plain(notEnoughMana), GameText.plain(notEnoughLife));
     }
@@ -2646,7 +2652,8 @@ public class AbilityActivationService {
      * Why, asked before anything is paid, an ability or special action {@code paidFor} can't be: its mana cost
      * {@code abilityCost}, with the X {@code effectiveXValue} and {@code additionalCost} more generic mana, the player
      * couldn't pay from their pool as it is now ({@link #payManaCostFor} pays it); Phyrexian mana counts as
-     * paid with life where the pool can't pay it and the player can pay that life.
+     * paid with life where the pool can't pay it and the player can pay that life besides what the ability's other
+     * costs take.
      */
     Optional<GameText> checkManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, ActivatedAbility ability,
                                         String abilityCost, int effectiveXValue, int additionalCost) {
@@ -2666,7 +2673,10 @@ public class AbilityActivationService {
             return Optional.of(GameText.plain("X value cannot be negative"));
         }
         int xValue = cost.hasX() ? effectiveXValue : 0;
-        if (phyrexianLife(gameData, playerId, cost, mayPayLife(gameData, paidFor, ability), 0,
+        int otherLife = cost.hasPhyrexianMana() ? lifeOfCosts(activationCostContext(gameData, playerId,
+                paidFor instanceof ManaPaidFor.Ability activated ? activated.source() : null, null),
+                ActivationCosts.costsOf(ability), effectiveXValue) : 0;
+        if (phyrexianLife(gameData, playerId, cost, mayPayLife(gameData, paidFor, ability), otherLife,
                 settled -> settled.canPay(pool, context, xValue, additionalCost)) == null) {
             return Optional.of(GameText.plain("Not enough mana to activate ability"));
         }
