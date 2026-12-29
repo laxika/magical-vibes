@@ -919,6 +919,11 @@ public class Permanent {
         this.tapped = false;
     }
 
+    /** Puts back a tap that {@link #reverseTap()} took back only for a look at the game before it. */
+    public void restoreReversedTap() {
+        this.tapped = true;
+    }
+
     public void untap() {
         // Stun counters (CR 122.1d): if a tapped permanent would become untapped,
         // remove a stun counter from it instead. This is the single funnel point for all

@@ -168,6 +168,11 @@ An ability that divides an amount among its targets (`AbilityDivision`) may be a
 Owner: `AbilityActivationPipeline`, `AbilityActivationService`, `HandAbilitySteps`.
 Why: steps a zone's route left out or ran out of order went unnoticed until a card needed them.
 
+### An activation's targets are judged as before the taps that pay for it, too (CR 601.2c, 601.2g, 602.2b)
+The client and the AI send an activation only once the pool pays for it, so its mana abilities come before its targets are checked. `ActivationTargets` therefore checks through `PaymentTaps`: targets refused now are checked again with the still reversible taps (`GameData.revertableManaActivations`, mana unspent) taken back, then those are put back. A new check of announced targets goes through `PaymentTaps.check` too. A tap that can't be reversed (Mana Confluence) isn't covered: `AiCostPayment.pay` answers `UNPAID` when one takes its target's legality away. A cast asks its payment after its targets, so it needs none of this.
+Owner: `PaymentTaps`, `ActivationTargets`.
+Why: Vintara Snapper gains shroud as the last land is tapped to equip it, and the engine refused the equip.
+
 ### Every zone asks the same legality; permanent checks only for permanents (CR 602.2, 602.5, 109.2, 114.3)
 `ActivationLegality.check` asks, in one order for every zone: who may activate it, zone locks (Ashes of the Abhorrent, "players can't cycle"), prohibitions (Sen Triplets, ability and name locks), timing and conditions, then the use limits. Locks on permanents' abilities (Cursed Totem, Aura locks, detain), {T}/{Q} and summoning sickness (CR 602.5a) and loyalty run only when the source is a permanent; an emblem has no name for a name lock. `checkAllowed` asks only the first three (client offers, library ninjutsu's offer). Every check returns why not, empty when it passes; the activation throws it, and `canActivateAbility`/`canActivate` read it as no. A special action asks only who, timing and limits.
 Owner: `ActivationLegality`.

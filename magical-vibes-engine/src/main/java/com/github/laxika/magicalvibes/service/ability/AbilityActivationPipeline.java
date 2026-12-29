@@ -227,8 +227,8 @@ public class AbilityActivationPipeline {
                 activationLegality.check(gameData, playerId, source, listed, abilityIndex, request.x()));
         ActivatedAbility ability = asActivated(gameData, source, listed, request.x());
         if (activatedFromCardZone(source)) {
-            GameActionException.throwIfPresent(
-                    activationTargets.checkCardTargets(gameData, playerId, source.card(), ability, request));
+            GameActionException.throwIfPresent(PaymentTaps.check(gameData, playerId,
+                    () -> activationTargets.checkCardTargets(gameData, playerId, source.card(), ability, request)));
         } else if (fromHand && !ability.isNinjutsuAbility()) {
             activationTargets.validateHandTargets(gameData, playerId, source.card(), ability, request);
         }

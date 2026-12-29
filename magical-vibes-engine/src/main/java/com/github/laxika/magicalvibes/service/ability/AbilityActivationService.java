@@ -115,7 +115,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSu
 import com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.target.AbilityDivision;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
@@ -172,8 +171,6 @@ public class AbilityActivationService {
     private final GameLogService gameLogService;
 
     private final CastingCostService castingCostService;
-
-    private final TargetLegalityService targetLegalityService;
 
     private final ActivatedAbilityExecutionService activatedAbilityExecutionService;
 
@@ -1737,15 +1734,13 @@ public class AbilityActivationService {
             List<UUID> permanentIds = costObjects.get(part).permanentIds();
             if (cost instanceof ExileArtifactsWithTotalManaValueCost) {
                 costDerivedXValue = exileArtifactsHandler().totalManaValue(gameData, permanentIds);
-                GameActionException.throwIfPresent(targetLegalityService.checkActivatedAbilityTargetingAfterCostSelection(
-                        gameData, playerId, ability, activationEffects, targetId, targetZone,
-                        permanent.getCard(), costDerivedXValue));
+                activationTargets.validateTargetWithCostX(gameData, playerId, permanent, ability, activationEffects,
+                        targetId, targetZone, costDerivedXValue);
             } else if (cost instanceof SacrificePermanentCost sacrifice && sacrifice.anyNumberForm()) {
                 costDerivedXValue = sacrificedTotalValue(gameData, playerId, permanent, abilityEffects, sacrifice,
                         permanentIds);
-                GameActionException.throwIfPresent(targetLegalityService.checkActivatedAbilityTargetingAfterCostSelection(
-                        gameData, playerId, ability, abilityEffects, targetId, targetZone,
-                        permanent.getCard(), costDerivedXValue));
+                activationTargets.validateTargetWithCostX(gameData, playerId, permanent, ability, abilityEffects,
+                        targetId, targetZone, costDerivedXValue);
             }
         }
         for (int part = 0; part < costs.size(); part++) {
@@ -2852,9 +2847,8 @@ public class AbilityActivationService {
             }
             Integer costDerivedXValue = trackedSacrificedManaValue(gameData, costEffect, chosen);
             if (costDerivedXValue != null) {
-                GameActionException.throwIfPresent(targetLegalityService.checkActivatedAbilityTargetingAfterCostSelection(
-                        gameData, playerId, ability, activationEffects, targetId, targetZone, source.getCard(),
-                        costDerivedXValue));
+                activationTargets.validateTargetWithCostX(gameData, playerId, source, ability, activationEffects,
+                        targetId, targetZone, costDerivedXValue);
                 if (damageAssignments != null) {
                     activationTargets.validateDivision(gameData, playerId, source, ability, activationEffects,
                             costDerivedXValue, damageAssignments, false);
@@ -3018,10 +3012,9 @@ public class AbilityActivationService {
             return;
         }
         if (costAt(ability.getEffects(), pending.costKey()) instanceof ExileArtifactsWithTotalManaValueCost) {
-            GameActionException.throwIfPresent(
-                    targetLegalityService.checkActivatedAbilityTargetingAfterCostSelection(gameData, player.getId(),
-                    ability, ability.getEffects(), pending.request().targetId(), pending.request().targetZone(),
-                    source.getCard(), exileArtifactsHandler().totalManaValue(gameData, permanentIds)));
+            activationTargets.validateTargetWithCostX(gameData, player.getId(), source, ability, ability.getEffects(),
+                    pending.request().targetId(), pending.request().targetZone(),
+                    exileArtifactsHandler().totalManaValue(gameData, permanentIds));
         }
     }
 

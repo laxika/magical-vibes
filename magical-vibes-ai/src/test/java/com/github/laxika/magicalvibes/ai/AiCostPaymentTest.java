@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.a.AetherHub;
 import com.github.laxika.magicalvibes.cards.b.BackFromTheBrink;
+import com.github.laxika.magicalvibes.cards.b.BasiliskCollar;
 import com.github.laxika.magicalvibes.cards.b.BloodPet;
 import com.github.laxika.magicalvibes.cards.b.BorosSignet;
 import com.github.laxika.magicalvibes.cards.d.DemonOfDarkSchemes;
@@ -24,6 +25,7 @@ import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.s.SuppressionField;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.TreasonousOgre;
+import com.github.laxika.magicalvibes.cards.v.VintaraSnapper;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -208,6 +210,31 @@ class AiCostPaymentTest {
         activates(icy, elves.getId());
 
         assertThat(elves.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({BasiliskCollar.class, VintaraSnapper.class, Forest.class})
+    @DisplayName("Tapping the last lands for equip leaves its target legal, though it has shroud by then")
+    void lastLandsPayForEquip() {
+        Permanent collar = put(new BasiliskCollar());
+        Permanent snapper = put(new VintaraSnapper());
+        put(new Forest());
+        put(new Forest());
+
+        activates(collar, snapper.getId());
+    }
+
+    @Test
+    @CardUsed({IcyManipulator.class, VintaraSnapper.class, ManaConfluence.class})
+    @DisplayName("An ability isn't paid for when a tap that can't be reversed gives its target shroud")
+    void irreversibleTapMakesTargetIllegal() {
+        Permanent icy = put(new IcyManipulator());
+        Permanent snapper = put(new VintaraSnapper());
+        put(new ManaConfluence());
+        AiCostPayment.AbilityPlan plan = plan(icy, snapper.getId());
+        assertThat(plan).isNotNull();
+
+        assertThat(costPayment.pay(plan, activating())).isEqualTo(PaymentResult.UNPAID);
     }
 
     @Test

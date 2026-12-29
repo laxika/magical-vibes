@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.service.ability.ActivationMana;
+import com.github.laxika.magicalvibes.service.ability.PaymentTaps;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -28,6 +29,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntFunction;
 import java.util.stream.IntStream;
 
@@ -82,13 +84,14 @@ public final class AiCostPayment {
     /**
      * An activation its player can pay for.
      *
+     * @param ability       the ability, with only the effects of the mode chosen for it
      * @param tappedForMana the creatures tapped rather than pay mana of its cost ({@link TapCreaturesForManaCost}),
      *                      {@code null} for an ability with no such cost
      * @param x             the X {@code payment} pays for, which the activation announces; {@code null} for the least the
      *                      ability allows when that is 0
      */
-    public record AbilityPlan(Permanent source, int abilityIndex, UUID targetId, List<UUID> tappedForMana,
-                              Integer x, ManaPaymentPlanner.Payment payment) {
+    public record AbilityPlan(Permanent source, ActivatedAbility ability, int abilityIndex, UUID targetId,
+                              List<UUID> tappedForMana, Integer x, ManaPaymentPlanner.Payment payment) {
 
         /**
          * What the activation announces as its X: {@code mode}, the encoded mode of a "choose one" ability, or without
@@ -203,7 +206,7 @@ public final class AiCostPayment {
                         .sparing(excluded, kept)
                         .besides(new ManaPaymentPlanner.OtherCosts(source, costs, tapped, 2 * symbols));
                 if (manaManager.canPay(payment)) {
-                    return new AbilityPlan(source, abilityIndex, targetId, tappedForMana, x, payment);
+                    return new AbilityPlan(source, ability, abilityIndex, targetId, tappedForMana, x, payment);
                 }
             }
         }
@@ -212,7 +215,8 @@ public final class AiCostPayment {
 
     /**
      * Activates the mana abilities {@code plan} is paid with. {@link PaymentResult#PAID} only when the activation is
-     * still legal then, as what a mana ability does besides may take away what it needs.
+     * still legal then, as what a mana ability does besides may take away what it needs, its target included: a land
+     * whose tap can't be reversed may be the last untapped one that keeps a creature from having shroud.
      */
     public PaymentResult pay(AbilityPlan plan, AiManaManager.ManaTapAction tap) {
         ManaPaymentPlanner.Payment payment = plan.payment();
@@ -225,8 +229,21 @@ public final class AiCostPayment {
         boolean paid = result == PaymentResult.PAID && manaManager.activationMana(gameData, playerId, plan.source(),
                         plan.abilityIndex(), plan.targetId(), plan.tappedForMana(), plan.x())
                 .filter(mana -> mana.isPaidBy(gameData.playerManaPools.get(playerId), mana.mostLifeSymbols(),
-                        mana.mostTaps())).isPresent();
+                        mana.mostTaps())).isPresent()
+                && isTargetLegal(gameData, playerId, plan);
         return result == PaymentResult.PAID && !paid ? PaymentResult.UNPAID : result;
+    }
+
+    /** Whether the engine takes the permanent {@code plan} targets, now or as it was before the taps that paid for it. */
+    private boolean isTargetLegal(GameData gameData, UUID playerId, AbilityPlan plan) {
+        if (plan.targetId() == null || gameQueryService.findPermanentById(gameData, plan.targetId()) == null) {
+            return true;
+        }
+        int permanentIndex = gameData.playerBattlefields.get(playerId).indexOf(plan.source());
+        BooleanSupplier legal = () -> validTargetService.computeValidTargetsForAbility(gameData,
+                plan.source().getCard(), plan.ability(), playerId, permanentIndex, List.of(), plan.x())
+                .validPermanentIds().contains(plan.targetId());
+        return legal.getAsBoolean() || PaymentTaps.before(gameData, playerId, legal::getAsBoolean).orElse(false);
     }
 
     /**
