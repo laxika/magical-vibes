@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.d.DeadlyDispute;
+import com.github.laxika.magicalvibes.cards.m.MirroredLotus;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.cards.m.MistmeadowSkulk;
 import com.github.laxika.magicalvibes.cards.w.WinterBlast;
@@ -2665,6 +2667,65 @@ class RandomAiDecisionEngineTest {
 
         assertThat(gameData.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(blast.getId()));
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Random AI does not cast Deadly Dispute when the only artifact it could sacrifice exiles itself for its mana")
+    void doesNotSacrificeALotusDeadlyDisputeNeedsForMana() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(aiPlayer, new MirroredLotus());
+        DeadlyDispute dispute = new DeadlyDispute();
+        harness.setHand(aiPlayer, List.of(dispute));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).hasSize(1);
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(dispute);
+    }
+
+    @Test
+    @DisplayName("Random AI casts Deadly Dispute with Mirrored Lotus mana by sacrificing its other artifact")
+    void sacrificesTheArtifactDeadlyDisputeNeedsNoManaFrom() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(aiPlayer, new MirroredLotus());
+        harness.addToBattlefield(aiPlayer, new Ornithopter());
+        DeadlyDispute dispute = new DeadlyDispute();
+        harness.setHand(aiPlayer, List.of(dispute));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(dispute.getId()));
         assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).isEmpty();
     }
 

@@ -1037,9 +1037,9 @@ public final class AiCostPlanner {
     /**
      * The permanents among {@code ranked}, the candidates of a cost giving up {@code count} of them in the order it
      * would take them, whose mana {@code owed} and {@code additionalGeneric} more generic mana need though giving it
-     * sacrifices them ({@link AiManaManager#sacrificesItselfForMana}). Any other permanent gives its mana before it is
-     * given up (CR 601.2g, 601.2h). Those after the first {@code count} that can be spared aren't judged. None for a
-     * spell with convoke or improvise, whose mana other permanents may pay.
+     * takes them off the battlefield ({@link AiManaManager#leavesBattlefieldForMana}). Any other permanent gives its
+     * mana before it is given up (CR 601.2g, 601.2h). Those after the first {@code count} that can be spared aren't
+     * judged. None for a spell with convoke or improvise, whose mana other permanents may pay.
      */
     private Set<UUID> neededBesideGivenUp(GameData gameData, UUID playerId, Card spell, List<UUID> ranked, int count,
                                           CastCostQuestions.LeastPayment owed, int additionalGeneric) {
@@ -1055,7 +1055,7 @@ public final class AiCostPlanner {
                 break;
             }
             Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-            if (permanent != null && manaManager.sacrificesItselfForMana(gameData, permanent)) {
+            if (permanent != null && manaManager.leavesBattlefieldForMana(gameData, permanent)) {
                 if (dues == null) {
                     dues = dues(gameData, playerId, spell, owed, additionalGeneric);
                 }
@@ -1074,9 +1074,9 @@ public final class AiCostPlanner {
     /**
      * Whether an additional cost {@code playerId} must pay for their cast of {@code spell} from {@code zone}, as
      * {@code request} announces it, can only take permanents whose mana {@code owed} and {@code additionalGeneric}
-     * more generic mana need too, tapping them or giving them up though giving that mana sacrifices them: the cast then
-     * only seems payable (CR 118.3). An "[A] or [B]" cost is judged by its sides, any of which may pay it. The cast
-     * pays {@code alternative}, or its mana cost when that is {@code null}.
+     * more generic mana need too, tapping them or giving them up though giving that mana takes them off the
+     * battlefield: the cast then only seems payable (CR 118.3). An "[A] or [B]" cost is judged by its sides, any of
+     * which may pay it. The cast pays {@code alternative}, or its mana cost when that is {@code null}.
      */
     boolean takesNeededMana(GameData gameData, UUID playerId, Card spell, Zone zone, CastRequest request,
                             HandAlternativeCost alternative, CastCostQuestions.LeastPayment owed,
@@ -1088,7 +1088,7 @@ public final class AiCostPlanner {
         List<CastCosts.PayableCost> parts = castingCostService.additionalCostParts(gameData, playerId, spell);
         if (parts.stream().noneMatch(part -> part.action() == CostAction.TAP)
                 && gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .noneMatch(permanent -> manaManager.sacrificesItselfForMana(gameData, permanent))) {
+                .noneMatch(permanent -> manaManager.leavesBattlefieldForMana(gameData, permanent))) {
             return false;
         }
         Map<Integer, Boolean> payable = new LinkedHashMap<>();

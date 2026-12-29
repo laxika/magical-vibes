@@ -111,7 +111,7 @@ public final class AiCastPayment {
     /**
      * The permanents the cast {@code step} asks to pay sacrifices, exiles or returns to hand for any of its costs, its
      * own or one a permanent imposes on it (Drought): they may give their mana first, as mana abilities are activated
-     * before costs are paid (CR 601.2g, 601.2h), unless a mana ability of theirs sacrifices them itself.
+     * before costs are paid (CR 601.2g, 601.2h), unless a mana ability of theirs takes them off the battlefield itself.
      */
     private Set<UUID> givenUpUntapped(GameData gameData, UUID playerId, ChoiceContext.CastStepChoice step) {
         CastRequest request = step.cast().request();
@@ -130,7 +130,7 @@ public final class AiCastPayment {
                 .flatMap(payment -> payment.permanentIds().stream())
                 .filter(id -> {
                     Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-                    return permanent != null && !manaManager.sacrificesItselfForMana(gameData, permanent);
+                    return permanent != null && !manaManager.leavesBattlefieldForMana(gameData, permanent);
                 })
                 .collect(Collectors.toSet());
     }

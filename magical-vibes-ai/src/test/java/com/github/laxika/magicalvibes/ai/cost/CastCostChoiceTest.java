@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.d.DeadlyDispute;
+import com.github.laxika.magicalvibes.cards.m.MirroredLotus;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.SupremeVerdict;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.k.KillianInkDuelist;
@@ -273,6 +276,17 @@ class CastCostChoiceTest extends BaseCardTest {
 
         harness.addToBattlefield(player1, new Mountain());
         assertThat(costOf(new ShrapnelBlast(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Is none when a cost could only sacrifice an artifact that exiles itself for mana the spell needs")
+    @CardUsed({DeadlyDispute.class, MirroredLotus.class, Ornithopter.class})
+    void sacrificesNoManaSourceThatExilesItself() {
+        harness.addToBattlefield(player1, new MirroredLotus());
+        assertThat(costOf(new DeadlyDispute(), ownMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new Ornithopter());
+        assertThat(costOf(new DeadlyDispute(), ownMana())).contains(new CastCostChoice.PaidCost(null));
     }
 
     @Test

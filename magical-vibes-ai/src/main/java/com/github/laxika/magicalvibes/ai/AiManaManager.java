@@ -2,6 +2,9 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.ability.ActivationMana;
+import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
+import com.github.laxika.magicalvibes.model.effect.PutSelfOnBottomOfOwnersLibraryCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnSelfToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
@@ -208,14 +211,17 @@ public class AiManaManager {
     }
 
     /**
-     * Whether a mana ability of {@code permanent} sacrifices it (Treasure, Lotus Petal): it can't both give that mana
-     * and be given up for another cost of the same cast, as mana abilities are activated before costs are paid
+     * Whether a mana ability of {@code permanent} takes it off the battlefield as a cost, by sacrificing it (Treasure,
+     * Lotus Petal), exiling it (Mirrored Lotus) or putting it into its owner's hand or library: it can't both give that
+     * mana and be given up for another cost of the same cast, as mana abilities are activated before costs are paid
      * (CR 601.2g, 601.2h).
      */
-    public boolean sacrificesItselfForMana(GameData gameData, Permanent permanent) {
+    public boolean leavesBattlefieldForMana(GameData gameData, Permanent permanent) {
         return potentialManaService.activatedAbilitiesFor(gameData, permanent, permanent.getCard()).stream()
                 .anyMatch(ability -> AbilityActivationService.isManaAbility(ability)
-                        && ability.getEffects().stream().anyMatch(SacrificeSelfCost.class::isInstance));
+                        && ability.getEffects().stream().anyMatch(effect -> effect instanceof SacrificeSelfCost
+                        || effect instanceof ExileSelfCost || effect instanceof ReturnSelfToHandCost
+                        || effect instanceof PutSelfOnBottomOfOwnersLibraryCost));
     }
 
     /**

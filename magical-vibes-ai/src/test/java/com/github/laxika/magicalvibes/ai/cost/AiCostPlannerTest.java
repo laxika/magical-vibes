@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.d.DeadlyDispute;
+import com.github.laxika.magicalvibes.cards.m.MirroredLotus;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -91,6 +93,20 @@ class AiCostPlannerTest {
 
         gd.playerBattlefields.get(player1.getId()).remove(spared);
         assertThat(choose(blast)).containsExactly(stone.getId());
+    }
+
+    @Test
+    @DisplayName("A sacrifice spares an artifact that exiles itself for mana the spell needs")
+    void sacrificeSparesManaOfAnArtifactThatExilesItself() {
+        Permanent lotus = harness.addToBattlefieldAndReturn(player1, new MirroredLotus());
+        Permanent angel = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
+        Card dispute = castFromHand(new DeadlyDispute());
+
+        assertThat(choose(dispute)).containsExactly(angel.getId());
+
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player1, new Swamp());
+        assertThat(choose(dispute)).containsExactly(lotus.getId());
     }
 
     @Test
