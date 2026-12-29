@@ -50,8 +50,6 @@ import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.DepartureBatch;
-import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.DisturbCast;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExileCast;
@@ -176,7 +174,6 @@ import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastCandidate;
@@ -264,6 +261,7 @@ public class SpellCastingService {
     private final LandPlayService landPlayService;
 
     private final PlayPermissionUse playPermissionUse;
+    private final PrePaymentQuestions prePaymentQuestions;
 
     private final SpellGraveyardTargetChoices spellGraveyardTargetChoices;
     private final GraveyardTargetGroups graveyardTargetGroups;
@@ -313,9 +311,7 @@ public class SpellCastingService {
 
     private final CastCosts castCosts;
 
-
     private final GameMutationCoordinator mutationCoordinator;
-
 
     private final LifeSupport lifeSupport;
 
@@ -337,10 +333,6 @@ public class SpellCastingService {
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @Lazy
-    private DepartureService departureService;
 
     /** The sacrifice costs' payment action, which sacrifices the permanents a spell's costs name. */
     @org.springframework.beans.factory.annotation.Autowired
@@ -1687,24 +1679,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Plots the card at {@code cardIndex} of {@code player}'s hand, which has plot: exiles it for its plot cost, a
-     * special action taken any time its owner has priority during their own main phase while the stack is empty
-     * (CR 116.2k, 702.170a).
-     */
-    public void plotCard(GameData gameData, Player player, int cardIndex) {
-        UUID playerId = player.getId();
-        if (gameData.castSourceOf(playerId) != null || playerId.equals(gameData.commandCastPlayerId)
-                || gameData.isForeignHandPlay(playerId)) {
-            throw new IllegalStateException("Plot is only available from your own hand");
-        }
-        List<Card> hand = gameData.playerHands.get(playerId);
-        if (hand == null || cardIndex < 0 || cardIndex >= hand.size()) {
-            throw new IllegalArgumentException("Invalid card index");
-        }
-        plotCardFromHand(gameData, player, cardIndex);
-    }
-
-    /**
      * Whether a cast forced onto an alternative cost casts the hand card {@code attempted} as its Adventure
      * or its Omen ({@link #hasInsetSpellToCast}). An alternative cost the cast names
      * ({@link GameData#announcedAlternativeCostId}) and a warp
@@ -1730,81 +1704,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Plots again the card {@code replay} names, stopped before its plot cost was paid (a special action, CR 116.2k),
-     * once every death replacement asked about the Lich's Duel Mastery its Phyrexian mana paid with life would
-     * sacrifice is chosen, while the card is still where it was.
-     */
-    public void plotAfterLifeCostAnswers(GameData gameData, GameData.PlotReplay replay) {
-        if (replay.fromLibraryTop()) {
-            List<Card> library = gameData.playerDecks.getOrDefault(replay.player().getId(), List.of());
-            if (library.isEmpty() || !library.getFirst().getId().equals(replay.cardId())) {
-                throw new IllegalStateException("The card to plot left the top of its owner's library");
-            }
-            plotFromLibraryTop(gameData, replay.player());
-            return;
-        }
-        List<Card> hand = gameData.playerHands.getOrDefault(replay.player().getId(), List.of());
-        for (int i = 0; i < hand.size(); i++) {
-            if (hand.get(i).getId().equals(replay.cardId())) {
-                plotCardFromHand(gameData, replay.player(), i);
-                return;
-            }
-        }
-        throw new IllegalStateException("The card to plot left its owner's hand");
-    }
-
-    private void plotCardFromHand(GameData gameData, Player player, int cardIndex) {
-        if (gameData.status != GameStatus.RUNNING) {
-            throw new IllegalStateException("Game is not running");
-        }
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        if (hand == null || cardIndex < 0 || cardIndex >= hand.size()) {
-            throw new IllegalArgumentException("Invalid card index");
-        }
-        if (!CastLegality.isPlotTiming(gameData, playerId)) {
-            throw new IllegalStateException("A card can be plotted only at sorcery speed");
-        }
-        Card card = hand.get(cardIndex);
-        ManaCost plotCost = castingCostService.handPlotCost(gameData, playerId, card)
-                .orElseThrow(() -> new IllegalStateException("Card does not have plot"));
-        int modifier = castingCostService.getPlotCostModifier(gameData, playerId, card);
-        plot(gameData, player, card, plotCost, modifier, false);
-    }
-
-    /**
-     * Pays {@code plotCost}, its generic mana changed by {@code modifier}, and exiles {@code card} plotted from its
-     * player's hand, or from the top of their library when {@code fromLibraryTop}. When the life its Phyrexian mana
-     * takes would sacrifice a Lich's Duel Mastery with death replacements to choose among, it stops before paying to
-     * ask them and is made again once they are answered.
-     */
-    private void plot(GameData gameData, Player player, Card card, ManaCost plotCost, int modifier,
-                      boolean fromLibraryTop) {
-        UUID playerId = player.getId();
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        // Plotting is a special action (CR 116.2k).
-        ManaSpendContext context = paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction());
-        if (pool == null || !plotCost.canPay(pool, context, modifier)) {
-            throw new NotEnoughManaException("Not enough mana to pay plot cost");
-        }
-        if (plotCost.hasPhyrexianMana() && plotCost.payPhyrexianManaAuto(pool.copy(), context, modifier) > 0
-                && askCostSacrificesFirst(gameData, player,
-                withLifePaymentSacrifice(gameData, player, Set.of(), 1))) {
-            gameData.pendingDeathReplacementChoiceReplay = new GameData.PlotReplay(player, card.getId(), fromLibraryTop);
-            mutationCoordinator.invalidateAllPlayerViews(gameData);
-            return;
-        }
-        payManaCostWithPhyrexianAlternatives(gameData, playerId, plotCost, pool, context, modifier);
-        (fromLibraryTop ? gameData.playerDecks : gameData.playerHands).get(playerId).remove(card);
-        gameData.addToExile(playerId, card);
-        gameData.plottedCardIds.add(card.getId());
-        ActionEvents.plotted(gameData, playerId, card);
-        gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " plots ", card,
-                fromLibraryTop ? " from the top of their library." : "."));
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
-    }
-
-    /**
      * Word of Command makes the controlled player cast the chosen card during its resolution, which
      * ignores the usual timing restrictions of that card (CR 608.2g).
      */
@@ -1823,20 +1722,6 @@ public class SpellCastingService {
         // Every activation made so far applies to this same spell; none of them carries over.
         if (gameData.bindNextInstantSorceryCastFromHandToHand(playerId)) {
             entry.setReturnToHandAfterResolving(true);
-        }
-    }
-
-    /**
-     * Pays a cost whose Phyrexian symbols have already been selected by a cost replacement, for the payment
-     * {@code context} describes.
-     */
-    public void payManaCostWithPhyrexianAlternatives(GameData gameData, UUID playerId, ManaCost cost,
-                                                     ManaPool pool, ManaSpendContext context, int xValue) {
-        int phyrexianLifeCost = cost.hasPhyrexianMana()
-                ? cost.payPhyrexianManaAuto(pool, context, xValue) : 0;
-        cost.pay(pool, context, xValue);
-        if (phyrexianLifeCost > 0) {
-            lifeSupport.applyLifePayment(gameData, playerId, phyrexianLifeCost, "Phyrexian mana");
         }
     }
 
@@ -5478,7 +5363,6 @@ public class SpellCastingService {
         }
     }
 
-
     /**
      * Checks the kicker's life, forage, sacrifice, tap, return and discard costs of a kicked spell and the buyback's
      * sacrifice cost before anything is paid (CR 601.2h).
@@ -6798,35 +6682,18 @@ public class SpellCastingService {
      * (a cast from hand or the command zone, from a graveyard, from the top of a library). Nothing is asked for a
      * cast that has already paid or logged something (a commander's tax paid with life, for instance), as it can't be
      * stopped and made again. The cast also makes {@code lifePayments} separate life payments: paying life is losing it
-     * (CR 119.4), so the Lich's Duel Masteries those payments would sacrifice instead ({@link
-     * #withLifePaymentSacrifice}) are asked about with the cost's sacrifices.
+     * (CR 119.4), so the Lich's Duel Masteries those payments would sacrifice instead are
+     * asked about with the cost's sacrifices ({@link PrePaymentQuestions}).
      */
     private void askCastCostSacrificesFirst(GameData gameData, Player player, CastStartState castStart,
                                             Set<UUID> sacrificeIds, int lifePayments) {
-        Set<UUID> asked = withLifePaymentSacrifice(gameData, player, sacrificeIds, lifePayments);
-        if (asked.isEmpty() || !castStart.equals(CastStartState.of(gameData, player.getId()))) {
+        if (sacrificeIds.isEmpty() && lifePayments <= 0
+                || !castStart.equals(CastStartState.of(gameData, player.getId()))) {
             return;
         }
-        if (askCostSacrificesFirst(gameData, player, asked)) {
+        if (prePaymentQuestions.ask(gameData, player, sacrificeIds, lifePayments)) {
             throw new CastStoppedForCostSacrificeAnswers();
         }
-    }
-
-    /**
-     * {@code sacrificeIds} and the Lich's Duel Mastery sacrifices that {@code lifePayments} separate life payments by
-     * {@code player} would cause instead of losing that life (CR 119.4,
-     * {@link LifeSupport#successiveLifeLossSacrifices}).
-     */
-    private Set<UUID> withLifePaymentSacrifice(GameData gameData, Player player, Set<UUID> sacrificeIds,
-                                               int lifePayments) {
-        List<DepartureIntent> sacrifices = lifePayments > 0
-                ? lifeSupport.successiveLifeLossSacrifices(gameData, player.getId(), lifePayments) : List.of();
-        if (sacrifices.isEmpty()) {
-            return sacrificeIds;
-        }
-        Set<UUID> ids = new java.util.LinkedHashSet<>(sacrificeIds);
-        sacrifices.forEach(sacrifice -> ids.add(sacrifice.permanentId()));
-        return ids;
     }
 
     /**
@@ -6929,52 +6796,6 @@ public class SpellCastingService {
         }
         int restDemand = Math.max(0, (cost.hasX() ? xValue : 0) + additionalGenericCost);
         return cost.payPhyrexianManaAuto(pool.copy(), paymentContext(gameData, playerId, paidFor), restDemand);
-    }
-
-    /**
-     * CR 616.1 and CR 702.37e: once the costs of turning a face-down permanent face up are validated and before any
-     * is paid (or revealed), asks the death replacement questions of the permanents they sacrifice
-     * ({@code sacrificeIds}) and of the Lich's Duel Masteries that its {@code lifePayments} separate life payments would
-     * sacrifice instead (paying life is losing it, CR 119.4). When one is asked, the caller stops and turns it face up
-     * again once every answer is in; the payments then consume the answers.
-     *
-     * @return whether a question was asked
-     */
-    public boolean askTurnFaceUpCostsFirst(GameData gameData, Player player, Set<UUID> sacrificeIds, int lifePayments) {
-        return askCostSacrificesFirst(gameData, player,
-                withLifePaymentSacrifice(gameData, player, sacrificeIds, lifePayments));
-    }
-
-    /**
-     * Asks, through {@link DepartureService#askBeforePayment}, the death replacement questions of the permanents
-     * {@code player} controls among {@code sacrificeIds}, unless the payment can't be stopped and made again: while
-     * something resolves, a resolution is parked or a rerun window is open, except for a cast the cast session makes
-     * during a resolution ({@link CastSource#resolution()}), which it makes again once they are answered
-     * ({@link CastSessionService#completeResolutionCast}).
-     *
-     * @return whether a question was asked
-     */
-    private boolean askCostSacrificesFirst(GameData gameData, Player player, Set<UUID> sacrificeIds) {
-        boolean sessionResolutionCast = gameData.castSource != null && gameData.castSource.resolution() != null;
-        if (sacrificeIds.isEmpty() || !sessionResolutionCast && (gameData.currentlyResolvingControllerId != null
-                || gameData.pendingEffectResolutionEntry != null || gameData.deathReplacementsCanRerunEffect)) {
-            return false;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(player.getId(), List.of());
-        List<DepartureIntent> intents = sacrificeIds.stream()
-                .filter(id -> battlefield.stream().anyMatch(permanent -> permanent.getId().equals(id)))
-                .map(DepartureIntent::sacrifice)
-                .toList();
-        if (intents.isEmpty()) {
-            return false;
-        }
-        UUID previousCauseControllerId = gameData.currentlyResolvingControllerId;
-        try {
-            gameData.currentlyResolvingControllerId = player.getId();
-            return departureService.askBeforePayment(gameData, DepartureBatch.of(intents));
-        } finally {
-            gameData.currentlyResolvingControllerId = previousCauseControllerId;
-        }
     }
 
     /**
@@ -8201,7 +8022,7 @@ public class SpellCastingService {
     /**
      * Plays or casts the top card of {@code request.libraryOwnerId()}'s library, or of the first library open to the
      * player when it names none (Windriddle Palaces). A land is played ({@link LandPlayService}), which is no
-     * cast; plotting the card is a special action a request names itself ({@link #plotFromLibraryTop}). A spell
+     * cast; plotting the card is a special action a request names itself ({@link PlotService#plotFromLibraryTop}). A spell
      * is cast through the hand's cast pipeline ({@link #playCard(GameData, Player, CastRequest)}) from the top of that
      * library ({@link CastSource.LibraryTop}): the card leaves it as the cast begins and goes back on top when the cast
      * stops or fails (CR 601.2a, 734.1), and the cast announces every cost and choice the request names (CR 601.2b),
@@ -8340,32 +8161,6 @@ public class SpellCastingService {
     private static CastRequest sourceHandRequest(CastRequest request) {
         return request.toBuilder().cardIndex(0)
                 .forceAlternateCost(request.forceAlternateCost() || request.castFaceDown()).build();
-    }
-
-
-    /**
-     * Plots the top card of {@code player}'s library, as a permission to plot nonland cards from there allows: a
-     * special action like plotting from hand (CR 116.2k, 702.170a), taken only at sorcery speed, paying its plot cost.
-     */
-    public void plotFromLibraryTop(GameData gameData, Player player) {
-        if (gameData.status != GameStatus.RUNNING) {
-            throw new IllegalStateException("Game is not running");
-        }
-        UUID playerId = player.getId();
-        List<Card> library = gameData.playerDecks.getOrDefault(playerId, List.of());
-        if (library.isEmpty()) {
-            throw new IllegalStateException("Library is empty");
-        }
-        Card card = library.getFirst();
-        if (!castingPermissionService.canPlotNonlandCardsFromTopOfLibrary(gameData, playerId, card)) {
-            throw new IllegalStateException("The top card of your library can't be plotted");
-        }
-        if (!CastLegality.isPlotTiming(gameData, playerId)) {
-            throw new IllegalStateException("A card can be plotted only at sorcery speed");
-        }
-        plot(gameData, player, card, castingCostService.libraryTopPlotCost(gameData, playerId, card,
-                gameData.playerManaPools.get(playerId),
-                paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction())), 0, true);
     }
 
     /**

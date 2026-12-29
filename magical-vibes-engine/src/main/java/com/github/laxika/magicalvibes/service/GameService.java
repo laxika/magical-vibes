@@ -10,12 +10,10 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.CostKey;
-import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.ForetellCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaActivation;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
@@ -32,13 +30,10 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CostEffect;
-import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.rules.RoomEvent;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
-import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.cast.CastStart;
@@ -50,19 +45,14 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ManaChoiceNarrowingService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
-import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.combat.CombatService;
-import com.github.laxika.magicalvibes.service.cost.CostContext;
-import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
-import com.github.laxika.magicalvibes.service.cost.CostObjects;
-import com.github.laxika.magicalvibes.service.cost.SacrificeCostHandler;
-import com.github.laxika.magicalvibes.service.effect.AmountContext;
-import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
+import com.github.laxika.magicalvibes.service.spell.TurnFaceUpService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.spell.LandPlayService;
+import com.github.laxika.magicalvibes.service.spell.PlotService;
+import com.github.laxika.magicalvibes.service.spell.SpecialActionPayments;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -70,7 +60,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.IdentityHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Map;
@@ -121,6 +110,12 @@ public class GameService {
 
     private final LandPlayService landPlayService;
 
+    private final PlotService plotService;
+
+    private final TurnFaceUpService turnFaceUpService;
+
+    private final SpecialActionPayments specialActionPayments;
+
     private final StackResolutionService stackResolutionService;
 
     private final AbilityActivationService abilityActivationService;
@@ -133,15 +128,7 @@ public class GameService {
 
     private final ManaChoiceNarrowingService manaChoiceNarrowingService;
 
-    private final CostHandlerRegistry costHandlerRegistry;
-
-    private final AmountEvaluationService amountEvaluationService;
-
     private final CastingCostService castingCostService;
-
-    private final PotentialManaService potentialManaService;
-
-    private final TurnFaceUpCopyService turnFaceUpCopyService;
 
     private final ManaSpendRules manaSpendRules;
 
@@ -150,15 +137,13 @@ public class GameService {
                        CombatService combatService, TurnProgressionService turnProgressionService,
                        InteractionHandlerRegistry interactionHandlerRegistry,
                        SpellCastingService spellCastingService, LandPlayService landPlayService,
+                       PlotService plotService, TurnFaceUpService turnFaceUpService,
+                       SpecialActionPayments specialActionPayments,
                        StackResolutionService stackResolutionService,
                        AbilityActivationService abilityActivationService, MulliganService mulliganService,
                        GameOutcomeService gameOutcomeService, GameMutationCoordinator mutationCoordinator,
                        ManaChoiceNarrowingService manaChoiceNarrowingService,
-                       CostHandlerRegistry costHandlerRegistry,
-                       AmountEvaluationService amountEvaluationService,
                        CastingCostService castingCostService,
-                       PotentialManaService potentialManaService,
-                       TurnFaceUpCopyService turnFaceUpCopyService,
                        ManaSpendRules manaSpendRules) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
@@ -167,33 +152,17 @@ public class GameService {
         this.interactionHandlerRegistry = interactionHandlerRegistry;
         this.spellCastingService = spellCastingService;
         this.landPlayService = landPlayService;
+        this.plotService = plotService;
+        this.turnFaceUpService = turnFaceUpService;
+        this.specialActionPayments = specialActionPayments;
         this.stackResolutionService = stackResolutionService;
         this.abilityActivationService = abilityActivationService;
         this.mulliganService = mulliganService;
         this.gameOutcomeService = gameOutcomeService;
         this.mutationCoordinator = mutationCoordinator;
         this.manaChoiceNarrowingService = manaChoiceNarrowingService;
-        this.costHandlerRegistry = costHandlerRegistry;
-        this.amountEvaluationService = amountEvaluationService;
         this.castingCostService = castingCostService;
-        this.potentialManaService = potentialManaService;
-        this.turnFaceUpCopyService = turnFaceUpCopyService;
         this.manaSpendRules = manaSpendRules;
-    }
-
-    /** Compatibility constructor for focused service tests that turn nothing face up. */
-    public GameService(GameQueryService gameQueryService, GameLogService gameLogService,
-                       CombatService combatService, TurnProgressionService turnProgressionService,
-                       InteractionHandlerRegistry interactionHandlerRegistry,
-                       SpellCastingService spellCastingService, LandPlayService landPlayService,
-                       StackResolutionService stackResolutionService,
-                       AbilityActivationService abilityActivationService, MulliganService mulliganService,
-                       GameOutcomeService gameOutcomeService, GameMutationCoordinator mutationCoordinator,
-                       ManaChoiceNarrowingService manaChoiceNarrowingService) {
-        this(gameQueryService, gameLogService, combatService, turnProgressionService,
-                interactionHandlerRegistry, spellCastingService, landPlayService, stackResolutionService,
-                abilityActivationService, mulliganService, gameOutcomeService, mutationCoordinator,
-                manaChoiceNarrowingService, null, null, null, null, null, null);
     }
 
     /**
@@ -602,7 +571,7 @@ public class GameService {
         // Each restriction is ignored separately, so a player who can't afford every unpaid one
         // pays for as many as the pool covers.
         ManaPool pool = gameData.playerManaPools.get(player.getId());
-        ManaSpendContext context = specialActionContext(gameData, player.getId(), pool,
+        ManaSpendContext context = specialActionPayments.context(gameData, player.getId(), pool,
                 new ManaPaidFor.SpecialAction());
         int payableCount = 0;
         if (pool != null) {
@@ -639,8 +608,7 @@ public class GameService {
 
     private void foretellCardFor(GameData gameData, Player player, int cardIndex) {
         boolean activePlayerTurn = player.getId().equals(gameData.activePlayerId);
-        boolean canForetellDuringAnyTurn = castingCostService != null
-                && castingCostService.canForetellDuringAnyTurn(gameData, player.getId());
+        boolean canForetellDuringAnyTurn = castingCostService.canForetellDuringAnyTurn(gameData, player.getId());
         if (!activePlayerTurn && !canForetellDuringAnyTurn) {
             throw new IllegalStateException("Foretell can only be used during your turn");
         }
@@ -650,24 +618,14 @@ public class GameService {
             throw new IllegalArgumentException("Invalid card index");
         }
         Card card = hand.get(cardIndex);
-        ForetellCost foretellCost = castingCostService == null
-                ? card.getCastingOption(ForetellCast.class)
-                .map(ForetellCast::manaCostString)
-                .filter(java.util.Objects::nonNull)
-                .map(ManaCost::new)
-                .map(ForetellCost::of)
-                .orElse(null)
-                : castingCostService.getForetellCost(gameData, player.getId(), card);
-        if (foretellCost == null && (castingCostService == null
-                || !castingCostService.canForetellCard(gameData, player.getId(), card))) {
+        ForetellCost foretellCost = castingCostService.getForetellCost(gameData, player.getId(), card);
+        if (foretellCost == null && !castingCostService.canForetellCard(gameData, player.getId(), card)) {
             throw new IllegalStateException("Card does not have foretell");
         }
 
         ManaPool pool = gameData.playerManaPools.get(player.getId());
-        ManaCost cost = castingCostService == null
-                ? new ManaCost("{2}")
-                : castingCostService.getForetellActionCost(gameData, player.getId());
-        ManaSpendContext context = specialActionContext(gameData, player.getId(), pool, ManaPaidFor.foretell());
+        ManaCost cost = castingCostService.getForetellActionCost(gameData, player.getId());
+        ManaSpendContext context = specialActionPayments.context(gameData, player.getId(), pool, ManaPaidFor.foretell());
         if (pool == null || !cost.canPayForSpecialAction(pool, context)) {
             throw new IllegalStateException("Not enough mana to foretell");
         }
@@ -714,17 +672,14 @@ public class GameService {
             throw new IllegalStateException("Room door is already unlocked");
         }
 
-        ManaCost cost = castingCostService == null
-                ? new ManaCost(room.getCard().getRoomDoorManaCosts().get(doorIndex))
-                : castingCostService.getRoomUnlockCost(
-                gameData, player.getId(), room.getCard(), doorIndex);
+        ManaCost cost = castingCostService.getRoomUnlockCost(gameData, player.getId(), room.getCard(), doorIndex);
         ManaPool pool = gameData.playerManaPools.get(player.getId());
-        ManaSpendContext context = specialActionContext(gameData, player.getId(), pool,
+        ManaSpendContext context = specialActionPayments.context(gameData, player.getId(), pool,
                 ManaPaidFor.unlockDoor(room));
         if (pool == null || !cost.canPayForSpecialAction(pool, context)) {
             throw new IllegalStateException("Not enough mana to unlock that Room door");
         }
-        spellCastingService.payManaCostWithPhyrexianAlternatives(gameData, player.getId(), cost, pool, context, 0);
+        specialActionPayments.pay(gameData, player.getId(), cost, pool, context, 0);
 
         boolean wasFullyUnlocked = room.isRoomFullyUnlocked();
         room.unlockRoomDoor(doorIndex);
@@ -821,15 +776,15 @@ public class GameService {
      * costs or targets.
      */
     public void plotCard(GameData gameData, Player player, int cardIndex) {
-        act(gameData, player, PRIORITY_DECISION, actor -> spellCastingService.plotCard(gameData, actor, cardIndex));
+        act(gameData, player, PRIORITY_DECISION, actor -> plotService.plotCard(gameData, actor, cardIndex));
     }
 
     /**
      * Plots the top card of {@code player}'s library (CR 116.2k), as a permission to plot nonland cards from there
-     * allows ({@link SpellCastingService#plotFromLibraryTop}).
+     * allows ({@link PlotService#plotFromLibraryTop}).
      */
     public void plotFromLibraryTop(GameData gameData, Player player) {
-        act(gameData, player, PRIORITY_DECISION, actor -> spellCastingService.plotFromLibraryTop(gameData, actor));
+        act(gameData, player, PRIORITY_DECISION, actor -> plotService.plotFromLibraryTop(gameData, actor));
     }
 
     /** Casts a face-down spellmorph card from the battlefield. */
@@ -847,22 +802,8 @@ public class GameService {
 
     public void turnFaceUp(GameData gameData, Player player, int permanentIndex, Integer revealedHandCardIndex,
                            List<UUID> morphAdditionalCostPermanentIds) {
-        act(gameData, player, PRIORITY_DECISION, actor -> {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(actor.getId());
-            if (battlefield == null || permanentIndex < 0 || permanentIndex >= battlefield.size()) {
-                throw new IllegalArgumentException("Invalid permanent index");
-            }
-            turnFaceUpInternal(gameData, actor, battlefield.get(permanentIndex), new TurnFaceUpRequest(
-                    battlefield.get(permanentIndex).getId(), revealedHandCardIndex, morphAdditionalCostPermanentIds,
-                    null, null));
-            // Turning a permanent face up is a special action; state-based actions are checked before
-            // the player next receives priority (CR 704.3), e.g. an aura it no longer may enchant falls off.
-            // While a face-up choice is still pending (Vesuvan Shapeshifter's copy choice), the permanent is not
-            // yet in its final state, so the check waits until the choice completes.
-            if (!gameData.interaction.isAwaitingInput()) {
-                stateBasedActionService.performStateBasedActions(gameData);
-            }
-        });
+        act(gameData, player, PRIORITY_DECISION, actor -> turnFaceUpService.turnFaceUp(gameData, actor, permanentIndex,
+                revealedHandCardIndex, morphAdditionalCostPermanentIds));
     }
 
     /**
@@ -870,169 +811,7 @@ public class GameService {
      * what its costs sacrifice (CR 616.1), which the payments then consume.
      */
     public void completeTurnFaceUp(GameData gameData, Player player, TurnFaceUpRequest request) {
-        act(gameData, player, NO_GUARDS, actor -> {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(actor.getId());
-            Permanent permanent = gameQueryService.findPermanentById(gameData, request.permanentId());
-            if (battlefield == null || permanent == null || !battlefield.contains(permanent)) {
-                throw new IllegalStateException("Permanent is no longer controlled by the player");
-            }
-            turnFaceUpInternal(gameData, actor, permanent, request);
-            if (!gameData.interaction.isAwaitingInput()) {
-                stateBasedActionService.performStateBasedActions(gameData);
-            }
-        });
-    }
-
-    /**
-     * Turns {@code player}'s face-down {@code permanent} face up as {@code request} says, paying its face-up cost. The
-     * caller has already picked {@code player} and checked whatever the entry point requires.
-     */
-    private void turnFaceUpInternal(GameData gameData, Player player, Permanent permanent, TurnFaceUpRequest request) {
-        Boolean payMorphCost = request.payMorphCost();
-        Integer xValue = request.xValue();
-        if (!permanent.isFaceDown()) {
-            throw new IllegalStateException("Permanent is not face down");
-        }
-        if (gameQueryService.isTurnFaceUpPrevented(gameData, permanent)) {
-            throw new IllegalStateException("Permanent can't be turned face up during this turn");
-        }
-        boolean cloaked = permanent.isCloaked();
-        boolean manifestedOrCloaked = permanent.isManifested() || cloaked;
-        String morphCost = permanent.getCard().getMorphCost();
-        if (manifestedOrCloaked && morphCost != null) {
-            boolean normalPayable = permanent.getCard().hasType(CardType.CREATURE)
-                    && canPayTurnFaceUpManaCost(gameData, player.getId(), permanent, false);
-            boolean morphPayable = canPayTurnFaceUpManaCost(gameData, player.getId(), permanent, true);
-            if (payMorphCost == null && normalPayable && morphPayable) {
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        player.getId(), permanent.getId(), null,
-                        new ChoiceContext.TurnFaceUpCostChoice(request),
-                        List.of("Mana cost", "Morph cost"), "Choose how to turn the creature face up."));
-                return;
-            }
-            if (Boolean.TRUE.equals(payMorphCost) || (payMorphCost == null && !normalPayable && morphPayable)) {
-                manifestedOrCloaked = false;
-            }
-        }
-        String faceUpCost = manifestedOrCloaked
-                ? gameData.manaCostStringOf(permanent.getCard()) : morphCost;
-        if (manifestedOrCloaked && !permanent.getCard().hasType(CardType.CREATURE)) {
-            throw new IllegalStateException("Face-down permanent is not a creature card");
-        }
-        if (!manifestedOrCloaked && permanent.getCard().isSpellmorph()) {
-            throw new IllegalStateException("Spellmorph cards are cast from the battlefield instead");
-        }
-        if ((!manifestedOrCloaked && morphCost == null) || (manifestedOrCloaked && faceUpCost == null)
-                || (!manifestedOrCloaked && (gameData.losesAllAbilitiesByEffect(permanent)
-                || gameQueryService.computeStaticBonus(gameData, permanent).losesAllAbilities()))) {
-            throw new IllegalStateException("Permanent cannot be turned face up");
-        }
-        Integer handCardIndex = request.handCardIndex();
-        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
-        CostObjects costObjects = new CostObjects(request.costPermanentIds(),
-                handCardIndex == null || handCardIndex < 0 || handCardIndex >= hand.size()
-                        ? List.of() : List.of(hand.get(handCardIndex)), List.of());
-        CostContext costContext = CostContext.turningFaceUp(gameData, player, permanent);
-        List<CostEffect> nonManaCosts = manifestedOrCloaked ? List.of() : permanent.getCard().getMorphNonManaCosts();
-        nonManaCosts.forEach(cost -> requirePayable(costContext, cost, costObjects));
-
-        ManaCost cost = turnFaceUpManaCost(gameData, player.getId(), permanent, !manifestedOrCloaked);
-        List<ManaCost> payableCosts = castingCostService.withinPayableLifeForSpecialAction(
-                gameData, player.getId(), cost);
-        ManaPool pool = gameData.playerManaPools.get(player.getId());
-        if (pool == null) {
-            pool = new ManaPool();
-        }
-        // The X choice keeps the payment method, which isn't asked again once X is chosen.
-        Boolean pickedPayment = manifestedOrCloaked ? payMorphCost : Boolean.TRUE;
-        ManaPaidFor.SpecialAction turnFaceUp = ManaPaidFor.turnFaceUp(permanent,
-                faceUpCost(permanent, !manifestedOrCloaked));
-        ManaSpendContext context = specialActionContext(gameData, player.getId(), pool, turnFaceUp);
-        if (manifestedOrCloaked && cost.hasX() && xValue == null) {
-            // CR 107.3g: a card off the stack treats the {X} in its mana cost as 0, so a manifested or
-            // cloaked creature turned face up for its mana cost never asks for X.
-            xValue = 0;
-        }
-        int effectiveXValue = xValue != null ? xValue : 0;
-        boolean payableNow = effectiveXValue >= 0 && canPayAny(payableCosts, pool, context, effectiveXValue);
-        boolean asksX = cost.hasX() && xValue == null;
-        if (asksX || !payableNow) {
-            ManaPool potentialPool = potentialManaService.buildManaWindowPool(gameData, player.getId());
-            ManaSpendContext potentialContext = specialActionContext(gameData, player.getId(), potentialPool, turnFaceUp);
-            int maxX = payableCosts.stream().mapToInt(payable -> payable.calculateMaxX(potentialPool, potentialContext, 0))
-                    .max().orElse(0);
-            if (asksX ? maxX <= 0 && !payableNow
-                    : !canPayAny(payableCosts, potentialPool, potentialContext, effectiveXValue)) {
-                throw new IllegalStateException("Not enough mana to turn the permanent face up");
-            }
-            beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost, maxX,
-                    request.withPayMorphCost(pickedPayment));
-            return;
-        }
-
-        Set<UUID> sacrificeIds = nonManaCosts.stream()
-                .anyMatch(nonMana -> costHandlerRegistry.handlerFor(nonMana) instanceof SacrificeCostHandler<?>)
-                ? new LinkedHashSet<>(request.costPermanentIds()) : Set.of();
-        int lifePayments = (int) nonManaCosts.stream().filter(PayLifeCost.class::isInstance).count()
-                + (cost.hasPhyrexianMana() && cost.payPhyrexianManaAuto(pool.copy(), context, effectiveXValue) > 0 ? 1 : 0);
-        if (spellCastingService.askTurnFaceUpCostsFirst(gameData, player, sacrificeIds, lifePayments)) {
-            gameData.pendingDeathReplacementChoiceReplay = new GameData.TurnFaceUpReplay(player, request);
-            mutationCoordinator.invalidateAllPlayerViews(gameData);
-            return;
-        }
-        spellCastingService.payManaCostWithPhyrexianAlternatives(
-                gameData, player.getId(), cost, pool, context, effectiveXValue);
-        nonManaCosts.forEach(nonMana -> costHandlerRegistry.handlerFor(nonMana).pay(costContext, nonMana, 0, costObjects));
-        finishTurningFaceUp(gameData, permanent, player.getId(), xValue, !manifestedOrCloaked, !manifestedOrCloaked);
-    }
-
-    /** Refuses {@code objects} that {@code cost}, a part of turning a permanent face up, can't be paid with. */
-    private <C extends CostEffect> void requirePayable(CostContext context, C cost, CostObjects objects) {
-        GameActionException.throwIfPresent(costHandlerRegistry.handlerFor(cost).check(context, cost, 0, objects));
-    }
-
-    private static boolean canPayAny(List<ManaCost> costs, ManaPool pool, ManaSpendContext context, int xValue) {
-        return costs.stream().anyMatch(cost -> cost.canPay(pool, context, xValue));
-    }
-
-    /**
-     * The mana it takes {@code playerId} to turn {@code permanent} face up: its morph or disguise cost's when
-     * {@code morphPayment}, else the card's mana cost, as the effects that change it leave it. Cost increases are paid
-     * for a cost that has no mana of its own too.
-     */
-    private ManaCost turnFaceUpManaCost(GameData gameData, UUID playerId, Permanent permanent, boolean morphPayment) {
-        Card card = permanent.getCard();
-        ManaCost cost = new ManaCost(morphPayment ? card.getMorphCost() : gameData.manaCostStringOf(card));
-        int modifier = castingCostService.getTurnFaceUpCostModifier(gameData, playerId, card, permanent.getId());
-        if (morphPayment && card.getMorphCostReduction() != null) {
-            modifier -= amountEvaluationService.evaluate(gameData, card.getMorphCostReduction(),
-                    AmountContext.forCasting(playerId));
-        }
-        if (faceUpCost(permanent, morphPayment) == ManaPaidFor.FaceUpCost.MORPH) {
-            // Disguise is a separate keyword from morph, so "morph costs" effects leave it alone, however the
-            // permanent became face down (CR 701.40d, 701.58d).
-            modifier += castingCostService.getMorphCostModifier(gameData, playerId, card);
-        }
-        if (modifier > 0) {
-            cost = cost.increasedBy(new ManaCost("{" + modifier + "}"));
-        } else if (modifier < 0) {
-            cost = cost.reducedBy(new ManaCost("{" + -modifier + "}"));
-        }
-        cost = castingCostService.applyManaCostPaymentAlternatives(gameData, playerId, cost);
-        return gameQueryService.canPayBlackManaWithLife(gameData, playerId) ? cost.withBlackManaAsPhyrexian() : cost;
-    }
-
-    private boolean canPayTurnFaceUpManaCost(GameData gameData, UUID playerId, Permanent permanent,
-                                             boolean morphPayment) {
-        if (!morphPayment && gameData.manaCostStringOf(permanent.getCard()) == null) {
-            return false;
-        }
-        ManaPool actualPool = gameData.playerManaPools.get(playerId);
-        ManaPool pool = actualPool == null ? new ManaPool() : actualPool;
-        return canPayAny(castingCostService.withinPayableLifeForSpecialAction(gameData, playerId,
-                turnFaceUpManaCost(gameData, playerId, permanent, morphPayment)), pool,
-                specialActionContext(gameData, playerId, pool,
-                        ManaPaidFor.turnFaceUp(permanent, faceUpCost(permanent, morphPayment))), 0);
+        act(gameData, player, NO_GUARDS, actor -> turnFaceUpService.turnFaceUpAgain(gameData, actor, request));
     }
 
     /**
@@ -1043,100 +822,25 @@ public class GameService {
         return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, paidFor);
     }
 
-    /**
-     * {@code playerId}'s payment from {@code pool} for the special action {@code action}, so restricted mana is judged
-     * against what the action is.
-     */
-    private ManaSpendContext specialActionContext(GameData gameData, UUID playerId, ManaPool pool,
-                                                  ManaPaidFor.SpecialAction action) {
-        return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, action);
-    }
-
-    /**
-     * The cost paid to turn {@code permanent} face up: its morph or disguise cost when {@code payingFaceUpAbilityCost}
-     * (a cloaked or manifested card with morph or disguise may be turned face up for it, CR 701.58c, 701.58d),
-     * otherwise the mana cost of the manifested or cloaked card.
-     */
-    private static ManaPaidFor.FaceUpCost faceUpCost(Permanent permanent, boolean payingFaceUpAbilityCost) {
-        if (payingFaceUpAbilityCost) {
-            return permanent.isFaceDownWard() || permanent.getCard().hasKeyword(Keyword.DISGUISE)
-                    ? ManaPaidFor.FaceUpCost.DISGUISE : ManaPaidFor.FaceUpCost.MORPH;
-        }
-        return permanent.isCloaked()
-                ? ManaPaidFor.FaceUpCost.CLOAKED_MANA_COST : ManaPaidFor.FaceUpCost.MANIFESTED_MANA_COST;
-    }
-
     /** Turns a targeted face-down creature face up without using its morph or disguise action. */
     public void turnPermanentFaceUpWithoutPayingManaCost(GameData gameData, Permanent permanent) {
         act(gameData, null, NO_GUARDS, ignored ->
-                turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent, FaceUpTypeCheck.EFFECTIVE_CREATURE));
+                turnFaceUpService.turnFaceUpWithoutPaying(gameData, permanent,
+                        TurnFaceUpService.TypeCheck.EFFECTIVE_CREATURE));
     }
 
     /** Turns a face-down permanent face up without paying its mana cost, whatever its printed card type. */
     public void turnPermanentFaceUpWithoutPayingManaCostOfAnyType(GameData gameData, Permanent permanent) {
         act(gameData, null, NO_GUARDS, ignored ->
-                turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent, FaceUpTypeCheck.NONE));
+                turnFaceUpService.turnFaceUpWithoutPaying(gameData, permanent,
+                        TurnFaceUpService.TypeCheck.NONE));
     }
 
     /** Turns a face-down permanent face up when its printed card is a creature. */
     public void turnPermanentFaceUpIfCreatureCardWithoutPayingManaCost(GameData gameData, Permanent permanent) {
         act(gameData, null, NO_GUARDS, ignored ->
-                turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent, FaceUpTypeCheck.ORIGINAL_CREATURE));
-    }
-
-    private enum FaceUpTypeCheck { EFFECTIVE_CREATURE, ORIGINAL_CREATURE, NONE }
-
-    private void turnPermanentFaceUpWithoutPayingManaCost(GameData gameData, Permanent permanent,
-                                                           FaceUpTypeCheck typeCheck) {
-        if (permanent == null || !permanent.isFaceDown()
-                || !faceUpTypeCheckPasses(gameData, permanent, typeCheck)
-                || gameQueryService.isTurnFaceUpPrevented(gameData, permanent)) {
-            return;
-        }
-        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        if (controllerId == null) {
-            return;
-        }
-        finishTurningFaceUp(gameData, permanent, controllerId, null, false, false);
-    }
-
-    private boolean faceUpTypeCheckPasses(GameData gameData, Permanent permanent, FaceUpTypeCheck typeCheck) {
-        return switch (typeCheck) {
-            case EFFECTIVE_CREATURE -> gameQueryService.isCreature(gameData, permanent);
-            case ORIGINAL_CREATURE -> permanent.getOriginalCard().hasType(CardType.CREATURE);
-            case NONE -> true;
-        };
-    }
-
-    private void finishTurningFaceUp(GameData gameData, Permanent permanent, UUID controllerId,
-                                     Integer xValue, boolean autoPass, boolean paidTurnFaceUpCost) {
-        permanent.turnFaceUp();
-        // An effect that turns up a creature that "has not been turned face up" is over for it (Illusionary Mask).
-        permanent.setTurnsFaceUpOnDamageOrTap(false);
-        if (turnFaceUpCopyService != null) {
-            turnFaceUpCopyService.applyTurnFaceUpReplacements(gameData, controllerId, permanent, paidTurnFaceUpCost,
-                    xValue != null ? xValue : 0);
-            if (turnFaceUpCopyService.prepareChoice(gameData, permanent, controllerId, paidTurnFaceUpCost)) {
-                return;
-            }
-        }
-        gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is turned face up."));
-
-        if (turnFaceUpCopyService != null) {
-            turnFaceUpCopyService.turnedFaceUp(gameData, permanent, controllerId, xValue != null ? xValue : 0);
-        }
-        if (autoPass) {
-            turnProgressionService.resolveAutoPass(gameData);
-        }
-    }
-
-    private void beginTurnFaceUpXChoice(GameData gameData, Player player, Permanent permanent,
-                                        String morphCost, int maxX, TurnFaceUpRequest request) {
-        GameText.ObjectRef name = FaceDownVisibility.ref(gameData, permanent);
-        GameText prompt = GameText.builder().text("Choose a value for X to turn ").ref(name)
-                .text(" face up (" + morphCost + ").").build();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.TurnFaceUpXValueChoice(
-                player.getId(), request, morphCost, maxX, prompt, GameText.of(name)));
+                turnFaceUpService.turnFaceUpWithoutPaying(gameData, permanent,
+                        TurnFaceUpService.TypeCheck.ORIGINAL_CREATURE));
     }
 
     /**

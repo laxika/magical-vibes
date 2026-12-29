@@ -35,6 +35,8 @@ public class PermanentChoiceHandlerService {
             mayAbilityHandlerServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<
             com.github.laxika.magicalvibes.service.spell.SpellCastingService> spellCastingServiceProvider;
+    private final org.springframework.beans.factory.ObjectProvider<
+            com.github.laxika.magicalvibes.service.spell.PlotService> plotServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.GameService>
             gameServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<
@@ -141,7 +143,7 @@ public class PermanentChoiceHandlerService {
                     () -> gameServiceProvider.getObject()
                             .completeTurnFaceUp(gameData, turnFaceUpReplay.player(), turnFaceUpReplay.request()));
             case GameData.PlotReplay plotReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> spellCastingServiceProvider.getObject().plotAfterLifeCostAnswers(gameData, plotReplay));
+                    () -> plotServiceProvider.getObject().plotAfterLifeCostAnswers(gameData, plotReplay));
             case GameData.MayPaymentReplay mayReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> mayEffectHandlerRegistry.getHandler(mayReplay.ability().effects().getFirst())
                             .handle(gameData, mayReplay.player(), true, mayReplay.ability()));

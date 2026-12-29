@@ -452,7 +452,8 @@ class SpellCastingServiceTest {
         landPlayService = new LandPlayService(gameQueryService, castingPermissionService, landPlayLegality,
                 actionAvailabilityService, manaSpendRules, playPermissionUse, permanentRemovalService,
                 battlefieldEntryService, turnProgressionService, gameLogService);
-        svc = new SpellCastingService(cardRevealService, landPlayService, playPermissionUse, null,
+        svc = new SpellCastingService(cardRevealService, landPlayService, playPermissionUse,
+                new PrePaymentQuestions(lifeSupport, departureService), null,
                 new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(gameQueryService,
                         predicateEvaluationService, amountEvaluationService),
                 gameQueryService, predicateEvaluationService,
@@ -477,7 +478,6 @@ class SpellCastingServiceTest {
                 new SpellCastFinalizer(gameQueryService, predicateEvaluationService,
                         gameLogService, spellEvents, targetTriggers),
                 playerInputService);
-        org.springframework.test.util.ReflectionTestUtils.setField(svc, "departureService", departureService);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "permanentSacrificePaymentSupport",
                 sacrificeSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "castAnnouncer", castAnnouncer);

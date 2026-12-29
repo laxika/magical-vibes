@@ -23,6 +23,11 @@ import com.github.laxika.magicalvibes.service.interaction.BlockerDeclarationInte
 import com.github.laxika.magicalvibes.service.interaction.CombatDamageAssignmentInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.spell.LandPlayService;
+import com.github.laxika.magicalvibes.service.spell.PlotService;
+import com.github.laxika.magicalvibes.service.spell.SpecialActionPayments;
+import com.github.laxika.magicalvibes.service.spell.TurnFaceUpService;
+import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -88,12 +93,17 @@ class CombatDecisionRetryEventTest {
                 interactions,
                 mock(SpellCastingService.class),
                 mock(LandPlayService.class),
+                mock(PlotService.class),
+                mock(TurnFaceUpService.class),
+                mock(SpecialActionPayments.class),
                 mock(StackResolutionService.class),
                 mock(AbilityActivationService.class),
                 mock(MulliganService.class),
                 mock(GameOutcomeService.class),
                 coordinator,
-                mock(ManaChoiceNarrowingService.class));
+                mock(ManaChoiceNarrowingService.class),
+                mock(CastingCostService.class),
+                mock(ManaSpendRules.class));
     }
 
     @Test

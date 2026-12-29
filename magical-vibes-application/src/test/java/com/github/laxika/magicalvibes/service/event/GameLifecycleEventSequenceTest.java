@@ -28,6 +28,11 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.KarnRestartGameEff
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.spell.LandPlayService;
+import com.github.laxika.magicalvibes.service.spell.PlotService;
+import com.github.laxika.magicalvibes.service.spell.SpecialActionPayments;
+import com.github.laxika.magicalvibes.service.spell.TurnFaceUpService;
+import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -152,12 +157,17 @@ class GameLifecycleEventSequenceTest {
                 new InteractionHandlerRegistry(() -> mock(GameMutationCoordinator.class)),
                 mock(SpellCastingService.class),
                 mock(LandPlayService.class),
+                mock(PlotService.class),
+                mock(TurnFaceUpService.class),
+                mock(SpecialActionPayments.class),
                 mock(StackResolutionService.class),
                 mock(AbilityActivationService.class),
                 mock(MulliganService.class),
                 outcomeService,
                 coordinator,
-                mock(ManaChoiceNarrowingService.class));
+                mock(ManaChoiceNarrowingService.class),
+                mock(CastingCostService.class),
+                mock(ManaSpendRules.class));
 
         gameService.surrender(gameData, player1);
 
