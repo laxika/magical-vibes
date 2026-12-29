@@ -9,28 +9,25 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 136. The last two steps of one description for targets in graveyards
+## 136. The last step of one description for targets in graveyards
 
 **Status:** in progress · **Found:** 2026-12-28, architecture survey
 
 **What there is.** Every effect states the target cards it takes in graveyards (`CardEffect.graveyardTargets()`), one service judges them
-(`GraveyardTargetGroups`), and a spell's are chosen in its cast session before its costs. The separate chains for each zone are gone.
+(`GraveyardTargetGroups`), a spell's are chosen in its cast session before its costs, and an open question holds what it is for
+(`MultiGraveyardChoiceContext`). The separate chains for each zone are gone.
 
 **Left.**
 
-1. `GraveyardTargetOperationState` still holds loose fields for the open question, which one use can leave behind for the next. Each use should be
-   a context record on `PendingInteraction.MultiGraveyardChoice`. Written, compiled and not tested: ref `refactor/R136-stage5` in the work
-   repository `~/.cache/mv-refactor/repo.git`; `progress/R136.md` there says how to go on.
-2. Fold the records that hold nothing but "which cards" and "where to" into the verbs over `Subjects.targetGraveyardCards(...)`: put on top of the
-   library, shuffle into the library, one of each filter, the chosen creature type, and the plain returns to hand and exiles (plan, stage 6).
-   `ReturnTargetCardsFromGraveyardToBattlefieldEffect` stays for entry 137.
+Fold the records that hold nothing but "which cards" and "where to" into the verbs over `Subjects.targetGraveyardCards(...)`: put on top of the
+library, shuffle into the library, one of each filter, the chosen creature type, and the plain returns to hand and exiles.
+`ReturnTargetCardsFromGraveyardToBattlefieldEffect` stays for entry 137.
 
 **Prompt to start it:**
 
 ```
 Do the rest of refactors-to-do.md entry 136. Read AGENTS.md, agent-docs/ARCHITECTURE.md, architecture/casting-stack.md and the graveyard target part of
-agent-docs/SUBJECTS_REFERENCE.md first. Take the state object first, with a cast cancelled at its graveyard question as a test. Then fold one record per
-batch, with the card tests of its cards. Don't commit.
+agent-docs/SUBJECTS_REFERENCE.md first. Fold one record per batch, with the card tests of its cards. Don't commit.
 ```
 
 ---
@@ -451,10 +448,7 @@ About 75 unread service fields, 65 unused loggers and 214 constructors without a
 
 - `CastAnnouncer`: `manaSpendRules`, `predicateEvaluationService`, `targetLegalityService`
 - `SpellCastingService`: `graveyardService`, `permanentCounterSupport`, `targetTriggers`
-- `GraveyardChoiceHandlerService`: `battlefieldEntryBatchSupport`, `destructionSupport`, `drawServiceProvider`, `permanentCounterSupport`,
-  `resolutionCostPaymentService`
 - `GameSimulator`: `gameRegistry`
-- `GraveyardTargetingSupport.Target`: the constructor `(filter, scope, String, int)`
 
 Check each again first, then delete them, also in the tests that build the classes with mocks.
 

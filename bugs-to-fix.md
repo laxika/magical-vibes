@@ -613,3 +613,30 @@ Breeding Pool) exiles the next cards and ignores the land that is entering. The 
 still in the library as the choice is made (a batch does keep it there) that card is exiled. Whether playing a single land from the top of the library
 is affected too was not checked. **Likely fix:** skip `PreEntryChoiceSupport.cardIdsEnteringTogether` there, as the discard of a hand and the mill do; the
 check that the library has enough cards may have to leave them out as well.
+
+---
+
+## 746. K'rrik and life limits are missing from plot and Room-unlock costs
+
+**Found:** 2026-12-29, refactors entry 138, stage 0 (read in the code, not run)
+
+K'rrik, Son of Yawgmoth ("for each {B} in a cost, you may pay 2 life rather than pay that mana") applies to every cost, so to the
+special actions too. Turning a permanent face up now reads it (it didn't: tested in `KrrikSonOfYawgmothTest`), but the plot costs
+(`CastingCostService.handPlotCost`, `libraryTopPlotCost`) and Room-unlock costs (`getRoomUnlockCost`) never turn {B} into a symbol
+payable with life. Besides, both plots (`SpellCastingService`, the two `plotCost.canPay` checks) take life for a Phyrexian symbol as
+always payable, so a player with 1 life, or one who can't lose life (CR 119.4, 119.8), isn't refused; and `libraryTopPlotCost`
+picks its cost with `withinPayableLife`, which an Angel of Jubilation limits though plotting is a special action.
+
+**Likely fix:** as in `GameService.turnFaceUpManaCost`: `withBlackManaAsPhyrexian()` when `canPayBlackManaWithLife`, then judge
+`withinPayableLifeForSpecialAction` instead of the cost itself. Failing test first.
+
+---
+
+## 747. A manifested card is offered its morph cost though the non-mana part can't be paid
+
+**Found:** 2026-12-29, refactors entry 138, stage 0 (read in the code, not run)
+
+`GameService.canPayTurnFaceUpManaCost` judges only the mana of a morph cost. A manifested Zombie Cutthroat of a player with 4 life and
+{3}{B}{B} is asked "Mana cost" or "Morph cost", and the second answer is refused. Nothing wrong is ever paid.
+
+**Likely fix:** let the morph option also need `CostHandler.canPay` of each of `Card.getMorphNonManaCosts`.

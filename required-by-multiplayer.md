@@ -470,3 +470,14 @@ game has two players and none of the third's cards.
 "If defending player controls more lands than you" of an ability whose defending player has left the game should use the last known information about that player (CR 800.4i). A player never leaves
 `orderedPlayerIds` today, and once one does, `ConditionEvaluationService.playersInScope` and `AmountEvaluationService.playersInScope` take them for no such player: the condition isn't met and an amount is 0. Nothing records what
 they had. `ConditionEvaluationServicePlayerComparisonTest.playerWhoLeft` pins today's answer.
+
+## 37. "An opponent gains life" as a cost gives the life to every opponent
+
+**Found:** 2026-12-29, survey for refactors entry 138
+
+Invigorate ("you may have an opponent gain 3 life") and Roar of Jukai ("Splice onto Arcane—An opponent gains 5 life") are written with
+`EachOpponentGainsLifeCastingCost`, like Reverent Silence and Skyshroud Cutter, which do say "each other player". With several
+opponents each of them gains the life, and the cost is refused when any one of them can't gain life, where one who can is enough
+(CR 119.7). With two players there is no difference. Read in the code, not run.
+
+**Likely fix:** once entry 138 has moved these to `OpponentGainsLifeCost`, give the two cards its one-opponent form and ask the caster which.
