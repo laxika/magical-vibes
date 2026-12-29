@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.cards.i.InspiringStatuary;
+import com.github.laxika.magicalvibes.cards.s.SilvergillAdept;
+import com.github.laxika.magicalvibes.cards.s.SoulbrightSeeker;
 import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
 import com.github.laxika.magicalvibes.cards.s.SeasonOfTheBold;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -1188,6 +1191,94 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(17);
             harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        }
+    }
+
+    @Nested
+    @DisplayName("An additional cost whose mana side improvise helps pay")
+    class CostWayWithImprovise {
+
+        private Permanent statuary;
+
+        @org.junit.jupiter.api.BeforeEach
+        void statuaryGrantsImprovise() {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            statuary = harness.addToBattlefieldAndReturn(player1, new InspiringStatuary());
+        }
+
+        private void begin(Card... hand) {
+            harness.setHand(player1, List.of(hand));
+            gs.beginCast(gd, player1, CastStart.fromHand(0));
+        }
+
+        @Test
+        @CardUsed({SilvergillAdept.class, InspiringStatuary.class})
+        @DisplayName("Pays the mana side when only an artifact tapped for improvise makes up its mana")
+        void improvisePaysTheOnlyPayableSide() {
+            harness.addMana(player1, ManaColor.BLUE, 4);
+
+            begin(new SilvergillAdept());
+
+            assertThat(gd.interaction.activeInteraction()).isNull();
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Silvergill Adept"));
+            assertThat(statuary.isTapped()).isTrue();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @CardUsed({SilvergillAdept.class, InspiringStatuary.class})
+        @DisplayName("Offers the mana side beside the reveal when improvise makes up its mana")
+        void improviseMakesTheManaSideAChoice() {
+            harness.addMana(player1, ManaColor.BLUE, 4);
+
+            begin(new SilvergillAdept(), new SilvergillAdept());
+
+            assertThat(harness.optionLabels(player1)).hasSize(2);
+        }
+
+        @Test
+        @CardUsed({SilvergillAdept.class, InspiringStatuary.class})
+        @DisplayName("Doesn't offer the mana side when even improvise leaves some of its mana unpaid")
+        void revealsWhenImproviseIsNotEnough() {
+            harness.addMana(player1, ManaColor.BLUE, 3);
+
+            begin(new SilvergillAdept(), new SilvergillAdept());
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        }
+
+        @Test
+        @CardUsed({SoulbrightSeeker.class, InspiringStatuary.class})
+        @DisplayName("Pays the mana owed for beholding nothing with an artifact tapped for improvise")
+        void improvisePaysForADeclinedBehold() {
+            harness.addMana(player1, ManaColor.RED, 2);
+
+            begin(new SoulbrightSeeker());
+
+            assertThat(gd.interaction.activeInteraction()).isNull();
+            assertThat(gd.stack).hasSize(1);
+            assertThat(statuary.isTapped()).isTrue();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @CardUsed({SoulbrightSeeker.class, InspiringStatuary.class})
+        @DisplayName("Asks for no more mana than its mana cost once it beholds a card")
+        void beholdingOwesNoMana() {
+            SoulbrightSeeker beheld = new SoulbrightSeeker();
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            begin(new SoulbrightSeeker(), beheld);
+            if (gd.interaction.activeInteraction() instanceof PendingInteraction.MultiGraveyardChoice) {
+                harness.handleMultipleCardsChosen(player1, List.of(beheld.getId()));
+            }
+
+            assertThat(gd.interaction.activeInteraction()).isNull();
+            assertThat(gd.stack).hasSize(1);
+            assertThat(statuary.isTapped()).isFalse();
         }
     }
 

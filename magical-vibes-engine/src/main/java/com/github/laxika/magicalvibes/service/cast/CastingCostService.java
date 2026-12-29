@@ -2429,8 +2429,8 @@ public class CastingCostService {
     }
 
     /** {@link #canPayTotalMana(GameData, UUID, Card, ManaCost, int, ManaPool, Zone)} spending mana as {@code context} says. */
-    private boolean canPayTotalMana(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalCost,
-                                    ManaPool pool, ManaSpendContext context, Zone sourceZone) {
+    public boolean canPayTotalMana(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalCost,
+                                   ManaPool pool, ManaSpendContext context, Zone sourceZone) {
         int afterDelve = additionalCost - maximumDelveReduction(gameData, playerId, spell, cost, additionalCost);
         List<ManaCost> costs = withinPayableLife(gameData, playerId, cost);
         if (spell.isRequiresCreatureMana()) {

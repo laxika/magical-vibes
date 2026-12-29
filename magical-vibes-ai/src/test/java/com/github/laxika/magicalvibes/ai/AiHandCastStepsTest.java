@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.i.InspiringStatuary;
+import com.github.laxika.magicalvibes.cards.s.SilvergillAdept;
+import com.github.laxika.magicalvibes.cards.s.SoulbrightSeeker;
 import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.cards.d.DeathPulse;
 import com.github.laxika.magicalvibes.cards.e.EarthRumble;
@@ -541,6 +544,38 @@ class AiHandCastStepsTest {
         castPlanned(difficulty);
 
         cast(hauler);
+        assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({SilvergillAdept.class, InspiringStatuary.class, Island.class})
+    @DisplayName("Taps an artifact for improvise to pay the mana side of an additional cost it can't pay otherwise")
+    void improvisesForTheManaSideOfAnAdditionalCost(Difficulty difficulty) {
+        put(player1, new InspiringStatuary());
+        lands(4, Island::new);
+        SilvergillAdept adept = new SilvergillAdept();
+        hand(adept);
+
+        castPlanned(difficulty);
+
+        cast(adept);
+        assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({SoulbrightSeeker.class, InspiringStatuary.class, Mountain.class})
+    @DisplayName("Taps an artifact for improvise to pay the mana it owes for beholding nothing")
+    void improvisesForADeclinedBehold(Difficulty difficulty) {
+        put(player1, new InspiringStatuary());
+        lands(2, Mountain::new);
+        SoulbrightSeeker seeker = new SoulbrightSeeker();
+        hand(seeker);
+
+        castPlanned(difficulty);
+
+        cast(seeker);
         assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
     }
 
