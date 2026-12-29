@@ -20,6 +20,8 @@ import com.github.laxika.magicalvibes.cards.r.RecklessSpite;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.l.LivingLands;
 import com.github.laxika.magicalvibes.cards.c.CrashingWave;
+import com.github.laxika.magicalvibes.cards.c.CodieVociferousCodex;
+import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
 import com.github.laxika.magicalvibes.cards.s.SpoilsOfWar;
 import com.github.laxika.magicalvibes.cards.n.NilsDisciplineEnforcer;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
@@ -2938,6 +2940,55 @@ class MediumAiDecisionEngineTest {
         harness.setHand(aiPlayer, List.of(hazard));
 
         assertThat(ai.prepareModalSpellCast(gd, hazard).modeIndex()).isZero();
+    }
+
+    @Test
+    @CardUsed({CodieVociferousCodex.class, FlamescrollCelebrant.class, Mountain.class, Plains.class})
+    @DisplayName("Medium AI casts only a double-faced card's instant face while it can't cast permanent spells")
+    void castsOnlyInstantFaceWhilePermanentSpellsAreProhibited() {
+        giveAiPriority();
+        harness.addToBattlefield(aiPlayer, new CodieVociferousCodex());
+        for (int i = 0; i < 2; i++) {
+            harness.addToBattlefieldAndReturn(aiPlayer, new Mountain()).setSummoningSick(false);
+        }
+        FlamescrollCelebrant celebrant = new FlamescrollCelebrant();
+        harness.setHand(aiPlayer, List.of(celebrant));
+        assertThat(ai.prepareModalSpellCast(gd, celebrant)).isNull();
+
+        for (int i = 0; i < 2; i++) {
+            harness.addToBattlefieldAndReturn(aiPlayer, new Plains()).setSummoningSick(false);
+        }
+        assertThat(ai.prepareModalSpellCast(gd, celebrant).modeIndex()).isEqualTo(1);
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Flamescroll Celebrant"));
+    }
+
+    @Test
+    @CardUsed({FlamescrollCelebrant.class, Mountain.class, Plains.class})
+    @DisplayName("Medium AI picks a creature // instant card's creature face only when it could cast a creature")
+    void picksCreatureFaceOnlyAtSorceryTiming() {
+        giveAiPriority();
+        for (int i = 0; i < 2; i++) {
+            harness.addToBattlefieldAndReturn(aiPlayer, new Mountain()).setSummoningSick(false);
+        }
+        for (int i = 0; i < 2; i++) {
+            harness.addToBattlefieldAndReturn(aiPlayer, new Plains()).setSummoningSick(false);
+        }
+        FlamescrollCelebrant celebrant = new FlamescrollCelebrant();
+        harness.setHand(aiPlayer, List.of(celebrant));
+        harness.forceStep(TurnStep.UPKEEP);
+        assertThat(ai.prepareModalSpellCast(gd, celebrant).modeIndex()).isEqualTo(1);
+
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        assertThat(ai.prepareModalSpellCast(gd, celebrant).modeIndex()).isZero();
     }
 
     @Test

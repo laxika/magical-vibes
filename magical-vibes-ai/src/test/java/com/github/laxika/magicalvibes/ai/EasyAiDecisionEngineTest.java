@@ -18,6 +18,8 @@ import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.p.PreyUpon;
 import com.github.laxika.magicalvibes.cards.l.LivingLands;
 import com.github.laxika.magicalvibes.cards.c.CrashingWave;
+import com.github.laxika.magicalvibes.cards.c.CodieVociferousCodex;
+import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
 import com.github.laxika.magicalvibes.cards.s.SpoilsOfWar;
 import com.github.laxika.magicalvibes.cards.n.NilsDisciplineEnforcer;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
@@ -1577,6 +1579,47 @@ class EasyAiDecisionEngineTest {
             testHarness.setHand(aiTestPlayer, List.of(hazard));
 
             assertThat(easyAi.prepareModalSpellCast(testGd, hazard).modeIndex()).isZero();
+        }
+
+        @Test
+        @CardUsed({CodieVociferousCodex.class, FlamescrollCelebrant.class, Mountain.class, Plains.class})
+        @DisplayName("Easy AI casts only a double-faced card's instant face while it can't cast permanent spells")
+        void castsOnlyInstantFaceWhilePermanentSpellsAreProhibited() {
+            giveAiPriority();
+            testHarness.addToBattlefield(aiTestPlayer, new CodieVociferousCodex());
+            giveManaSources(Mountain::new, 2);
+            FlamescrollCelebrant celebrant = new FlamescrollCelebrant();
+            testHarness.setHand(aiTestPlayer, List.of(celebrant));
+            assertThat(easyAi.prepareModalSpellCast(testGd, celebrant)).isNull();
+
+            giveManaSources(Plains::new, 2);
+            assertThat(easyAi.prepareModalSpellCast(testGd, celebrant).modeIndex()).isEqualTo(1);
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+            assertThat(testGd.stack).noneMatch(entry -> entry.getCard().getName().equals("Flamescroll Celebrant"));
+        }
+
+        @Test
+        @CardUsed({FlamescrollCelebrant.class, Mountain.class, Plains.class})
+        @DisplayName("Easy AI picks a creature // instant card's creature face only when it could cast a creature")
+        void picksCreatureFaceOnlyAtSorceryTiming() {
+            giveAiPriority();
+            giveManaSources(Mountain::new, 2);
+            giveManaSources(Plains::new, 2);
+            FlamescrollCelebrant celebrant = new FlamescrollCelebrant();
+            testHarness.setHand(aiTestPlayer, List.of(celebrant));
+            testHarness.forceStep(TurnStep.UPKEEP);
+            assertThat(easyAi.prepareModalSpellCast(testGd, celebrant).modeIndex()).isEqualTo(1);
+
+            testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            assertThat(easyAi.prepareModalSpellCast(testGd, celebrant).modeIndex()).isZero();
         }
 
         @Test

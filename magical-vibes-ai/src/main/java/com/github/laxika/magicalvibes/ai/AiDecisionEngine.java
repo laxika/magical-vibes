@@ -3160,7 +3160,7 @@ public abstract class AiDecisionEngine {
                 manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId()), 0)) {
             return false;
         }
-        if (!canCastModeWithTimingNow(gameData, card, optionIndex)) {
+        if (!canCastModeCharacteristicsNow(gameData, card, optionIndex)) {
             return false;
         }
         if (!option.effectsForSelection().stream().filter(CostEffect.class::isInstance).map(CostEffect.class::cast)
@@ -3183,12 +3183,16 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Whether the timing of the single mode {@code optionIndex} lets the AI cast it now. Only the chosen half of
-     * a split card is evaluated to see if it can be cast (CR 709.3a), so the whole card being castable — Said //
-     * Done is, during an upkeep, through its instant half — says nothing about its sorcery half. Modes that don't
-     * change the card's timing characteristics were already judged with the card itself.
+     * Whether nothing prohibits casting the characteristics the single mode {@code optionIndex} chooses, and their
+     * timing lets the AI cast them now. Only the chosen half of a split card is evaluated to see if it can be cast
+     * (CR 709.3a), so the whole card being castable — Said // Done is, during an upkeep, through its instant half —
+     * says nothing about its sorcery half. Likewise only the face cast of a modal double-faced card is evaluated
+     * (CR 712.8c), and the card may be castable only through its back face: Flamescroll Celebrant is, as the instant
+     * Revel in Silence, while its controller can't cast permanent spells. The back face is judged by itself
+     * ({@link #isModalModeValid}). Other modes, which leave the characteristics as they are, were already judged with
+     * the card itself.
      */
-    private boolean canCastModeWithTimingNow(GameData gameData, Card card, int optionIndex) {
+    private boolean canCastModeCharacteristicsNow(GameData gameData, Card card, int optionIndex) {
         ChooseOneEffect coe = findChooseOneEffect(card);
         if (coe == null || coe.choicesRequired() > 1) {
             return true;
@@ -3196,12 +3200,21 @@ public abstract class AiDecisionEngine {
         int encoded = coe.variableModeCount()
                 ? coe.encodingOf(List.of(optionIndex)).orElseThrow()
                 : optionIndex;
-        Card timing = SpellCastingService.selectedModeTimingCharacteristics(card, encoded);
-        if (timing == card) {
+        Card spell = SpellCastingService.selectedModeTimingCharacteristics(card, encoded);
+        boolean frontFace = optionIndex == 0 && CastAnnouncer.selectsFace(card);
+        if (spell == card && !frontFace) {
             return true;
         }
         UUID playerId = aiPlayer.getId();
-        return castingPermissionService.canCastWithTiming(gameData, playerId, timing,
+        if (!isModalDoubleFacedBackFaceOption(card, optionIndex)
+                && !castingPermissionService.isSpellCastingAllowed(gameData, playerId, spell)) {
+            return false;
+        }
+        // A front face cast while an effect resolves meets no timing of its card type (CR 608.2g).
+        if (frontFace && !hasPriority(gameData)) {
+            return true;
+        }
+        return castingPermissionService.canCastWithTiming(gameData, playerId, spell,
                 playerId.equals(gameData.activePlayerId),
                 gameData.currentStep == TurnStep.PRECOMBAT_MAIN || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN,
                 gameData.stack.isEmpty(), encoded);
