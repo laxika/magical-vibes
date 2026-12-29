@@ -3,11 +3,13 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
@@ -40,12 +42,16 @@ public class SoulManipulation extends Card {
                         creatureSpell),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target creature card from your graveyard to your hand",
-                        ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(new CardTypePredicate(CardType.CREATURE))),
+                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                new CardTypePredicate(CardType.CREATURE),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Counter target creature spell and return target creature card from your graveyard to your hand",
                         List.<CardEffect>of(
                                 new CounterSpellEffect(),
-                                ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(new CardTypePredicate(CardType.CREATURE))),
+                                new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                        new CardTypePredicate(CardType.CREATURE),
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly())),
                         creatureSpell)
         )));
     }

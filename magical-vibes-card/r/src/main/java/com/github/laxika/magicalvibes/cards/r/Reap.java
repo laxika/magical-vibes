@@ -3,9 +3,13 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.DeclareTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -23,9 +27,10 @@ public class Reap extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "You must target an opponent."
-        )).addSpellEffect(new ReturnTargetCardsFromGraveyardToHandEffect(
-                null,
-                new PermanentCount(new PermanentColorInPredicate(Set.of(CardColor.BLACK)),
-                        CountScope.TARGET_PLAYER)));
+        )).addSpellEffect(DeclareTargetEffect.of(TargetPredicates.player()))
+                .addSpellEffect(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                        null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
+                        new PermanentCount(new PermanentColorInPredicate(Set.of(CardColor.BLACK)),
+                                CountScope.TARGET_PLAYER))));
     }
 }

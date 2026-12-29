@@ -4,12 +4,15 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ProliferateEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 
 import java.util.ArrayList;
@@ -55,9 +58,9 @@ public class PlanewideCelebration extends Card {
                         addRepeated(effects, createCitizen, counts[0]);
                         if (counts[1] > 0) {
                             // Each chosen instance of the mode has its own target, so one card can fill them all.
-                            effects.add(new ReturnTargetCardsFromGraveyardToHandEffect(
-                                    new CardIsPermanentPredicate(), counts[1], null,
-                                    false, false, 1, false, Set.of(), false));
+                            effects.add(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                    new CardIsPermanentPredicate(),
+                                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD, counts[1]).atLeast(new Fixed(1))));
                         }
                         addRepeated(effects, proliferate, counts[2]);
                         addRepeated(effects, gainLife, counts[3]);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 
@@ -80,6 +81,13 @@ public record RollD20Effect(CardEffect zeroOrLess, CardEffect oneToNine, CardEff
     public RollD20Effect copyForRepeat() {
         return new RollD20Effect(zeroOrLess, oneToNine, tenToNineteen, twenty,
                 amountToSubtract, amountToAdd, firstBranchMax, repeatOnHighBranch, twentyUsesRawResult, diceCount);
+    }
+
+    /** The target cards of its outcomes, chosen before the roll. */
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return EffectResolution.graveyardTargets(
+                Stream.of(zeroOrLess, oneToNine, tenToNineteen, twenty).filter(Objects::nonNull).toList());
     }
 
     @Override

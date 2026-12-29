@@ -3,11 +3,12 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -28,8 +29,9 @@ public class EvolutionCharm extends Card {
                         new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.HAND)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target creature card from your graveyard to your hand",
-                        ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(
-                                new CardTypePredicate(CardType.CREATURE))),
+                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                new CardTypePredicate(CardType.CREATURE),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target creature gains flying until end of turn",
                         new GrantKeywordEffect(Keyword.FLYING, Subjects.target()),

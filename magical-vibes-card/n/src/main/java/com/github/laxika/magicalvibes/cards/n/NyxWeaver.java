@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -26,7 +27,8 @@ public class NyxWeaver extends Card {
                 "{1}{B}{G}",
                 List.of(
                         new ExileSelfCost(),
-                        ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(null)
+                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly())
                 ),
                 "{1}{B}{G}, Exile this creature: Return target card from your graveyard to your hand."
         ));

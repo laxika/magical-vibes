@@ -66,7 +66,7 @@ class CropSigilTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
                 player1, cropSigilIndex(cropSigil), 0, List.of(firstCreature.getId(), secondCreature.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("at most one creature");
+                .hasMessageContaining("Cannot choose more than one creature card");
     }
 
     @Test

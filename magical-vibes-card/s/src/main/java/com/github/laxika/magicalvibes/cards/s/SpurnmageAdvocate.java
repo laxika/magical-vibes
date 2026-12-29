@@ -17,10 +17,7 @@ public class SpurnmageAdvocate extends Card {
 
     public SpurnmageAdvocate() {
         ReturnTargetCardsFromGraveyardToHandEffect returnCards =
-                new ReturnTargetCardsFromGraveyardToHandEffect(null, 2)
-                        .withTargetGroups(0, 1)
-                        .fromSameGraveyard()
-                        .toOwnersHands();
+                ReturnTargetCardsFromGraveyardToHandEffect.fromOneGraveyard(0, 1);
 
         addActivatedAbility(new ActivatedAbility(
                 true,

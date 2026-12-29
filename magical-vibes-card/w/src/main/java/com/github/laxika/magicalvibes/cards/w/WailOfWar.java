@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -26,8 +28,9 @@ public class WailOfWar extends Card {
                                 "Target must be an opponent.")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return up to two target creature cards from your graveyard to your hand",
-                        new ReturnTargetCardsFromGraveyardToHandEffect(
-                                new CardTypePredicate(CardType.CREATURE), 2))
+                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                new CardTypePredicate(CardType.CREATURE),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2)))
         )));
     }
 }

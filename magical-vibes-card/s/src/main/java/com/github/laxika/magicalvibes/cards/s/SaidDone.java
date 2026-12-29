@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
@@ -20,10 +21,11 @@ import java.util.List;
 public class SaidDone extends Card {
 
     public SaidDone() {
-        CardEffect said = ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(
+        CardEffect said = new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
                 new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT),
-                        new CardTypePredicate(CardType.SORCERY))));
+                        new CardTypePredicate(CardType.SORCERY))),
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly());
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Said — Return target instant or sorcery card from your graveyard to your hand",

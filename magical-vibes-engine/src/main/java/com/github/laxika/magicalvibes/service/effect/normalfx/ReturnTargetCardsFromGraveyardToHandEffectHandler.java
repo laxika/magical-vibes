@@ -7,10 +7,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.PayManaCost;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -18,40 +14,18 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
 @Component
+@RequiredArgsConstructor
 public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements NormalEffectHandlerBean {
 
     private final GraveyardReturnSupport graveyardReturnSupport;
-    private final UnlessPaysEffectHandler unlessPaysEffectHandler;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PredicateEvaluationService predicateEvaluationService;
-
-    public ReturnTargetCardsFromGraveyardToHandEffectHandler(GraveyardReturnSupport graveyardReturnSupport) {
-        this(graveyardReturnSupport, null, null, null);
-    }
-
-    public ReturnTargetCardsFromGraveyardToHandEffectHandler(
-            GraveyardReturnSupport graveyardReturnSupport,
-            UnlessPaysEffectHandler unlessPaysEffectHandler) {
-        this(graveyardReturnSupport, unlessPaysEffectHandler, null, null);
-    }
-
-    @Autowired
-    public ReturnTargetCardsFromGraveyardToHandEffectHandler(
-            GraveyardReturnSupport graveyardReturnSupport,
-            @org.springframework.context.annotation.Lazy UnlessPaysEffectHandler unlessPaysEffectHandler,
-            InteractionHandlerRegistry interactionHandlerRegistry,
-            PredicateEvaluationService predicateEvaluationService) {
-        this.graveyardReturnSupport = graveyardReturnSupport;
-        this.unlessPaysEffectHandler = unlessPaysEffectHandler;
-        this.interactionHandlerRegistry = interactionHandlerRegistry;
-        this.predicateEvaluationService = predicateEvaluationService;
-    }
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -61,26 +35,6 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (ReturnTargetCardsFromGraveyardToHandEffect) effect;
-        if (e.unlessAnyPlayerPaysX()) {
-            // "… unless any player pays {X}" (CR 118.12a): every player is asked in turn, even after one paid
-            // (CR 101.4; Soul Strings' ruling); the return waits on the answers.
-            int effectIndex = entry.getEffectsToResolve().indexOf(effect);
-            if (effectIndex >= 0 && unlessPaysEffectHandler != null) {
-                UnlessPaysEffect unless = new UnlessPaysEffect(Subjects.eachPlayer(), PayManaCost.x(),
-                        e.withoutAnyPlayerPaysX(), null)
-                        .withPrompt("Pay {" + entry.getXValue() + "} to prevent "
-                                + FaceDownVisibility.ref(gameData, entry).renderPublic() + "'s effect?");
-                entry.replaceEffectToResolve(effectIndex, unless);
-                switch (unlessPaysEffectHandler.nextStep(gameData, entry, unless, effectIndex)) {
-                    case ASK -> unlessPaysEffectHandler.resolve(gameData, entry, unless);
-                    case NOT_PAID -> resolve(gameData, entry, e.withoutAnyPlayerPaysX());
-                    default -> {
-                    }
-                }
-                return;
-            }
-        }
-
         if (e.bargainedBattlefieldMaxManaValue() != null && entry.isKicked()) {
             CardPicks chosen = entry.takeCardPicks(entry.getResolvingEffectIndex());
             if (chosen != null) {
@@ -110,20 +64,12 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
             }
         }
 
-        int returnedCount = graveyardReturnSupport.processTargetedGraveyardCards(gameData, entry,
-                entry.getTargetCardIdsForEffect(effect),
+        graveyardReturnSupport.processTargetedGraveyardCards(gameData, entry, entry.getTargetCardIdsForEffect(effect),
                 (graveyard, card) -> {
-                    UUID graveyardOwnerId = findGraveyardOwner(gameData, graveyard, card);
-                    UUID handOwnerId = e.returnToOwnersHand()
-                            ? graveyardOwnerId
-                            : entry.getControllerId();
-                    graveyardReturnSupport.addCardToHandFromGraveyard(
-                            gameData, graveyardOwnerId, handOwnerId, card);
+                    UUID ownerId = findGraveyardOwner(gameData, graveyard, card);
+                    graveyardReturnSupport.addCardToHandFromGraveyard(gameData, ownerId, ownerId, card);
                 },
                 " returns ", " from graveyard to hand.");
-        if (e.recordsReturnedCount()) {
-            entry.setEventValue(returnedCount);
-        }
     }
 
     /** The targets return together: those of {@code battlefieldIds} to the battlefield, the others to their owner's hand. */

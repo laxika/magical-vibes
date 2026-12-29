@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.IdentityHashMap;
 import java.util.Collections;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
+import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
@@ -159,6 +160,16 @@ public final class EffectResolution {
             case ConditionalReplacementEffect replacement -> {
                 addGraveyardTargets(replacement.baseEffect(), groups, chosen, byEffect);
                 addGraveyardTargets(replacement.upgradedEffect(), groups, chosen, byEffect);
+            }
+            case UnlessPaysEffect unless -> {
+                addGraveyardTargets(unless.ifNotPaid(), groups, chosen, byEffect);
+                addGraveyardTargets(unless.ifPaid(), groups, chosen, byEffect);
+            }
+            case RollD20Effect roll -> {
+                addGraveyardTargets(roll.zeroOrLess(), groups, chosen, byEffect);
+                addGraveyardTargets(roll.oneToNine(), groups, chosen, byEffect);
+                addGraveyardTargets(roll.tenToNineteen(), groups, chosen, byEffect);
+                addGraveyardTargets(roll.twenty(), groups, chosen, byEffect);
             }
             case null, default -> {
             }

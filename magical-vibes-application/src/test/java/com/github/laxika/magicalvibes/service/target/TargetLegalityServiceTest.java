@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.target;
 
 import com.github.laxika.magicalvibes.model.effect.ExtraTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTruePredicate;
@@ -47,7 +48,6 @@ import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -433,10 +433,11 @@ class TargetLegalityServiceTest {
     void passesSourceCardIdToGraveyardReturnPredicate() {
         Card source = createCreature("Source", CardColor.WHITE);
         Card target = createCreature("Target", CardColor.WHITE);
-        ReturnTargetCardsFromGraveyardToHandEffect effect =
-                ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(new CardIsSelfPredicate());
+        CardIsSelfPredicate self = new CardIsSelfPredicate();
+        PutCardsIntoHandEffect effect = new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                self, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly());
         putInGraveyard(player1Id, target);
-        when(predicateEvaluationService.matchesCardPredicate(target, effect.filter(), source.getId(), gd, player1Id, null,
+        when(predicateEvaluationService.matchesCardPredicate(target, self, source.getId(), gd, player1Id, null,
                 null, 0, null, null, null)).thenReturn(false);
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
@@ -450,10 +451,11 @@ class TargetLegalityServiceTest {
         Card source = createCreature("Source", CardColor.WHITE);
         Card target = createCreature("Target", CardColor.WHITE);
         String gainLink = LinkedScope.gainLink(UUID.randomUUID());
-        ReturnTargetCardsFromGraveyardToHandEffect effect =
-                ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(new CardIsSelfPredicate());
+        CardIsSelfPredicate self = new CardIsSelfPredicate();
+        PutCardsIntoHandEffect effect = new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                self, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly());
         putInGraveyard(player1Id, target);
-        when(predicateEvaluationService.matchesCardPredicate(target, effect.filter(), source.getId(), gd, player1Id, null,
+        when(predicateEvaluationService.matchesCardPredicate(target, self, source.getId(), gd, player1Id, null,
                 null, 0, null, null, gainLink)).thenReturn(true);
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),

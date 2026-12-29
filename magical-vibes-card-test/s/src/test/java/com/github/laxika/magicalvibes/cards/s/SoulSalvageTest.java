@@ -75,7 +75,7 @@ class SoulSalvageTest extends BaseCardTest {
         harness.assertInHand(player1, "Llanowar Elves");
 
         // Log should mention returning from graveyard
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("from graveyard to hand"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("from their graveyard into their hand"));
     }
 
     @Test

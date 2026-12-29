@@ -3026,10 +3026,6 @@ public class TargetLegalityService {
             return refuseUnless(fitsAtMostOneInstantAndOneSorcery(gameData, targetIds),
                     "Must target at most one instant card and at most one sorcery card");
         }
-        if (constraint == MultiTargetConstraint.AT_MOST_ONE_CREATURE_AND_ONE_LAND) {
-            return refuseUnless(fitsAtMostOneCreatureAndOneLand(gameData, targetIds),
-                    "Must target at most one creature and at most one land");
-        }
         if (constraint == MultiTargetConstraint.DIFFERENT_MANA_VALUES) {
             return checkDifferentManaValues(gameData, targetIds);
         }
@@ -3095,7 +3091,7 @@ public class TargetLegalityService {
                          AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER,
                          AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_ONE_PLANESWALKER_AND_ONE_LAND,
                          AT_MOST_ONE_PER_CONTROLLER, DIFFERENT_CONTROLLERS, ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE,
-                         ONE_PER_PLAYER, AT_MOST_ONE_INSTANT_AND_ONE_SORCERY, AT_MOST_ONE_CREATURE_AND_ONE_LAND,
+                         ONE_PER_PLAYER, AT_MOST_ONE_INSTANT_AND_ONE_SORCERY,
                          DIFFERENT_MANA_VALUES, SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST, SINGLE_GRAVEYARD -> {
                         // Handled by early returns above.
                     }
@@ -3214,33 +3210,6 @@ public class TargetLegalityService {
             }
         }
         return Optional.empty();
-    }
-
-    private boolean fitsAtMostOneCreatureAndOneLand(GameData gameData, List<UUID> targetIds) {
-        int pureCreatures = 0;
-        int pureLands = 0;
-        int duals = 0;
-        for (UUID id : targetIds) {
-            Card card = gameQueryService.findCardInGraveyardById(gameData, id);
-            if (card == null) {
-                continue;
-            }
-            boolean creature = gameQueryService.cardHasType(card, CardType.CREATURE, gameData);
-            boolean land = card.hasType(CardType.LAND);
-            if (creature && land) {
-                duals++;
-            } else if (creature) {
-                pureCreatures++;
-            } else if (land) {
-                pureLands++;
-            } else {
-                return false;
-            }
-        }
-        if (pureCreatures > 1 || pureLands > 1) {
-            return false;
-        }
-        return duals <= (1 - pureCreatures) + (1 - pureLands);
     }
 
     private Optional<GameText> checkSameCreatureOrLandTypeAsFirstAuraHost(GameData gameData, List<UUID> targetIds) {

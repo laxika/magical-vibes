@@ -19,10 +19,7 @@ public class PulsemageAdvocate extends Card {
     public PulsemageAdvocate() {
         CardTypePredicate creature = new CardTypePredicate(CardType.CREATURE);
         ReturnTargetCardsFromGraveyardToHandEffect returnToOwnersHands =
-                new ReturnTargetCardsFromGraveyardToHandEffect(null, 3)
-                        .withTargetGroups(0, 1, 2)
-                        .fromSameGraveyard()
-                        .toOwnersHands();
+                ReturnTargetCardsFromGraveyardToHandEffect.fromOneGraveyard(0, 1, 2);
         ReturnCardFromGraveyardEffect returnCreature = ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)

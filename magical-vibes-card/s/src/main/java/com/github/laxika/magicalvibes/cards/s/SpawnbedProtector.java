@@ -5,12 +5,14 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -55,7 +57,8 @@ public class SpawnbedProtector extends Card {
                 new CardSubtypePredicate(CardSubtype.ELDRAZI)));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
-                ReturnTargetCardsFromGraveyardToHandEffect.forTriggeredAbility(eldraziCreature, 1),
+                new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                        eldraziCreature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)),
                 ELDRAZI_SCION));
     }
 }

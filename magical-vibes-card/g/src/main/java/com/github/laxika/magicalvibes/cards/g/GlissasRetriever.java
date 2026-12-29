@@ -2,10 +2,11 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.OpponentsWithAtLeastPoisonCounters;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByCreaturesMatchingPredicateEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
@@ -26,7 +27,8 @@ public class GlissasRetriever extends Card {
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(
                 ExileCardsEffect.cards(Subjects.sourceCard()),
                 new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(
-                        ReturnTargetCardsFromGraveyardToHandEffect.forTriggeredAbility(
-                                new CardTruePredicate(), new OpponentsWithAtLeastPoisonCounters(3))))));
+                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                new CardTruePredicate(),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new OpponentsWithAtLeastPoisonCounters(3)))))));
     }
 }

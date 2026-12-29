@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreaturesUntilSourceLeavesEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -399,7 +399,8 @@ class TriggerTargetLegalityTest extends BaseCardTest {
         Card otherBears = new GrizzlyBears();
         Card giant = new HillGiant();
         harness.setGraveyard(player1, List.of(bears, otherBears, giant));
-        StackEntry returning = trigger(List.of(new ReturnTargetCardsFromGraveyardToHandEffect(null, 3)));
+        StackEntry returning = trigger(List.of(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3))));
 
         returning.setGraveyardTargetMaxManaValue(3);
         assertThat(ids(returning)).containsExactly(bears.getId(), otherBears.getId());
@@ -447,7 +448,8 @@ class TriggerTargetLegalityTest extends BaseCardTest {
     @DisplayName("A limit on total mana value below zero leaves no card to target")
     void negativeManaValueLimitLeavesNoCard() {
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new Ornithopter()));
-        StackEntry returning = trigger(List.of(new ReturnTargetCardsFromGraveyardToHandEffect(null, 3)));
+        StackEntry returning = trigger(List.of(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3))));
 
         returning.setGraveyardTargetMaxManaValue(-1);
         assertThat(ids(returning)).isEmpty();

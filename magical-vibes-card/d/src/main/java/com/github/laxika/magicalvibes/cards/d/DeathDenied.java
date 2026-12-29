@@ -3,7 +3,10 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 @CardRegistration(set = "SOK", collectorNumber = "63")
@@ -13,7 +16,8 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class DeathDenied extends Card {
 
     public DeathDenied() {
-        addSpellEffect(new ReturnTargetCardsFromGraveyardToHandEffect(
-                new CardTypePredicate(CardType.CREATURE), 0, true));
+        addSpellEffect(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                new CardTypePredicate(CardType.CREATURE),
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new XValue()).exactly()));
     }
 }

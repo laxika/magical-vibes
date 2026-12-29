@@ -666,9 +666,6 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * the cap (a characteristic-defining ability), every one of them is illegal (Nethroi's and Reunion of the House's
      * rulings), so a spell or ability with no other target doesn't resolve (CR 608.2b).
      *
-     * <p>An effect that says itself what it does with its target cards ({@code ReturnTargetCardsFromGraveyardToHandEffect})
-     * describes them with this too ({@code CardEffect.graveyardTargets()}).
-     *
      * @param filter          which cards; {@code null} for every card
      * @param scope           whose graveyards; with {@code ofTargetPlayer} every graveyard, as the player names it
      * @param min             how many have to be chosen at least: 0 for "up to", the same as {@code max} for exactly that

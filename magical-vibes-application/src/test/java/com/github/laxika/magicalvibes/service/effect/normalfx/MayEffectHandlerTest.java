@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -16,7 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Permanent;
 import org.junit.jupiter.api.DisplayName;
@@ -89,7 +90,8 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
     @Test
     @DisplayName("Asks nothing for a graveyard return when no target card was chosen")
     void skipsGraveyardReturnWithoutTargetCards() {
-        MayEffect mayEffect = new MayEffect(new ReturnTargetCardsFromGraveyardToHandEffect(null, 1), "Return?");
+        MayEffect mayEffect = new MayEffect(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)), "Return?");
         StackEntry entry = createEntry(createCard("Tilling Treefolk"), player1Id, List.of(mayEffect));
 
         resolveEffect(gd, entry, mayEffect);
@@ -101,7 +103,8 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
     @Test
     @DisplayName("Asks for a graveyard return when a target card was chosen")
     void asksForGraveyardReturnWithATargetCard() {
-        ReturnTargetCardsFromGraveyardToHandEffect returnCard = new ReturnTargetCardsFromGraveyardToHandEffect(null, 1);
+        PutCardsIntoHandEffect returnCard = new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1));
         MayEffect mayEffect = new MayEffect(returnCard, "Return?");
         StackEntry entry = createEntry(createCard("Tilling Treefolk"), player1Id, List.of(mayEffect));
         entry.setTargetCardIds(List.of(UUID.randomUUID()));

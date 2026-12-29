@@ -3,15 +3,16 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.Set;
 
 @CardRegistration(set = "DOM", collectorNumber = "17")
 public class ExcavationElephant extends Card {
@@ -24,8 +25,8 @@ public class ExcavationElephant extends Card {
         // from your graveyard to your hand.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
-                new ReturnTargetCardsFromGraveyardToHandEffect(
-                        new CardTypePredicate(CardType.ARTIFACT), 1, null, false, true, 1,
-                        false, Set.of(), false));
+                new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                        new CardTypePredicate(CardType.ARTIFACT),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly()));
     }
 }

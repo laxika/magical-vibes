@@ -3,8 +3,12 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -19,19 +23,22 @@ public class RememberTheFallen extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target creature card from your graveyard to your hand",
-                        ReturnTargetCardsFromGraveyardToHandEffect.exactly(new CardTypePredicate(CardType.CREATURE), 1)),
+                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                new CardTypePredicate(CardType.CREATURE),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target artifact card from your graveyard to your hand",
-                        ReturnTargetCardsFromGraveyardToHandEffect.exactly(new CardTypePredicate(CardType.ARTIFACT), 1)),
+                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                new CardTypePredicate(CardType.ARTIFACT),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target creature card and target artifact card from your graveyard to your hand",
-                        new ReturnTargetCardsFromGraveyardToHandEffect(
+                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
                                 new CardAnyOfPredicate(List.of(
                                         new CardTypePredicate(CardType.CREATURE),
                                         new CardTypePredicate(CardType.ARTIFACT))),
-                                2, null, false, false, 1, false, Set.of(), false,
-                                List.of(), false, false, null, false, false,
-                                Set.of(CardType.CREATURE, CardType.ARTIFACT)))
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2).atLeast(new Fixed(1))
+                                    .choosing(new CardSubject.TargetGraveyardCards.Together.CoveringEach(Set.of(CardType.CREATURE, CardType.ARTIFACT)))))
         )));
     }
 }

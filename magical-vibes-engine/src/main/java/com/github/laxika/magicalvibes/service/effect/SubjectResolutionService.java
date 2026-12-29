@@ -1934,10 +1934,13 @@ public class SubjectResolutionService {
         return named;
     }
 
+    /** As the card was chosen: with X, the trigger's event value and the choices linked to the ability that targets it. */
     private boolean matchesTargetFilter(GameData gameData, StackEntry entry, CardPredicate filter, LocatedCard card) {
         return filter == null || predicateEvaluationService.matchesCardPredicate(card.card(), filter,
                 entry.getSourceObjectCardId(), gameData, card.ownerId(), null, null, entry.getXValue(),
-                entry.getSourcePermanentSnapshot());
+                entry.getSourcePermanentSnapshot(),
+                entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,
+                entry.getGainLink());
     }
 
     private LocatedCard locate(GameData gameData, UUID cardId, Zone zone) {

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
@@ -12,9 +13,9 @@ import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -48,8 +49,9 @@ public class TezzeretMasterOfTheBridge extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(
-                        new CardTypePredicate(CardType.ARTIFACT))),
+                List.of(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                        new CardTypePredicate(CardType.ARTIFACT),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly())),
                 "−3: Return target artifact card from your graveyard to your hand."
         ));
 

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtRandomEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
@@ -69,7 +70,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTriggeringCardFromGraveyardIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
@@ -616,7 +616,8 @@ class TriggeredAbilityStackServiceTest {
     @DisplayName("Multi-target graveyard return waits at the door for its graveyard targets")
     void multiTargetGraveyardReturnWaitsForItsTargets() {
         Card card = createCreature("Forked-Branch Garami", 4, 4);
-        var effect = new ReturnTargetCardsFromGraveyardToHandEffect(null, 2);
+        var effect = new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2));
         Permanent perm = new Permanent(card);
         var ctx = dies(card, PLAYER1_ID, perm);
 

@@ -5,13 +5,14 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.EarthbendTargetLandEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -31,10 +32,11 @@ public class TophHardheadedTeacher extends Card {
                 SequenceEffect.of(
                         new DiscardEffect(1, Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.discarded(),
-                                ReturnTargetCardsFromGraveyardToHandEffect.exactlyOneForTriggeredAbility(
+                                new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
                                         new CardAnyOfPredicate(List.of(
                                                 new CardTypePredicate(CardType.INSTANT),
-                                                new CardTypePredicate(CardType.SORCERY)))))),
+                                                new CardTypePredicate(CardType.SORCERY))),
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly()))),
                 "Discard a card to return target instant or sorcery card from your graveyard to your hand?"));
 
         target(TargetFilters.landYouControl()).addTrigger(Triggers.youCastSpell()

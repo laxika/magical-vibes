@@ -132,6 +132,15 @@ public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolea
         return CardSubject.graveyardTargetsOf(cards);
     }
 
+    /**
+     * Moves only its target cards, so with none chosen ("up to N", CR 601.2c) it does nothing, unless a library is
+     * shuffled either way.
+     */
+    @Override
+    public boolean actsOnlyOnItsTargets() {
+        return alwaysShuffled == null && !graveyardTargets().isEmpty();
+    }
+
     @Override
     public TargetSpec targetSpec() {
         return alwaysShuffled != null && alwaysShuffled.declaresTarget()

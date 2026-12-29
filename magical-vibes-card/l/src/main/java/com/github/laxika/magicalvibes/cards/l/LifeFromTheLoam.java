@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.DredgeEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 @CardRegistration(set = "RAV", collectorNumber = "172")
@@ -20,8 +22,8 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class LifeFromTheLoam extends Card {
 
     public LifeFromTheLoam() {
-        addSpellEffect(new ReturnTargetCardsFromGraveyardToHandEffect(
-                new CardTypePredicate(CardType.LAND), 3));
+        addSpellEffect(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                new CardTypePredicate(CardType.LAND), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3)));
         addStaticEffect(new DredgeEffect(3));
     }
 }

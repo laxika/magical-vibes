@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -8,6 +9,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import java.util.stream.Stream;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -645,6 +648,12 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
      * then picks (CR 603.5); {@code ifNotPaid}'s first. The objects of {@link #forEach} when they are targets. When neither branch targets, the payer's own player target
      * ("unless target opponent pays 3 life"): asking a player to pay is against them, so it is harmful.
      */
+    /** The target cards of what happens, whether or not someone pays. */
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return EffectResolution.graveyardTargets(Stream.of(ifNotPaid, ifPaid).filter(Objects::nonNull).toList());
+    }
+
     @Override
     public TargetSpec targetSpec() {
         if (forEach != null && forEach.declaresTarget()) {

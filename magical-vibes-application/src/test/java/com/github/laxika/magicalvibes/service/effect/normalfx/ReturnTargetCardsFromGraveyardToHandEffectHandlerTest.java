@@ -87,7 +87,7 @@ class ReturnTargetCardsFromGraveyardToHandEffectHandlerTest {
             return null;
         }).when(permanentRemovalService).addCardToHandFromGraveyard(
                 eq(gd), any(UUID.class), any(UUID.class), any(Card.class));
-        returnTargetCardsToHandHandler = new ReturnTargetCardsFromGraveyardToHandEffectHandler(support);
+        returnTargetCardsToHandHandler = new ReturnTargetCardsFromGraveyardToHandEffectHandler(support, null, null);
 
     }
 
@@ -109,7 +109,7 @@ class ReturnTargetCardsFromGraveyardToHandEffectHandlerTest {
                 gd.playerGraveyards.get(player1Id).addAll(List.of(creature1, creature2));
 
                 ReturnTargetCardsFromGraveyardToHandEffect effect =
-                        new ReturnTargetCardsFromGraveyardToHandEffect(null, 2);
+                        ReturnTargetCardsFromGraveyardToHandEffect.upToBargained(null, 2, 4);
                 StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Morbid Plunder"),
                         player1Id, "Morbid Plunder", List.of(effect),
                         List.of(creature1.getId(), creature2.getId()));
@@ -131,7 +131,7 @@ class ReturnTargetCardsFromGraveyardToHandEffectHandlerTest {
             @DisplayName("Does nothing when no targets are selected")
             void doesNothingWhenNoTargets() {
                 ReturnTargetCardsFromGraveyardToHandEffect effect =
-                        new ReturnTargetCardsFromGraveyardToHandEffect(null, 2);
+                        ReturnTargetCardsFromGraveyardToHandEffect.upToBargained(null, 2, 4);
                 StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Morbid Plunder"),
                         player1Id, "Morbid Plunder", List.of(effect),
                         List.of());
@@ -150,7 +150,7 @@ class ReturnTargetCardsFromGraveyardToHandEffectHandlerTest {
                 gd.playerGraveyards.get(player1Id).add(creature1);
 
                 ReturnTargetCardsFromGraveyardToHandEffect effect =
-                        new ReturnTargetCardsFromGraveyardToHandEffect(null, 2);
+                        ReturnTargetCardsFromGraveyardToHandEffect.upToBargained(null, 2, 4);
                 StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Morbid Plunder"),
                         player1Id, "Morbid Plunder", List.of(effect),
                         List.of(creature1.getId(), creature2.getId()));

@@ -4,12 +4,14 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -24,7 +26,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "EOE", collectorNumber = "88")
 public class ArchenemysCharm extends Card {
@@ -55,9 +56,9 @@ public class ArchenemysCharm extends Card {
                         creatureOrPlaneswalkerTarget),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return one or two target creature and/or planeswalker cards from your graveyard to your hand",
-                        new ReturnTargetCardsFromGraveyardToHandEffect(
-                                creatureOrPlaneswalkerCard, 2, null, false, false, 1,
-                                false, Set.of(), false)),
+                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                creatureOrPlaneswalkerCard,
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2).atLeast(new Fixed(1)))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put two +1/+1 counters on target creature you control. It gains lifelink until end of turn",
                         List.of(

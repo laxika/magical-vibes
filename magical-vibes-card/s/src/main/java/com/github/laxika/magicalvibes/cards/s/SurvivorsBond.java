@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -31,10 +30,12 @@ public class SurvivorsBond extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target Human creature card from your graveyard to your hand",
-                        ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(humanCreature)),
+                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                humanCreature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target non-Human creature card from your graveyard to your hand",
-                        ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(nonHumanCreature)),
+                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                                nonHumanCreature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target Human creature card and target non-Human creature card from your graveyard to your hand",
                         new PutCardsIntoHandEffect(Subjects.allOf(

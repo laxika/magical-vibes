@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GrantLandwalkOfSacrificedLandToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -205,9 +204,8 @@ public class AbilityStackEntryFactory {
     static boolean targetsGraveyardCards(ActivatedAbility ability) {
         List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(ability.getEffects());
         return !groups.isEmpty() && groups.stream().noneMatch(CardSubject.TargetGraveyardCards::ofTargetPlayer)
-                || ability.getEffects().stream().anyMatch(effect ->
-                effect instanceof ReturnTargetCardsFromGraveyardToHandEffect
-                        || effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
+                || ability.getEffects().stream()
+                        .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
     }
 
     private static StackEntry entry(Card card, UUID controllerId, String description, List<CardEffect> effects,

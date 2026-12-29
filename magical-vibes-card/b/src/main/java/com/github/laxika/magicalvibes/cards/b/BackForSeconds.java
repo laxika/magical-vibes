@@ -12,7 +12,7 @@ public class BackForSeconds extends Card {
 
     public BackForSeconds() {
         addStaticEffect(KickerEffect.bargain());
-        addSpellEffect(new ReturnTargetCardsFromGraveyardToHandEffect(new CardTypePredicate(CardType.CREATURE), 2)
-                        .withBargainedBattlefieldReplacement(4));
+        addSpellEffect(ReturnTargetCardsFromGraveyardToHandEffect.upToBargained(
+                new CardTypePredicate(CardType.CREATURE), 2, 4));
     }
 }

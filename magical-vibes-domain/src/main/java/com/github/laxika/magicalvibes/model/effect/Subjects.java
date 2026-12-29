@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
@@ -817,6 +818,12 @@ public final class Subjects {
     public static CardSubject.TargetGraveyardCards targetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope,
                                                                         int upTo) {
         return CardSubject.TargetGraveyardCards.upTo(filter, scope, new Fixed(upTo));
+    }
+
+    /** "Up to X target cards": as many as {@code upTo} counts when they are chosen, exactly so with {@code .exactly()}. */
+    public static CardSubject.TargetGraveyardCards targetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope,
+                                                                         DynamicAmount upTo) {
+        return CardSubject.TargetGraveyardCards.upTo(filter, scope, upTo);
     }
 
     /**

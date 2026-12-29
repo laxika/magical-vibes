@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -32,11 +34,11 @@ public class LoamcrafterFaun extends Card {
                         DiscardAnyNumberEffect.matching(new CardTypePredicate(CardType.LAND), "land cards"),
                         new ConditionalEffect(new HappenedThisWay(StepKind.DISCARD),
                                 QueueReflexiveAbilityEffect.withEventValue(
-                                        new ReturnTargetCardsFromGraveyardToHandEffect(
+                                        new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
                                                 new CardAllOfPredicate(List.of(
                                                         new CardIsPermanentPredicate(),
                                                         new CardNotPredicate(new CardTypePredicate(CardType.LAND)))),
-                                                new EventValue()).withDeclaredGraveyardTarget(),
+                                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new EventValue())),
                                         new AmountThisWay(StepKind.DISCARD)))),
                 "Discard one or more land cards?"));
     }

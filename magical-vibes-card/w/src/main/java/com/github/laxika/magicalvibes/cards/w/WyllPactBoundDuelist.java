@@ -8,11 +8,13 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantKeywordsToTriggeringCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -20,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
@@ -111,10 +112,11 @@ public class WyllPactBoundDuelist extends Card {
             case WHITE -> ReturnTargetCardsFromGraveyardToBattlefieldEffect
                     .fromControllerGraveyardWithHasteAndConditionalSacrifice(
                             new CardTypePredicate(CardType.CREATURE), 4);
-            case BLUE -> ReturnTargetCardsFromGraveyardToHandEffect.exactlyOneForTriggeredAbility(
+            case BLUE -> new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
                     new CardAnyOfPredicate(List.of(
                             new CardTypePredicate(CardType.INSTANT),
-                            new CardTypePredicate(CardType.SORCERY))));
+                            new CardTypePredicate(CardType.SORCERY))),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly());
             case BLACK -> UnlessPaysEffect.unlessPaysLife(Subjects.targetPlayer(), 5, new DrawCardEffect(3))
                     .withPrompt("Pay 5 life to prevent drawing?");
             case RED -> SequenceEffect.of(

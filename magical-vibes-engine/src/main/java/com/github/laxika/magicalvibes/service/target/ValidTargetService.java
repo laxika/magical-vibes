@@ -1872,10 +1872,6 @@ public class ValidTargetService {
                         && !fitsConstraint(gameData, MultiTargetConstraint.AT_MOST_ONE_INSTANT_AND_ONE_SORCERY, excludeIds, c.getId())) {
                     continue;
                 }
-                if (constraint == MultiTargetConstraint.AT_MOST_ONE_CREATURE_AND_ONE_LAND
-                        && !fitsConstraint(gameData, MultiTargetConstraint.AT_MOST_ONE_CREATURE_AND_ONE_LAND, excludeIds, c.getId())) {
-                    continue;
-                }
                 if (constraint == MultiTargetConstraint.DIFFERENT_NAMES
                         && !hasDifferentNameFromSelected(gameData, c, excludeIds)) {
                     continue;

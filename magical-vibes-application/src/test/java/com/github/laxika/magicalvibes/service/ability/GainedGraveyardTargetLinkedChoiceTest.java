@@ -7,11 +7,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenSubtypePredicate;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -48,8 +50,8 @@ class GainedGraveyardTargetLinkedChoiceTest extends BaseCardTest {
         card.setType(CardType.ARTIFACT);
         card.setManaCost("{1}");
         card.addActivatedAbility(new ActivatedAbility(false, null,
-                List.of(ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(
-                        new CardHasSourceChosenSubtypePredicate())),
+                List.of(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                        new CardHasSourceChosenSubtypePredicate(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly())),
                 "Return target card of the chosen type from your graveyard to your hand.")
                 .withGainLink(GAIN_LINK));
         card.addActivatedAbility(new ActivatedAbility(false, null,

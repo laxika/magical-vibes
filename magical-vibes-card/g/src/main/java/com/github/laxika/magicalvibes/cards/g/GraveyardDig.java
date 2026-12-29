@@ -5,11 +5,13 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
@@ -26,15 +28,17 @@ public class GraveyardDig extends Card {
 
         addSpellEffect(new ConditionalEffect(
                 new CastForAlternateCost(),
-                new ReturnTargetCardsFromGraveyardToHandEffect(
-                        new CardTypePredicate(CardType.CREATURE), 2)));
+                new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                        new CardTypePredicate(CardType.CREATURE),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2))));
         addSpellEffect(new ConditionalEffect(
                 new NotCondition(new CastForAlternateCost()),
-                new ReturnTargetCardsFromGraveyardToHandEffect(
+                new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
                         new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardAnyOfPredicate(List.of(
                                         new CardColorPredicate(CardColor.BLACK),
-                                        new CardColorPredicate(CardColor.GREEN))))), 2)));
+                                        new CardColorPredicate(CardColor.GREEN))))),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2))));
     }
 }
