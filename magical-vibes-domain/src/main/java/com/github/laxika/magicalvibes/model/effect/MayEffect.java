@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -57,6 +58,12 @@ public record MayEffect(CardEffect wrapped, String prompt, CardEffect elseEffect
     @Override
     public GraveyardCardChoosingEffect graveyardCardChoice() {
         return wrapped.graveyardCardChoice();
+    }
+
+    /** The cards are targeted whether or not the player who may goes on to do it (CR 601.2c, 603.3d). */
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return wrapped.graveyardTargets();
     }
 
     @Override

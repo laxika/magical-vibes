@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.service.trigger;
 
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -60,6 +62,13 @@ public record TriggerGraveyardTargets(List<CardPredicate> predicates, GraveyardS
 
     /** The cards {@code effect} targets in the graveyard of the player it targets, or {@code null}. */
     static TriggerGraveyardTargets ofTargetPlayer(CardEffect effect) {
+        for (CardSubject.TargetGraveyardCards group : effect.graveyardTargets()) {
+            if (group.ofTargetPlayer()) {
+                return new TriggerGraveyardTargets(group.filter() == null ? List.of() : List.of(group.filter()),
+                        group.scope(), group.minTargets(), group.maxTargets(),
+                        group.max() instanceof Fixed ? null : group.max(), null, group.maxTotalPower(), true, true);
+            }
+        }
         GraveyardCardChoosingEffect choice = effect.graveyardCardChoice();
         if (choice == null || !effect.targetSpec().admits(TargetPredicate.Kind.PLAYER)
                 || effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)

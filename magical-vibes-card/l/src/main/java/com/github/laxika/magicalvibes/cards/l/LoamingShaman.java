@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -15,7 +16,8 @@ public class LoamingShaman extends Card {
 
     public LoamingShaman() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromTargetPlayersGraveyard(
-                        null, ShuffleTargetCardsFromGraveyardIntoLibraryEffect.ANY_NUMBER));
+                PutCardsIntoLibraryEffect.shuffledIn(
+                                Subjects.anyNumberOfTargetCardsFromTargetPlayersGraveyard(null))
+                        .alwaysShuffling(Subjects.targetPlayer()));
     }
 }

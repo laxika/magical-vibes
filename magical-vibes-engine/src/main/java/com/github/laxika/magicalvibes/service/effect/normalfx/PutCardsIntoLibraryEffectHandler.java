@@ -62,6 +62,11 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
         List<LocatedCard> named = subjectResolutionService.locatedCards(gameData, entry, put, put.cards());
         StepKind kind = put.shuffled() ? StepKind.SHUFFLE_INTO_LIBRARY : StepKind.PUT_INTO_LIBRARY;
         entry.recordStep(kind, StepOutcome.NONE);
+        // An illegal target player performs no action, so the cards that are still legal targets stay too (CR 608.2b).
+        if (put.alwaysShuffled() != null && put.alwaysShuffled().declaresTarget()
+                && subjectResolutionService.players(gameData, entry, put, put.alwaysShuffled()).isEmpty()) {
+            return;
+        }
         Map<UUID, List<Card>> byOwner = new LinkedHashMap<>();
         Map<UUID, Boolean> publiclyKnown = new LinkedHashMap<>();
         List<UUID> movedIds = new ArrayList<>();

@@ -187,4 +187,23 @@ class GravepurgeTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
+
+    @Test
+    @DisplayName("A target card that left the graveyard and came back is a new object and stays there")
+    void aCardThatCameBackIsNoTargetAnyMore() {
+        Card left = new BlackCat();
+        Card stayed = new DawntreaderElk();
+        harness.setGraveyard(player1, List.of(left, stayed));
+        harness.castFromHand(player1, new Gravepurge(), "{2}{B}");
+        harness.handleMultipleCardsChosen(player1, List.of(left.getId(), stayed.getId()));
+        harness.inMutationScope(() ->
+                harness.getPermanentRemovalService().removeCardFromGraveyardById(gd, left.getId()));
+        gd.playerGraveyards.get(player1.getId()).add(left);
+        gd.markGraveyardEntry(left);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(left).doesNotContain(stayed);
+        assertThat(gd.playerHands.get(player1.getId())).contains(stayed);
+    }
 }

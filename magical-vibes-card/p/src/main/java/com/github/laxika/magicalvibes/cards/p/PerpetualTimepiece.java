@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,8 +29,10 @@ public class PerpetualTimepiece extends Card {
                 "{2}",
                 List.of(
                         new ExileSelfCost(),
-                        ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromYourGraveyardAlwaysShuffling(
-                                null, ShuffleTargetCardsFromGraveyardIntoLibraryEffect.ANY_NUMBER)
+                        PutCardsIntoLibraryEffect.shuffledIn(
+                                Subjects.anyNumberOfTargetGraveyardCards(null,
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                                .alwaysShuffling(Subjects.you())
                 ),
                 "{2}, Exile this artifact: Shuffle any number of target cards from your graveyard into your library."
         ));

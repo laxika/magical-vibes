@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreaturesUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -418,7 +418,9 @@ class TriggerTargetLegalityTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.setGraveyard(player2, List.of(theirs));
         StackEntry shuffle = trigger(List.of(
-                ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromTargetPlayersGraveyard(null, 0)));
+                PutCardsIntoLibraryEffect.shuffledIn(
+                        Subjects.anyNumberOfTargetCardsFromTargetPlayersGraveyard(null))
+                        .alwaysShuffling(Subjects.targetPlayer())));
 
         assertThat(TriggerTargetLegality.instructionsOf(shuffle)).hasSize(2);
         assertThat(ids(shuffle)).containsExactlyInAnyOrder(player1.getId(), player2.getId());

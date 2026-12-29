@@ -105,6 +105,7 @@ class CovetousCastawayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May decline the shuffle after choosing its targets")
     void mayDeclineShuffleAfterChoosingTargets() {
         Card target = new Island();
         Card deckCard = new Island();
@@ -126,6 +127,7 @@ class CovetousCastawayTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no card targeted, may still shuffle the library")
     void canChooseZeroTargetsWithNonemptyGraveyard() {
         Card target = new Island();
         Card deckCard = new Island();
@@ -138,10 +140,9 @@ class CovetousCastawayTest extends BaseCardTest {
         harness.castAndResolveFlashback(player1, 0, null);
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, false);
-        }
+        harness.handleMayAbilityChosen(player1, true);
 
+        assertThat(gameLogContains(gd.playerIdToName.get(player1.getId()) + "'s library is shuffled")).isTrue();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(target);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(deckCard);
     }

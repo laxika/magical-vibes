@@ -35,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /** Unit tests for {@link PutCardsIntoLibraryEffectHandler}: which library cards it moves and what its step records. */
@@ -175,5 +176,23 @@ class PutCardsIntoLibraryEffectHandlerTest {
         handler.resolve(gd, foundInTheLibrary(effect, found), effect);
 
         assertThat(gd.playerDecks.get(player2Id)).containsExactly(other, found);
+    }
+
+    @Test
+    @DisplayName("When the target player who does the shuffling is an illegal target, no card moves")
+    void anIllegalTargetPlayerShufflesNothing() {
+        Card target = card("Grizzly Bears");
+        gd.playerGraveyards.get(player2Id).add(target);
+        var effect = PutCardsIntoLibraryEffect.shuffledIn(Subjects.targetCardsFromTargetPlayersGraveyard(null, 3))
+                .alwaysShuffling(Subjects.targetPlayer());
+        StackEntry entry = entry(effect);
+        when(subjectResolutionService.locatedCards(gd, entry, effect, effect.cards()))
+                .thenReturn(List.of(new LocatedCard(target, Zone.GRAVEYARD, player2Id)));
+        when(subjectResolutionService.players(gd, entry, effect, effect.alwaysShuffled())).thenReturn(List.of());
+
+        handler.resolve(gd, entry, effect);
+
+        assertThat(gd.playerDecks.get(player2Id)).isEmpty();
+        verifyNoInteractions(permanentRemovalService, gameLogService);
     }
 }

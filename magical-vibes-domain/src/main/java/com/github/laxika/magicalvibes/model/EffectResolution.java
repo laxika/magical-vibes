@@ -155,6 +155,7 @@ public final class EffectResolution {
                     sequence.steps().forEach(step -> addGraveyardTargets(step, groups, chosen, byEffect));
             case ConditionalEffect conditional ->
                     addGraveyardTargets(conditional.wrapped(), groups, chosen, byEffect);
+            case MayEffect may -> addGraveyardTargets(may.wrapped(), groups, chosen, byEffect);
             case ConditionalReplacementEffect replacement -> {
                 addGraveyardTargets(replacement.baseEffect(), groups, chosen, byEffect);
                 addGraveyardTargets(replacement.upgradedEffect(), groups, chosen, byEffect);

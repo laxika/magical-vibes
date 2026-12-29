@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -30,6 +33,9 @@ public class CatharticParting extends Card {
                 artifactOrEnchantmentOpponentControls,
                 "Target must be an artifact or enchantment an opponent controls"
         )).addSpellEffect(new ShuffleTargetPermanentIntoLibraryEffect());
-        addSpellEffect(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.optional(null, 4));
+        addSpellEffect(new MayEffect(PutCardsIntoLibraryEffect.shuffledIn(
+                        Subjects.targetGraveyardCards(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 4))
+                        .alwaysShuffling(Subjects.you()),
+                "Shuffle the target cards from your graveyard into your library?"));
     }
 }

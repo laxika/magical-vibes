@@ -309,7 +309,7 @@ class MemorysJourneyTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("shuffles") && entry.contains("from graveyard into their library"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("shuffles") && entry.contains("into their library"));
     }
 
     @Test
@@ -433,7 +433,7 @@ class MemorysJourneyTest extends BaseCardTest {
         String player2Name = gd.playerIdToName.get(player2.getId());
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .anyMatch(entry -> entry.startsWith(player2Name + " shuffles")
-                        && entry.contains("from graveyard into their library"));
+                        && entry.contains("into their library"));
     }
 
     @Test

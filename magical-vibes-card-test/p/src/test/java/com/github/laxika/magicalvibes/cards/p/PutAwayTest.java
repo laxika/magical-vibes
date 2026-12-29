@@ -55,8 +55,8 @@ class PutAwayTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Omitting the optional graveyard target leaves the graveyard untouched")
-    void countersAndDeclineLeavesGraveyard() {
+    @DisplayName("With no card targeted, may still shuffle the library, and the graveyard stays as it is")
+    void mayShuffleWithNoCardTargeted() {
         Card buried = new ScuzzbackScrapper();
         harness.setGraveyard(player2, List.of(buried));
         int libSizeBefore = gd.playerDecks.get(player2.getId()).size();
@@ -66,9 +66,10 @@ class PutAwayTest extends BaseCardTest {
         harness.castInstant(player2, 0, creature.getId());
         harness.handleMultipleCardsChosen(player2, List.of());
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
 
-        assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Scuzzback Scrapper");
+        assertThat(gameLogContains(gd.playerIdToName.get(player2.getId()) + "'s library is shuffled")).isTrue();
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(buried);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(libSizeBefore);
     }
@@ -94,14 +95,16 @@ class PutAwayTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Counters the spell with an empty graveyard without prompting")
+    @DisplayName("Counters the spell with an empty graveyard, and declining doesn't shuffle the library")
     void countersWithEmptyGraveyard() {
         Card creature = player1CastsCreature();
         giveP2PutAway();
 
         harness.castAndResolveInstant(player2, 0, creature.getId());
+        harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gameLogContains("library is shuffled")).isFalse();
         harness.assertInGraveyard(player1, "Scuzzback Scrapper");
         harness.assertInGraveyard(player2, "Put Away");
     }
@@ -128,6 +131,7 @@ class PutAwayTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Scuzzback Scrapper");

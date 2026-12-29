@@ -48,9 +48,12 @@ public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolea
         if (cards instanceof CardSubject.InLibrary) {
             throw new IllegalArgumentException("The cards are put there from another zone: " + cards);
         }
-        if (alwaysShuffled != null && (!shuffled || alwaysShuffled.declaresTarget())) {
-            throw new IllegalArgumentException("Only a shuffle shuffles a library, of no target player: "
-                    + alwaysShuffled);
+        if (alwaysShuffled != null && !shuffled) {
+            throw new IllegalArgumentException("Only a shuffle shuffles a library: " + alwaysShuffled);
+        }
+        if (alwaysShuffled != null && alwaysShuffled.declaresTarget() && cards.declaresTarget()) {
+            throw new IllegalArgumentException("Either the player or the cards declare the target: " + alwaysShuffled
+                    + ", " + cards);
         }
         if (cardsAbove < 0 || cardsAbove > 0 && !onTop) {
             throw new IllegalArgumentException("Only cards put on top go below others: " + cardsAbove);
@@ -97,6 +100,9 @@ public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolea
     /**
      * "Shuffle it into its owner's library", "you shuffle up to four cards from your graveyard into your library": also
      * the library of each player {@code players} names, when none of the cards went into it (CR 701.24c, 701.24d).
+     * "Target player shuffles up to three target cards from their graveyard into their library" is this of
+     * {@code Subjects.targetPlayer()}, which declares that target: the player does the shuffling, so once they are an
+     * illegal target nothing moves either (CR 608.2b).
      */
     public PutCardsIntoLibraryEffect alwaysShuffling(PlayerSubject players) {
         return new PutCardsIntoLibraryEffect(cards, false, false, true, Objects.requireNonNull(players, "players"), 0,
@@ -128,7 +134,8 @@ public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolea
 
     @Override
     public TargetSpec targetSpec() {
-        return cards.targetSpec();
+        return alwaysShuffled != null && alwaysShuffled.declaresTarget()
+                ? TargetSpec.benign(TargetPredicates.player()) : cards.targetSpec();
     }
 
     @Override
