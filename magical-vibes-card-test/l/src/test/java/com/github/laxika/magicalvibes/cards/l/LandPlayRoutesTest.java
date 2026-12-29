@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.cards.s.StompingGround;
 import com.github.laxika.magicalvibes.cards.t.TemporalAperture;
 import com.github.laxika.magicalvibes.cards.v.Vesuva;
 import com.github.laxika.magicalvibes.cards.v.VoltaicVisionary;
+import com.github.laxika.magicalvibes.cards.x.XanatharGuildKingpin;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -47,7 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         CrucibleOfWorlds.class, DirtcowlWurm.class, DjinnOfWishes.class, DryadArbor.class, Forest.class,
         GixYawgmothPraetor.class, GladeOfThePumpSpells.class, GrizzlyBears.class, HordeOfNotions.class,
         HowltoothHollow.class, LandEquilibrium.class, LotusVale.class, Mountain.class, StompingGround.class,
-        TemporalAperture.class, Vesuva.class, VoltaicVisionary.class})
+        TemporalAperture.class, Vesuva.class, VoltaicVisionary.class, XanatharGuildKingpin.class})
 class LandPlayRoutesTest extends BaseCardTest {
 
     enum Route { HAND, GRAVEYARD, EXILE, OUTSIDE_THE_GAME, LIBRARY_TOP, RESOLVING_FROM_EXILE, RESOLVING_FROM_LIBRARY,
@@ -294,5 +295,24 @@ class LandPlayRoutesTest extends BaseCardTest {
         harness.castFromLibraryTop(player1);
 
         harness.assertOnBattlefield(player1, "Glade of the Pump Spells");
+    }
+
+    @Test
+    @DisplayName("Playing an opponent's top land leaves the free play of your own top card")
+    void opponentsTopLandKeepsYourOwnFreePlay() {
+        harness.setLibrary(player2, List.of(new Forest(), new Forest()));
+        harness.addToBattlefield(player1, new XanatharGuildKingpin());
+        harness.forceActivePlayer(player1);
+        gd.turnNumber = 2;
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        revealWithTemporalAperture(new GrizzlyBears());
+
+        harness.castFromLibraryTopOf(player1, player2);
+        harness.assertOnBattlefield(player1, "Forest");
+        harness.castFromLibraryTopOf(player1, player1);
+
+        assertThat(gd.stack).hasSize(1);
     }
 }

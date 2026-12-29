@@ -181,7 +181,7 @@ public class LandPlayService {
             castingPermissionService.markOncePerTurnTopLibraryLandPermissionUsed(gameData, playerId, playedFace);
         }
         Card physicalCard = gameData.playerDecks.get(libraryOwnerId).removeFirst();
-        gameData.endLibraryTopPermission(playerId);
+        gameData.endLibraryTopPermission(libraryOwnerId);
         // The permanent takes the face it is played with, not the characteristics judged above (CR 712.9).
         play(gameData, player, land(physicalCard, selectedModalDoubleFacedLandFace(physicalCard, modeEncoding)),
                 LandPlay.from(playerId, Zone.LIBRARY), libraryOwnerId.equals(playerId) ? " from the top of their library."
