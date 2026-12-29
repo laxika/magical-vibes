@@ -131,6 +131,7 @@ class CastingPermissionServiceTest {
         org.mockito.Mockito.lenient().when(gameQueryService.asTextChanged(org.mockito.ArgumentMatchers.any(),
                         org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.<List<CardEffect>>any()))
                 .thenAnswer(invocation -> invocation.getArgument(2));
+        ActiveStaticEffectStubs.stub(gameQueryService, conditionEvaluationService);
         svc = new CastingPermissionService(gameQueryService, predicateEvaluationService, conditionEvaluationService);
 
         player1Id = UUID.randomUUID();
@@ -204,7 +205,7 @@ class CastingPermissionServiceTest {
         when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(player1Id);
 
         assertThat(svc.canPlayLandFromGraveyard(gd, player1Id, land)).isTrue();
-        when(gameQueryService.hasLostAllAbilities(gd, permanent)).thenReturn(true);
+        when(gameQueryService.hasLostPrintedAbilities(gd, permanent)).thenReturn(true);
 
         assertThat(svc.canPlayLandFromGraveyard(gd, player1Id, land)).isFalse();
         assertThat(svc.findGraveyardLandPermission(gd, player1Id, null)).isEmpty();
@@ -276,6 +277,7 @@ class CastingPermissionServiceTest {
     @Test
     void planarControllerGetsFilteredGraveyardSpellPermission() {
         Card plane = new Card();
+        plane.setName("Test plane");
         CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
         plane.addStaticEffect(new GrantEscapeToGraveyardCardsEffect(filter));
         gd.planechase = new PlanechaseState();
@@ -286,7 +288,7 @@ class CastingPermissionServiceTest {
         Card spell = new Card();
         spell.setType(CardType.CREATURE);
         when(gameQueryService.findGraveyardOwnerById(gd, spell.getId())).thenReturn(player1Id);
-        when(predicateEvaluationService.matchesCardPredicate(spell, filter, null, gd, player1Id))
+        when(predicateEvaluationService.matchesCardPredicate(spell, filter, plane.getId(), gd, player1Id))
                 .thenReturn(true);
 
         var permission = svc.findFilteredGraveyardPermission(gd, player1Id, spell).orElseThrow();
@@ -728,6 +730,7 @@ class CastingPermissionServiceTest {
         @BeforeEach
         void putPlaneFaceUp() {
             Card planeCard = new Card();
+            planeCard.setName("Test plane");
             planeCard.addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(false, null, false, true, 0));
             gd.planechase = new PlanechaseState();
             gd.planechase.controllerId = player1Id;
@@ -986,7 +989,7 @@ class CastingPermissionServiceTest {
             castEarlierThisTurn(gd, player1Id, spell);
 
             assertThat(svc.isSpellLimitReached(gd, player1Id, spell)).isTrue();
-            when(gameQueryService.hasLostAllAbilities(gd, source)).thenReturn(true);
+            when(gameQueryService.hasLostPrintedAbilities(gd, source)).thenReturn(true);
             assertThat(svc.isSpellLimitReached(gd, player1Id, spell)).isFalse();
         }
 
@@ -1403,7 +1406,7 @@ class CastingPermissionServiceTest {
 
             assertThat(svc.graveyardCastPermissions(gd, player1Id, spell)).containsExactly(
                     new GraveyardCastPermission(GraveyardCastPermission.Kind.FILTERED_PERMISSION, "{1}{R}",
-                            "emblem-0", emblemSource.getName()));
+                            "emblem-0", "Emblem"));
         }
 
         @Test
@@ -1419,6 +1422,7 @@ class CastingPermissionServiceTest {
             gd.planechase.controllerId = player1Id;
             for (int i = 0; i < 2; i++) {
                 Card plane = new Card();
+                plane.setName("Test plane");
                 plane.addStaticEffect(new com.github.laxika.magicalvibes.model.effect
                         .CastSpellFromGraveyardOncePerYourTurnEffect(filter));
                 gd.planechase.faceUp.add(new PlanarObject(plane, gd.nextTimestamp()));
@@ -1427,10 +1431,10 @@ class CastingPermissionServiceTest {
             List<GraveyardCastPermission> permissions = svc.graveyardCastPermissions(gd, player1Id, spell);
 
             assertThat(permissions).extracting(GraveyardCastPermission::id).containsExactly(
+                    "filtered-permission:emblem-0",
                     "filtered-permission:" + gd.planechase.faceUp.get(0).getId(),
-                    "filtered-permission:" + gd.planechase.faceUp.get(1).getId(),
-                    "filtered-permission:emblem-0");
-            assertThat(svc.filteredGraveyardPermission(gd, player1Id, spell, permissions.get(1)).orElseThrow()
+                    "filtered-permission:" + gd.planechase.faceUp.get(1).getId());
+            assertThat(svc.filteredGraveyardPermission(gd, player1Id, spell, permissions.get(2)).orElseThrow()
                     .sourcePermanentId()).isEqualTo(gd.planechase.faceUp.get(1).getId());
         }
     }
@@ -1723,7 +1727,6 @@ class CastingPermissionServiceTest {
             source.addStaticEffect(permission);
             Permanent permanent = new Permanent(source);
             gd.playerBattlefields.get(player1Id).add(permanent);
-            when(gameQueryService.getActiveStaticEffects(gd, permanent, player1Id)).thenReturn(List.of(permission));
         }
 
         @Test
@@ -2292,6 +2295,7 @@ class CastingPermissionServiceTest {
         @DisplayName("A face-up plane's permission over every library is the planar controller's alone")
         void planePermissionIsThePlanarControllers() {
             Card planeCard = new Card();
+            planeCard.setName("Test plane");
             planeCard.addStaticEffect(AllowCastFromTopOfLibraryEffect.anySpell().fromLibrariesOf(Subjects.eachPlayer()));
             planeCard.addStaticEffect(new PlayLandsFromTopOfLibraryEffect().fromLibrariesOf(Subjects.eachPlayer()));
             gd.planechase = new PlanechaseState();

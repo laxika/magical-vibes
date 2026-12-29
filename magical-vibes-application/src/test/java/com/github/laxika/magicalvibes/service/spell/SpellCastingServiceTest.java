@@ -443,6 +443,7 @@ class SpellCastingServiceTest {
         com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlerRegistry =
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(handCardPaymentSupport,
                         graveyardCardPaymentSupport, predicateEvaluationService, gameQueryService, sacrificeSupport);
+        com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs.stub(gameQueryService, predicateEvaluationService);
         AdditionalSpellCostService additionalSpellCostService =
                 new AdditionalSpellCostService(gameQueryService, predicateEvaluationService, costHandlerRegistry);
         svc = new SpellCastingService(cardRevealService, battlefieldEntryService, cloneService, null,

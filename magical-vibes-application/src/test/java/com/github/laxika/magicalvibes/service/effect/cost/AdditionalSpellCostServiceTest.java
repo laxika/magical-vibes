@@ -70,6 +70,7 @@ class AdditionalSpellCostServiceTest {
     void setUp() {
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
+        com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs.stub(gameQueryService, predicateEvaluationService);
         svc = new AdditionalSpellCostService(gameQueryService, predicateEvaluationService,
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
                         predicateEvaluationService, gameQueryService));
@@ -367,10 +368,6 @@ class AdditionalSpellCostServiceTest {
 
         private void zinniaIsActiveForCreature(boolean isCreature) {
             when(gameQueryService.cardHasType(creature, CardType.CREATURE, gd, playerId)).thenReturn(isCreature);
-            if (isCreature) {
-                when(gameQueryService.hasActiveStaticEffect(eq(gd), eq(zinnia), any()))
-                        .thenAnswer(invocation -> invocation.getArgument(2) == GrantOffspringToCreatureSpellsEffect.class);
-            }
         }
 
         @Test

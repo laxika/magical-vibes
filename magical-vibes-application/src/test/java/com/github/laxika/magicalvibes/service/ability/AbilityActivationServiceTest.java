@@ -236,6 +236,7 @@ class AbilityActivationServiceTest {
         lenient().when(gameQueryService.computeStaticBonus(any(), any())).thenReturn(EMPTY_BONUS);
         ActivationSources activationSources = new ActivationSources(gameQueryService);
         org.springframework.test.util.ReflectionTestUtils.setField(service, "activationSources", activationSources);
+        com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs.stub(gameQueryService, predicateEvaluationService);
         // The real legality checks ask the mocked query service about prohibitions.
         activationLegality = new ActivationLegality(gameQueryService, activationUseLedger, activationSources,
                 predicateEvaluationService, conditionEvaluationService, castingCostService);

@@ -10,12 +10,19 @@ public final class StaticAbilitiesInForceWiring {
     private StaticAbilitiesInForceWiring() {
     }
 
-    public static void wire(GameQueryService gameQueryService, LayerSystemService layerSystemService,
-                            ConditionEvaluationService conditionEvaluationService) {
+    /** One that reads through {@code gameQueryService}, a mock or a real one. */
+    public static StaticAbilitiesInForce over(GameQueryService gameQueryService, LayerSystemService layerSystemService,
+                                              ConditionEvaluationService conditionEvaluationService) {
         StaticAbilitiesInForce staticAbilitiesInForce = new StaticAbilitiesInForce();
         ReflectionTestUtils.setField(staticAbilitiesInForce, "gameQueryService", gameQueryService);
         ReflectionTestUtils.setField(staticAbilitiesInForce, "layerSystemService", layerSystemService);
         ReflectionTestUtils.setField(staticAbilitiesInForce, "conditionEvaluationService", conditionEvaluationService);
-        ReflectionTestUtils.setField(gameQueryService, "staticAbilitiesInForce", staticAbilitiesInForce);
+        return staticAbilitiesInForce;
+    }
+
+    public static void wire(GameQueryService gameQueryService, LayerSystemService layerSystemService,
+                            ConditionEvaluationService conditionEvaluationService) {
+        ReflectionTestUtils.setField(gameQueryService, "staticAbilitiesInForce",
+                over(gameQueryService, layerSystemService, conditionEvaluationService));
     }
 }

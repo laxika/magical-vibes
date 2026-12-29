@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.TargetType;
 import com.github.laxika.magicalvibes.model.effect.LinkedCopyScope;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CastTimeXValueModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -698,7 +697,7 @@ public class ValidTargetService {
 
     private int resolveCastTimeXValue(GameData gameData, Card card, UUID controllerId, Integer announcedXValue) {
         int announced = announcedXValue != null ? announcedXValue : 0;
-        int effectiveXValue = card.getSpellEffects().stream()
+        return card.getSpellEffects().stream()
                 .filter(com.github.laxika.magicalvibes.model.effect.CastTimeXValueEffect.class::isInstance)
                 .map(com.github.laxika.magicalvibes.model.effect.CastTimeXValueEffect.class::cast)
                 .map(com.github.laxika.magicalvibes.model.effect.CastTimeXValueEffect::castTimeXValue)
@@ -707,15 +706,6 @@ public class ValidTargetService {
                 .map(amount -> amountEvaluationService.evaluate(gameData, amount,
                         AmountContext.forCasting(controllerId, announced, card)))
                 .orElse(announced);
-        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof CastTimeXValueModifierEffect modifier
-                        && modifier.appliesTo(card, controllerId, controllerId)) {
-                    effectiveXValue = modifier.modifyCastTimeXValue(effectiveXValue);
-                }
-            }
-        }
-        return effectiveXValue;
     }
 
     /** Finds the card's modal effect in its spell ability, if any. */

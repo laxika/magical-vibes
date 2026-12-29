@@ -2825,6 +2825,11 @@ public class GameQueryService {
         return colors;
     }
 
+    /** Which static abilities are in force. */
+    public StaticAbilitiesInForce staticAbilitiesInForce() {
+        return staticAbilitiesInForce;
+    }
+
     /**
      * Whether a restriction on {@code playerId} matching {@code stops} applies now: a resolved one
      * ({@code GameData.restrictionsOnPlayer}, a {@link PlayerRestrictionEffect}'s) or an active static one
@@ -2847,15 +2852,13 @@ public class GameQueryService {
                 return new RestrictionInForce(restriction, null);
             }
         }
-        for (ActiveStaticEffect<PlayersCantCastSpellsFromZonesEffect> active
-                : activeStaticEffects(gameData, PlayersCantCastSpellsFromZonesEffect.class)) {
+        for (var active : staticAbilitiesInForce.all(gameData, PlayersCantCastSpellsFromZonesEffect.class)) {
             if (stops.test(active.effect().restriction()) && SubjectResolutionService.namesPlayer(
-                    active.source(), active.controllerId(), playerId, active.effect().players())) {
+                    active.permanent(), active.controllerId(), playerId, active.effect().players())) {
                 return new RestrictionInForce(active.effect().restriction(), null);
             }
         }
-        for (ActiveStaticEffect<OpponentsCantCastOrActivateDuringYourTurnEffect> active
-                : activeStaticEffects(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
+        for (var active : staticAbilitiesInForce.all(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
             OpponentsCantCastOrActivateDuringYourTurnEffect lock = active.effect();
             boolean matches = lock.spells() != null && stops.test(lock.spells())
                     || lock.abilities() != null && stops.test(lock.abilities());
@@ -2880,8 +2883,7 @@ public class GameQueryService {
                 types.addAll(restriction.spellTypes());
             }
         }
-        for (ActiveStaticEffect<OpponentsCantCastOrActivateDuringYourTurnEffect> active
-                : activeStaticEffects(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
+        for (var active : staticAbilitiesInForce.all(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
             PlayerRestriction spells = active.effect().spells();
             if (spells != null && !spells.spellTypes().isEmpty() && castLockHolds(gameData, active, playerId)) {
                 types.addAll(spells.spellTypes());
@@ -2927,10 +2929,9 @@ public class GameQueryService {
      * only in their main phase with an empty stack, and never while another spell or ability resolves.
      */
     public boolean isHeldToSorceryTiming(GameData gameData, UUID playerId) {
-        for (ActiveStaticEffect<OpponentsCantCastOrActivateDuringYourTurnEffect> active
-                : activeStaticEffects(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
+        for (var active : staticAbilitiesInForce.all(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
             if (active.effect().holdsToSorceryTiming() && SubjectResolutionService.namesPlayer(
-                    active.source(), active.controllerId(), playerId, active.effect().players())) {
+                    active.permanent(), active.controllerId(), playerId, active.effect().players())) {
                 return true;
             }
         }
@@ -2938,12 +2939,12 @@ public class GameQueryService {
     }
 
     private boolean castLockHolds(GameData gameData,
-                                  ActiveStaticEffect<OpponentsCantCastOrActivateDuringYourTurnEffect> active,
+                                  StaticAbilitiesInForce.InForce<OpponentsCantCastOrActivateDuringYourTurnEffect> active,
                                   UUID playerId) {
         OpponentsCantCastOrActivateDuringYourTurnEffect lock = active.effect();
-        return SubjectResolutionService.namesPlayer(active.source(), active.controllerId(), playerId, lock.players())
+        return SubjectResolutionService.namesPlayer(active.permanent(), active.controllerId(), playerId, lock.players())
                 && (lock.condition() == null || conditionEvaluationService.isMet(gameData, lock.condition(),
-                ConditionContext.forStaticEffect(active.source(), active.controllerId()).withTargetId(playerId)));
+                active.conditionContext().withTargetId(playerId)));
     }
 
     /**
@@ -10130,7 +10131,7 @@ public class GameQueryService {
             Permanent source = active.permanent();
             RequirePaymentToBlockEffect tax = active.effect();
             if (tax.activeCondition() == null || conditionEvaluationService.isMet(
-                    gameData, tax.activeCondition(), ConditionContext.forPermanent(source, active.controllerId()))) {
+                    gameData, tax.activeCondition(), active.conditionContext())) {
                 total[0] += amountEvaluationService.evaluate(gameData, tax.amountPerBlocker(),
                         AmountContext.forStaticEffect(source, active.controllerId()));
             }

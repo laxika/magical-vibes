@@ -298,19 +298,13 @@ public class ActivationLegality {
      */
     private Optional<GameText> checkNameLock(GameData gameData, String cardName, Predicate<String> hasName,
                                      boolean manaAbility) {
-        for (UUID pid : gameData.playerIds) {
-            for (Permanent p : gameData.playerBattlefields.getOrDefault(pid, List.of())) {
-                if (!hasName.test(p.getChosenName())) continue;
-                if (gameQueryService.hasLostAllAbilities(gameData, p)) continue;
-                var lockEffect = p.getCard().getStaticEffects().stream()
-                        .filter(e -> e instanceof ActivatedAbilitiesOfChosenNameCantBeActivatedEffect)
-                        .map(e -> (ActivatedAbilitiesOfChosenNameCantBeActivatedEffect) e)
-                        .findFirst().orElse(null);
-                if (lockEffect == null) continue;
-                if (manaAbility && !lockEffect.blocksManaAbilities()) continue;
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .all(gameData, ActivatedAbilitiesOfChosenNameCantBeActivatedEffect.class)) {
+            if (active.permanent() != null && hasName.test(active.permanent().getChosenName())
+                    && (!manaAbility || active.effect().blocksManaAbilities())) {
                 return Optional.of(GameText.builder()
                         .text("Activated abilities of " + cardName + " can't be activated (")
-                        .ref(FaceDownVisibility.ref(gameData, p)).text(")").build());
+                        .append(active.source()).text(")").build());
             }
         }
         return Optional.empty();
@@ -333,22 +327,20 @@ public class ActivationLegality {
             return Optional.of(GameText.builder().text("Activated abilities of ")
                     .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated (detained)").build());
         }
-        for (GameQueryService.ActiveStaticEffect<ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect> active
-                : gameQueryService.activeStaticEffects(gameData,
-                ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect.class)) {
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .all(gameData, ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect.class)) {
             ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect lock = active.effect();
-            Permanent lockSource = active.source();
             if (!lock.blocksManaAbilities() && manaAbility) {
                 continue;
             }
             FilterContext filterContext = FilterContext.of(gameData)
-                    .withSourceCardId(lockSource.getCard().getId())
+                    .withSourceCardId(active.cardId())
                     .withSourceControllerId(active.controllerId())
-                    .withSourcePermanentId(lockSource.getId());
+                    .withSourcePermanentId(active.permanent() == null ? null : active.permanent().getId());
             if (predicateEvaluationService.matchesPermanentPredicate(permanent, lock.predicate(), filterContext)) {
                 return Optional.of(GameText.builder().text("Activated abilities of ")
                         .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated (")
-                        .ref(FaceDownVisibility.ref(gameData, lockSource)).text(")").build());
+                        .append(active.source()).text(")").build());
             }
         }
         return Optional.empty();

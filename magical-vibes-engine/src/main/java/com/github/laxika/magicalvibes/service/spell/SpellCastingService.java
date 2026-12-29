@@ -100,7 +100,6 @@ import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeXValueEffect;
-import com.github.laxika.magicalvibes.model.effect.CastTimeXValueModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -781,25 +780,14 @@ public class SpellCastingService {
 
     /**
      * The X {@code card}'s targets are chosen with and its effects read when {@code controllerId} casts it having
-     * announced {@code announcedXValue}: the value its text defines for X (CR 107.3c), else the X announced, each as
-     * the caster's permanents change it.
+     * announced {@code announcedXValue}: the value its text defines for X (CR 107.3c), else the X announced.
      */
     public int resolveCastTimeXValue(GameData gameData, Card card, UUID controllerId, int announcedXValue) {
         DynamicAmount castTimeAmount = castTimeXAmount(gameData, card);
-        int effectiveXValue = castTimeAmount == null ? announcedXValue
+        return castTimeAmount == null ? announcedXValue
                 : amountEvaluationService.evaluate(gameData, castTimeAmount,
                         com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(
                                 controllerId, announcedXValue, card));
-
-        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof CastTimeXValueModifierEffect modifier
-                        && modifier.appliesTo(card, controllerId, controllerId)) {
-                    effectiveXValue = modifier.modifyCastTimeXValue(effectiveXValue);
-                }
-            }
-        }
-        return effectiveXValue;
     }
 
     /**

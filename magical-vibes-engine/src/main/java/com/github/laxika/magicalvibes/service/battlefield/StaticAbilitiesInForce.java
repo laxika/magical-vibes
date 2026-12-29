@@ -79,14 +79,41 @@ public class StaticAbilitiesInForce {
      * @param permanent    the permanent it is in force for: the one that has it, or {@code null} for a plane's or an
      *                     emblem's
      * @param card         that permanent's card, the plane's, or the emblem's source, which may be {@code null}
+     * @param sourceId     the id of that permanent or {@link PlanarObject}, {@code null} for an emblem, which has none
      * @param controllerId "you"
      * @param key          tells the effect from every other one of the answer, and stays the same while its source keeps
      *                     its abilities, so a player who orders effects can name it
      * @param source       the source in a prompt: a face-down permanent is named only to the players who may look at it
      *                     (CR 708.5)
      */
-    public record InForce<T extends CardEffect>(T effect, Permanent permanent, Card card, UUID controllerId, String key,
-                                                GameText source) {
+    public record InForce<T extends CardEffect>(T effect, Permanent permanent, Card card, UUID sourceId,
+                                                UUID controllerId, String key, GameText source) {
+
+        /** The id of {@link #card}, {@code null} for an emblem without one. */
+        public UUID cardId() {
+            return card == null ? null : card.getId();
+        }
+
+        /** The id of the card the source itself is, whatever it copies or has turned into: what "another" leaves out. */
+        public UUID originalCardId() {
+            return permanent == null ? cardId() : permanent.getOriginalCard().getId();
+        }
+
+        /** Tells the source from every other one, an emblem too. */
+        public String sourceKey() {
+            return key.substring(0, key.indexOf('/'));
+        }
+
+        /** The name of {@link #card}, hidden from nobody: only for what the controller alone reads. */
+        public String sourceName() {
+            return card == null || card.getName() == null ? "Emblem" : card.getName();
+        }
+
+        /** The context its conditions are judged in. */
+        public ConditionContext conditionContext() {
+            return permanent != null ? ConditionContext.forStaticEffect(permanent, controllerId)
+                    : ConditionContext.forCommandZoneStaticEffect(card, controllerId);
+        }
     }
 
     /**
@@ -203,15 +230,15 @@ public class StaticAbilitiesInForce {
         for (int i = 0; i < emblems.size(); i++) {
             Emblem emblem = emblems.get(i);
             if (playerId == null || playerId.equals(emblem.controllerId())) {
-                addOfCommandZone(gameData, emblem.sourceCard(), emblem.staticEffects(), emblem.controllerId(), type,
-                        "emblem" + i, emblem.source(), found);
+                addOfCommandZone(gameData, emblem.sourceCard(), null, emblem.staticEffects(), emblem.controllerId(),
+                        type, "emblem-" + i, emblem.source(), found);
             }
         }
         if (gameData.planechase != null && (playerId == null || playerId.equals(gameData.planechase.controllerId))) {
             for (PlanarObject plane : gameData.planechase.faceUp) {
                 if (plane.getCard().getStaticEffectTypes().mayHold(type)) {
-                    addOfCommandZone(gameData, plane.getCard(), plane.getCard().getStaticEffects(),
-                            gameData.planechase.controllerId, type, plane.getCard().getId().toString(),
+                    addOfCommandZone(gameData, plane.getCard(), plane.getId(), plane.getCard().getStaticEffects(),
+                            gameData.planechase.controllerId, type, plane.getId().toString(),
                             GameText.plain(plane.getCard().getName()), found);
                 }
             }
@@ -232,14 +259,14 @@ public class StaticAbilitiesInForce {
     private static <T extends CardEffect> void addOf(GameData gameData, Permanent permanent, UUID controllerId,
                                                      List<T> effects, Class<T> type, List<InForce<T>> found) {
         for (int i = 0; i < effects.size(); i++) {
-            found.add(new InForce<>(effects.get(i), permanent, permanent.getCard(), controllerId,
+            found.add(new InForce<>(effects.get(i), permanent, permanent.getCard(), permanent.getId(), controllerId,
                     key(permanent.getId().toString(), type, i),
                     GameText.of(FaceDownVisibility.ref(gameData, permanent))));
         }
     }
 
-    private <T extends CardEffect> void addOfCommandZone(GameData gameData, Card card, List<CardEffect> effects,
-                                                         UUID controllerId, Class<T> type, String sourceKey,
+    private <T extends CardEffect> void addOfCommandZone(GameData gameData, Card card, UUID sourceId,
+                                                         List<CardEffect> effects, UUID controllerId, Class<T> type, String sourceKey,
                                                          GameText source, List<InForce<T>> found) {
         List<CardEffect> active = new ArrayList<>();
         for (CardEffect effect : effects) {
@@ -248,7 +275,7 @@ public class StaticAbilitiesInForce {
         List<T> ofType = new ArrayList<>();
         addOfType(active, type, ofType);
         for (int i = 0; i < ofType.size(); i++) {
-            found.add(new InForce<>(ofType.get(i), null, card, controllerId, key(sourceKey, type, i), source));
+            found.add(new InForce<>(ofType.get(i), null, card, sourceId, controllerId, key(sourceKey, type, i), source));
         }
     }
 

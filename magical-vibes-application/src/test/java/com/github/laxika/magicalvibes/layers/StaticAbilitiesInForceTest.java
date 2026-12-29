@@ -101,11 +101,17 @@ class StaticAbilitiesInForceTest extends BaseCardTest {
     void planeAbility() {
         gd.planechase = new PlanechaseState();
         gd.planechase.controllerId = player2.getId();
-        gd.planechase.faceUp.add(new PlanarObject(new TheCaldaia(), gd.nextTimestamp()));
+        PlanarObject plane = new PlanarObject(new TheCaldaia(), gd.nextTimestamp());
+        gd.planechase.faceUp.add(plane);
 
         assertThat(inForce.controlledBy(gd, player1.getId(), BlitzGrantingEffect.class)).isEmpty();
         assertThat(inForce.controlledBy(gd, player2.getId(), BlitzGrantingEffect.class)).singleElement()
-                .satisfies(active -> assertThat(active.permanent()).isNull());
+                .satisfies(active -> {
+                    assertThat(active.permanent()).isNull();
+                    assertThat(active.sourceId()).isEqualTo(plane.getId());
+                    assertThat(active.sourceKey()).isEqualTo(plane.getId().toString());
+                    assertThat(active.conditionContext().controllerId()).isEqualTo(player2.getId());
+                });
     }
 
     @Test
@@ -118,7 +124,12 @@ class StaticAbilitiesInForceTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         gd.emblems.add(new Emblem(player1.getId(), create.staticEffects(), planeswalker));
 
-        assertThat(inForce.controlledBy(gd, player1.getId(), SpellCastingAbilityGrantingEffect.class)).hasSize(1);
+        assertThat(inForce.controlledBy(gd, player1.getId(), SpellCastingAbilityGrantingEffect.class)).singleElement()
+                .satisfies(active -> {
+                    assertThat(active.sourceId()).as("an emblem has no id").isNull();
+                    assertThat(active.sourceKey()).isEqualTo("emblem-0");
+                    assertThat(active.originalCardId()).isEqualTo(planeswalker.getId());
+                });
         assertThat(inForce.controlledBy(gd, player2.getId(), SpellCastingAbilityGrantingEffect.class)).isEmpty();
     }
 

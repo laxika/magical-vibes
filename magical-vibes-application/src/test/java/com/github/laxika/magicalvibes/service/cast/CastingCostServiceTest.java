@@ -2688,7 +2688,7 @@ class CastingCostServiceTest {
             granter.addStaticEffect(new Grant(Keyword.CASUALTY, 1, null));
             Permanent permanent = new Permanent(granter);
             gd.playerBattlefields.get(player1Id).add(permanent);
-            when(gameQueryService.hasLostAllAbilities(gd, permanent)).thenReturn(true);
+            when(gameQueryService.hasLostPrintedAbilities(gd, permanent)).thenReturn(true);
 
             assertThat(svc.spellCastingAbilityGrantValues(gd, player1Id, spell, Keyword.CASUALTY, Zone.HAND))
                     .isEmpty();

@@ -159,6 +159,7 @@ class ValidTargetServiceTest {
                 amountEvaluationService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
                 targetabilityService, new GraveyardTargetGroups(gameQueryService, predicateEvaluationService,
                 amountEvaluationService));
+        com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs.stub(gameQueryService, predicateEvaluationService);
         // The "any target" narrowing evaluates TargetPredicates.anyTarget() for real, so it gets a
         // real PredicateEvaluationService over the same mocked GameQueryService the rest of the
         // structural core uses — the mocked one would reject every candidate.

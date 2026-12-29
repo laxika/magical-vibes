@@ -1021,7 +1021,10 @@ against the battlefield it names. A question about static abilities asks
 `StaticAbilitiesInForce` (`all(gameData, type)`, `controlledBy(gameData, playerId, type)`, `of(gameData, permanent, type)`
 for one permanent's, `attachedTo(gameData, host, type)` for its attachments' own) rather than looping over the
 battlefields: it gives each effect in force with its permanent (null for a plane's or an emblem's) and its controller, printed
-and granted ones, conditions judged, abilities the permanent lost left out. `GameQueryService.activeStaticEffects` gives the
+and granted ones, conditions judged, abilities the permanent lost left out. `InForce.sourceId` is the permanent's or plane's id
+(null for an emblem), `sourceKey` also tells emblems apart, and `conditionContext` is what a condition inside the effect is
+judged in; code without the reader injected takes it from `GameQueryService.staticAbilitiesInForce()`, and a unit test over a
+mocked query service from `ActiveStaticEffectStubs`. `GameQueryService.activeStaticEffects` gives the
 permanents' own only and `grantedStaticEffects` the granted only. While a pass builds its board or a bonus is being
 assembled (`isStaticEvaluationActive`) the granted ones are those the pass gave so far: such an answer isn't final and is
 never memoized. The reader passes over every object whose static effects can't answer for the type (`Card.getStaticEffectTypes`,

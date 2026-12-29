@@ -79,6 +79,7 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import org.springframework.beans.factory.ObjectProvider;
@@ -611,32 +612,28 @@ public class AdditionalSpellCostService {
                                                    List<CardEffect> effects, boolean includeBaseManaReduction) {
         ManaCost ownManaCost = gameData.manaCostOf(card);
         ManaCost remaining = includeBaseManaReduction && ownManaCost != null ? ownManaCost : new ManaCost("");
-        for (var entry : gameData.playerBattlefields.entrySet()) {
-            UUID sourceControllerId = entry.getKey();
-            for (Permanent permanent : entry.getValue()) {
-                if (!gameQueryService.hasActiveStaticEffect(
-                        gameData, permanent, PayLifeToReduceColoredCastCostEffect.class)) {
-                    continue;
-                }
-                List<PayLifeToReduceColoredCastCostEffect> applicable = permanent.getCard().getStaticEffects().stream()
-                        .filter(PayLifeToReduceColoredCastCostEffect.class::isInstance)
-                        .map(PayLifeToReduceColoredCastCostEffect.class::cast)
-                        .filter(effect -> appliesToCaster(effect.scope(), sourceControllerId, playerId))
-                        .filter(effect -> predicateEvaluationService.matchesCardPredicate(
-                                card, effect.spellFilter(), permanent.getCard().getId(), gameData, playerId))
-                        .toList();
-                for (PayLifeToReduceColoredCastCostEffect effect : applicable) {
-                    ManaCost reduced = remaining.reducedByColoredOnly(new ManaCost(effect.reductionManaCost()));
-                    StringBuilder restored = new StringBuilder();
-                    for (var color : remaining.getColoredCosts().entrySet()) {
-                        int count = color.getValue() - reduced.getColoredCosts().getOrDefault(color.getKey(), 0);
-                        restored.append(("{" + color.getKey().getCode() + "}").repeat(Math.max(0, count)));
-                    }
-                    effects.add(AnyOfCost.lifeOrMana(effect.lifeAmount(), restored.toString()));
-                    remaining = reduced;
-                }
+        for (PayLifeToReduceColoredCastCostEffect effect : lifeForColoredCostEffects(gameData, playerId, card)) {
+            ManaCost reduced = remaining.reducedByColoredOnly(new ManaCost(effect.reductionManaCost()));
+            StringBuilder restored = new StringBuilder();
+            for (var color : remaining.getColoredCosts().entrySet()) {
+                int count = color.getValue() - reduced.getColoredCosts().getOrDefault(color.getKey(), 0);
+                restored.append(("{" + color.getKey().getCode() + "}").repeat(Math.max(0, count)));
             }
+            effects.add(AnyOfCost.lifeOrMana(effect.lifeAmount(), restored.toString()));
+            remaining = reduced;
         }
+    }
+
+    /** The {@link PayLifeToReduceColoredCastCostEffect}s in force for {@code card} as {@code playerId} casts it. */
+    private List<PayLifeToReduceColoredCastCostEffect> lifeForColoredCostEffects(GameData gameData, UUID playerId,
+                                                                                 Card card) {
+        return gameQueryService.staticAbilitiesInForce()
+                .all(gameData, PayLifeToReduceColoredCastCostEffect.class).stream()
+                .filter(active -> appliesToCaster(active.effect().scope(), active.controllerId(), playerId)
+                        && predicateEvaluationService.matchesCardPredicate(
+                        card, active.effect().spellFilter(), active.cardId(), gameData, playerId))
+                .map(StaticAbilitiesInForce.InForce::effect)
+                .toList();
     }
 
     private boolean appliesToCaster(CostModificationScope scope,
@@ -656,9 +653,8 @@ public class AdditionalSpellCostService {
         if (!gameQueryService.cardHasType(card, CardType.CREATURE, gameData, playerId)) {
             return false;
         }
-        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .anyMatch(permanent -> gameQueryService.hasActiveStaticEffect(
-                        gameData, permanent, CreatureSpellAdditionalCountersCostEffect.class));
+        return !gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, playerId, CreatureSpellAdditionalCountersCostEffect.class).isEmpty();
     }
 
     /**
@@ -670,18 +666,10 @@ public class AdditionalSpellCostService {
         if (card == null || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, playerId)) {
             return List.of();
         }
-        List<String> costs = new ArrayList<>();
-        for (Permanent source : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-            if (!gameQueryService.hasActiveStaticEffect(gameData, source, GrantOffspringToCreatureSpellsEffect.class)) {
-                continue;
-            }
-            for (CardEffect effect : source.getCard().getStaticEffects()) {
-                if (effect instanceof GrantOffspringToCreatureSpellsEffect grant) {
-                    costs.add(grant.offspringCost());
-                }
-            }
-        }
-        return costs;
+        return gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, playerId, GrantOffspringToCreatureSpellsEffect.class).stream()
+                .map(active -> active.effect().offspringCost())
+                .toList();
     }
 
     /**
@@ -1824,24 +1812,8 @@ public class AdditionalSpellCostService {
         }
         ManaCost ownManaCost = gameData.manaCostOf(card);
         ManaCost baseCost = !baseManaCostWaived && ownManaCost != null ? ownManaCost : new ManaCost("");
-        for (var entry : gameData.playerBattlefields.entrySet()) {
-            UUID sourceControllerId = entry.getKey();
-            for (Permanent permanent : entry.getValue()) {
-                if (!gameQueryService.hasActiveStaticEffect(
-                        gameData, permanent, PayLifeToReduceColoredCastCostEffect.class)) {
-                    continue;
-                }
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                    if (!(effect instanceof PayLifeToReduceColoredCastCostEffect payLifeEffect)
-                            || !appliesToCaster(payLifeEffect.scope(), sourceControllerId, playerId)
-                            || !predicateEvaluationService.matchesCardPredicate(
-                                    card, payLifeEffect.spellFilter(), permanent.getCard().getId(),
-                                    gameData, playerId)) {
-                        continue;
-                    }
-                    baseCost = baseCost.reducedByColoredOnly(new ManaCost(payLifeEffect.reductionManaCost()));
-                }
-            }
+        for (PayLifeToReduceColoredCastCostEffect effect : lifeForColoredCostEffects(gameData, playerId, card)) {
+            baseCost = baseCost.reducedByColoredOnly(new ManaCost(effect.reductionManaCost()));
         }
         ManaCost optionCost = new ManaCost(optionManaCost);
         ManaCost totalCost = baseCost.increasedBy(optionCost);
