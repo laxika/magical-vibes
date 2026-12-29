@@ -81,7 +81,6 @@ class PerpetualCharacteristicReadArchTest {
             "TokenCreationReplacementSupport#copyKind", // a token definition
             "ApplejackFamilyGatheringEffectHandler#toyToken", // a token definition from a card outside the game
             "ConjureRandomCardFromSpellbookWithManaValueToBattlefieldEffectHandler#resolve", // a catalog card outside the game
-            "ConjureRandomCreatureOfEachManaValueToBattlefieldEffectHandler#findRandomCreaturePrinting", // a catalog card outside the game
             "PlayerInputService#cards", // catalog cards outside the game
             "PlayerInputService#nonbasicCardNamesOfferedTo", // catalog cards outside the game
             "PlayerInputService#nonbasicLandCardNamesOfferedTo", // catalog cards outside the game

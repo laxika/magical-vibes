@@ -514,16 +514,6 @@ tests of every card that targets a spell with a filter. For the last point, only
 
 ---
 
-## 157. Conjuring a random creature of each mana value has a card search of its own
-**Found:** 2026-12-28, sweeping for tests that replace services of the shared context.
-`ConjureRandomCreatureOfEachManaValueToBattlefieldEffectHandler.findRandomCreaturePrinting` constructs every card of every set for each mana value at
-each resolution, while `ConjureCardsEffectHandler` keeps the same candidates cached by type and mana value for
-`ConjureCardsEffect.atRandomWithManaValue`. `OrnateImitationsTest` therefore puts a mocked `CardCatalog` into the shared handler by reflection, twice.
-Likely fix: the handler inserts one `atRandomWithManaValue` conjure per mana value (or takes its picks from the shared cache, as one conjure: CR 603.2c),
-and the test pins them with `ConjureCandidates`. Check that the creatures still enter together.
-
----
-
 ## 158. Record components nothing reads
 **Found:** 2026-12-28, by a bytecode scan (accessor calls of every record in the domain, engine and AI modules, networking records left out)
 

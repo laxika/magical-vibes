@@ -21,7 +21,8 @@ import java.util.Objects;
  *
  * <p>The cards are one of {@link Cards}: a random one of listed printings each time ("a random card from [this]'s
  * spellbook"; "a card named X" is one printing), a random one of every implemented card of a type and mana value
- * ("a duplicate of a random creature card with mana value X"), each of listed printings ("a card named A and a card
+ * ("a duplicate of a random creature card with mana value X") or one of each mana value up to an amount ("for each
+ * number between 1 and X"), each of listed printings ("a card named A and a card
  * named B", "each card from [this]'s spellbook"), a duplicate of each of different random cards from a library seated
  * relative to each conjurer ("from the library of the player to their right"), or a duplicate of each object a subject names, which copies the
  * copiable values of that object as it is or last was (CR 707.2, 608.2h; a face-down permanent's are a nameless 2/2,
@@ -118,6 +119,16 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
     public static ConjureCardsEffect atRandomWithManaValue(CardType type, DynamicAmount manaValue,
                                                            ConjureDestination destination) {
         return new ConjureCardsEffect(new AtRandomWithManaValue(type, manaValue), new Fixed(1), destination);
+    }
+
+    /**
+     * "For each number between 1 and {@code highest}, conjure a duplicate of a random {@code type} card with that mana
+     * value [onto the battlefield]": one conjure of a random pick for each mana value, none for a mana value no
+     * implemented card of the type has.
+     */
+    public static ConjureCardsEffect atRandomWithEachManaValueUpTo(CardType type, DynamicAmount highest,
+                                                                   ConjureDestination destination) {
+        return new ConjureCardsEffect(new AtRandomWithEachManaValueUpTo(type, highest), new Fixed(1), destination);
     }
 
     /**
@@ -247,8 +258,8 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
     }
 
     /** What a {@link ConjureCardsEffect} conjures. */
-    public sealed interface Cards permits AtRandomFrom, AtRandomWithManaValue, AtRandomFromLibrary, EachOf, DuplicatesOf,
-            DuplicatesOfCards {
+    public sealed interface Cards permits AtRandomFrom, AtRandomWithManaValue, AtRandomWithEachManaValueUpTo,
+            AtRandomFromLibrary, EachOf, DuplicatesOf, DuplicatesOfCards {
     }
 
     /**
@@ -318,6 +329,22 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
         public AtRandomWithManaValue {
             Objects.requireNonNull(type, "type");
             Objects.requireNonNull(manaValue, "manaValue");
+        }
+    }
+
+    /**
+     * For each mana value from 1 through {@code highest}, read as the step resolves, what {@link AtRandomWithManaValue}
+     * makes for it.
+     *
+     * @param type    the card type each pick has
+     * @param highest the highest mana value
+     */
+    public record AtRandomWithEachManaValueUpTo(CardType type, DynamicAmount highest)
+            implements Cards, CatalogCardGenerator {
+
+        public AtRandomWithEachManaValueUpTo {
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(highest, "highest");
         }
     }
 

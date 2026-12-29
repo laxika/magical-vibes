@@ -204,19 +204,14 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                     groups.add(new Group(null, picks, true, false));
                 }
             }
-            case ConjureCardsEffect.AtRandomWithManaValue random -> {
-                int manaValue = amountEvaluationService.evaluate(gameData, random.manaValue(),
+            case ConjureCardsEffect.AtRandomWithManaValue random -> groups.addAll(randomPicks(gameData, random.type(),
+                    amountEvaluationService.evaluate(gameData, random.manaValue(),
+                            AmountContext.forStackEntry(entry, null)), count));
+            case ConjureCardsEffect.AtRandomWithEachManaValueUpTo random -> {
+                int highest = amountEvaluationService.evaluate(gameData, random.highest(),
                         AmountContext.forStackEntry(entry, null));
-                List<CardPrinting> printings = printingsByTypeAndManaValue.computeIfAbsent(
-                        new TypeAndManaValue(random.type(), manaValue), key -> cardCatalog.findPrintings(oracle ->
-                                oracle.hasType(key.type()) && oracle.manaValue() == key.manaValue()));
-                if (printings.isEmpty()) {
-                    return groups;
-                }
-                for (int i = 0; i < count; i++) {
-                    Card card = gameData.random.pick(printings).createCard();
-                    card.setConjured(true);
-                    groups.add(new Group(null, List.of(card), false, false));
+                for (int manaValue = 1; manaValue <= highest; manaValue++) {
+                    groups.addAll(randomPicks(gameData, random.type(), manaValue, count));
                 }
             }
             case ConjureCardsEffect.AtRandomFromLibrary random -> {
@@ -270,6 +265,20 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
             }
         }
         return groups;
+    }
+
+    /** {@code count} random picks among the implemented cards of a type and mana value, none when there is no such card. */
+    private List<Group> randomPicks(GameData gameData, CardType type, int manaValue, int count) {
+        List<CardPrinting> printings = printingsByTypeAndManaValue.computeIfAbsent(
+                new TypeAndManaValue(type, manaValue), key -> cardCatalog.findPrintings(oracle ->
+                        oracle.hasType(key.type()) && oracle.manaValue() == key.manaValue()));
+        List<Group> picks = new ArrayList<>();
+        for (int i = 0; i < count && !printings.isEmpty(); i++) {
+            Card card = gameData.random.pick(printings).createCard();
+            card.setConjured(true);
+            picks.add(new Group(null, List.of(card), false, false));
+        }
+        return picks;
     }
 
     /** The player seated to {@code conjurerId}'s {@code seat} in turn order, or the conjurer for {@code null}. */
