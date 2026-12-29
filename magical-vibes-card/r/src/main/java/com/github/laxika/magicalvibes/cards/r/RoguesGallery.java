@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -16,12 +18,13 @@ import java.util.List;
 public class RoguesGallery extends Card {
 
     public RoguesGallery() {
-        addSpellEffect(new ReturnUpToOneOfEachFilterFromGraveyardToHandEffect(List.of(
+        addSpellEffect(new PutCardsIntoHandEffect(Subjects.upToOneTargetGraveyardCardForEach(List.of(
                 creatureOfColor(CardColor.WHITE),
                 creatureOfColor(CardColor.BLUE),
                 creatureOfColor(CardColor.BLACK),
                 creatureOfColor(CardColor.RED),
-                creatureOfColor(CardColor.GREEN))));
+                creatureOfColor(CardColor.GREEN)),
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));
     }
 
     private CardPredicate creatureOfColor(CardColor color) {

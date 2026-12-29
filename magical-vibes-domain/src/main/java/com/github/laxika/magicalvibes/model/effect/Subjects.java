@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -816,6 +817,16 @@ public final class Subjects {
     public static CardSubject.TargetGraveyardCards targetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope,
                                                                         int upTo) {
         return CardSubject.TargetGraveyardCards.upTo(filter, scope, new Fixed(upTo));
+    }
+
+    /**
+     * "Up to one target creature card and up to one target land card from your graveyard": up to one card for each of
+     * {@code filters}, a target word each.
+     */
+    public static CardSubject.TargetGraveyardCards upToOneTargetGraveyardCardForEach(List<CardPredicate> filters,
+                                                                                    GraveyardSearchScope scope) {
+        return targetGraveyardCards(new CardAnyOfPredicate(filters), scope, filters.size())
+                .choosing(new CardSubject.TargetGraveyardCards.Together.OneForEach(filters));
     }
 
     /** "Any number of target cards in graveyards / in your graveyard": {@link #targetGraveyardCards} without a cap. */
