@@ -653,3 +653,19 @@ effects put counters through `PermanentCounterSupport`.
 
 **Likely fix:** put them through `PermanentCounterSupport.placeCounterOnPermanent`. "This ability can't cause the total number of +1/+0 counters on this creature
 to be greater than" the cap holds for the replaced number too, so cap it after the replacements. Failing test with Doubling Season first.
+
+---
+
+## 749. An activated ability with "target spell or permanent" never offers the player a spell
+
+**Found:** 2026-12-29, refactors entry 155 (read in the code, not played)
+
+**Cards:** Blind Seer, Eight-and-a-Half-Tails (second ability); any other activated ability whose target may be both.
+
+**Problem.** `ActivatedAbility.isSpellOnlyTarget` is false for such an ability, so the client gets
+`needsSpellTarget = false` and enters permanent targeting, and `ValidTargetService.computeValidTargetsForAbility` returns only permanents and
+players. A stack entry can be clicked only in spell targeting, so a human can't choose a spell (and with no permanent the targeting is
+cancelled). The server accepts a spell's id. Spells with the same wording are fine: their cast asks for the target as a choice that lists
+stack entries.
+
+**Likely fix:** Return the legal stack ids beside the permanents and let the client click a stack entry whose id is in the valid targets.

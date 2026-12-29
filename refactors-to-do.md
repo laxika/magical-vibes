@@ -460,6 +460,33 @@ triggers, new targets and the check on resolution. Two kinds state none and keep
 
 ---
 
+## 161. What a target slot may name is answered from two sources in several places
+
+**Status:** open · **Found:** 2026-12-29, leftover of entry 155
+
+**Problem.** A card's `TargetFilter` says what its text says ("target creature you control"), and an effect's `TargetSpec` says what kind of
+object the effect can work on. A slot without a filter takes its restriction from the spec. That choice is written out separately where
+targets are offered, checked at the cast, collected for triggers, checked on resolution and picked by the AI. Nothing checks that the two
+agree: Spectral Shift's modes carried a "permanent" filter that refused every spell, although the effect may change a spell's text.
+
+**Why it matters.** The places can drift apart, and a filter that contradicts its effect makes a legal target unavailable without an error.
+
+**Proposed direction.** One function answers "what may this slot target" from the filter and the specs, and all five places call it. A test
+over all cards checks that a filter admits every kind of object its effects' specs do; cards that are narrower on purpose are listed.
+Don't merge the two types: 9,875 card classes name a filter, several effects can share one slot, and messages and "the active player
+chooses" live on the filter while harmful, random and player counts live on the spec.
+
+**Prompt to start it:**
+
+```
+Do the refactors-to-do.md entry "What a target slot may name is answered from two sources in several places". Read AGENTS.md and
+agent-docs/ARCHITECTURE.md (targeting) first. List every place that picks between a TargetFilter and a TargetSpec and what each does
+differently. Then write the one function and move them to it, one at a time, with a test for each difference. Last, add the test over all
+cards and judge each card it reports by its Oracle text. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
