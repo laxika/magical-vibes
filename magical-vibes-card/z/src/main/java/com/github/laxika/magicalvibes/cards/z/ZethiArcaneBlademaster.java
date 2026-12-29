@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardHasCounterInExilePredicate;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,7 +29,9 @@ public class ZethiArcaneBlademaster extends Card {
         targetUpTo(new RepeatedAdditionalCostCount("{W/U}"),
                 new GraveyardCardPredicateTargetFilter(instant, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 100)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        ExileCardsEffect.upToControllerGraveyardWithKickCounters(instant));
+                        ExileCardsEffect.cardsWithSource(Subjects.anyNumberOfTargetGraveyardCards(instant,
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
+                        PutCounterOnExiledCardsEffect.onCardsExiledThisWay(CounterType.KICK));
 
         addTrigger(Triggers.attacks(), CopyImprintedCardAndMayCastCopyEffect.of(Subjects.exiledCards(Subjects.you(),
                 new CardHasCounterInExilePredicate(CounterType.KICK))).payingItsCosts());

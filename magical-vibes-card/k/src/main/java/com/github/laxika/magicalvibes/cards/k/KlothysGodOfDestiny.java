@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
@@ -33,7 +34,7 @@ public class KlothysGodOfDestiny extends Card {
                 new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
         addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU),
                 SequenceEffect.of(
-                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                        ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)),
                         new ConditionalEffect(
                                 HappenedThisWay.toACard(StepKind.EXILE, new CardTypePredicate(CardType.LAND)),
                                 new AwardManaOfColorsEffect(List.of(ManaColor.RED, ManaColor.GREEN))),

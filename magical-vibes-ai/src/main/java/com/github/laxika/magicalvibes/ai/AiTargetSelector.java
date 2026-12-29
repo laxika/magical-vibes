@@ -49,8 +49,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeGainEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -1757,11 +1755,7 @@ class AiTargetSelector {
                 candidates = getGraveyardCandidates(gameData, scope, aiPlayerId, opponentId);
 
                 // Apply card-type filters matching what GraveyardTargetValidators enforces
-                if (effect instanceof ExileCardsEffect e
-                        && e.scope() == GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD && e.filter() != null) {
-                    candidates = candidates.stream()
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, e.filter(), card.getId(), gameData)).toList();
-                } else if (effect instanceof PutCardFromOpponentGraveyardOntoBattlefieldEffect) {
+                if (effect instanceof PutCardFromOpponentGraveyardOntoBattlefieldEffect) {
                     candidates = candidates.stream()
                             .filter(c -> c.hasType(CardType.ARTIFACT) || c.hasType(CardType.CREATURE)).toList();
                 }

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -18,7 +19,8 @@ public class PowerPack extends Card {
 
     public PowerPack() {
         addTrigger(Triggers.dealsCombatDamageToPlayer(), SequenceEffect.of(
-                ExileCardsEffect.oneTargetFromControllerGraveyard(CardPredicateUtils.instantOrSorcery())
+                ExileCardsEffect.cards(Subjects.targetCard(CardPredicateUtils.instantOrSorcery(),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
                         .chosenAtRandom(),
                 RegisterDelayedStepTriggerEffect.aboutExiled(Triggers.upkeep(ActivePlayer.YOU),
                         CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE))

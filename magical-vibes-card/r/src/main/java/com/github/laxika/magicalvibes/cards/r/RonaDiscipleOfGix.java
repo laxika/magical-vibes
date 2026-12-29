@@ -3,10 +3,12 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsHistoricPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -20,7 +22,8 @@ public class RonaDiscipleOfGix extends Card {
         // When Rona, Disciple of Gix enters the battlefield, you may exile target historic
         // card from your graveyard. (Artifacts, legendaries, and Sagas are historic.)
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                ExileCardsEffect.oneTargetFromControllerGraveyardWithSource(new CardIsHistoricPredicate())
+                ExileCardsEffect.cards(Subjects.targetCard(new CardIsHistoricPredicate(),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
                         .imprintingOnSource(),
                 "Exile a historic card from your graveyard?"));
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -23,8 +24,10 @@ import java.util.List;
 public class SungoldSentinel extends Card {
 
     public SungoldSentinel() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), ExileCardsEffect.upToOneTargetFromAnyGraveyard());
-        addTrigger(Triggers.attacks(), ExileCardsEffect.upToOneTargetFromAnyGraveyard());
+        addTrigger(Triggers.enters(ObjectRelation.THIS), ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS, 1)));
+        addTrigger(Triggers.attacks(), ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS, 1)));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

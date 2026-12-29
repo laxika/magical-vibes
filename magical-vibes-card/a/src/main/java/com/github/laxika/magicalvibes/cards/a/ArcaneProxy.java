@@ -38,7 +38,8 @@ public class ArcaneProxy extends Card {
         ), 1, 1).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 SequenceEffect.of(
-                        ExileCardsEffect.oneTargetFromControllerGraveyard(instantOrSorceryWithManaValue),
+                        ExileCardsEffect.cards(Subjects.targetCard(instantOrSorceryWithManaValue,
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))));
     }
 }

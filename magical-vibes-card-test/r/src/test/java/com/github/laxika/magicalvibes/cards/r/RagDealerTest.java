@@ -103,7 +103,7 @@ class RagDealerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0,
                 List.of(card1.getId(), card2.getId(), card3.getId(), card4.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("more than 3");
+                .hasMessageContaining("4 > 3");
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
@@ -37,8 +38,8 @@ public class ArdynTheUsurper extends Card {
 
         target(0, 1).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 SequenceEffect.of(
-                        ExileCardsEffect.upToOneTargetFromAnyGraveyard(
-                                new CardTypePredicate(CardType.CREATURE)),
+                        ExileCardsEffect.cards(Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
+                                GraveyardSearchScope.ALL_GRAVEYARDS, 1)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                                         new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(), 5, 5,
                                                 Map.of(), false, false, false, false, false, false, CardColor.BLACK,

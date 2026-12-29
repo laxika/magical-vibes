@@ -105,7 +105,7 @@ class CarrionBeetlesTest extends BaseCardTest {
                 player1, index(beetles), 0,
                 List.of(first.getId(), second.getId(), third.getId(), fourth.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("more than 3");
+                .hasMessageContaining("4 > 3");
 
         assertThat(gd.playerGraveyards.get(player2.getId()))
                 .containsExactly(first, second, third, fourth);
@@ -139,7 +139,7 @@ class CarrionBeetlesTest extends BaseCardTest {
 
         assertThat(response.validGraveyardCardIds()).containsExactly(target.getId());
         assertThat(response.minTargets()).isZero();
-        assertThat(response.maxTargets()).isEqualTo(3);
+        assertThat(response.maxTargets()).isEqualTo(1);
     }
 
     @Test

@@ -2,12 +2,14 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
-import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -17,7 +19,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HeritageReclamation.class, AirElemental.class, FountainOfYouth.class, GloriousAnthem.class, GrizzlyBears.class})
+@CardUsed({SnapcasterMage.class, HeritageReclamation.class, AirElemental.class, FountainOfYouth.class, GloriousAnthem.class, GrizzlyBears.class})
 class HeritageReclamationTest extends BaseCardTest {
 
     private void addMana() {
@@ -66,7 +68,8 @@ class HeritageReclamationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         addMana();
 
-        harness.castInstant(player1, 0, 2, bears.getId());
+        harness.castInstant(player1, 0, 2, null);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
@@ -99,6 +102,7 @@ class HeritageReclamationTest extends BaseCardTest {
         addMana();
 
         harness.castInstant(player1, 0, 2, null);
+        harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -114,7 +118,8 @@ class HeritageReclamationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         addMana();
 
-        harness.castInstant(player1, 0, 2, artifact.getId());
+        harness.castInstant(player1, 0, 2, null);
+        harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertNotInGraveyard(player1, "Fountain of Youth");
@@ -130,7 +135,8 @@ class HeritageReclamationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AirElemental()));
         addMana();
 
-        harness.castInstant(player1, 0, 2, bears.getId());
+        harness.castInstant(player1, 0, 2, null);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.setGraveyard(player2, List.of());
         harness.setExile(player2, List.of(bears));
         harness.passBothPriorities();
@@ -157,5 +163,33 @@ class HeritageReclamationTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, 0, targetId))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Cast from its graveyard, the graveyard mode asks for its card and exiles it")
+    void exilesChosenCardWhenCastFromTheGraveyard() {
+        Card spell = new HeritageReclamation();
+        Card target = new GrizzlyBears();
+        Card other = new FountainOfYouth();
+        harness.setGraveyard(player1, List.of(spell));
+        harness.setGraveyard(player2, List.of(target, other));
+        harness.setLibrary(player1, List.of(new AirElemental()));
+        grantFlashback(spell);
+        addMana();
+
+        harness.castFlashback(player1, 0, 2, null);
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(other);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(target);
+        harness.assertInHand(player1, "Air Elemental");
+    }
+
+    private void grantFlashback(Card card) {
+        harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+        harness.passBothPriorities();
     }
 }

@@ -9,8 +9,8 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
@@ -21,10 +21,10 @@ public class Froghemoth extends Card {
 
     public Froghemoth() {
         CardTypePredicate creatureCard = new CardTypePredicate(CardType.CREATURE);
-        ExileCardsEffect exile = new ExileCardsEffect(Integer.MAX_VALUE,
-                GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD, null, false, false, false, null, false, true);
+        ExileCardsEffect exile = ExileCardsEffect.cards(Subjects.anyNumberOfTargetGraveyardCards(null,
+                GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD));
         targetUpTo(new EventValue(),
-                new GraveyardCardPredicateTargetFilter(null, GraveyardSearchScope.OPPONENT_GRAVEYARD), 1000);
+                new GraveyardCardPredicateTargetFilter(null, GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD), 1000);
         registerEffectTargetIndex(exile, 0);
         addTrigger(Triggers.dealsCombatDamageToPlayer(), exile,
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, AmountThisWay.exiledCards(creatureCard)),

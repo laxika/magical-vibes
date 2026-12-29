@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -34,9 +35,9 @@ public class TheAnimus extends Card {
         CardPredicate creatureCardWithMemoryCounter = new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE), new CardHasCounterInExilePredicate(CounterType.MEMORY)));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                ExileCardsEffect.upToOneTargetFromAnyGraveyard(new CardAllOfPredicate(List.of(
+                ExileCardsEffect.cards(Subjects.targetGraveyardCards(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardSupertypePredicate(CardSupertype.LEGENDARY)))),
+                        new CardSupertypePredicate(CardSupertype.LEGENDARY))), GraveyardSearchScope.ALL_GRAVEYARDS, 1)),
                 PutCounterOnExiledCardsEffect.onCardsExiledThisWay(CounterType.MEMORY));
         addActivatedAbility(new ActivatedAbility(
                 true,

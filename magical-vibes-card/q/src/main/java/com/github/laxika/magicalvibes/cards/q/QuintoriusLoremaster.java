@@ -6,11 +6,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.AllowCastCardsExiledWithSourceUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -36,7 +38,8 @@ public class QuintoriusLoremaster extends Card {
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 SequenceEffect.of(
-                        ExileCardsEffect.oneTargetFromControllerGraveyardWithSource(noncreatureNonland),
+                        ExileCardsEffect.cardsWithSource(Subjects.targetCard(noncreatureNonland,
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         spirit));
 
         addActivatedAbility(new ActivatedAbility(

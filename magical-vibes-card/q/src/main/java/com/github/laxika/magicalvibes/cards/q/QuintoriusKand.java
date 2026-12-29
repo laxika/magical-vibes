@@ -7,8 +7,10 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -50,8 +52,10 @@ public class QuintoriusKand extends Card {
                 false,
                 null,
                 List.of(
-                        ExileCardsEffect.targetedFromControllerGraveyardMayPlayThisTurn(),
-                        new AwardManaEffect(ManaColor.RED, new EventValue())
+                        ExileCardsEffect.cards(Subjects.anyNumberOfTargetGraveyardCards(null,
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
+                        new AwardManaEffect(ManaColor.RED, new AmountThisWay(StepKind.EXILE)),
+                        AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE))
                 ),
                 "-6: Exile any number of target cards from your graveyard. Add {R} for each card exiled this way. You may play those cards this turn.",
                 null,

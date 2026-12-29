@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -19,7 +20,7 @@ public class BloodOperative extends Card {
 
     public BloodOperative() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)),
                 "You may exile target card from a graveyard."
         ));
         addTrigger(new TriggerCondition(Triggers.youSurveil(), AbilityZones.GRAVEYARD),

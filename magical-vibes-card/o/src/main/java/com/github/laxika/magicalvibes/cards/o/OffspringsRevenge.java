@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -30,12 +31,13 @@ public class OffspringsRevenge extends Card {
 
     public OffspringsRevenge() {
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), SequenceEffect.of(
-                ExileCardsEffect.oneTargetFromControllerGraveyard(new CardAllOfPredicate(List.of(
+                ExileCardsEffect.cards(Subjects.targetCard(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardAnyOfPredicate(List.of(
                                 new CardColorPredicate(CardColor.RED),
                                 new CardColorPredicate(CardColor.WHITE),
-                                new CardColorPredicate(CardColor.BLACK)))))),
+                                new CardColorPredicate(CardColor.BLACK))))),
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                         new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(), 1, 1, Map.of())),
                 new GrantKeywordEffect(HASTE, Subjects.createdThisResolution(),

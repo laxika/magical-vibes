@@ -1,14 +1,12 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -19,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
-import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -85,9 +82,6 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
                 }
             }
             case OWN_ALL_MATCHING -> resolveOwnAllMatching(gameData, entry, e);
-            case TARGET_CARDS_ANY_GRAVEYARD, TARGET_CARDS_CONTROLLER_GRAVEYARD ->
-                    resolveTargetAnyGraveyardCards(gameData, entry, e);
-            case TARGET_CARDS_OPPONENT_GRAVEYARD -> resolveTargetOpponentCards(gameData, entry, e);
             case TARGET_PLAYER_ENTIRE, DYING_CREATURE_CONTROLLER -> resolveTargetPlayerEntire(gameData, entry, e);
             case TARGET_PLAYER_ALL_MATCHING -> resolveTargetPlayerAllMatching(gameData, entry, e);
             case ALL_PLAYERS -> resolveAllGraveyards(gameData, entry, e);
@@ -321,173 +315,6 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    /**
-     * "Exile target card from a graveyard" ({@code count == 1}, single {@code targetId}) and its
-     * multi-target flavour "exile up to N target cards from a single graveyard" ({@code count > 1},
-     * targets riding in on {@code targetCardIds} — Rag Dealer). Each target that is no longer in a
-     * graveyard, or no longer matches the filter, is simply skipped; a single-target effect with an
-     * illegal target therefore still logs the fizzle it always did.
-     */
-    private void resolveTargetAnyGraveyardCards(GameData gameData, StackEntry entry, ExileCardsEffect e) {
-        boolean controllerGraveyard = e.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD;
-        Integer triggerEventValue = triggerEventValue(entry);
-        if (e.eventValueFilter() != null || controllerGraveyard) {
-            entry.setEventValue(0);
-        }
-
-        List<UUID> targetCardIds = new ArrayList<>();
-        if (entry.getTargetId() != null) {
-            targetCardIds.add(entry.getTargetId());
-        }
-        for (UUID targetCardId : entry.getTargetCardIdsForEffect(e)) {
-            if (!targetCardIds.contains(targetCardId)) {
-                targetCardIds.add(targetCardId);
-            }
-        }
-        for (UUID targetCardId : entry.getTargetIds()) {
-            if (!targetCardIds.contains(targetCardId)) {
-                targetCardIds.add(targetCardId);
-            }
-        }
-        if (targetCardIds.isEmpty()) {
-            return;
-        }
-
-        Map<UUID, LastKnownCardStats> known = targetsAsInGraveyard(gameData, targetCardIds);
-        List<Card> exiledCards = new ArrayList<>();
-        for (UUID targetCardId : targetCardIds) {
-            Card targetCard = gameQueryService.findCardInGraveyardById(gameData, targetCardId);
-            if (targetCard == null || !isTargetedGraveyardObject(gameData, entry, targetCardId)) {
-                gameLogService.append(gameData, GameLog.text(entry.getDescription() + " fizzles (target no longer in a graveyard)."));
-                continue;
-            }
-
-            UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, targetCard.getId());
-            // The filter is judged as the target was chosen against it: with the ability's X, the trigger's event value
-            // and its source, as it is or last existed ("creature card with mana value X", Sequence Engine; "less than
-            // Nahiri's loyalty").
-            if (e.filter() != null && !predicateEvaluationService.matchesCardPredicate(targetCard, e.filter(),
-                    entry.getSourceObjectCardId(), gameData, graveyardOwnerId, entry.getSourcePermanentId(),
-                    entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue(),
-                    entry.getSourcePermanentSnapshot(), triggerEventValue)) {
-                gameLogService.append(gameData, GameLog.text(entry.getDescription() + " fizzles (target is no longer a valid "
-                                + CardPredicateUtils.describeFilter(e.filter()) + ")."));
-                continue;
-            }
-
-            if (controllerGraveyard && !entry.getControllerId().equals(graveyardOwnerId)) {
-                continue;
-            }
-
-            permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, targetCard.getId());
-
-            // Add to graveyard owner's exiled cards
-            if (graveyardOwnerId != null) {
-                if (e.trackWithSource() && entry.getSourcePermanentId() != null) {
-                    exileService.exileCard(gameData, graveyardOwnerId, targetCard, entry.getSourcePermanentId());
-                } else {
-                    exileService.exileCard(gameData, graveyardOwnerId, targetCard);
-                }
-                imprint(gameData, entry, e, targetCard);
-            }
-            if (controllerGraveyard && e.grantPlayPermissionUntilEndOfTurn()) {
-                gameData.grantExilePlayPermission(targetCard.getId(), entry.getControllerId(), Duration.UNTIL_END_OF_TURN);
-            }
-            exiledCards.add(targetCard);
-            recordExiled(entry, List.of(targetCard), graveyardOwnerId, known);
-        }
-
-        if (exiledCards.isEmpty()) {
-            return;
-        }
-
-        if (e.putKickCounters()) {
-            exiledCards.forEach(card -> gameData.addExiledCardCounters(card.getId(), CounterType.KICK, 1));
-        }
-
-        if (controllerGraveyard) {
-            entry.setEventValue(exiledCards.size());
-        } else if (e.eventValueFilter() != null) {
-            int matchingExiledCards = (int) exiledCards.stream()
-                    .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                            card, e.eventValueFilter(), null, gameData))
-                    .count();
-            entry.setEventValue(matchingExiledCards);
-        }
-
-        String playerName = gameData.playerIdToName.get(entry.getControllerId());
-        GameLog.Builder builder = GameLog.builder().text(playerName + " exiles ");
-        appendCardList(builder, exiledCards);
-        builder.text(" from a graveyard.");
-        gameLogService.append(gameData, builder.build());
-    }
-
-    /**
-     * Whether the targeted card is still the graveyard object that was targeted: a card that left its graveyard and
-     * came back is a new object (CR 400.7) and is not affected, whichever way its target was recorded.
-     */
-    private boolean isTargetedGraveyardObject(GameData gameData, StackEntry entry, UUID cardId) {
-        return entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId));
-    }
-
-    private void resolveTargetOpponentCards(GameData gameData, StackEntry entry,
-                                            ExileCardsEffect effect) {
-        // A spell's single graveyard target rides on its target id ("exile target instant or sorcery card from an
-        // opponent's graveyard", Flawless Forgery); an ability's on its target card ids.
-        List<UUID> targetCardIds = new ArrayList<>();
-        if (entry.getTargetId() != null && entry.getTargetZone() == Zone.GRAVEYARD) {
-            targetCardIds.add(entry.getTargetId());
-        }
-        for (UUID targetCardId : entry.getTargetCardIdsForEffect(effect)) {
-            if (!targetCardIds.contains(targetCardId)) {
-                targetCardIds.add(targetCardId);
-            }
-        }
-        String playerName = gameData.playerIdToName.get(entry.getControllerId());
-
-        if (targetCardIds.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(entry.getDescription() + " fizzles (no targets)."));
-            return;
-        }
-
-        Map<UUID, LastKnownCardStats> known = targetsAsInGraveyard(gameData, targetCardIds);
-        List<Card> exiledCards = new ArrayList<>();
-        for (UUID cardId : targetCardIds) {
-            Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-            if (card == null) {
-                continue;
-            }
-            if (!isTargetedGraveyardObject(gameData, entry, cardId)) {
-                continue;
-            }
-            UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-            if (graveyardOwnerId == null || graveyardOwnerId.equals(entry.getControllerId())) {
-                continue;
-            }
-            if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicate(card, effect.filter(),
-                    entry.getSourceObjectCardId(), gameData, graveyardOwnerId, entry.getSourcePermanentId(),
-                    entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue(),
-                    entry.getSourcePermanentSnapshot(), triggerEventValue(entry))) {
-                continue;
-            }
-            UUID trackingPermanentId = effect.trackWithSource() ? entry.getSourcePermanentId() : null;
-            if (graveyardReturnSupport.exileCardFromAnyGraveyard(gameData, cardId, card, trackingPermanentId)) {
-                imprint(gameData, entry, effect, card);
-                exiledCards.add(card);
-                recordExiled(entry, List.of(card), graveyardOwnerId, known);
-            }
-        }
-
-        if (!exiledCards.isEmpty()) {
-            GameLog.Builder builder = GameLog.builder().text(playerName + " exiles ");
-            appendCardList(builder, exiledCards);
-            builder.text(" from an opponent's graveyard.");
-            gameLogService.append(gameData, builder.build());
-            log.info("Game {} - {} exiled {} cards from opponent's graveyard",
-                    gameData.id, playerName, exiledCards.size());
-        }
-    }
-
     private void resolveTargetPlayerEntire(GameData gameData, StackEntry entry,
                                             ExileCardsEffect effect) {
         // "Its controller's graveyard": the dying creature's controller as it last existed (CR 603.10a).
@@ -559,13 +386,7 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
             }
         }
 
-        int eventValue = e.eventValueFilter() == null
-                ? toExile.size()
-                : (int) toExile.stream()
-                        .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                                card, e.eventValueFilter(), null, gameData))
-                        .count();
-        entry.setEventValue(eventValue);
+        entry.setEventValue(toExile.size());
 
         if (toExile.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(playerName + " has no cards in graveyard to exile."));
@@ -713,14 +534,6 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * The value of the event a triggered ability triggered on ("mana value equal to the damage dealt", Soundwave), read
-     * before this step writes its own count; {@code null} for a spell or an activated ability.
-     */
-    private static Integer triggerEventValue(StackEntry entry) {
-        return entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null;
-    }
-
-    /**
      * Adds {@code cards}, exiled from {@code ownerId}'s graveyard, to the {@link StepKind#EXILE} step's outcome, each
      * as {@code known} read it in the graveyard before the cards left.
      */
@@ -740,18 +553,6 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
         Map<UUID, LastKnownCardStats> known = new HashMap<>();
         gameQueryService.asInGraveyard(gameData, cards).forEach(card -> known.put(card.cardId(), card));
         return known;
-    }
-
-    /** The targeted cards still in a graveyard, each as it is now there. */
-    private Map<UUID, LastKnownCardStats> targetsAsInGraveyard(GameData gameData, List<UUID> targetCardIds) {
-        List<Card> cards = new ArrayList<>();
-        for (UUID targetCardId : targetCardIds) {
-            Card card = gameQueryService.findCardInGraveyardById(gameData, targetCardId);
-            if (card != null) {
-                cards.add(card);
-            }
-        }
-        return asInGraveyard(gameData, cards);
     }
 
     /** Every card in every graveyard as it is now there, for a sweep whose cards all leave at once. */

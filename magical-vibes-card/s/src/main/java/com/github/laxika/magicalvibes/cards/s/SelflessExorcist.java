@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.SourceCardPower;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -20,8 +21,8 @@ public class SelflessExorcist extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(1, new CardTypePredicate(CardType.CREATURE),
-                                false),
+                List.of(ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                        GraveyardSearchScope.ALL_GRAVEYARDS)),
                         DealDamageEffect.to(Subjects.source(), new SourceCardPower())
                                 .dealtBy(Subjects.cardsThisWay(StepKind.EXILE))),
                 "{T}: Exile target creature card from a graveyard. That card deals damage equal to its power to this creature."));

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -44,7 +45,8 @@ public class FoundingTheThirdPath extends Card {
         // You may cast the copy.
         addTrigger(Triggers.chapter(3),
                 SequenceEffect.of(
-                        ExileCardsEffect.oneTargetFromControllerGraveyard(instantOrSorcery),
+                        ExileCardsEffect.cards(Subjects.targetCard(instantOrSorcery,
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts()));
     }
 }

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -51,9 +52,9 @@ public class LazotepQuarry extends Card {
                                 new PermanentHasSubtypePredicate(CardSubtype.DESERT),
                                 "Sacrifice a Desert",
                                 false),
-                        ExileCardsEffect.oneTargetFromControllerGraveyard(new CardAllOfPredicate(List.of(
+                        ExileCardsEffect.cards(Subjects.targetCard(new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
-                                new CardManaValueEqualsXPredicate()))),
+                                new CardManaValueEqualsXPredicate())), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                                         new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(), 4, 4,
                                                 Map.of(), false, false, false, false, false, false, CardColor.BLACK,

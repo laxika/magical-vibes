@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
@@ -2640,7 +2641,7 @@ class StepTriggerServiceTest {
             Card source = createCardWithName("Klothys, God of Destiny");
             source.addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU),
                     SequenceEffect.of(
-                            ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                            ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)),
                             new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE,
                                     new CardTypePredicate(CardType.LAND)), new GainLifeEffect(1))));
             Card land = createCardWithName("Forest");

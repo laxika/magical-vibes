@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -31,8 +32,8 @@ public class Seance extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.ANY),
                 new MayEffect(
                         SequenceEffect.of(
-                                ExileCardsEffect.oneTargetFromControllerGraveyard(
-                                        new CardTypePredicate(CardType.CREATURE)),
+                                ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                                         new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.SPIRIT),
                                                 Set.of(), null, null, Map.of(), false, true, false, false, false,

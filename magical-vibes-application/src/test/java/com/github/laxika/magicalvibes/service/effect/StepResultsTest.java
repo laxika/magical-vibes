@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.r.RenataCalledToTheHunt;
 import com.github.laxika.magicalvibes.cards.f.FranticScapegoat;
 import com.github.laxika.magicalvibes.cards.a.AuthorityOfTheConsuls;
 import com.github.laxika.magicalvibes.cards.a.ArchelosLagoonMystic;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -402,7 +403,7 @@ class StepResultsTest extends BaseCardTest {
             gd.playerGraveyards.get(player2.getId()).add(bears);
 
             StackEntry entry = resolveTargetingGraveyardCard(bears.getId(),
-                    ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                    ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)),
                     new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, creatureCard), new GainLifeEffect(3)),
                     new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, landCard), new GainLifeEffect(5)));
 
@@ -419,7 +420,7 @@ class StepResultsTest extends BaseCardTest {
             gd.playerGraveyards.get(player2.getId()).add(forest);
 
             resolveTargetingGraveyardCard(forest.getId(),
-                    ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                    ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)),
                     new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, creatureCard), new GainLifeEffect(3)),
                     new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, landCard), new GainLifeEffect(5)));
 

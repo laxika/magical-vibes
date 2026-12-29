@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -14,9 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -246,54 +243,6 @@ class ExileCardsEffectHandlerTest {
         assertThat(gd.playerGraveyards.get(player2Id)).isEmpty();
     }
 
-    @Test
-    @DisplayName("Records the number of matching targeted cards exiled")
-    void recordsMatchingTargetedExiledCardsInEventValue() {
-        Card creature = createCard("Creature");
-        Card noncreature = createCard("Noncreature");
-        gd.playerGraveyards.get(player2Id).addAll(List.of(creature, noncreature));
-        CardPredicate creatureFilter = new CardTruePredicate();
-
-        when(gameQueryService.findCardInGraveyardById(gd, creature.getId())).thenReturn(creature);
-        when(gameQueryService.findCardInGraveyardById(gd, noncreature.getId())).thenReturn(noncreature);
-        when(gameQueryService.findGraveyardOwnerById(gd, creature.getId())).thenReturn(player2Id);
-        when(gameQueryService.findGraveyardOwnerById(gd, noncreature.getId())).thenReturn(player2Id);
-        when(predicateEvaluationService.matchesCardPredicate(creature, creatureFilter, null, gd)).thenReturn(true);
-        when(predicateEvaluationService.matchesCardPredicate(noncreature, creatureFilter, null, gd)).thenReturn(false);
-
-        ExileCardsEffect effect = new ExileCardsEffect(2, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD, null, false, false, false, creatureFilter, false);
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, createCard("Kaya"),
-                player1Id, "Kaya", List.of(effect), List.of(creature.getId(), noncreature.getId()));
-
-        handler.resolve(gd, entry, effect);
-
-        assertThat(entry.getEventValue()).isEqualTo(1);
-    }
-
-    @Test
-    @DisplayName("Records only matching cards when exiling a target player's whole graveyard")
-    void recordsMatchingCardsFromTargetPlayersWholeGraveyard() {
-        Card creature = createCard("Creature");
-        creature.setType(CardType.CREATURE);
-        Card noncreature = createCard("Noncreature");
-        noncreature.setType(CardType.SORCERY);
-        gd.playerGraveyards.get(player2Id).addAll(List.of(creature, noncreature));
-        CardPredicate creatureFilter = new CardTypePredicate(CardType.CREATURE);
-
-        when(predicateEvaluationService.matchesCardPredicate(creature, creatureFilter, null, gd)).thenReturn(true);
-        when(predicateEvaluationService.matchesCardPredicate(noncreature, creatureFilter, null, gd)).thenReturn(false);
-
-        ExileCardsEffect effect = new ExileCardsEffect(
-                0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING, null,
-                false, false, false, creatureFilter, false);
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, createCard("Grey Host Reinforcements"),
-                player1Id, "Grey Host Reinforcements", List.of(effect), 0, player2Id, null);
-
-        handler.resolve(gd, entry, effect);
-
-        assertThat(entry.getEventValue()).isEqualTo(1);
-    }
-
     @Nested
     @DisplayName("CARDS over hand cards — the cards a hand choice or reveal named")
     class HandCards {
@@ -406,8 +355,8 @@ class ExileCardsEffectHandlerTest {
         @Test
         @DisplayName("Only cards tracked with the source can return when it leaves")
         void untilSourceLeavesNeedsTrackedCards() {
-            assertThatThrownBy(() -> new ExileCardsEffect(0, GraveyardExileScope.CARDS, null, false, false, false,
-                    null, false, false, false, true, false, false, Subjects.cardsThisWay(StepKind.CHOOSE)))
+            assertThatThrownBy(() -> new ExileCardsEffect(0, GraveyardExileScope.CARDS, null, false, false, true,
+                    false, Subjects.cardsThisWay(StepKind.CHOOSE), null, null, false))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
@@ -480,17 +429,21 @@ class ExileCardsEffectHandlerTest {
     @DisplayName("Imprint — the exiled target card becomes the source's imprinted card")
     class Imprint {
 
+        private void subjectNames(Card card, UUID ownerId) {
+            when(subjectResolutionService.locatedCards(eq(gd), any(), any(), any())).thenReturn(List.of(
+                    new SubjectResolutionService.LocatedCard(card, Zone.GRAVEYARD, ownerId)));
+        }
+
         @Test
         @DisplayName("An ability's target card is exiled with its source permanent and imprinted on it")
         void abilityImprintsOnSourcePermanent() {
             Card card = createCard("Grizzly Bears");
             gd.playerGraveyards.get(player2Id).add(card);
             UUID sourcePermanentId = UUID.randomUUID();
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(player2Id);
+            subjectNames(card, player2Id);
 
-            ExileCardsEffect effect = ExileCardsEffect
-                    .exactTargetedFromAnyGraveyard(1, null, true).imprintingOnSource();
+            ExileCardsEffect effect = ExileCardsEffect.cards(Subjects.targetCard(null,
+                    GraveyardSearchScope.ALL_GRAVEYARDS)).imprintingOnSource();
             StackEntry entry = TestStackDoor.triggered(createCard("Mirror Golem"),
                     player1Id, "Mirror Golem", List.of(effect), card.getId(), Zone.GRAVEYARD, sourcePermanentId);
 
@@ -508,18 +461,18 @@ class ExileCardsEffectHandlerTest {
             gd.playerGraveyards.get(player2Id).addAll(List.of(imprinted, tracked));
             UUID sourcePermanentId = UUID.randomUUID();
             for (Card card : List.of(imprinted, tracked)) {
-                when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-                when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(player2Id);
                 doAnswer(invocation -> {
                     gd.addToExile(player2Id, card, sourcePermanentId);
                     return null;
                 }).when(exileService).exileCard(gd, player2Id, card, sourcePermanentId);
             }
-            ExileCardsEffect imprint = ExileCardsEffect
-                    .exactTargetedFromAnyGraveyard(1, null, true).imprintingOnSource();
+            ExileCardsEffect imprint = ExileCardsEffect.cards(Subjects.targetCard(null,
+                    GraveyardSearchScope.ALL_GRAVEYARDS)).imprintingOnSource();
 
+            subjectNames(imprinted, player2Id);
             handler.resolve(gd, TestStackDoor.triggered(createCard("Myr Welder"), player1Id, "Myr Welder",
                     List.of(imprint), imprinted.getId(), Zone.GRAVEYARD, sourcePermanentId), imprint);
+            subjectNames(tracked, player2Id);
             handler.resolve(gd, TestStackDoor.triggered(createCard("Myr Welder"), player1Id, "Myr Welder",
                     List.of(imprint.notImprinting()), tracked.getId(), Zone.GRAVEYARD, sourcePermanentId),
                     imprint.notImprinting());
@@ -537,11 +490,10 @@ class ExileCardsEffectHandlerTest {
         void spellRemembersTheCardOnItself() {
             Card card = createCard("Lightning Bolt");
             gd.playerGraveyards.get(player1Id).add(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(player1Id);
+            subjectNames(card, player1Id);
 
-            ExileCardsEffect effect = ExileCardsEffect
-                    .oneTargetFromControllerGraveyardWithSource(null).imprintingOnSource();
+            ExileCardsEffect effect = ExileCardsEffect.cards(Subjects.targetCard(null,
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).imprintingOnSource();
             Card spell = createCard("Surge to Victory");
             StackEntry entry = TestStackDoor.triggered(spell, player1Id, "Surge to Victory", List.of(effect),
                     card.getId(), Zone.GRAVEYARD);
@@ -558,10 +510,10 @@ class ExileCardsEffectHandlerTest {
             Card card = createCard("Grizzly Bears");
             gd.playerGraveyards.get(player2Id).add(card);
             UUID sourcePermanentId = UUID.randomUUID();
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(player2Id);
+            subjectNames(card, player2Id);
 
-            ExileCardsEffect effect = ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, true);
+            ExileCardsEffect effect = ExileCardsEffect.cardsWithSource(Subjects.targetCard(null,
+                    GraveyardSearchScope.ALL_GRAVEYARDS));
             StackEntry entry = TestStackDoor.triggered(createCard("Ghost Vacuum"),
                     player1Id, "Ghost Vacuum", List.of(effect), card.getId(), Zone.GRAVEYARD, sourcePermanentId);
 

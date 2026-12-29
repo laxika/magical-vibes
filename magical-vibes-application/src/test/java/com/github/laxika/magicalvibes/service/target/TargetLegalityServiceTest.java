@@ -39,7 +39,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -347,17 +346,17 @@ class TargetLegalityServiceTest {
         Card firstOpponentCard = createCreature("First opponent card", CardColor.GREEN);
         Card secondOpponentCard = createCreature("Second opponent card", CardColor.RED);
         UUID secondOpponentId = UUID.randomUUID();
+        gd.orderedPlayerIds.add(secondOpponentId);
         ExileCardsEffect effect =
-                new ExileCardsEffect(2, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD);
-        when(gameQueryService.findCardInGraveyardById(gd, firstOpponentCard.getId())).thenReturn(firstOpponentCard);
-        when(gameQueryService.findCardInGraveyardById(gd, secondOpponentCard.getId())).thenReturn(secondOpponentCard);
-        when(gameQueryService.findGraveyardOwnerById(gd, firstOpponentCard.getId())).thenReturn(player2Id);
-        when(gameQueryService.findGraveyardOwnerById(gd, secondOpponentCard.getId())).thenReturn(secondOpponentId);
+                ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                        GraveyardSearchScope.OPPONENT_GRAVEYARD, 2).exactly().fromASingleGraveyard());
+        putInGraveyard(player2Id, firstOpponentCard);
+        putInGraveyard(secondOpponentId, secondOpponentCard);
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
                 List.of(firstOpponentCard.getId(), secondOpponentCard.getId()), null, null, null)
                 .map(GameText::renderPublic))
-                .contains("All targets must be in a single opponent's graveyard");
+                .contains("All targets must be in a single graveyard");
     }
 
     @Test
@@ -389,7 +388,8 @@ class TargetLegalityServiceTest {
     @Test
     @DisplayName("allows zero targets for an optional opponent graveyard exile")
     void allowsZeroTargetsForOptionalOpponentGraveyardExile() {
-        ExileCardsEffect effect = ExileCardsEffect.upToOneTargetFromOpponentGraveyard();
+        ExileCardsEffect effect = ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.OPPONENT_GRAVEYARD, 1));
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(), null, null, null)).isEmpty();
     }
@@ -398,16 +398,15 @@ class TargetLegalityServiceTest {
     @DisplayName("An optional graveyard exile ability accepts an omitted target while a mandatory one rejects it")
     void activatedGraveyardExileHonorsOptionalTargets() {
         Card source = createCreature("Source", CardColor.BLACK);
-        ExileCardsEffect optional = new ExileCardsEffect(2,
-                GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                null, false, false, false, null, false, true);
+        ExileCardsEffect optional = ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS, 2).fromASingleGraveyard());
         ActivatedAbility ability = new ActivatedAbility(false, "{1}{B}", List.of(optional), "Exile up to two cards.");
 
         assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
                 List.of(optional), null, Zone.GRAVEYARD, source, 0)).isEmpty();
 
-        ExileCardsEffect mandatory = new ExileCardsEffect(1,
-                GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD);
+        ExileCardsEffect mandatory = ExileCardsEffect.cards(Subjects.targetCard(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS));
         assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
                 List.of(mandatory), null, Zone.GRAVEYARD, source, 0).map(GameText::renderPublic))
                 .hasValueSatisfying(reason -> assertThat(reason).contains("requires a target"));

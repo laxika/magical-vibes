@@ -50,7 +50,8 @@ public class PestilentCauldron extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}",
-                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(4, null, false),
+                List.of(ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                        GraveyardSearchScope.ALL_GRAVEYARDS, 4).exactly().fromASingleGraveyard()),
                         new DrawCardEffect()),
                 "{4}, {T}: Exile four target cards from a single graveyard. Draw a card.",
                 List.of(graveyardCardTarget(), graveyardCardTarget(), graveyardCardTarget(), graveyardCardTarget()),

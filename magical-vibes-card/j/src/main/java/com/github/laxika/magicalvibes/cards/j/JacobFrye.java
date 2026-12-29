@@ -56,7 +56,8 @@ public class JacobFrye extends Card {
                 .addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                                 .withFilter(new PermanentHasSubtypePredicate(CardSubtype.ASSASSIN)),
                         SequenceEffect.of(
-                                ExileCardsEffect.upToOneTargetFromControllerGraveyard(ASSASSIN_OR_FREERUNNING),
+                                ExileCardsEffect.cards(Subjects.targetGraveyardCards(ASSASSIN_OR_FREERUNNING,
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)),
                                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts()));
     }
 }

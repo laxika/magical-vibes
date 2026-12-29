@@ -39,8 +39,8 @@ public class RexCyberHound extends Card {
                 false,
                 null,
                 List.of(new PayEnergyCost(2),
-                        ExileCardsEffect.exactTargetedFromAnyGraveyard(
-                                1, new CardTypePredicate(CardType.CREATURE), false),
+                        ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                                GraveyardSearchScope.ALL_GRAVEYARDS)),
                         PutCounterOnExiledCardsEffect.onCardsExiledThisWay(CounterType.BRAIN)),
                 "Pay {E}{E}: Choose target creature card in a graveyard. Exile it with a brain counter on it. Activate only as a sorcery.",
                 new GraveyardCardPredicateTargetFilter(

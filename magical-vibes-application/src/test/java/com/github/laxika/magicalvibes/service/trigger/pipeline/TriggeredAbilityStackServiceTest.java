@@ -60,7 +60,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -602,7 +601,7 @@ class TriggeredAbilityStackServiceTest {
     @DisplayName("Graveyard-targeting effect waits at the door for its graveyard target (Ruin Rat)")
     void graveyardTargetingWaitsForItsTarget() {
         Card card = createCreature("Ruin Rat", 1, 1);
-        var effect = new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD);
+        var effect = ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.OPPONENT_GRAVEYARD));
         Permanent perm = new Permanent(card);
         var ctx = dies(card, PLAYER1_ID, perm);
 
@@ -1111,8 +1110,7 @@ class TriggeredAbilityStackServiceTest {
     @DisplayName("An opponent's graveyard of an ability about one player is that player's")
     void opponentGraveyardOfAnAbilityAboutOnePlayerIsThatPlayers() {
         Card card = createCreature("Raider", 2, 2);
-        var effect = new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD, null,
-                false, false, false, null, false, false);
+        var effect = ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.OPPONENT_GRAVEYARD));
 
         stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), effect), card,
                 new Permanent(card)));

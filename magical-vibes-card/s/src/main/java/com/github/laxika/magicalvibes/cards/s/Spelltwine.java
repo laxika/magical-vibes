@@ -28,7 +28,9 @@ public class Spelltwine extends Card {
         // The exile stays unbound so it exiles the targets of both groups.
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, GraveyardSearchScope.OPPONENT_GRAVEYARD));
-        addSpellEffect(ExileCardsEffect.exactTargetedFromAnyGraveyard(2, instantOrSorcery, false));
+        addSpellEffect(ExileCardsEffect.cards(Subjects.allOf(
+                Subjects.targetCardDeclaredElsewhere(0, instantOrSorcery, GraveyardSearchScope.CONTROLLERS_GRAVEYARD),
+                Subjects.targetCardDeclaredElsewhere(1, instantOrSorcery, GraveyardSearchScope.OPPONENT_GRAVEYARD))));
         addSpellEffect(CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).castingIfAble());
 
         // Exile Spelltwine.

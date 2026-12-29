@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreaturesUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
@@ -464,9 +463,11 @@ class TriggerTargetLegalityTest extends BaseCardTest {
     void onlyUpToOneGraveyardCardIsOptional() {
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
 
-        assertThat(next(trigger(List.of(new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD))))
+        assertThat(next(trigger(List.of(ExileCardsEffect.cards(Subjects.targetCard(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS)))))
                 .minTargets()).isEqualTo(1);
-        assertThat(next(trigger(List.of(ExileCardsEffect.upToOneTargetFromAnyGraveyard()))).minTargets()).isZero();
+        assertThat(next(trigger(List.of(ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS, 1))))).minTargets()).isZero();
     }
 
     @Test

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
@@ -69,16 +68,7 @@ public record TriggerGraveyardTargets(List<CardPredicate> predicates, GraveyardS
                         group.max() instanceof Fixed ? null : group.max(), null, group.maxTotalPower(), true, true);
             }
         }
-        GraveyardCardChoosingEffect choice = effect.graveyardCardChoice();
-        if (choice == null || !effect.targetSpec().admits(TargetPredicate.Kind.PLAYER)
-                || effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)
-                || effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)) {
-            return null;
-        }
-        return new TriggerGraveyardTargets(
-                choice.graveyardChoiceFilter() == null ? List.of() : List.of(choice.graveyardChoiceFilter()),
-                GraveyardSearchScope.ALL_GRAVEYARDS, choice.graveyardChoiceMinTargets(),
-                choice.graveyardChoiceMaxTargets(), null, null, null, true, true);
+        return null;
     }
 
     /** Whether {@code effect} may target a permanent or a player. */

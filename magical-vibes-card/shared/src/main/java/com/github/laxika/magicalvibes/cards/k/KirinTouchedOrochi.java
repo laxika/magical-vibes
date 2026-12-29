@@ -4,12 +4,14 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -33,12 +35,13 @@ public class KirinTouchedOrochi extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentControlledBySourceControllerPredicate()));
         CardEffect creatureCardMode = SequenceEffect.of(
-                ExileCardsEffect.exactTargetedFromAnyGraveyard(
-                        1, new CardTypePredicate(CardType.CREATURE), false),
+                ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                        GraveyardSearchScope.ALL_GRAVEYARDS)),
                 new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(spiritToken)));
         CardEffect noncreatureCardMode = SequenceEffect.of(
-                ExileCardsEffect.exactTargetedFromAnyGraveyard(
-                        1, new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)), false),
+                ExileCardsEffect.cards(
+                        Subjects.targetCard(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
+                        GraveyardSearchScope.ALL_GRAVEYARDS)),
                 new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(
                         PutCountersEffect.withTargetRestriction(
                                 CounterType.PLUS_ONE_PLUS_ONE, 1, creatureYouControl))));

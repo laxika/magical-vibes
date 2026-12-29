@@ -2,10 +2,12 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -32,7 +34,7 @@ public class CleanupCrew extends Card {
                                 new PermanentIsEnchantmentPredicate(), "Target must be an enchantment.")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile target card from a graveyard.",
-                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false)),
+                        ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS))),
                 new ChooseOneEffect.ChooseOneOption("You gain 4 life.", new GainLifeEffect(4))
         ))));
     }

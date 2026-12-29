@@ -29,9 +29,7 @@ import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyCreatureBlockingThisEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetGraveyardCardCastEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
@@ -1204,41 +1202,6 @@ public class ValidTargetService {
             prompt = "Select targets for " + sourceCard.getName() + " ability";
         }
 
-        // Multi-target graveyard ability (e.g. "exile two target cards")
-        for (CardEffect effect : targetingEffects) {
-            if (effect instanceof ExileCardsEffect graveyardEffect
-                    && graveyardEffect.scope() == GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD) {
-                minTargets = graveyardEffect.allowZeroTargets() ? 0 : graveyardEffect.count();
-                maxTargets = graveyardEffect.count();
-                prompt = graveyardEffect.allowZeroTargets()
-                        ? "Select up to " + graveyardEffect.count() + " target cards from an opponent's graveyard"
-                        : "Select " + graveyardEffect.count() + " target cards from an opponent's graveyard";
-                break;
-            }
-            if (effect instanceof ExileCardsEffect graveyardEffect
-                    && graveyardEffect.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD) {
-                int count = graveyardEffect.count();
-                minTargets = graveyardEffect.allowZeroTargets() ? 0
-                        : graveyardEffect.exactTargetCount() ? count : Math.min(1, count);
-                maxTargets = Math.min(count, validGraveyardCardIds.size());
-                prompt = count == Integer.MAX_VALUE ? "Select any number of target cards from your graveyard"
-                        : graveyardEffect.allowZeroTargets()
-                        ? "Select up to " + count + " target cards from your graveyard"
-                        : count == 1 ? "Select target card from your graveyard"
-                        : "Select " + count + " target cards from your graveyard";
-                break;
-            }
-            // "Exile up to N target cards from a single graveyard" (Rag Dealer): "up to" allows zero
-            if (effect instanceof ExileCardsEffect graveyardEffect
-                    && graveyardEffect.scope() == GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD
-                    && (graveyardEffect.count() > 1 || graveyardEffect.allowZeroTargets())) {
-                minTargets = 0;
-                maxTargets = graveyardEffect.count();
-                prompt = "Select up to " + graveyardEffect.count() + " target cards from a single graveyard";
-                break;
-            }
-        }
-
         enforceFlagbearerTargetChoice(gameData, controllerId, alreadySelectedIds,
                 validPermanentIds, validPlayerIds);
 
@@ -2049,34 +2012,6 @@ public class ValidTargetService {
         boolean costDerivedManaValueTarget = hasCostDerivedManaValueTarget(ability.getEffects());
 
         for (CardEffect effect : ability.getEffects()) {
-            if (effect instanceof ExileCardsEffect ge
-                    && ge.scope() == GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD) {
-                // Opponent-only graveyard targeting
-                for (UUID playerId : gameData.orderedPlayerIds) {
-                    if (playerId.equals(controllerId)) continue;
-                    for (Card c : gameData.playerGraveyards.getOrDefault(playerId, List.of())) {
-                        if (!excludeIds.contains(c.getId())
-                                && !gameQueryService.isLandCardTargetRestricted(gameData, c, controllerId)) {
-                            validIds.add(c.getId());
-                        }
-                    }
-                }
-                break;
-            }
-            if (effect instanceof ExileCardsEffect ge
-                    && ge.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD) {
-                for (UUID playerId : List.of(controllerId)) {
-                    for (Card c : gameData.playerGraveyards.getOrDefault(playerId, List.of())) {
-                        if (!excludeIds.contains(c.getId())
-                                && !gameQueryService.isLandCardTargetRestricted(gameData, c, controllerId)
-                                && matchesGraveyardEffectTypeFilter(gameData, effect, c, sourceCardId,
-                                controllerId, effectiveXValue, null, ability.getGainLink())) {
-                            validIds.add(c.getId());
-                        }
-                    }
-                }
-                break;
-            }
             GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElse(null);
             if (scope != null) {
                 List<UUID> searchPlayerIds = scope.graveyardOwners(gameData.orderedPlayerIds, controllerId);
@@ -2141,12 +2076,6 @@ public class ValidTargetService {
         } else if (effect instanceof GrantTargetGraveyardCardCastEffect e) {
             return e.filter() == null || predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(),
                     sourceCardId, gameData, c.getOwnerId(), null, gainLink);
-        } else if (effect instanceof ExileCardsEffect e
-                && (e.scope() == GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD
-                || e.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD)
-                && e.filter() != null) {
-            return predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(), sourceCardId, gameData,
-                    cardOwnerId, xValue, gainLink);
         } else if (effect instanceof ExileGraveyardCardWithConditionalBonusEffect e && e.filter() != null) {
             return predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(), sourceCardId, gameData,
                     c.getOwnerId(), null, gainLink);

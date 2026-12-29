@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -39,8 +40,8 @@ public class PharikaGodOfAffliction extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{B}{G}",
-                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(
-                                1, new CardTypePredicate(CardType.CREATURE), false),
+                List.of(ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                        GraveyardSearchScope.ALL_GRAVEYARDS)),
                         snake.forController(Subjects.playersThisWay(StepKind.EXILE))),
                 "{B}{G}: Exile target creature card from a graveyard. Its owner creates a 1/1 black and green Snake enchantment creature token with deathtouch."));
     }

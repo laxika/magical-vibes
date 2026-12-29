@@ -2320,17 +2320,6 @@ public class GraveyardReturnSupport {
      */
 
     /**
-     * Resolves an {@link ExileCardsEffect} by exiling a targeted card from a
-     * graveyard. Unlike the imprint variant, this does NOT track the exiled card on the source
-     * permanent. Validates the card still matches the required type (if any). Fizzles if the target
-     * is no longer in a graveyard or no longer matches the type requirement.
-     *
-     * @param gameData the current game state
-     * @param entry    the stack entry being resolved
-     * @param effect   the exile effect configuration (includes optional type requirement)
-     */
-
-    /**
      * Resolves an {@link ExileGraveyardCardWithConditionalBonusEffect} by exiling the targeted card
      * from a graveyard, then conditionally gaining life (if the exiled card is a creature) or
      * boosting the source permanent (if the exiled card is a noncreature).
@@ -2338,13 +2327,6 @@ public class GraveyardReturnSupport {
      * @param gameData the current game state
      * @param entry    the stack entry being resolved
      * @param effect   the effect configuration (life gain amount, power/toughness boost amounts)
-     */
-
-    /**
-     * Resolves an {@link ExileCardsEffect} by exiling
-     * the pre-targeted cards from an opponent's graveyard. Reads target card IDs from
-     * {@code entry.getTargetCardIds()}. Cards that are no longer in a graveyard at
-     * resolution time are silently skipped.
      */
 
     /**

@@ -23,6 +23,6 @@ public class ShadowOfTheEnemy extends Card {
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
         )).addSpellEffect(new ExileCardsEffect(
-                0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING, creature, false, true, false));
+                0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING, creature).trackedWithSource());
     }
 }

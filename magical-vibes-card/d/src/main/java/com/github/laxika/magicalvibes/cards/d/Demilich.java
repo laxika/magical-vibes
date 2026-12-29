@@ -37,7 +37,8 @@ public class Demilich extends Card {
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, ownGraveyard), 0, 1)
                 .addTrigger(Triggers.attacks(),
                         SequenceEffect.of(
-                                ExileCardsEffect.upToOneTargetFromControllerGraveyard(instantOrSorcery),
+                                ExileCardsEffect.cards(Subjects.targetGraveyardCards(instantOrSorcery,
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)),
                                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts()));
         addCastingCost(new ExileCardsFromGraveyardCost(4, null, instantOrSorcery, true));
         addCastingOption(new GraveyardCast());

@@ -48,11 +48,6 @@ public record ConditionalEffect(Condition condition, CardEffect wrapped)
         return wrapped.staticAbilityZones();
     }
 
-    @Override
-    public GraveyardCardChoosingEffect graveyardCardChoice() {
-        return wrapped.graveyardCardChoice();
-    }
-
     /**
      * A fact fixed as the permanent entered ({@link EntryFactCondition}: a kicker, the zone it was cast from, a cost
      * paid, the mana spent) is judged as its own "when this enters" ability triggers: the wrapped effect when it is

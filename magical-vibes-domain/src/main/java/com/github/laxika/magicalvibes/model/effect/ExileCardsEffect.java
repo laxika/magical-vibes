@@ -1,52 +1,43 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import java.util.List;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import java.util.List;
 import java.util.Objects;
 
-
 /**
- * Exiles cards: mostly from graveyards, where the {@link GraveyardExileScope} selects which graveyard(s) are
- * affected and how targets (if any) are chosen, and, with the {@link GraveyardExileScope#CARDS} scope
- * ({@link #cards(CardSubject)}), the cards a subject names in a graveyard, a library (revealed) or a hand (chosen or
- * revealed).
+ * Exiles cards: whole graveyards and what a player chooses from their own, as the {@link GraveyardExileScope} says,
+ * and, with the {@link GraveyardExileScope#CARDS} scope ({@link #cards(CardSubject)}), the cards a subject names in a
+ * graveyard, a library (revealed) or a hand (chosen or revealed).
  *
- * <p>Collapsed from {@code ExileCardsFromOwnGraveyardEffect} (OWN),
- * {@code ExileTargetCardFromGraveyardEffect} (TARGET_CARDS_ANY_GRAVEYARD),
- * {@code ExileTargetCardsFromOpponentGraveyardEffect} (TARGET_CARDS_OPPONENT_GRAVEYARD),
- * {@code ExileTargetPlayerGraveyardEffect} (TARGET_PLAYER_ENTIRE),
- * {@code ExileAllGraveyardsEffect} (ALL_PLAYERS) and
- * {@code ExileAllOpponentsGraveyardsEffect} (ALL_OPPONENTS).
+ * <p>"Exile target card from a graveyard" is {@code cards(Subjects.targetCard(filter, scope))}, which declares that
+ * one target; "exile up to three target cards from a single graveyard" and every other number of them is
+ * {@code cards(Subjects.targetGraveyardCards(filter, scope, 3).fromASingleGraveyard())}.
  *
- * @param count            number of cards to exile (used by OWN and TARGET_CARDS_OPPONENT_GRAVEYARD;
- *                         1 for the single-target card scopes, or {@code > 1} for
- *                         TARGET_CARDS_ANY_GRAVEYARD's "up to N target cards from a single
- *                         graveyard" flavour — Rag Dealer; the most targets TARGET_CARDS_CONTROLLER_GRAVEYARD
- *                         takes, {@link Integer#MAX_VALUE} for "any number of target cards from your graveyard";
- *                         unused for the whole-graveyard scopes).
- *                         Kept as an int — no live card uses a dynamic count here.
- * @param scope            which graveyard(s) are affected and how targets are chosen
- * @param filter           optional type restriction on the cards to exile (null = any card); the OWN scope offers
+ * @param count            number of cards to exile (the OWN and TRIGGERING_PLAYER scopes) or to keep
+ *                         (EACH_OPPONENT_KEEP); unused for every other scope
+ * @param scope            which cards are exiled
+ * @param filter           optional restriction on the cards to exile ({@code null} = any card); the OWN scope offers
  *                         only matching cards, judged with the source card ("other than this card")
+ * @param trackWithSource  whether the cards are "exiled with" the source permanent
  * @param fromBattlefieldThisTurn whether matching cards must have been put into their graveyard
  *                                from the battlefield this turn
- * @param eventValueFilter       optional filter whose matching exiled targets are recorded on the
- *                                stack entry's event value
- * @param grantPlayPermissionUntilEndOfTurn whether exiled targeted controller-graveyard cards
- *                                           may be played by the controller this turn
- * @param allowZeroTargets whether a targeted graveyard choice may contain zero cards
- * @param defendingPlayerOnly whether an attack trigger searches only the defending player's graveyard
- * @param imprint          whether a targeted card exiled this way also becomes the source's imprinted card ("the exiled
- *                         card", Mirror Golem's protection, Mourner's Shield's colour), tracked with the source permanent;
+ * @param untilSourceLeaves whether the cards are exiled "until [the source] leaves the battlefield" (CR 610.3): each
+ *                         returns to the zone it was exiled from (its owner's graveyard or hand) when the source permanent
+ *                         leaves, and none move when the source has already left as the step applies (CR 610.3b). Only
+ *                         the cards the source tracks: {@link #ownAllMatchingUntilSourceLeaves(CardPredicate)} and
+ *                         {@link #cardsUntilSourceLeaves(CardSubject)} (a hand or graveyard card; a library card has no
+ *                         return)
+ * @param imprint          whether a card the {@link GraveyardExileScope#CARDS} scope exiles also becomes the source's
+ *                         imprinted card ("the exiled card", Mirror Golem's protection, Mourner's Shield's colour),
+ *                         tracked with the source permanent;
  *                         a resolving spell with no source permanent remembers it on its own card instead, for a
  *                         delayed trigger of the spell that copies "the exiled card" (Surge to Victory); see
  *                         {@link #imprintingOnSource()}
  * @param cards            the cards the {@link GraveyardExileScope#CARDS} scope exiles ("exile it from your graveyard"
  *                         after a discard step, {@code Subjects.cardsThisWay(StepKind.DISCARD)}; "that player exiles it"
- *                         after a hand choice, {@code Subjects.cardsThisWay(StepKind.CHOOSE)}); {@code null} for every
- *                         other scope
+ *                         after a hand choice, {@code Subjects.cardsThisWay(StepKind.CHOOSE)}; target cards);
+ *                         {@code null} for every other scope
  * @param abilityLink      the link recorded on each card exiled with the source permanent, so only the abilities of that
  *                         link read it ({@code CardSubject.ExiledWithSource}); {@code null} for none. A borrowed imprint
  *                         exile records the borrower's gained link (CR 607.5)
@@ -54,22 +45,12 @@ import java.util.Objects;
  *                         exiles a card from their hand face down"); who may look at them is what the source permanent
  *                         they are exiled with says (CR 406.3)
  * @param randomTarget     whether the one target card is chosen at random ({@link #chosenAtRandom()})
- * @param untilSourceLeaves whether the cards are exiled "until [the source] leaves the battlefield" (CR 610.3): each
- *                         returns to the zone it was exiled from (its owner's graveyard or hand) when the source permanent
- *                         leaves, and none move when the source has already left as the step applies (CR 610.3b). Only
- *                         the cards the source tracks: {@link #ownAllMatchingUntilSourceLeaves(CardPredicate)} and
- *                         {@link #cardsUntilSourceLeaves(CardSubject)} (a hand or graveyard card; a library card has no
- *                         return)
  */
 public record ExileCardsEffect(
         int count, GraveyardExileScope scope, CardPredicate filter,
-        boolean exactTargetCount, boolean trackWithSource, boolean fromBattlefieldThisTurn,
-        CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
-        boolean allowZeroTargets, boolean putKickCounters,
-        boolean untilSourceLeaves,
-        boolean defendingPlayerOnly, boolean imprint, CardSubject cards, String abilityLink, FaceDown faceDown,
-        boolean randomTarget)
-        implements GraveyardCardChoosingEffect {
+        boolean trackWithSource, boolean fromBattlefieldThisTurn, boolean untilSourceLeaves, boolean imprint,
+        CardSubject cards, String abilityLink, FaceDown faceDown, boolean randomTarget)
+        implements CardEffect {
 
     /** Who may look at the cards a {@link GraveyardExileScope#CARDS} exile exiles face down (CR 406.3). */
     public enum FaceDown {
@@ -81,55 +62,11 @@ public record ExileCardsEffect(
         SHUFFLED_PILE
     }
 
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
-                            boolean exactTargetCount,
-                            boolean trackWithSource, boolean fromBattlefieldThisTurn,
-                            CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
-                            boolean allowZeroTargets, boolean putKickCounters,
-                            boolean untilSourceLeaves,
-                            boolean defendingPlayerOnly, boolean imprint, CardSubject cards,
-                            String abilityLink, FaceDown faceDown) {
-        this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
-                grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                untilSourceLeaves, defendingPlayerOnly, imprint, cards, abilityLink, faceDown,
-                false);
-    }
-
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
-                                     boolean exactTargetCount,
-                                     boolean trackWithSource, boolean fromBattlefieldThisTurn,
-                                     CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
-                                     boolean allowZeroTargets, boolean putKickCounters,
-                                     boolean untilSourceLeaves,
-                                     boolean defendingPlayerOnly, boolean imprint, CardSubject cards,
-                                     String abilityLink) {
-        this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
-                grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                untilSourceLeaves, defendingPlayerOnly, imprint, cards, abilityLink, null);
-    }
-
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
-                                     boolean exactTargetCount,
-                                     boolean trackWithSource, boolean fromBattlefieldThisTurn,
-                                     CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
-                                     boolean allowZeroTargets, boolean putKickCounters,
-                                     boolean untilSourceLeaves,
-                                     boolean defendingPlayerOnly, boolean imprint, CardSubject cards) {
-        this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
-                grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                untilSourceLeaves, defendingPlayerOnly, imprint, cards, null);
-    }
-
     public ExileCardsEffect {
         if ((cards != null) != (scope == GraveyardExileScope.CARDS)) {
             throw new IllegalArgumentException("Only the CARDS scope names a card subject: " + scope);
         }
-        if (cards != null && cards.declaresTarget()) {
-            throw new IllegalArgumentException("The CARDS scope declares no target: " + cards);
-        }
-        if (randomTarget && (count != 1 || !exactTargetCount || (scope != GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD
-                && scope != GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD
-                && scope != GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD))) {
+        if (randomTarget && (cards == null || !cards.declaresTarget())) {
             throw new IllegalArgumentException("Only one target card is chosen at random: " + scope);
         }
         if (untilSourceLeaves && (!trackWithSource || (scope != GraveyardExileScope.OWN_ALL_MATCHING
@@ -139,111 +76,21 @@ public record ExileCardsEffect(
         if (faceDown != null && scope != GraveyardExileScope.CARDS) {
             throw new IllegalArgumentException("Only the CARDS scope exiles face down: " + scope);
         }
-        if (imprint && scope != GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD
-                && scope != GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD
-                && scope != GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD
-                && scope != GraveyardExileScope.CARDS) {
-            throw new IllegalArgumentException("Only a target-card or CARDS scope imprints: " + scope);
+        if (imprint && scope != GraveyardExileScope.CARDS) {
+            throw new IllegalArgumentException("Only the CARDS scope imprints: " + scope);
         }
     }
 
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
-                                     boolean exactTargetCount,
-                                     boolean trackWithSource, boolean fromBattlefieldThisTurn,
-                                     CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
-                                     boolean allowZeroTargets, boolean putKickCounters,
-                                     boolean untilSourceLeaves,
-                                     boolean defendingPlayerOnly, boolean imprint) {
-        this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
-                grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                untilSourceLeaves, defendingPlayerOnly, imprint, null);
-    }
-
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
-                                     boolean exactTargetCount,
-                                     boolean trackWithSource, boolean fromBattlefieldThisTurn,
-                                     CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
-                                     boolean allowZeroTargets, boolean putKickCounters,
-                                     boolean untilSourceLeaves,
-                                     boolean defendingPlayerOnly) {
-        this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
-                grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                untilSourceLeaves, defendingPlayerOnly, false);
-    }
-
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
-                                     boolean exactTargetCount,
-                                     boolean trackWithSource, boolean fromBattlefieldThisTurn,
-                                     CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
-                                     boolean allowZeroTargets, boolean putKickCounters,
-                                     boolean untilSourceLeaves) {
-        this(count, scope, filter, exactTargetCount, trackWithSource,
-                fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn,
-                allowZeroTargets, putKickCounters, untilSourceLeaves, false);
-    }
-
-    /** Exiles a targeted card from the defending player's graveyard when attacking. */
-    public static ExileCardsEffect fromDefendingPlayerGraveyard() {
-        return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD,
-                null, false, false, false, null, false, false, false, false, true);
-    }
-
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
-                                     boolean exactTargetCount,
-                                     boolean trackWithSource, boolean fromBattlefieldThisTurn,
-                                     CardPredicate eventValueFilter,
-                                     boolean grantPlayPermissionUntilEndOfTurn,
-                                     boolean allowZeroTargets) {
-        this(count, scope, filter, exactTargetCount, trackWithSource,
-                fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn,
-                allowZeroTargets, false, false);
-    }
-
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
-                                     boolean exactTargetCount,
-                                     boolean trackWithSource, boolean fromBattlefieldThisTurn,
-                                     CardPredicate eventValueFilter,
-                                     boolean grantPlayPermissionUntilEndOfTurn,
-                                     boolean allowZeroTargets, boolean putKickCounters) {
-        this(count, scope, filter, exactTargetCount, trackWithSource,
-                fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn,
-                allowZeroTargets, putKickCounters, false);
-    }
-
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
-                                     boolean exactTargetCount,
-                                     boolean trackWithSource, boolean fromBattlefieldThisTurn,
-                                     CardPredicate eventValueFilter,
-                                     boolean grantPlayPermissionUntilEndOfTurn) {
-        this(count, scope, filter, exactTargetCount, trackWithSource,
-                fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, false);
-    }
-
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
-                                     boolean exactTargetCount,
-                                     boolean trackWithSource, boolean fromBattlefieldThisTurn) {
-        this(count, scope, filter, exactTargetCount, trackWithSource,
-                fromBattlefieldThisTurn, null, false);
-    }
-
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
-                                     boolean exactTargetCount,
-                                     boolean trackWithSource, boolean fromBattlefieldThisTurn,
-                                     CardPredicate eventValueFilter) {
-        this(count, scope, filter, exactTargetCount, trackWithSource,
-                fromBattlefieldThisTurn, eventValueFilter, false);
+    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter) {
+        this(count, scope, filter, false, false, false, false, null, null, null, false);
     }
 
     public ExileCardsEffect(int count, GraveyardExileScope scope) {
-        this(count, scope, null, false, false, false, null, false);
-    }
-
-    public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter) {
-        this(count, scope, filter, false, false, false, null, false);
+        this(count, scope, null);
     }
 
     public ExileCardsEffect(GraveyardExileScope scope) {
-        this(0, scope, null, false, false, false, null, false);
+        this(0, scope, null);
     }
 
     /**
@@ -257,57 +104,27 @@ public record ExileCardsEffect(
 
     /** {@link #fromOwnGraveyard} tracked with the source permanent ("exiled with this creature"). */
     public static ExileCardsEffect fromOwnGraveyardWithSource(int count, CardPredicate filter) {
-        return new ExileCardsEffect(count, GraveyardExileScope.OWN, filter, false, true, false);
+        return fromOwnGraveyard(count, filter).trackedWithSource();
     }
 
-    public static ExileCardsEffect exactTargetedFromAnyGraveyard(int count,
-                                                                           CardPredicate filter,
-                                                                           boolean trackWithSource) {
-        return new ExileCardsEffect(count, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                filter, true, trackWithSource, false, null, false);
-    }
-
+    /** "Exile all [filter] cards from your graveyard until [this permanent] leaves the battlefield" (CR 610.3). */
     public static ExileCardsEffect ownAllMatchingUntilSourceLeaves(CardPredicate filter) {
-        return new ExileCardsEffect(0, GraveyardExileScope.OWN_ALL_MATCHING,
-                filter, false, true, false, null, false, false, false, true);
+        return ownAllMatchingWithSource(filter).returnedWhenSourceLeaves();
     }
 
     /** Exiles matching cards from the controller's graveyard and tracks them with the source. */
     public static ExileCardsEffect ownAllMatchingWithSource(CardPredicate filter) {
-        return new ExileCardsEffect(0, GraveyardExileScope.OWN_ALL_MATCHING,
-                filter, false, true, false, null, false, false, false, false);
+        return new ExileCardsEffect(0, GraveyardExileScope.OWN_ALL_MATCHING, filter).trackedWithSource();
     }
 
     /** Exiles every opponent's graveyard and tracks the cards with the source permanent. */
     public static ExileCardsEffect allOpponentsWithSource() {
-        return new ExileCardsEffect(0, GraveyardExileScope.ALL_OPPONENTS,
-                null, false, true, false, null, false);
+        return new ExileCardsEffect(GraveyardExileScope.ALL_OPPONENTS).trackedWithSource();
     }
 
     public static ExileCardsEffect allPlayersMatchingFromBattlefieldThisTurn(CardPredicate filter) {
-        return new ExileCardsEffect(0, GraveyardExileScope.ALL_PLAYERS,
-                filter, false, false, true, null, false);
-    }
-
-    /** "Exile any number of target [filter] cards from your graveyard" (The Tale of Tamiyo). */
-    public static ExileCardsEffect anyNumberOfTargetsFromControllerGraveyard(CardPredicate filter) {
-        return new ExileCardsEffect(Integer.MAX_VALUE, GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD,
-                filter, false, false, false, null, false, true);
-    }
-
-    /** "Exile any number of target cards from your graveyard. You may play those cards this turn." */
-    public static ExileCardsEffect targetedFromControllerGraveyardMayPlayThisTurn() {
-        return new ExileCardsEffect(Integer.MAX_VALUE, GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD,
-                null, false, false, false, null, true, true);
-    }
-
-    /**
-     * "Exile target [filter] card from your graveyard". Its EXILE result is what a later "create a token that's a copy
-     * of it" ({@code CreateTokenCopyOfCardEffect} over {@code Subjects.cardsThisWay(StepKind.EXILE)}) copies.
-     */
-    public static ExileCardsEffect oneTargetFromControllerGraveyard(CardPredicate filter) {
-        return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD,
-                filter, true, false, false, null, false);
+        return new ExileCardsEffect(0, GraveyardExileScope.ALL_PLAYERS, filter, false, true, false, false, null, null,
+                null, false);
     }
 
     /**
@@ -317,18 +134,19 @@ public record ExileCardsEffect(
      * revealed in a hand ("target player exiles a card from their hand": {@code ChooseCardEffect} over
      * {@code Subjects.cardsInHands(...)} by that player, then this over {@code Subjects.cardsThisWay(StepKind.CHOOSE)};
      * "if it's an instant or sorcery card, exile it": {@code Subjects.revealedThisWay(filter)}); the exiled cards are
-     * this step's EXILE result, which "you may play that card" ({@code AllowPlayCardsFromExileEffect}) and a delayed
-     * return ({@code RegisterDelayedStepTriggerEffect.aboutExiled}) follow. Nothing is targeted.
+     * this step's EXILE result, which "you may play that card" ({@code AllowPlayCardsFromExileEffect}), "create a token
+     * that's a copy of it" ({@code CreateTokenCopyOfCardEffect}) and a delayed return
+     * ({@code RegisterDelayedStepTriggerEffect.aboutExiled}) follow. Only {@code Subjects.targetCard(filter, scope)}
+     * ("exile target card from a graveyard") declares a target.
      */
     public static ExileCardsEffect cards(CardSubject cards) {
-        return new ExileCardsEffect(0, GraveyardExileScope.CARDS, null, false, false, false, null, false,
-                false, false, false, false, false, cards);
+        return new ExileCardsEffect(0, GraveyardExileScope.CARDS, null, false, false, false, false, cards, null, null,
+                false);
     }
 
     /** {@link #cards(CardSubject)}, the cards tracked with the source permanent. */
     public static ExileCardsEffect cardsWithSource(CardSubject cards) {
-        return new ExileCardsEffect(0, GraveyardExileScope.CARDS, null, false, true, false, null, false,
-                false, false, false, false, false, cards);
+        return cards(cards).trackedWithSource();
     }
 
     /**
@@ -352,8 +170,18 @@ public record ExileCardsEffect(
      * battlefield" is this over {@code Subjects.cardsThisWay(StepKind.CHOOSE)} after a {@code fromEachOwner()} choice.
      */
     public static ExileCardsEffect cardsUntilSourceLeaves(CardSubject cards) {
-        return new ExileCardsEffect(0, GraveyardExileScope.CARDS, null, false, true, false, null, false,
-                false, false, true, false, false, cards);
+        return cardsWithSource(cards).returnedWhenSourceLeaves();
+    }
+
+    /** This exile, the cards tracked with the source permanent ("exiled with this creature"). */
+    public ExileCardsEffect trackedWithSource() {
+        return new ExileCardsEffect(count, scope, filter, true, fromBattlefieldThisTurn, untilSourceLeaves, imprint,
+                cards, abilityLink, faceDown, randomTarget);
+    }
+
+    private ExileCardsEffect returnedWhenSourceLeaves() {
+        return new ExileCardsEffect(count, scope, filter, trackWithSource, fromBattlefieldThisTurn, true, imprint,
+                cards, abilityLink, faceDown, randomTarget);
     }
 
     /**
@@ -366,10 +194,8 @@ public record ExileCardsEffect(
 
     /** {@link #exiledFaceDown()} with who may look at the cards named. */
     public ExileCardsEffect exiledFaceDown(FaceDown who) {
-        return new ExileCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
-                fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
-                putKickCounters, untilSourceLeaves, defendingPlayerOnly, imprint, cards,
-                abilityLink, Objects.requireNonNull(who, "who"), randomTarget);
+        return new ExileCardsEffect(count, scope, filter, trackWithSource, fromBattlefieldThisTurn, untilSourceLeaves,
+                imprint, cards, abilityLink, Objects.requireNonNull(who, "who"), randomTarget);
     }
 
     /**
@@ -378,59 +204,19 @@ public record ExileCardsEffect(
      * ability is removed (CR 603.3d).
      */
     public ExileCardsEffect chosenAtRandom() {
-        return new ExileCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
-                fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
-                putKickCounters, untilSourceLeaves, defendingPlayerOnly, imprint, cards,
-                abilityLink, faceDown, true);
-    }
-
-    /** "Exile target [filter] card from an opponent's graveyard". */
-    public static ExileCardsEffect oneTargetFromOpponentGraveyard(CardPredicate filter) {
-        return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD,
-                filter, true, false, false, null, false);
-    }
-
-    /** "Exile up to one target [filter] card from your graveyard". */
-    public static ExileCardsEffect upToOneTargetFromControllerGraveyard(CardPredicate filter) {
-        return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD,
-                filter, false, false, false, null, false, true);
-    }
-
-    /** "Exile up to one target [filter] card from a graveyard". */
-    public static ExileCardsEffect upToOneTargetFromAnyGraveyard(CardPredicate filter) {
-        return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                filter, false, false, false, null, false, true);
-    }
-
-    /** "Exile target [filter] card from your graveyard", tracked with the source permanent ("exiled with ~"). */
-    public static ExileCardsEffect oneTargetFromControllerGraveyardWithSource(CardPredicate filter) {
-        return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD,
-                filter, true, true, false, null, false);
-    }
-
-    /** "Exile up to one target [filter] card from your graveyard", tracked with the source permanent. */
-    public static ExileCardsEffect upToOneTargetFromControllerGraveyardWithSource(CardPredicate filter) {
-        return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD,
-                filter, false, true, false, null, false, true);
-    }
-
-    /** "Exile up to one target [filter] card from an opponent's graveyard", tracked with the source permanent. */
-    public static ExileCardsEffect upToOneTargetFromOpponentGraveyardWithSource(CardPredicate filter) {
-        return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD,
-                filter, false, true, false, null, false, true);
+        return new ExileCardsEffect(count, scope, filter, trackWithSource, fromBattlefieldThisTurn, untilSourceLeaves,
+                imprint, cards, abilityLink, faceDown, true);
     }
 
     /**
-     * This target exile, imprinting what it exiles: "Imprint — exile target card from a graveyard", whose card the
-     * source's other abilities read as "the exiled card". Tracks the card with the source permanent too ("cards exiled
-     * with this creature"). The target-card scopes and the {@link GraveyardExileScope#CARDS} scope imprint ("Imprint —
-     * whenever a nontoken creature dies, you may exile that card", Mimic Vat).
+     * This {@link #cards(CardSubject)} exile, imprinting what it exiles: "Imprint — exile target card from a graveyard",
+     * whose card the source's other abilities read as "the exiled card", "Imprint — whenever a nontoken creature dies,
+     * you may exile that card" (Mimic Vat). Tracks the card with the source permanent too ("cards exiled with this
+     * creature").
      */
     public ExileCardsEffect imprintingOnSource() {
-        return new ExileCardsEffect(count, scope, filter, exactTargetCount, true, fromBattlefieldThisTurn,
-                eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                untilSourceLeaves, defendingPlayerOnly, true, cards, abilityLink, faceDown,
-                randomTarget);
+        return new ExileCardsEffect(count, scope, filter, true, fromBattlefieldThisTurn, untilSourceLeaves, true,
+                cards, abilityLink, faceDown, randomTarget);
     }
 
     /**
@@ -438,10 +224,8 @@ public record ExileCardsEffect(
      * cards are not the borrower's imprint (CR 607.2a).
      */
     public ExileCardsEffect notImprinting() {
-        return new ExileCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
-                fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
-                putKickCounters, untilSourceLeaves, defendingPlayerOnly, false, cards,
-                abilityLink, faceDown, randomTarget);
+        return new ExileCardsEffect(count, scope, filter, trackWithSource, fromBattlefieldThisTurn, untilSourceLeaves,
+                false, cards, abilityLink, faceDown, randomTarget);
     }
 
     /**
@@ -449,59 +233,8 @@ public record ExileCardsEffect(
      * read only those (CR 607.5).
      */
     public ExileCardsEffect withAbilityLink(String link) {
-        return new ExileCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
-                fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
-                putKickCounters, untilSourceLeaves, defendingPlayerOnly, imprint, cards, link,
-                faceDown, randomTarget);
-    }
-
-    public static ExileCardsEffect upToOneTargetFromOpponentGraveyard() {
-        return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD,
-                null, false, false, false, null, false, true);
-    }
-
-    public static ExileCardsEffect upToOneTargetFromAnyGraveyard() {
-        return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                null, false, false, false, null, false, true);
-    }
-
-    /** Exiles up to one card from any graveyard and tracks it with the source permanent. */
-    public static ExileCardsEffect upToOneTargetFromAnyGraveyardWithSource() {
-        return upToOneTargetFromAnyGraveyardWithSource(null);
-    }
-
-    /** "Exile up to one target [filter] card from a graveyard", tracked with the source permanent. */
-    public static ExileCardsEffect upToOneTargetFromAnyGraveyardWithSource(CardPredicate filter) {
-        return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                filter, false, true, false, null, false, true);
-    }
-
-    /**
-     * Exiles any number of source-tracked controller-graveyard cards and marks each with a kick counter; the card's
-     * target group limits how many.
-     */
-    public static ExileCardsEffect upToControllerGraveyardWithKickCounters(CardPredicate filter) {
-        return new ExileCardsEffect(Integer.MAX_VALUE, GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD,
-                filter, false, true, false, null, false, true, true);
-    }
-
-    @Override
-    public boolean choosesGraveyardCards() {
-        return switch (scope) {
-            case TARGET_CARDS_ANY_GRAVEYARD, TARGET_CARDS_OPPONENT_GRAVEYARD,
-                    TARGET_CARDS_CONTROLLER_GRAVEYARD -> true;
-            default -> false;
-        };
-    }
-
-    @Override
-    public int graveyardChoiceMaxTargets() {
-        return count;
-    }
-
-    @Override
-    public CardPredicate graveyardChoiceFilter() {
-        return filter;
+        return new ExileCardsEffect(count, scope, filter, trackWithSource, fromBattlefieldThisTurn, untilSourceLeaves,
+                imprint, cards, link, faceDown, randomTarget);
     }
 
     @Override
@@ -512,40 +245,16 @@ public record ExileCardsEffect(
     /** Whether it exiles only its target cards, so with none chosen ("up to N", CR 601.2c) it does nothing. */
     @Override
     public boolean actsOnlyOnItsTargets() {
-        return !graveyardTargets().isEmpty();
+        return cards != null && cards.declaresTarget() || !graveyardTargets().isEmpty();
     }
 
     @Override
     public TargetSpec targetSpec() {
-        // Per-scope spec reproducing the old conditional booleans exactly:
-        //   TARGET_CARDS_ANY_GRAVEYARD      -> (graveyard=T, any=T)    -> ANY_GRAVEYARD_CARD
-        //   TARGET_CARDS_OPPONENT_GRAVEYARD -> (graveyard=T, any=F)    -> GRAVEYARD_CARD
-        //   TARGET_PLAYER_ENTIRE            -> (player=T)              -> PLAYER
-        //   OWN / DYING_CREATURE_CONTROLLER /
-        //   ALL_PLAYERS / ALL_OPPONENTS     -> no single validated target -> NONE
         TargetSpec spec = switch (scope) {
-            case TARGET_CARDS_ANY_GRAVEYARD -> TargetSpec.benign(filter == null
-                    ? TargetPredicates.graveyardCard(GraveyardSearchScope.ALL_GRAVEYARDS)
-                    : TargetPredicates.graveyardCards(filter, GraveyardSearchScope.ALL_GRAVEYARDS));
-            case TARGET_CARDS_OPPONENT_GRAVEYARD -> TargetSpec.benign(filter == null
-                    ? TargetPredicates.graveyardCard(GraveyardSearchScope.OPPONENT_GRAVEYARD)
-                    : TargetPredicates.graveyardCards(filter, GraveyardSearchScope.OPPONENT_GRAVEYARD));
-            case TARGET_CARDS_CONTROLLER_GRAVEYARD -> TargetSpec.benign(filter == null
-                    ? TargetPredicates.graveyardCard(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                    : TargetPredicates.graveyardCards(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
             case TARGET_PLAYER_ENTIRE, TARGET_PLAYER_ALL_MATCHING -> TargetSpec.benign(TargetPredicates.player());
+            case CARDS -> cards.targetSpec();
             default -> TargetSpec.NONE;
         };
         return randomTarget ? spec.atRandom() : spec;
-    }
-
-    @Override
-    public boolean hasOptionalTarget() {
-        return choosesGraveyardCards() && !exactTargetCount;
-    }
-
-    @Override
-    public boolean choosesFromEventPlayersGraveyard() {
-        return defendingPlayerOnly;
     }
 }

@@ -32,7 +32,8 @@ public class WizardsSpellbook extends Card {
                 true,
                 null,
                 List.of(
-                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, instantOrSorcery, true)
+                        ExileCardsEffect.cards(Subjects.targetCard(instantOrSorcery,
+                                GraveyardSearchScope.ALL_GRAVEYARDS))
                                 .imprintingOnSource(),
                         new RollD20Effect(
                                 CopyImprintedCardAndMayCastCopyEffect.of(thatCard).payingItsCosts(),

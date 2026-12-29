@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
@@ -38,8 +39,9 @@ public class SarumanOfManyColors extends Card {
                 new MillEffect(2, Subjects.eachOpponent()),
                 new ConditionalEffect(HappenedThisWay.atLeast(StepKind.MILL, 1),
                         new QueueReflexiveAbilityEffect(SequenceEffect.of(
-                                ExileCardsEffect.oneTargetFromOpponentGraveyard(new CardAllOfPredicate(
-                                        List.of(noncreatureSpell, new CardManaValueAtMostEventValuePredicate()))),
+                                ExileCardsEffect.cards(Subjects.targetCard(new CardAllOfPredicate(
+                                        List.of(noncreatureSpell, new CardManaValueAtMostEventValuePredicate())),
+                                                GraveyardSearchScope.OPPONENT_GRAVEYARD)),
                                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))))));
     }
 }

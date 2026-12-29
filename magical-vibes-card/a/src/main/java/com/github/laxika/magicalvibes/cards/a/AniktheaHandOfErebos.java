@@ -51,7 +51,8 @@ public class AniktheaHandOfErebos extends Card {
                 nonAuraEnchantment,
                 GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1);
         SequenceEffect copyEffect = SequenceEffect.of(
-                ExileCardsEffect.upToOneTargetFromControllerGraveyard(nonAuraEnchantment),
+                ExileCardsEffect.cards(Subjects.targetGraveyardCards(nonAuraEnchantment,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)),
                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                         new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.ZOMBIE),
                                 Set.of(CardType.CREATURE), 3, 3, Map.of(), false, false, false, false, false, false,

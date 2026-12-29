@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfExiledCardsEffect;
@@ -20,8 +21,8 @@ public class MyrWelder extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true, null,
                 List.of(
-                        ExileCardsEffect.exactTargetedFromAnyGraveyard(
-                                        1, new CardTypePredicate(CardType.ARTIFACT), true)
+                        ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.ARTIFACT),
+                                GraveyardSearchScope.ALL_GRAVEYARDS))
                                 .imprintingOnSource()),
                 "{T}: Exile target artifact card from a graveyard."
         ));

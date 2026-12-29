@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
 import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
@@ -203,7 +204,8 @@ class CombatDamageCollectorAbilityStackObjectTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(divination));
         Card card = creature("Lucky Raider");
         card.addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                ExileCardsEffect.oneTargetFromControllerGraveyard(CardPredicateUtils.instantOrSorcery()).chosenAtRandom(),
+                ExileCardsEffect.cards(Subjects.targetCard(CardPredicateUtils.instantOrSorcery(),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).chosenAtRandom(),
                 new GainLifeEffect(1));
         attacking(card);
 

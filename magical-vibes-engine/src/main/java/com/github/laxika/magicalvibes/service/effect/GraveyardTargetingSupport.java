@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantUnearthToTargetCreatureCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
@@ -84,14 +83,6 @@ public final class GraveyardTargetingSupport {
         }
         if (effect instanceof ExileGraveyardCardWithConditionalBonusEffect exile) {
             return new Target(exile.filter(), exile.graveyardScope(), 1, 1, null);
-        }
-        if (effect instanceof ExileCardsEffect exile) {
-            GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElse(null);
-            if (scope != null) {
-                int minTargets = exile.allowZeroTargets() ? 0
-                        : exile.exactTargetCount() ? exile.count() : Math.min(1, exile.count());
-                return new Target(exile.filter(), scope, minTargets, exile.count(), null);
-            }
         }
         if (effect instanceof CastCardEffect cast
                 && cast.cards() instanceof CardSubject.TargetCard castTarget

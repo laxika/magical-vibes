@@ -1086,7 +1086,7 @@ public class TriggeredAbilityStackService extends StackDoor {
 
     /** Whether {@code effect} chooses a graveyard card as its ability goes on the stack (CR 603.3d). */
     private static boolean choosesGraveyardCard(CardEffect effect) {
-        return effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD) || effect.graveyardCardChoice() != null;
+        return effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD);
     }
 
     /**

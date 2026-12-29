@@ -1,8 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 /**
- * Scope selector for {@link ExileCardsEffect}. Drives which graveyard(s) are affected,
- * how targets (if any) are chosen, and the derived {@code canTarget*} flags.
+ * Scope selector for {@link ExileCardsEffect}: which graveyard(s) are affected, or that a card subject names the cards.
  */
 public enum GraveyardExileScope {
 
@@ -21,15 +20,6 @@ public enum GraveyardExileScope {
      * A {@code null} filter exiles the whole graveyard. {@code count} is unused.
      */
     OWN_ALL_MATCHING,
-
-    /** Exiles one TARGET card from any player's graveyard (optionally type-restricted by the filter). */
-    TARGET_CARDS_ANY_GRAVEYARD,
-
-    /** Exiles {@code count} TARGET cards from an OPPONENT's graveyard (opponent-only targeting). */
-    TARGET_CARDS_OPPONENT_GRAVEYARD,
-
-    /** Exiles any number of TARGET cards from the controller's graveyard. */
-    TARGET_CARDS_CONTROLLER_GRAVEYARD,
 
     /** Exiles the ENTIRE graveyard of a TARGET player. */
     TARGET_PLAYER_ENTIRE,
@@ -58,8 +48,8 @@ public enum GraveyardExileScope {
     EACH_OPPONENT_KEEP,
 
     /**
-     * Exiles the cards the effect's card subject names that are in a graveyard ("exile it from your graveyard" after
-     * an earlier step put it there). Nothing is targeted; {@code count} is unused.
+     * Exiles the cards the effect's card subject names in a graveyard, a library or a hand ("exile it from your
+     * graveyard" after an earlier step put it there, "exile target card from a graveyard"). {@code count} is unused.
      */
     CARDS
 }

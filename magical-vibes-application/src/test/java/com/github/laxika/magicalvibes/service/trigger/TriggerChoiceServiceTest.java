@@ -383,7 +383,8 @@ class TriggerChoiceServiceTest extends BaseCardTest {
         Card card = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(card));
 
-        ask(parked(ExileCardsEffect.oneTargetFromControllerGraveyard(null).chosenAtRandom()));
+        ask(parked(ExileCardsEffect.cards(Subjects.targetCard(null,
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).chosenAtRandom()));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).singleElement()

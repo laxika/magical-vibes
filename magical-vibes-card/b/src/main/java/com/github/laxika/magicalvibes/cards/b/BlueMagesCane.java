@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -36,8 +35,6 @@ public class BlueMagesCane extends Card {
                 new CardTypePredicate(CardType.INSTANT),
                 new CardTypePredicate(CardType.SORCERY)));
 
-        target(new GraveyardCardPredicateTargetFilter(
-                instantOrSorcery, GraveyardSearchScope.OPPONENT_GRAVEYARD), 0, 1);
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new LivingWeaponEffect(new CreateTokenEffect("Hero", 1, 1, null,
@@ -47,7 +44,8 @@ public class BlueMagesCane extends Card {
         addStaticEffect(new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.attacks(),
                         SequenceEffect.of(
-                                ExileCardsEffect.upToOneTargetFromOpponentGraveyardWithSource(instantOrSorcery)
+                                ExileCardsEffect.cards(Subjects.targetGraveyardCards(instantOrSorcery,
+                                        GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD, 1))
                                         .imprintingOnSource(),
                                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
                                         .payingInsteadOfManaCost("{3}"))),

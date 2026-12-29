@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -119,7 +118,7 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
     @DisplayName("Asks nothing for a graveyard-choosing effect whose choice took no card")
     void skipsGraveyardChoosingEffectWithoutChosenCards() {
         MayEffect mayEffect = new MayEffect(
-                new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD), "Exile?");
+                ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.OPPONENT_GRAVEYARD)), "Exile?");
         // "That player" of a combat damage trigger is the entry's non-targeting referent, not a chosen card.
         StackEntry entry = createEntryWithTarget(createCard("Zombie Cannibal"), player1Id, List.of(mayEffect),
                 player2Id);
@@ -135,7 +134,7 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
     @DisplayName("Asks for a graveyard-choosing effect whose choice took a card")
     void asksForGraveyardChoosingEffectWithAChosenCard() {
         ExileCardsEffect exile =
-                new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD);
+                ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.OPPONENT_GRAVEYARD));
         MayEffect mayEffect = new MayEffect(exile, "Exile?");
         StackEntry entry = createEntry(createCard("Zombie Cannibal"), player1Id, List.of(mayEffect));
         entry.setTargetCardIds(List.of(UUID.randomUUID()));

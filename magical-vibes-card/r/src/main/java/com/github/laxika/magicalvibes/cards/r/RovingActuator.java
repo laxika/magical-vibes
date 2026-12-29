@@ -32,7 +32,8 @@ public class RovingActuator extends Card {
                         new CardTypePredicate(CardType.SORCERY))),
                 new CardMaxManaValuePredicate(2)));
         SequenceEffect exileAndCopy = SequenceEffect.of(
-                ExileCardsEffect.upToOneTargetFromControllerGraveyard(instantOrSorceryWithManaValueAtMostTwo),
+                ExileCardsEffect.cards(Subjects.targetGraveyardCards(instantOrSorceryWithManaValueAtMostTwo,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)),
                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)));
 
         target(new GraveyardCardPredicateTargetFilter(

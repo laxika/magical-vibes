@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
@@ -53,8 +54,8 @@ public class TheScarabGod extends Card {
         // except it's a 4/4 black Zombie.
         addActivatedAbility(new ActivatedAbility(
                 false, "{2}{U}{B}",
-                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(
-                                1, new CardTypePredicate(CardType.CREATURE), false),
+                List.of(ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                        GraveyardSearchScope.ALL_GRAVEYARDS)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                                 new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(), 4, 4, Map.of(),
                                         false, false, false, false, false, false, CardColor.BLACK, Set.of()))

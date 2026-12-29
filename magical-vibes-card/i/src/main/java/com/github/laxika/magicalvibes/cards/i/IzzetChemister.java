@@ -29,7 +29,8 @@ public class IzzetChemister extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{R}",
-                List.of(ExileCardsEffect.oneTargetFromControllerGraveyardWithSource(instantOrSorcery)),
+                List.of(ExileCardsEffect.cardsWithSource(Subjects.targetCard(instantOrSorcery,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))),
                 "{R}, {T}: Exile target instant or sorcery card from your graveyard.",
                 new GraveyardCardPredicateTargetFilter(
                         instantOrSorcery, GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));

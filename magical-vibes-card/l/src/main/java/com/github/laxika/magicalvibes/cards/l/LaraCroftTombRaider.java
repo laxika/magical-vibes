@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.condition.Raid;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -33,7 +34,8 @@ public class LaraCroftTombRaider extends Card {
                         new CardTypePredicate(CardType.LAND))
         )));
         addTrigger(Triggers.attacks(),
-                ExileCardsEffect.upToOneTargetFromAnyGraveyard(legendaryArtifactOrLand),
+                ExileCardsEffect.cards(Subjects.targetGraveyardCards(legendaryArtifactOrLand,
+                        GraveyardSearchScope.ALL_GRAVEYARDS, 1)),
                 PutCounterOnExiledCardsEffect.onCardsExiledThisWay(CounterType.DISCOVERY),
                 AllowPlayCardsFromExileEffect.thisTurn(Subjects.exiledCards(
                         new CardHasCounterInExilePredicate(CounterType.DISCOVERY))).withPlayLimit(1));

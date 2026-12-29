@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
@@ -59,7 +60,8 @@ public class TamiyoCompleatedSage extends Card {
                 List.<TargetFilter>of(artifactOrCreature), 0, 1));
 
         addActivatedAbility(ActivatedAbility.variableLoyaltyAbility(
-                List.of(ExileCardsEffect.oneTargetFromControllerGraveyard(NONLAND_PERMANENT_WITH_MANA_VALUE_X),
+                List.of(ExileCardsEffect.cards(Subjects.targetCard(NONLAND_PERMANENT_WITH_MANA_VALUE_X,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                                 new CreateTokenCopyOfTargetPermanentEffect())),
                 "\u2212X: Exile target nonland permanent card with mana value X from your graveyard. Create a token that's a copy of that card.",

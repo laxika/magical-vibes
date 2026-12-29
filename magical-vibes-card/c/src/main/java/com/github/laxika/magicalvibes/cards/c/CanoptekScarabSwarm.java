@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -29,7 +29,7 @@ public class CanoptekScarabSwarm extends Card {
                 new CardTypePredicate(CardType.ARTIFACT),
                 new CardTypePredicate(CardType.LAND)));
         CreateTokenEffect scarab = new CreateTokenEffect(
-                CardType.CREATURE, new EventValue(), "Insect", 1, 1, null, null,
+                CardType.CREATURE, AmountThisWay.exiledCards(artifactOrLand), "Insect", 1, 1, null, null,
                 List.of(CardSubtype.INSECT), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT),
                 false, false, List.of(), List.of(), false, false, false, 0, Set.of());
 
@@ -37,8 +37,7 @@ public class CanoptekScarabSwarm extends Card {
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new ExileCardsEffect(0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING,
-                        null, false, false, false, artifactOrLand),
+                new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE),
                 scarab));
     }
 }

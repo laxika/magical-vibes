@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -33,7 +35,7 @@ public class MisfortuneTeller extends Card {
         var land = new CardTypePredicate(CardType.LAND);
         // "If it was a creature card, ... If it was a land card, ... Otherwise, ...": a creature land card makes both.
         var exileEffect = SequenceEffect.of(
-                ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false),
+                ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, creature), rogueToken),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, land),
                         CreateTokenEffect.ofTreasureToken(1)),

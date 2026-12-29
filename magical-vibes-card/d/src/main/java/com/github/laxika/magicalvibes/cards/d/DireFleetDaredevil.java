@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -25,8 +26,9 @@ public class DireFleetDaredevil extends Card {
         // cast it this turn, and mana of any type can be spent to cast that spell. If that spell would be put into
         // a graveyard, exile it instead.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                ExileCardsEffect.oneTargetFromOpponentGraveyard(new CardAnyOfPredicate(List.of(
-                        new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY)))),
+                ExileCardsEffect.cards(Subjects.targetCard(new CardAnyOfPredicate(List.of(
+                        new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY))),
+                                GraveyardSearchScope.OPPONENT_GRAVEYARD)),
                 AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                         .withAnyManaType().exilingInsteadOfGraveyard());
     }

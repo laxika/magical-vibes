@@ -38,7 +38,8 @@ public class MizzixsMastery extends Card {
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 SequenceEffect.of(
-                        ExileCardsEffect.oneTargetFromControllerGraveyard(instantOrSorcery),
+                        ExileCardsEffect.cards(Subjects.targetCard(instantOrSorcery,
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))),
                 SequenceEffect.of(
                         new ExileCardsEffect(0, GraveyardExileScope.OWN_ALL_MATCHING, instantOrSorcery),

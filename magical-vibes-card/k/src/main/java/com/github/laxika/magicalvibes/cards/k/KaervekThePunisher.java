@@ -22,7 +22,8 @@ public class KaervekThePunisher extends Card {
         target(new GraveyardCardPredicateTargetFilter(black, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1)
                 .addTrigger(Triggers.youCommitCrime(),
                         SequenceEffect.of(
-                                ExileCardsEffect.upToOneTargetFromControllerGraveyard(black),
+                                ExileCardsEffect.cards(Subjects.targetGraveyardCards(black,
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)),
                                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts().losingLifeOnCast(2)));
     }
 }

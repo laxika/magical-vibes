@@ -68,7 +68,7 @@ public record GraveyardTargets(Card card, UUID controllerId, List<CardSubject.Ta
     public static GraveyardTargets of(Card card, UUID controllerId, List<CardEffect> effects, int xValue,
                                            UUID targetPlayerId, boolean kicked, boolean giftPromised,
                                            CardSubtype creatureType) {
-        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(effects, giftPromised);
+        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(effects, kicked, giftPromised);
         return groups.isEmpty() ? NONE : new GraveyardTargets(card, controllerId, groups, xValue, targetPlayerId,
                 kicked, giftPromised, creatureType, null);
     }
@@ -86,7 +86,8 @@ public record GraveyardTargets(Card card, UUID controllerId, List<CardSubject.Ta
      * apart from the player it targets ({@link #ofPlayer}).
      */
     public static GraveyardTargets of(StackEntry entry, List<CardEffect> effects) {
-        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(effects);
+        List<CardSubject.TargetGraveyardCards> groups =
+                EffectResolution.graveyardTargets(effects, entry.isKicked(), null);
         if (groups.isEmpty()) {
             return NONE;
         }

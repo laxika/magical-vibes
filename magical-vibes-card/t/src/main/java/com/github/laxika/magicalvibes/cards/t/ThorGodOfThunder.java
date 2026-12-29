@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
@@ -24,10 +25,10 @@ public class ThorGodOfThunder extends Card {
 
     public ThorGodOfThunder() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                ExileCardsEffect.oneTargetFromControllerGraveyard(new CardAnyOfPredicate(List.of(
+                ExileCardsEffect.cards(Subjects.targetCard(new CardAnyOfPredicate(List.of(
                         new CardSubtypePredicate(CardSubtype.EQUIPMENT),
                         new CardTypePredicate(CardType.INSTANT),
-                        new CardTypePredicate(CardType.SORCERY)))),
+                        new CardTypePredicate(CardType.SORCERY))), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                 AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(Subjects.cardsThisWay(StepKind.EXILE)));
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),

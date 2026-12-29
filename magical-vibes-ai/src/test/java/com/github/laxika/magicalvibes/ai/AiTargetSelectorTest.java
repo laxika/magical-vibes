@@ -108,7 +108,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
@@ -806,18 +805,19 @@ class AiTargetSelectorTest {
                 ),
                 Arguments.of(
                         "Casting a target instant or sorcery card filters to instants and sorceries",
-                        CastCardEffect.of(Subjects.targetCard(CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.OPPONENT_GRAVEYARD)),
+                        CastCardEffect.of(Subjects.targetCard(CardPredicateUtils.instantOrSorcery(),
+                                GraveyardSearchScope.OPPONENT_GRAVEYARD)),
                         Set.of("GY Instant", "GY Sorcery")
                 ),
                 Arguments.of(
                         "ExileGraveyardCards(CREATURE) filters to creatures only",
-                        new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                                new CardTypePredicate(CardType.CREATURE)),
+                        ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                                GraveyardSearchScope.ALL_GRAVEYARDS)),
                         Set.of("GY Creature")
                 ),
                 Arguments.of(
                         "ExileGraveyardCards(null) allows all card types",
-                        new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD),
+                        ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)),
                         Set.of("GY Creature", "GY Instant", "GY Sorcery", "GY Artifact", "GY Enchantment", "GY Basic Land")
                 ),
                 Arguments.of(
@@ -828,14 +828,14 @@ class AiTargetSelectorTest {
                 ),
                 Arguments.of(
                         "An imprinting ExileGraveyardCards(ARTIFACT) filters to artifacts only",
-                        ExileCardsEffect.exactTargetedFromAnyGraveyard(
-                                1, new CardTypePredicate(CardType.ARTIFACT), true).imprintingOnSource(),
+                        ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.ARTIFACT),
+                                GraveyardSearchScope.ALL_GRAVEYARDS)).imprintingOnSource(),
                         Set.of("GY Artifact")
                 ),
                 Arguments.of(
                         "An imprinting ExileGraveyardCards ignores the opponent's graveyard when controller-scoped",
-                        ExileCardsEffect.oneTargetFromControllerGraveyardWithSource(
-                                new CardTypePredicate(CardType.ARTIFACT)).imprintingOnSource(),
+                        ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.ARTIFACT),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).imprintingOnSource(),
                         Set.of()
                 ),
                 Arguments.of(
@@ -846,7 +846,8 @@ class AiTargetSelectorTest {
                 Arguments.of(
                         "ExileCardsWithSameName of a target card excludes basic lands",
                         ExileCardsWithSameNameEffect.anyNumber(Subjects.targetCard(
-                                    new CardNotPredicate(CardPredicateUtils.basicLand()), GraveyardSearchScope.ALL_GRAVEYARDS)),
+                                    new CardNotPredicate(CardPredicateUtils.basicLand()),
+                                            GraveyardSearchScope.ALL_GRAVEYARDS)),
                         Set.of("GY Creature", "GY Instant", "GY Sorcery", "GY Artifact", "GY Enchantment")
                 ),
                 Arguments.of(

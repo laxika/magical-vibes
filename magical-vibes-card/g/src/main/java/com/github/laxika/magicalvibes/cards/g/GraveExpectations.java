@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.HeistTargetLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -29,7 +29,8 @@ public class GraveExpectations extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile up to three target cards from your opponents' graveyards. You gain 3 life.",
                         List.of(
-                                new ExileCardsEffect(3, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD),
+                                ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                                        GraveyardSearchScope.OPPONENT_GRAVEYARD, 3)),
                                 new GainLifeEffect(3)),
                         new GraveyardCardPredicateTargetFilter(null, GraveyardSearchScope.OPPONENT_GRAVEYARD),
                         null, 0, 3, false, null)

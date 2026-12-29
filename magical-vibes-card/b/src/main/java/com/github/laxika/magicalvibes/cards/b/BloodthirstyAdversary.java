@@ -35,7 +35,9 @@ public class BloodthirstyAdversary extends Card {
                         new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY))),
                 new CardMaxManaValuePredicate(3)));
         CardEffect exileAndCopy = SequenceEffect.of(
-                ExileCardsEffect.anyNumberOfTargetsFromControllerGraveyard(instantOrSorceryWithManaValueAtMostThree),
+                ExileCardsEffect.cards(
+                        Subjects.anyNumberOfTargetGraveyardCards(instantOrSorceryWithManaValueAtMostThree,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).castingAnyNumber());
 
         targetUpTo(new XValue(), new GraveyardCardPredicateTargetFilter(

@@ -43,6 +43,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.DrawService;
@@ -210,18 +211,11 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
 
         // An effect that acts only on its targets does nothing when its "up to N" / "any number of"
         // target choice took none (CR 601.2c, 603.3d): no permanent or player and no graveyard card was
-        // chosen, so its "you may" has no choice to offer.
-        if (e.wrapped().actsOnlyOnItsTargets() && targetId == null
+        // chosen, so its "you may" has no choice to offer. "That player" of a trigger's event is no target of an
+        // effect that targets no player (Zombie Cannibal).
+        if (e.wrapped().actsOnlyOnItsTargets() && (targetId == null || gameData.playerIds.contains(targetId)
+                && !e.wrapped().targetSpec().admits(TargetPredicate.Kind.PLAYER))
                 && entry.getTargetIds().isEmpty() && entry.getTargetCardIds().isEmpty()) {
-            return;
-        }
-
-        // An effect that picks its graveyard cards as the ability goes on the stack (CR 603.3d) acts only on them, so
-        // when that choice took none it does nothing and its "you may" has no choice to offer (Rysorian Badger, Zombie
-        // Cannibal, Spellweaver Helix with no card to choose).
-        if (e.wrapped() instanceof com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect choosing
-                && choosing.choosesGraveyardCards()
-                && entry.getTargetCardIds().isEmpty() && entry.getTargetIds().isEmpty()) {
             return;
         }
 

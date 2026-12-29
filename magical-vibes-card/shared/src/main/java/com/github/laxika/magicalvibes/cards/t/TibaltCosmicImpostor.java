@@ -52,8 +52,7 @@ public class TibaltCosmicImpostor extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -8,
                 List.of(
-                        new ExileCardsEffect(0, GraveyardExileScope.ALL_PLAYERS, null, false,
-                                true, false, null, false, false),
+                        new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS).trackedWithSource(),
                         new AwardManaEffect(ManaColor.RED, 3)
                 ),
                 "−8: Exile all graveyards. Add {R}{R}{R}."

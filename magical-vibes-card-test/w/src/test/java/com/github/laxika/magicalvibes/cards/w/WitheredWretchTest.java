@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -160,5 +161,37 @@ class WitheredWretchTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(wizard);
+    }
+
+    @Test
+    @DisplayName("Cannot target two cards with one activation")
+    void cannotTargetTwoCards() {
+        Card first = new FugitiveWizard();
+        Card second = new TormodsCrypt();
+        harness.addToBattlefield(player1, new WitheredWretch());
+        harness.setGraveyard(player2, List.of(first, second));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, 0, 0,
+                List.of(first.getId(), second.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(first, second);
+    }
+
+    @Test
+    @DisplayName("Doesn't exile the target once it left the graveyard and came back")
+    void doesNotExileTargetThatLeftAndReturned() {
+        Card wizard = new FugitiveWizard();
+        harness.addToBattlefield(player1, new WitheredWretch());
+        harness.setGraveyard(player2, new ArrayList<>(List.of(wizard)));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 0, null, wizard.getId(), Zone.GRAVEYARD);
+        gd.markGraveyardExit(wizard.getId());
+        gd.markGraveyardEntry(wizard);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Fugitive Wizard");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
     }
 }

@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
 
@@ -18,7 +20,7 @@ public class Mortiphobia extends Card {
                 "{1}{B}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false)
+                        ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS))
                 ),
                 "{1}{B}, Discard a card: Exile target card from a graveyard."
         ));
@@ -27,7 +29,7 @@ public class Mortiphobia extends Card {
                 "{1}{B}",
                 List.of(
                         new SacrificeSelfCost(),
-                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, false)
+                        ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS))
                 ),
                 "{1}{B}, Sacrifice this enchantment: Exile target card from a graveyard."
         ));

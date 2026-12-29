@@ -662,10 +662,10 @@ Which factory an Oracle wording is: [TRIGGERS_REFERENCE.md](../TRIGGERS_REFERENC
   each of these players; the `…_IF_ABLE` ones of each who has one.
 - **Graveyard.** An instruction that targets only cards in graveyards (`TargetInstruction.graveyardCards`, a
   `TriggerGraveyardTargets`: predicates, scope, counts, total mana value or power, one graveyard) reads them from its
-  group's filter and its effects' own description (`GraveyardTargetingSupport.findTarget`, `graveyardCardChoice()`,
-  which look through "you may" and "if": Iname, Life Aspect; Exhumer Thrull) and is asked with a `MultiGraveyardChoice`.
+  group's filter and its effects' own description (`GraveyardTargetingSupport.findTarget`,
+  which looks through "you may" and "if": Iname, Life Aspect; Exhumer Thrull) and is asked with a `MultiGraveyardChoice`.
   `TriggerTargetLegality.graveyardOwner` narrows it to "that player's graveyard": the event's player
-  (`choosesFromEventPlayersGraveyard`, or an opponent's graveyard of an ability about one opponent) or the player the
+  (`GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD`, or an opponent's graveyard of an ability about one opponent) or the player the
   ability targets, whose cards are the instruction after the player's (Loaming Shaman). A target that may be a permanent
   or a graveyard card (Taskmaster, Mercenary Mimic) is one choice, as is any number of creatures and creature cards in
   graveyards (Angel of Serenity, Savior of Ollenbock, Aurelia's Vindicator).

@@ -34,7 +34,8 @@ public class MysteriousStranger extends Card {
         setMultiTargetConstraint(MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE);
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, GraveyardSearchScope.ALL_GRAVEYARDS), 0, 99)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                        ExileCardsEffect.upToOneTargetFromAnyGraveyard(instantOrSorcery),
+                        ExileCardsEffect.cards(Subjects.anyNumberOfTargetGraveyardCards(instantOrSorcery,
+                                GraveyardSearchScope.ALL_GRAVEYARDS)),
                         new ConditionalEffect(HappenedThisWay.atLeast(StepKind.EXILE, 2), SequenceEffect.of(
                                 ChooseCardEffect.atRandom(Subjects.cardsThisWay(StepKind.EXILE),
                                         "a card exiled this way"),

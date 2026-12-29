@@ -4,10 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -31,8 +31,8 @@ public class DeathriteShaman extends Card {
                 true,
                 null,
                 List.of(
-                        new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                                new CardTypePredicate(CardType.LAND)),
+                        ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.LAND),
+                                GraveyardSearchScope.ALL_GRAVEYARDS)),
                         new AwardAnyColorManaEffect()
                 ),
                 "{T}: Exile target land card from a graveyard. Add one mana of any color."
@@ -46,8 +46,8 @@ public class DeathriteShaman extends Card {
                 true,
                 "{B}",
                 List.of(
-                        new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                                instantOrSorcery),
+                        ExileCardsEffect.cards(Subjects.targetCard(instantOrSorcery,
+                                GraveyardSearchScope.ALL_GRAVEYARDS)),
                         new LoseLifeEffect(2, Subjects.eachOpponent())
                 ),
                 "{B}, {T}: Exile target instant or sorcery card from a graveyard. Each opponent loses 2 life."
@@ -57,8 +57,8 @@ public class DeathriteShaman extends Card {
                 true,
                 "{G}",
                 List.of(
-                        new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                                new CardTypePredicate(CardType.CREATURE)),
+                        ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                                GraveyardSearchScope.ALL_GRAVEYARDS)),
                         new GainLifeEffect(2)
                 ),
                 "{G}, {T}: Exile target creature card from a graveyard. You gain 2 life."

@@ -37,7 +37,8 @@ public class TheSpotLivingPortal extends Card {
         // One ability of two target groups: up to one nonland permanent, up to one nonland permanent card from a
         // graveyard, each exiled with The Spot.
         CardEffect exilePermanent = new ExileTargetPermanentEffect().withSource();
-        CardEffect exileCard = ExileCardsEffect.upToOneTargetFromAnyGraveyardWithSource(nonlandPermanentCard);
+        CardEffect exileCard = ExileCardsEffect.cardsWithSource(Subjects.targetGraveyardCards(nonlandPermanentCard,
+                GraveyardSearchScope.ALL_GRAVEYARDS, 1));
         addTrigger(Triggers.enters(ObjectRelation.THIS), exilePermanent, exileCard);
         target(TargetFilters.nonlandPermanent(), 0, 1).bindEffect(exilePermanent);
         target(new GraveyardCardPredicateTargetFilter(nonlandPermanentCard, GraveyardSearchScope.ALL_GRAVEYARDS),

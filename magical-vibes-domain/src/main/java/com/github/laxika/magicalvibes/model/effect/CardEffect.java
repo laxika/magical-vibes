@@ -194,16 +194,6 @@ public interface CardEffect {
     default boolean dividesAmongTargetsAsItGoesOnTheStack() { return false; }
 
     /**
-     * The graveyard cards this effect chooses as its ability is put on the stack when they aren't one declared target
-     * ("exile up to two target creature cards from defending player's graveyard"), looking through a "you may" or an
-     * intervening "if" around it; {@code null} for an effect that chooses none.
-     */
-    default GraveyardCardChoosingEffect graveyardCardChoice() {
-        return this instanceof GraveyardCardChoosingEffect choosing && choosing.choosesGraveyardCards()
-                ? choosing : null;
-    }
-
-    /**
      * This effect of a permanent's own "when this enters" ability as the ability triggers: an "if" about a fact fixed
      * as the permanent entered (how it was cast, whether its evoke cost or tribute was paid) is judged now from
      * {@code facts}, as the ability's stack entry can't read how the permanent was cast. {@code null} leaves the effect

@@ -3,9 +3,7 @@ package com.github.laxika.magicalvibes.service.validate;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
@@ -213,50 +211,6 @@ public class GraveyardTargetValidators {
         }
         if (!gameQueryService.cardHasType(graveyardCard, CardType.CREATURE, ctx.gameData())) {
             return Optional.of(GameText.plain("Target must be a creature card"));
-        }
-        return Optional.empty();
-    }
-
-    @ValidatesTarget(ExileCardsEffect.class)
-    public Optional<GameText> validateExileGraveyardCards(TargetValidationContext ctx, ExileCardsEffect effect) {
-        if (ctx.targetId() == null && effect.allowZeroTargets()) return Optional.empty();
-        // Runs unconditionally for the class; gate the per-scope checks. The opponent-multi-card scope
-        // is validated separately in TargetLegalityService.checkMultiTargetGraveyardAbility, and the
-        // OWN / ALL_* scopes take no single validated target here.
-        if (effect.scope() == GraveyardExileScope.TARGET_PLAYER_ENTIRE) {
-            return tvs.checkTargetPlayer(ctx);
-        }
-        if (effect.scope() != GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD
-                && effect.scope() != GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD) {
-            return Optional.empty();
-        }
-        if (ctx.targetZone() != Zone.GRAVEYARD) {
-            return Optional.of(GameText.plain("Ability requires a graveyard target"));
-        }
-        if (ctx.targetId() == null) {
-            return Optional.of(GameText.plain("Ability requires a target card"));
-        }
-        Card graveyardCard = gameQueryService.findCardInGraveyardById(ctx.gameData(), ctx.targetId());
-        if (graveyardCard == null) {
-            return Optional.of(GameText.plain("Target card not found in any graveyard"));
-        }
-        if (effect.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD) {
-            UUID controllerId = ctx.sourceControllerId() != null
-                    ? ctx.sourceControllerId() : tvs.findSourcePermanentController(ctx);
-            UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(
-                    ctx.gameData(), ctx.targetId());
-            if (controllerId != null && graveyardOwnerId != null
-                    && !controllerId.equals(graveyardOwnerId)) {
-                return Optional.of(GameText.plain("Target must be in your graveyard"));
-            }
-        }
-        UUID sourceCardId = ctx.sourceCard() == null ? null : ctx.sourceCard().getId();
-        if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicate(
-                graveyardCard, effect.filter(), sourceCardId, ctx.gameData(),
-                gameQueryService.findGraveyardOwnerById(ctx.gameData(), ctx.targetId()),
-                ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(),
-                ctx.sourcePermanentSnapshot(), ctx.eventValue(), ctx.gainLink())) {
-            return Optional.of(GameText.plain("Target must be a " + CardPredicateUtils.describeFilter(effect.filter())));
         }
         return Optional.empty();
     }

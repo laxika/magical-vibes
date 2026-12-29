@@ -313,7 +313,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   a game where such a reader can appear, and finds them by these.
 - Records kept apart on purpose (the cleanup checked each; don't fold them): the `StaticBoostEffect` family (a static ability's
   boost is never locked in, CR 611.3a); `CreaturesCantAttackControllerUnlessPredicateEffect`, `MakeAllCreaturesUnblockableEffect`
-  (rules, not locked sets, CR 611.2c) and `GoadEquippedCreatureEffect` (static); `ExileCardsEffect.eventValueFilter`;
+  (rules, not locked sets, CR 611.2c) and `GoadEquippedCreatureEffect` (static);
   `RevealSubtypeOrEntersTappedEffect` and `RemoveAllCountersAsEntersForCountersEffect` (as-enters replacements, CR 614.1c);
   `RevealDrawnCardsEffect` (read by `DrawService` as each card is drawn); the reveal costs (`RevealCardFromHandCost`,
   `RevealXCardsFromHandCost`, `RevealChosenPlayerCost`); `RemoveAllCountersFromTargetPermanentEffect` (every kind, from permanents

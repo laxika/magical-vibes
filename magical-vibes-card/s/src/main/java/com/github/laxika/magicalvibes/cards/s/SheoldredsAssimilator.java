@@ -30,7 +30,7 @@ public class SheoldredsAssimilator extends Card {
 
     private CardEffect graveyardTrigger() {
         return SequenceEffect.of(
-                ExileCardsEffect.upToOneTargetFromAnyGraveyard(),
+                ExileCardsEffect.cards(Subjects.targetGraveyardCards(null, GraveyardSearchScope.ALL_GRAVEYARDS, 1)),
                 new ConditionalEffect(HappenedThisWay.exiled(),
                         new MayEffect(ConjureCardsEffect.duplicateOf(Subjects.cardsThisWay(StepKind.EXILE),
                                 ConjureDestination.intoTopCardsOfLibraryAtRandom(5)),

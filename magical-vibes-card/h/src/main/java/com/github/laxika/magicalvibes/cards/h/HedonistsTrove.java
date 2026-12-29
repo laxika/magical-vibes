@@ -20,8 +20,7 @@ public class HedonistsTrove extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileCardsEffect(0, GraveyardExileScope.TARGET_PLAYER_ENTIRE,
-                        null, false, true, false));
+                new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE).trackedWithSource());
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
                 false, null, false, false, 0, null, true, false, false));
     }

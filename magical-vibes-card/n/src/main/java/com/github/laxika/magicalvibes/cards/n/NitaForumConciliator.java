@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -37,8 +38,9 @@ public class NitaForumConciliator extends Card {
                 "{2}",
                 List.of(
                         SacrificePermanentCost.anotherCreature(),
-                        ExileCardsEffect.oneTargetFromOpponentGraveyard(new CardAnyOfPredicate(List.of(
-                                new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY)))),
+                        ExileCardsEffect.cards(Subjects.targetCard(new CardAnyOfPredicate(List.of(
+                                new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY))),
+                                        GraveyardSearchScope.OPPONENT_GRAVEYARD)),
                         AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                                 .withAnyManaType().exilingInsteadOfGraveyard()
                 ),

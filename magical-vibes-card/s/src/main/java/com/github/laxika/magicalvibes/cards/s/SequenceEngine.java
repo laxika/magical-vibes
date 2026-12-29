@@ -8,9 +8,11 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.TargetCardsManaValueSum;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsXPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -35,7 +37,8 @@ public class SequenceEngine extends Card {
                 true,
                 "{X}",
                 List.of(
-                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, creatureWithManaValueX, false),
+                        ExileCardsEffect.cards(Subjects.targetCard(creatureWithManaValueX,
+                                GraveyardSearchScope.ALL_GRAVEYARDS)),
                         new CreateXTokenWithXCountersEffect(
                                 fractal, new TargetCardsManaValueSum(), CounterType.PLUS_ONE_PLUS_ONE)),
                 "{X}, {T}: Exile target creature card with mana value X from a graveyard. Create a 0/0 "

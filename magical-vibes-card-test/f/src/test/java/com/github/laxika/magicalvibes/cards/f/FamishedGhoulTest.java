@@ -115,7 +115,7 @@ class FamishedGhoulTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(ghoul), 0,
                 List.of(card1.getId(), card2.getId(), card3.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("more than 2");
+                .hasMessageContaining("3 > 2");
     }
 
     private int ghoulIndex(Permanent ghoul) {

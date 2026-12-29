@@ -2627,7 +2627,8 @@ public class StackEntry {
         if (own.size() < 2) {
             return ofEffect;
         }
-        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(effectsToResolve, giftPromised);
+        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(effectsToResolve, kicked,
+                giftPromised);
         int first = Collections.indexOfSubList(groups, own);
         int index = own.indexOf(group);
         if (first < 0 || index < 0 || groups.size() != targetCardGroupSizes.size()) {

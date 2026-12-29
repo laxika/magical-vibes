@@ -4,11 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -24,8 +24,8 @@ public class Malanthrope extends Card {
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new ExileCardsEffect(0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING,
-                        null, false, false, false, new CardTypePredicate(CardType.CREATURE)),
-                PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, new EventValue())));
+                new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE),
+                PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE,
+                        AmountThisWay.exiledCards(new CardTypePredicate(CardType.CREATURE)))));
     }
 }

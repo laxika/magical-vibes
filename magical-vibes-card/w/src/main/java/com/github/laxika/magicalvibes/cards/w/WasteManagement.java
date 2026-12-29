@@ -7,13 +7,14 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -40,15 +41,12 @@ public class WasteManagement extends Card {
                 0, 2, 1, 1)
                 .addSpellEffect(new ConditionalReplacementEffect(
                         new Kicked(),
-                        new ExileCardsEffect(
-                                2, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                                null, false, false, false, creatureCard, false, true),
-                        new ExileCardsEffect(
-                                0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING,
-                                null, false, false, false, creatureCard, false)));
+                        ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                                GraveyardSearchScope.ALL_GRAVEYARDS, 2).fromASingleGraveyard()),
+                        new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE)));
 
         addSpellEffect(new CreateTokenEffect(
-                new EventValue(), "Rogue", 2, 2, CardColor.BLACK,
+                AmountThisWay.exiledCards(creatureCard), "Rogue", 2, 2, CardColor.BLACK,
                 List.of(CardSubtype.ROGUE), Set.of(), Set.of()));
     }
 }

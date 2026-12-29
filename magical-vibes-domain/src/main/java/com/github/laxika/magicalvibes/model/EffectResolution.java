@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -104,18 +103,23 @@ public final class EffectResolution {
      * bottom") have them once. Empty, and nothing allocated, for effects that take none.
      */
     public static List<CardSubject.TargetGraveyardCards> graveyardTargets(List<CardEffect> effects) {
-        return graveyardTargets(effects, null);
+        return graveyardTargets(effects, null, null);
     }
 
     /**
-     * {@link #graveyardTargets(List)} of a spell whose gift was promised or not ({@code giftPromised}, {@code null} while
-     * that isn't known): without the groups of what it does only in the other case.
+     * {@link #graveyardTargets(List)} of a spell that was kicked or not and whose gift was promised or not ({@code kicked}
+     * and {@code giftPromised}, {@code null} while that isn't known): without the groups of what it does only in the
+     * other case.
      */
-    public static List<CardSubject.TargetGraveyardCards> graveyardTargets(List<CardEffect> effects,
+    public static List<CardSubject.TargetGraveyardCards> graveyardTargets(List<CardEffect> effects, Boolean kicked,
                                                                          Boolean giftPromised) {
         List<CardSubject.TargetGraveyardCards> groups = List.of();
         for (int i = 0; i < effects.size(); i++) {
             CardEffect effect = effects.get(i);
+            if (kicked != null && effect instanceof ConditionalReplacementEffect replacement
+                    && replacement.condition() instanceof Kicked) {
+                effect = kicked ? replacement.upgradedEffect() : replacement.baseEffect();
+            }
             List<CardSubject.TargetGraveyardCards> own = effect == null ? List.of() : effect.graveyardTargets();
             if (own.isEmpty() || giftPromised != null && effect instanceof ConditionalEffect conditional
                     && Boolean.valueOf(!giftPromised).equals(giftNeeded(conditional.condition()))) {
@@ -741,7 +745,6 @@ public final class EffectResolution {
         return switch (effect) {
             case ReturnCardFromGraveyardEffect returned -> returned.upTo();
             case DealDividedDamageEffect divided -> divided.allowsZeroTargetsWithPositiveTotal();
-            case ExileCardsEffect exiled -> exiled.hasOptionalTarget();
             default -> false;
         };
     }

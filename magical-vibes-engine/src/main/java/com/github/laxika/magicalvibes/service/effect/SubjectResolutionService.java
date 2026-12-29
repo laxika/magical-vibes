@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.CardNames;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -342,7 +344,7 @@ public class SubjectResolutionService {
                                 located.ownerId(), filter))
                         .toList();
             }
-            case CardSubject.TargetCard target -> targetCard(gameData, entry, target);
+            case CardSubject.TargetCard target -> targetCard(gameData, entry, effect, target);
             case CardSubject.TargetGraveyardCards targets -> targetGraveyardCards(gameData, entry, effect, targets);
             case CardSubject.TriggeringCards triggering -> triggering.asLastKnown()
                     ? triggeringCardsAsLastKnown(gameData, entry, triggering)
@@ -1786,9 +1788,10 @@ public class SubjectResolutionService {
      * and/or up to one target sorcery card", Finale of Promise), each target is that of one subject only
      * ({@link #targetCardSlots}), so a card chosen for one is never read through another. A subject read from a target
      * group names only that group's legal targets (the graveyard card of a fused Flesh // Blood, whose other targets
-     * are permanents and players).
+     * are permanents and players), and one declared by an effect its card binds to a target group only that group's.
      */
-    private List<LocatedCard> targetCard(GameData gameData, StackEntry entry, CardSubject.TargetCard target) {
+    private List<LocatedCard> targetCard(GameData gameData, StackEntry entry, CardEffect effect,
+                                         CardSubject.TargetCard target) {
         if (target.group() != null) {
             List<LocatedCard> named = new ArrayList<>();
             for (UUID cardId : new LinkedHashSet<>(entry.targetsForGroup(target.group()))) {
@@ -1803,12 +1806,11 @@ public class SubjectResolutionService {
         if (entry.getTargetId() != null) {
             candidates.add(entry.getTargetId());
         }
-        if (entry.getTargetCardIds() != null) {
-            candidates.addAll(entry.getTargetCardIds());
-        }
+        candidates.addAll(entry.getTargetCardIdsForEffect(effect));
+        candidates.addAll(entry.targetsForEffect(effect));
         List<CardSubject.TargetCard> slots = new ArrayList<>();
-        for (CardEffect effect : entry.getEffectsToResolve()) {
-            collectTargetCardSubjects(effect, slots);
+        for (CardEffect listed : entry.getEffectsToResolve()) {
+            collectTargetCardSubjects(listed, slots);
         }
         if (slots.size() > 1 && slots.contains(target) && entry.getTargetCardIds() != null
                 && !entry.getTargetCardIds().isEmpty()) {
@@ -1863,6 +1865,12 @@ public class SubjectResolutionService {
                     slots.add(target);
                 }
             }
+            case ExileCardsEffect exile when exile.cards() instanceof CardSubject.TargetCard target
+                    && target.declaresTarget() -> {
+                if (!slots.contains(target)) {
+                    slots.add(target);
+                }
+            }
             case ConditionalEffect conditional -> collectTargetCardSubjects(conditional.wrapped(), slots);
             case ConditionalReplacementEffect replacement -> {
                 collectTargetCardSubjects(replacement.baseEffect(), slots);
@@ -1875,26 +1883,28 @@ public class SubjectResolutionService {
     }
 
     /**
-     * The card {@code cardId} where {@code target} may name it: in a graveyard of its scope and matching its filter,
-     * "with the same name as that spell" reading the triggering spell and "with mana value X" of a reflexive ability
-     * its event value as the target is checked again (CR 608.2b, 608.2h); {@code null} otherwise.
+     * The card {@code cardId} where {@code target} may name it: still the graveyard object that was targeted (CR 400.7),
+     * in a graveyard of its scope and matching its filter, "with the same name as that spell" reading the triggering
+     * spell as the target is checked again (CR 608.2b, 608.2h); {@code null} otherwise, and while cards in graveyards
+     * can't be the targets of spells or abilities (Ground Seal).
      */
     private LocatedCard targetCardFits(GameData gameData, StackEntry entry, CardSubject.TargetCard target,
                                        UUID cardId) {
         LocatedCard found = locate(gameData, cardId, Zone.GRAVEYARD);
-        if (found == null || !target.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId())
-                .contains(found.ownerId())) {
+        if (found == null || !gameQueryService.canGraveyardCardsBeTargeted(gameData)
+                || !entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId))
+                || !targetScopeOwners(gameData, entry, target.scope()).contains(found.ownerId())) {
             return null;
         }
-        if (target.filter() == null) {
-            return found;
-        }
-        CardPredicate filter = PredicateEvaluationService.bindEventValue(
-                AmountEvaluationService.bindTriggeringSpellName(gameData, target.filter(), entry),
-                entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null);
-        return predicateEvaluationService.matchesCardPredicate(found.card(), filter, entry.getSourceObjectCardId(),
-                gameData, found.ownerId(), null, null, entry.getXValue(), entry.getSourcePermanentSnapshot())
-                ? found : null;
+        return matchesTargetFilter(gameData, entry,
+                AmountEvaluationService.bindTriggeringSpellName(gameData, target.filter(), entry), found) ? found : null;
+    }
+
+    /** The players whose graveyards {@code scope} means for {@code entry}: "that player's" is the one its event was about. */
+    private static List<UUID> targetScopeOwners(GameData gameData, StackEntry entry, GraveyardSearchScope scope) {
+        return scope == GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD && entry.eventPlayerId() != null
+                ? List.of(entry.eventPlayerId())
+                : scope.graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId());
     }
 
     /**
@@ -1910,7 +1920,7 @@ public class SubjectResolutionService {
         if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
             return List.of();
         }
-        List<UUID> owners = targets.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId());
+        List<UUID> owners = targetScopeOwners(gameData, entry, targets.scope());
         CardPredicate chosenType = null;
         if (targets.together() instanceof CardSubject.TargetGraveyardCards.Together.OfACreatureTypeOfYourChoice) {
             if (entry.getChosenSubtype() == null) {
@@ -1934,11 +1944,14 @@ public class SubjectResolutionService {
         return named;
     }
 
-    /** As the card was chosen: with X, the trigger's event value and the choices linked to the ability that targets it. */
+    /**
+     * As the card was chosen: with X, the trigger's event value, its source as it is or last existed ("less than
+     * Nahiri's loyalty") and the choices linked to the ability that targets it.
+     */
     private boolean matchesTargetFilter(GameData gameData, StackEntry entry, CardPredicate filter, LocatedCard card) {
         return filter == null || predicateEvaluationService.matchesCardPredicate(card.card(), filter,
-                entry.getSourceObjectCardId(), gameData, card.ownerId(), null, null, entry.getXValue(),
-                entry.getSourcePermanentSnapshot(),
+                entry.getSourceObjectCardId(), gameData, card.ownerId(), entry.getSourcePermanentId(),
+                entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue(), entry.getSourcePermanentSnapshot(),
                 entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,
                 entry.getGainLink());
     }

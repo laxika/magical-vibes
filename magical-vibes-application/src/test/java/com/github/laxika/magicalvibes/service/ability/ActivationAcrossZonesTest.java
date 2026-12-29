@@ -46,7 +46,6 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -736,7 +735,8 @@ class ActivationAcrossZonesTest extends BaseCardTest {
             card.setType(CardType.ARTIFACT);
             card.setManaCost("{1}");
             card.addActivatedAbility(new ActivatedAbility(false, null,
-                    List.of(new ExileCardsEffect(3, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD)),
+                    List.of(ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                            GraveyardSearchScope.ALL_GRAVEYARDS, 3).fromASingleGraveyard())),
                     "{0}: Exile " + (minTargets == 0 ? "up to" : minTargets + " to")
                             + " three target cards from a single graveyard.",
                     null, minTargets, 3));

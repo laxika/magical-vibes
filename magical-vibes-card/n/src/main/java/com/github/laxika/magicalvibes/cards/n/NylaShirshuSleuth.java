@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
@@ -32,7 +33,8 @@ public class NylaShirshuSleuth extends Card {
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
-                        ExileCardsEffect.upToOneTargetFromControllerGraveyardWithSource(creature),
+                        ExileCardsEffect.cardsWithSource(Subjects.targetGraveyardCards(creature,
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)),
                         new ConditionalEffect(HappenedThisWay.exiled(), SequenceEffect.of(
                                 new LoseLifeEffect(manaValue, Subjects.you()),
                                 CreateTokenEffect.ofClueToken(manaValue).withInvestigate(false)))));

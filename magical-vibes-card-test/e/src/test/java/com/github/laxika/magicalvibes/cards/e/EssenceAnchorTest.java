@@ -135,7 +135,8 @@ class EssenceAnchorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HeritageReclamation()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.castInstant(player1, 0, 2, graveyardCard.getId());
+        harness.castInstant(player1, 0, 2, null);
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardCard.getId()));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(graveyardCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(graveyardCard);
@@ -160,7 +161,8 @@ class EssenceAnchorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HeritageReclamation()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.castInstant(player1, 0, 2, graveyardCard.getId());
+        harness.castInstant(player1, 0, 2, null);
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardCard.getId()));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(graveyardCard);

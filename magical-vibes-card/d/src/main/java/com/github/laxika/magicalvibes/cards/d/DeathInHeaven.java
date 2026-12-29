@@ -37,9 +37,7 @@ public class DeathInHeaven extends Card {
     private CardEffect millThenExileTargetPlayerGraveyard() {
         return SequenceEffect.of(
                 new MillEffect(2, Subjects.targetPlayer()),
-                new ExileCardsEffect(
-                        0, GraveyardExileScope.TARGET_PLAYER_ENTIRE,
-                        null, false, true, false));
+                new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE).trackedWithSource());
     }
 
     private static PlayerPredicateTargetFilter anyPlayer() {

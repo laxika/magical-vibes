@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.PopulateEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import java.util.List;
@@ -20,7 +21,7 @@ public class SelesnyaEulogist extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{G}",
-                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(1, creatureCard, false),
+                List.of(ExileCardsEffect.cards(Subjects.targetCard(creatureCard, GraveyardSearchScope.ALL_GRAVEYARDS)),
                         new PopulateEffect()),
                 "{2}{G}: Exile target creature card from a graveyard, then populate.",
                 new GraveyardCardPredicateTargetFilter(creatureCard, GraveyardSearchScope.ALL_GRAVEYARDS)));

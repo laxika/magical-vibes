@@ -3,12 +3,13 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.CardsExiledWithSource;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
 
@@ -24,9 +25,8 @@ public class UnlicensedHearse extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new ExileCardsEffect(
-                        2, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD, null, false, true, false,
-                        null, false, true)),
+                List.of(ExileCardsEffect.cardsWithSource(Subjects.targetGraveyardCards(null,
+                        GraveyardSearchScope.ALL_GRAVEYARDS, 2).fromASingleGraveyard())),
                 "{T}: Exile up to two target cards from a single graveyard."
         ));
 

@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExploreEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
 
@@ -18,7 +19,8 @@ public class DeadeyeTracker extends Card {
                 true,
                 "{1}{B}",
                 List.of(
-                        new ExileCardsEffect(2, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD),
+                        ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                                GraveyardSearchScope.OPPONENT_GRAVEYARD, 2).exactly().fromASingleGraveyard()),
                         new ExploreEffect()
                 ),
                 "{1}{B}, {T}: Exile two target cards from an opponent's graveyard. Deadeye Tracker explores."

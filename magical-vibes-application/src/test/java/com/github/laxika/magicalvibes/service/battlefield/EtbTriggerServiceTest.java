@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -219,7 +220,8 @@ class EtbTriggerServiceTest {
         Card creature = new Card();
         creature.setName("Graveyard Target Creature");
         creature.setType(CardType.CREATURE);
-        ExileCardsEffect exile = ExileCardsEffect.upToOneTargetFromOpponentGraveyard();
+        ExileCardsEffect exile = ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.OPPONENT_GRAVEYARD, 1));
         LoseLifeEffect lifeLoss = new LoseLifeEffect(2, Subjects.eachOpponent());
         // One ability of two effects (CR 603.3): two addTrigger calls would be two abilities.
         creature.addTrigger(Triggers.enters(ObjectRelation.THIS), exile, lifeLoss);

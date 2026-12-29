@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -24,7 +25,8 @@ public class ImmersturmPredator extends Card {
     public ImmersturmPredator() {
         addTrigger(Triggers.becomesTapped(),
                 SequenceEffect.of(
-                        ExileCardsEffect.upToOneTargetFromAnyGraveyard(),
+                        ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                                GraveyardSearchScope.ALL_GRAVEYARDS, 1)),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)));
 
         addActivatedAbility(new ActivatedAbility(

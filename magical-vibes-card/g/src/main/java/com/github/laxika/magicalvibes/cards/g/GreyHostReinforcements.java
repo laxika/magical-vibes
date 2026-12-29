@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -20,16 +20,9 @@ public class GreyHostReinforcements extends Card {
 
     public GreyHostReinforcements() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileCardsEffect(
-                0,
-                GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING,
-                null,
-                false,
-                false,
-                false,
-                new CardTypePredicate(CardType.CREATURE),
-                false),
-                PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, new EventValue()));
+                new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE),
+                PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE,
+                        AmountThisWay.exiledCards(new CardTypePredicate(CardType.CREATURE))));
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(3));
     }
 }

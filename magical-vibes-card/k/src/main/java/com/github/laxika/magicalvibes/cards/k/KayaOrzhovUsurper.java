@@ -4,18 +4,17 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CardsInExile;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.Min;
-import com.github.laxika.magicalvibes.model.amount.Scaled;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -36,10 +35,11 @@ public class KayaOrzhovUsurper extends Card {
     public KayaOrzhovUsurper() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new ExileCardsEffect(2, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                                null, false, false, false, new CardTypePredicate(CardType.CREATURE),
-                                false, true, false, false),
-                        new GainLifeEffect(new Scaled(new Min(new EventValue(), new Fixed(1)), 2))),
+                List.of(ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                        GraveyardSearchScope.ALL_GRAVEYARDS, 2).fromASingleGraveyard()),
+                        new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE,
+                                new CardTypePredicate(CardType.CREATURE)),
+                                new GainLifeEffect(2))),
                 "+1: Exile up to two target cards from a single graveyard. You gain 2 life if at least one creature card was exiled this way."
         ));
 

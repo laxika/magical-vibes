@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.OptionalTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
@@ -194,12 +193,6 @@ public class TriggerTargetLegality {
         UUID player = null;
         for (CardEffect effect : instruction.effects()) {
             GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElse(null);
-            GraveyardCardChoosingEffect choice = effect.graveyardCardChoice();
-            if (choice != null && choice.choosesFromEventPlayersGraveyard()) {
-                player = trigger.getDefendingPlayerId() != null ? trigger.getDefendingPlayerId()
-                        : trigger.getTriggeringPlayerId();
-                break;
-            }
             if (scope == GraveyardSearchScope.OPPONENT_GRAVEYARD && trigger.getTriggeringPlayerId() != null) {
                 player = trigger.getTriggeringPlayerId();
             }

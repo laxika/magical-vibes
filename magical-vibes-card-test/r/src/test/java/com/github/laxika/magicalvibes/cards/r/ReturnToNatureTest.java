@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.cards.r;
 
-import com.github.laxika.magicalvibes.cards.s.ShortSword;
-import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.d.DrowsingTyrannodon;
+import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
+import com.github.laxika.magicalvibes.cards.s.ShortSword;
+import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ReturnToNature.class, ShortSword.class, GloriousAnthem.class, DrowsingTyrannodon.class})
+@CardUsed({SnapcasterMage.class, ReturnToNature.class, ShortSword.class, GloriousAnthem.class, DrowsingTyrannodon.class})
 class ReturnToNatureTest extends BaseCardTest {
 
     private void setUpSpell() {
@@ -167,5 +168,30 @@ class ReturnToNatureTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Glorious Anthem");
         assertThat(gd.exiledCards).isEmpty();
         harness.assertInGraveyard(player1, "Return to Nature");
+    }
+
+    @Test
+    @DisplayName("Cast from its graveyard, mode 2 exiles the target card and no other")
+    void exilesTargetCardWhenCastFromTheGraveyard() {
+        Card spell = new ReturnToNature();
+        Card target = new DrowsingTyrannodon();
+        Card other = new GloriousAnthem();
+        harness.setGraveyard(player1, List.of(spell));
+        harness.setGraveyard(player2, List.of(target, other));
+        grantFlashback(spell);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castFlashback(player1, 0, 2, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(other);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(target);
+    }
+
+    private void grantFlashback(Card card) {
+        harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+        harness.passBothPriorities();
     }
 }

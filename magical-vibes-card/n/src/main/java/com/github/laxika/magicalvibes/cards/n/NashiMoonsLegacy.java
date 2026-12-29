@@ -37,7 +37,8 @@ public class NashiMoonsLegacy extends Card {
         target(new GraveyardCardPredicateTargetFilter(LEGENDARY_OR_RAT, ownGraveyard), 0, 1)
                 .addTrigger(Triggers.attacks(),
                         SequenceEffect.of(
-                                ExileCardsEffect.upToOneTargetFromControllerGraveyard(LEGENDARY_OR_RAT),
+                                ExileCardsEffect.cards(Subjects.targetGraveyardCards(LEGENDARY_OR_RAT,
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)),
                                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts()));
     }
 }

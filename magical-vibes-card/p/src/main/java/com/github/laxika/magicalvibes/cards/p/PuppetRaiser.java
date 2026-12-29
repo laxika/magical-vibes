@@ -29,8 +29,9 @@ public class PuppetRaiser extends Card {
                 new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1)
                 .addTrigger(Triggers.endStep(ActivePlayer.YOU),
                         SequenceEffect.of(
-                                ExileCardsEffect.upToOneTargetFromControllerGraveyard(
-                                        new CardTypePredicate(CardType.CREATURE)),
+                                ExileCardsEffect.cards(
+                                        Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)),
                                 new ConditionalEffect(HappenedThisWay.exiled(), SequenceEffect.of(
                                         new SeekCardsToHandEffect(new Fixed(1), new CardTypePredicate(CardType.CREATURE),
                                                 new ManaValueBound(AmountThisWay.exiledManaValue(), true, 1)),

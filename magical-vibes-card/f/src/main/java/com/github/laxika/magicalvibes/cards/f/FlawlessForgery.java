@@ -34,7 +34,8 @@ public class FlawlessForgery extends Card {
                 new CopyTriggeringSpellEffect());
         addCastingCost(new CasualtyCost(3));
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, opponentGraveyard));
-        addSpellEffect(ExileCardsEffect.oneTargetFromOpponentGraveyard(instantOrSorcery));
+        addSpellEffect(ExileCardsEffect.cards(Subjects.targetCard(instantOrSorcery,
+                GraveyardSearchScope.OPPONENT_GRAVEYARD)));
         addSpellEffect(CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)));
     }
 }

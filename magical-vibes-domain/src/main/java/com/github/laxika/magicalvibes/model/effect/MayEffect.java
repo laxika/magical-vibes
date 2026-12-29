@@ -55,11 +55,6 @@ public record MayEffect(CardEffect wrapped, String prompt, CardEffect elseEffect
         this(wrapped, prompt, null, MayChoicePlayer.CONTROLLER);
     }
 
-    @Override
-    public GraveyardCardChoosingEffect graveyardCardChoice() {
-        return wrapped.graveyardCardChoice();
-    }
-
     /** The cards are targeted whether or not the player who may goes on to do it (CR 601.2c, 603.3d). */
     @Override
     public List<CardSubject.TargetGraveyardCards> graveyardTargets() {

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -23,6 +24,7 @@ public class AfterthoughtSentry extends Card {
                 "{2}: This creature gains flying until end of turn."));
 
         // Whenever this creature attacks, exile up to one target card from a graveyard.
-        addTrigger(Triggers.attacks(), ExileCardsEffect.upToOneTargetFromAnyGraveyard());
+        addTrigger(Triggers.attacks(), ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS, 1)));
     }
 }

@@ -38,7 +38,8 @@ public class AgathasSoulCauldron extends Card {
                 true,
                 null,
                 List.of(
-                        ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, true),
+                        ExileCardsEffect.cardsWithSource(Subjects.targetCard(null,
+                                GraveyardSearchScope.ALL_GRAVEYARDS)),
                         new ConditionalEffect(
                                 HappenedThisWay.toACard(StepKind.EXILE, new CardTypePredicate(CardType.CREATURE)),
                                 new QueueReflexiveAbilityEffect(PutCountersEffect.withTargetRestriction(

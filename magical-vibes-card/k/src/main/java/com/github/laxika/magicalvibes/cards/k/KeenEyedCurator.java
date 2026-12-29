@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.ExiledCardTypeThreshold;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -24,7 +25,8 @@ public class KeenEyedCurator extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}",
-                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(1, null, true)),
+                List.of(ExileCardsEffect.cardsWithSource(Subjects.targetCard(null,
+                        GraveyardSearchScope.ALL_GRAVEYARDS))),
                 "{1}: Exile target card from a graveyard."
         ));
     }

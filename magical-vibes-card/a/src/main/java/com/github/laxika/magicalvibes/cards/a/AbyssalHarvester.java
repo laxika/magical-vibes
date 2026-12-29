@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -32,9 +33,9 @@ public class AbyssalHarvester extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(ExileCardsEffect.exactTargetedFromAnyGraveyard(1, new CardAllOfPredicate(List.of(
+                List.of(ExileCardsEffect.cards(Subjects.targetCard(new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
-                                new CardPutIntoGraveyardThisTurnPredicate())), false),
+                                new CardPutIntoGraveyardThisTurnPredicate())), GraveyardSearchScope.ALL_GRAVEYARDS)),
                         CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                                 new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.NIGHTMARE), Set.of(),
                                         null, null, Map.of())),

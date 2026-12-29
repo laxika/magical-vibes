@@ -82,7 +82,9 @@ class WasteManagementTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WasteManagement()));
         addBaseMana();
 
-        harness.castAndResolveInstant(player1, 0, List.of());
+        harness.castInstant(player1, 0, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(creature);
         harness.assertInGraveyard(player1, "Waste Management");
