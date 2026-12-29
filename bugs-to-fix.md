@@ -693,3 +693,18 @@ player's graveyard and none of its controller's.
 CR 616.1: when several replacement effects apply to a permanent leaving, its controller chooses one. A cast asks that before anything is paid and is then made again, but only while nothing has been logged since it began (`CastStartState.logSize`). `resolveAndAppendSpliceEffects` logs "X splices Y onto Z" as the choices are worked out, before that check, so a cast that splices is never asked, whichever cost makes the sacrifice.
 
 Likely fix: log the spliced cards once the cast is past the questions (where the alternative cost is logged). Test: splice a card onto a spell with casualty or a kicker sacrifice and sacrifice a Gravebane Zombie while the opponent controls Kalitas, Traitor of Ghet.
+
+---
+
+## 752. A card exiled with Dawnhand Dissident is offered without the counters its cast must remove
+
+**Found:** 2026-12-29, moving the cast costs of exile permissions to their cost handlers (a probe on the engine confirmed it).
+
+Dawnhand Dissident lets its controller cast creature cards exiled with it "by removing three counters from among
+creatures you control in addition to paying their other costs". With no counter on any creature, `CastLegality.exileCasts`
+still offers such a card when its mana can be paid (the hint, and the AI's candidates); the cast is then refused. A cost
+that can't be paid can't be chosen (CR 118.3). Casts from a graveyard and from the top of a library are judged right.
+
+Likely fix: in the exile branch of `CastLegality`, when the source's permission is the only one that covers the card, ask
+`optionCosts.canPayAll` with `castCosts.permissionCostRecords` of the `CastSource.Exile`, as
+`graveyardPermissionCostsPayable` does. `checkExileCast` shows when the counters aren't owed (a direct play permission).
