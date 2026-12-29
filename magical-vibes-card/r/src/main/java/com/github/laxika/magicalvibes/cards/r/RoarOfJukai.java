@@ -3,10 +3,10 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.EachOpponentGainsLifeCastingCost;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.EachOpponentGainsLifeCost;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsBlockedPredicate;
@@ -21,6 +21,6 @@ public class RoarOfJukai extends Card {
                 new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.FOREST)),
                 BoostEffect.allCreatures(2, 2, new PermanentIsBlockedPredicate())));
         addStaticEffect(new SpliceEffect(CardSubtype.ARCANE,
-                List.of(new EachOpponentGainsLifeCastingCost(5))));
+                List.of(new EachOpponentGainsLifeCost(5))));
     }
 }

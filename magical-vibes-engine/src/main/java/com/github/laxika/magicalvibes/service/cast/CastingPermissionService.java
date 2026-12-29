@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.ExileAccessScope;
@@ -3260,46 +3259,6 @@ public class CastingPermissionService {
         }
     }
 
-    /**
-     * Returns the additional counter cost imposed by the applicable top-library permission. A
-     * present zero means the card is castable without a counter cost; an empty result means no
-     * applicable permission was found.
-     */
-    public OptionalInt findAdditionalCounterCostFromTopOfLibrary(GameData gameData, UUID playerId,
-                                                                  Card card) {
-        return findAdditionalCounterCostFromTopOfLibrary(gameData, playerId, card, null);
-    }
-
-    /**
-     * {@link #findAdditionalCounterCostFromTopOfLibrary(GameData, UUID, Card)} of the permission with the id
-     * {@code permissionId}; with {@code null}, of the one the cast in progress uses, else of the one a cast that names
-     * none would use, else the lowest there is.
-     */
-    public OptionalInt findAdditionalCounterCostFromTopOfLibrary(GameData gameData, UUID playerId, Card card,
-                                                                 String permissionId) {
-        if (card.hasType(CardType.LAND)) {
-            return OptionalInt.empty();
-        }
-        OptionalInt lowestCounterCost = OptionalInt.empty();
-        for (LibraryTopGrant grant : libraryTopCastGrants(gameData, playerId,
-                costPermissionId(gameData, playerId, card, permissionId))) {
-            if (!(grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow)
-                    || allow.alternativeCost() != null
-                    || !matchesTopLibraryPermission(gameData, playerId, grant, card, allow)
-                    || isOncePerTurnCastPermissionUsed(gameData, grant, allow)) {
-                continue;
-            }
-            if (allow.additionalCosts().isEmpty()) return OptionalInt.of(0);
-            OptionalInt counterCost = allow.counterRemovalCost();
-            if (counterCost.isPresent()
-                    && (lowestCounterCost.isEmpty()
-                    || counterCost.getAsInt() < lowestCounterCost.getAsInt())) {
-                lowestCounterCost = counterCost;
-            }
-        }
-        return lowestCounterCost;
-    }
-
     private String costPermissionId(GameData gameData, UUID playerId, Card card, String permissionId) {
         if (permissionId != null || usedLibraryTopPermissionId(gameData, playerId) != null) {
             return permissionId;
@@ -3310,13 +3269,7 @@ public class CastingPermissionService {
 
     private boolean canPayTopLibraryAdditionalCosts(GameData gameData, UUID playerId, Card card,
                                                      AllowCastFromTopOfLibraryEffect permission) {
-        if (permission.additionalCosts().isEmpty()) return true;
-        OptionalInt counterCost = permission.counterRemovalCost();
-        if (counterCost.isPresent()) {
-            return hasSufficientCountersAmongControlledCreatures(gameData, playerId, counterCost.getAsInt());
-        }
-        return optionCosts.canPayAll(gameData, playerId, card, permission.additionalCosts(), 0)
-                && permission.additionalCosts().stream().noneMatch(CastingCost.class::isInstance);
+        return optionCosts.canPayAll(gameData, playerId, card, permission.additionalCosts());
     }
 
     /** Returns the additional casting costs imposed by the selected top-library permission. */
@@ -4070,24 +4023,6 @@ public class CastingPermissionService {
             if (cost.isPresent()) return cost;
         }
         return OptionalInt.empty();
-    }
-
-    /**
-     * Whether the creatures {@code playerId} controls have {@code required} counters among them that a "remove a
-     * counter from a creature you control" cast cost can take: none of the stun counters an opponent's Fear of Sleep
-     * Paralysis keeps on them ({@link GameQueryService#removableCounterTotal}, CR 118.3).
-     */
-    public boolean hasSufficientCountersAmongControlledCreatures(GameData gameData, UUID playerId, int required) {
-        if (required <= 0) return true;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return false;
-        int available = 0;
-        for (Permanent permanent : battlefield) {
-            if (!gameQueryService.isCreature(gameData, permanent)) continue;
-            available += gameQueryService.removableCounterTotal(gameData, permanent);
-            if (available >= required) return true;
-        }
-        return false;
     }
 
     /**

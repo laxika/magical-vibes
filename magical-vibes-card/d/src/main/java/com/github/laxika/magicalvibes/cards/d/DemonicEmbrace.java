@@ -3,9 +3,9 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -23,7 +23,7 @@ public class DemonicEmbrace extends Card {
     public DemonicEmbrace() {
         addCastingOption(new GraveyardCast(List.of(
                 new PayLifeCost(3),
-                new DiscardCardCastingCost())));
+                new DiscardCardTypeCost(null, null))));
 
         target(TargetFilters.creature())
                 .addStaticEffect(new StaticBoostEffect(3, 1, Set.of(Keyword.FLYING), Subjects.attachedCreature()))

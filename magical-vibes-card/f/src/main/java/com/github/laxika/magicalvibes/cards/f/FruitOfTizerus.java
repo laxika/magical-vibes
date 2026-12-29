@@ -2,8 +2,8 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -21,6 +21,6 @@ public class FruitOfTizerus extends Card {
                 "Target must be a player"
         )).addSpellEffect(new LoseLifeEffect(2, Subjects.targetPlayer()));
         addCastingOption(new GraveyardCast(null, "{3}{B}", List.of(
-                new ExileNCardsFromGraveyardCastingCost(null, "other cards", 3)), null, false, false, true));
+                new ExileCardsFromGraveyardCost(3, null)), null, false, false, true));
     }
 }

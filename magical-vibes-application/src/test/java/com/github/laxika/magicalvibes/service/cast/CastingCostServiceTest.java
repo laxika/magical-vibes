@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
@@ -14,9 +13,7 @@ import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.DiscardXCardsCastingCost;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
-import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -65,7 +62,6 @@ import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargetingEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -1854,26 +1850,6 @@ class CastingCostServiceTest {
         }
     }
 
-    @Test
-    @DisplayName("Flashback discard-X cost is supported")
-    void flashbackDiscardXCostIsSupported() {
-        FlashbackCast flashback = new FlashbackCast(List.of(new DiscardXCardsCastingCost()));
-
-        assertThat(svc.canPayFlashbackCardAndCounterCosts(gd, player1Id, flashback)).isTrue();
-    }
-
-    @Test
-    @DisplayName("Flashback discard-a-card cost needs a card in hand")
-    void flashbackFixedDiscardCostNeedsCardInHand() {
-        FlashbackCast flashback = new FlashbackCast(List.of(new DiscardCardCastingCost()));
-        gd.playerHands.put(player1Id, new java.util.ArrayList<>());
-
-        assertThat(svc.canPayFlashbackCardAndCounterCosts(gd, player1Id, flashback)).isFalse();
-
-        gd.playerHands.get(player1Id).add(flashbackCreature("Discard Fodder"));
-        assertThat(svc.canPayFlashbackCardAndCounterCosts(gd, player1Id, flashback)).isTrue();
-    }
-
     private Card flashbackCreature(String name) {
         Card card = new Card();
         card.setName(name);
@@ -2268,7 +2244,7 @@ class CastingCostServiceTest {
         private final Card instant = cardOfType(CardType.INSTANT);
         private final Card land = cardOfType(CardType.LAND);
         private final AlternateHandCast discardInstant = new AlternateHandCast(List.of(
-                new DiscardCardCastingCost(new CardTypePredicate(CardType.INSTANT), "an instant card")));
+                new DiscardCardTypeCost(new CardTypePredicate(CardType.INSTANT), "instant")));
 
         @BeforeEach
         void offerTheDiscard() {
@@ -2314,20 +2290,6 @@ class CastingCostServiceTest {
 
             assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, other,
                     gd.playerManaPools.get(player1Id), Zone.HAND)).isFalse();
-            assertThat(svc.findDiscardAlternativeCost(gd, player1Id, other) != null).isFalse();
-        }
-
-        @Test
-        @DisplayName("Validates the chosen card by its index before the spell left the hand")
-        void validatesChosenCard() {
-            assertThat(svc.validateDiscardAlternativeCost(gd, player1Id, spell, 2, 0)).isEqualTo(2);
-            assertThatThrownBy(() -> svc.validateDiscardAlternativeCost(gd, player1Id, spell, 1, 0))
-                    .isInstanceOf(IllegalStateException.class);
-            assertThatThrownBy(() -> svc.validateDiscardAlternativeCost(gd, player1Id, spell, 0, 0))
-                    .isInstanceOf(IllegalStateException.class);
-
-            gd.playerHands.get(player1Id).remove(spell);
-            assertThat(svc.validateDiscardAlternativeCost(gd, player1Id, spell, 2, 0)).isEqualTo(1);
         }
     }
 

@@ -32,6 +32,22 @@ public interface CostHandler<C extends CostEffect> {
     boolean canPay(CostContext context, C cost, int xValue);
 
     /**
+     * Whether {@code payer} could pay {@code cost} in full now with some X they could announce for it, for a cast not
+     * announced yet (CR 601.2b).
+     */
+    default boolean canPayWithSomeX(CostContext context, C cost) {
+        return canPay(context, cost, 0);
+    }
+
+    /**
+     * How many cards paying {@code cost} must move out of the payer's hand or a graveyard, each a different one of its
+     * {@link #candidates}; 0 for a cost that moves none or can be paid with none.
+     */
+    default int cardsTaken(C cost, int xValue) {
+        return 0;
+    }
+
+    /**
      * The objects that could be chosen to pay {@code cost}, every one of them, for the caller to offer, choose among or
      * validate a choice against. A cost that chooses no object returns {@link CostObjects#NONE}.
      */

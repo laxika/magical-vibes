@@ -382,7 +382,7 @@ class CounterCostHandlersTest extends BaseCardTest {
             CostContext context = activation(bears);
 
             assertThatThrownBy(() -> harness.inMutationScope(() -> support.removeNamed(context,
-                    List.of(bearsId, bearsId), List.of(), CounterPaymentSupport.castingCostKinds(null))))
+                    List.of(bearsId, bearsId), List.of(), kind -> true)))
                     .isInstanceOf(RuntimeException.class);
             assertThat(bears.getCounterCount(CounterType.CHARGE)).isEqualTo(1);
         }

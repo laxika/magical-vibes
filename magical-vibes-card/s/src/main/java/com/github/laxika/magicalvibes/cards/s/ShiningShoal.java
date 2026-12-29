@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
@@ -21,6 +21,6 @@ public class ShiningShoal extends Card {
         addSpellEffect(RedirectDamageEffect.toAnyTarget()
                 .dealtTo(Subjects.creaturesYouControl(), Subjects.you()).byChosenSource().next(new XValue()));
         addCastingOption(new AlternateHandCast(List.of(
-                ExileCardsFromHandCastingCost.withManaValueX(new CardColorPredicate(CardColor.WHITE), "white"))));
+                ExileCardFromHandCost.withManaValueX(new CardColorPredicate(CardColor.WHITE), "white"))));
     }
 }

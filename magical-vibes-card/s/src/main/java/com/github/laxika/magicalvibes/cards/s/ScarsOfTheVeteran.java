@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventionRider;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -24,7 +24,7 @@ public class ScarsOfTheVeteran extends Card {
     public ScarsOfTheVeteran() {
         // You may exile a white card from your hand rather than pay this spell's mana cost.
         addCastingOption(new AlternateHandCast(List.of(
-                new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.WHITE), "white"))));
+                new ExileCardFromHandCost(new CardColorPredicate(CardColor.WHITE), "white", 1))));
 
         // Prevent the next 7 damage that would be dealt to any target this turn. If it's a
         // creature, put a +0/+1 counter on it for each 1 damage prevented this way at the

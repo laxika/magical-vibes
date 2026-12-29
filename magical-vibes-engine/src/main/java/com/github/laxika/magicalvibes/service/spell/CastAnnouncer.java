@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.CastStep;
@@ -2296,7 +2295,7 @@ public class CastAnnouncer {
      */
     private CastRequest announceXOfExiledCard(GameData gameData, UUID playerId, CastCostQuestions.Cast cast) {
         for (CastCosts.PayableCost part : CastCosts.alternativeCostParts(cast.alternative())) {
-            if (part.cost() instanceof ExileCardsFromHandCastingCost exile && exile.manaValueEqualsX()) {
+            if (part.cost() instanceof ExileCardFromHandCost exile && exile.manaValueEqualsX()) {
                 CastRequest request = announceCastingCost(gameData, playerId, cast, part);
                 Card exiled = CastCostQuestions.countedHandCards(gameData, playerId, cast.physicalCard().getId())
                         .get(request.payment(part.key()).handCardIndices().getFirst());
@@ -2342,7 +2341,7 @@ public class CastAnnouncer {
         if (question == null) {
             return request;
         }
-        if (part.cost() instanceof CastCosts.Forage) {
+        if (part.cost() instanceof ForageCost) {
             return announceForage(gameData, playerId, cast.face(), request, question);
         }
         return question.cardZone() != null ? askCostCards(gameData, playerId, cast.face(), request, question)

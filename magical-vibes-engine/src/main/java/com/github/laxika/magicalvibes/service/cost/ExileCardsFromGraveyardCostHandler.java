@@ -44,10 +44,27 @@ public class ExileCardsFromGraveyardCostHandler implements CostHandler<ExileCard
     @Override
     public boolean canPay(CostContext context, ExileCardsFromGraveyardCost cost, int xValue) {
         return switch (cost.form()) {
-            case ALL, ANY_NUMBER -> true;
+            case ALL -> true;
+            case ANY_NUMBER -> cost.minCardTypes() == 0
+                    || hasCardTypes(context, cost, candidates(context, cost, xValue).graveyardCards());
             case X -> candidates(context, cost, xValue).graveyardCards().size()
                     >= Math.max(xValue, cost.requireAtLeastOne() ? 1 : 0);
             case EXACTLY -> candidates(context, cost, xValue).graveyardCards().size() >= cost.count();
+        };
+    }
+
+    /** Whether {@code cards} have as many card types among them as {@code cost} needs. */
+    private boolean hasCardTypes(CostContext context, ExileCardsFromGraveyardCost cost, List<Card> cards) {
+        return gameQueryService.cardTypesAmong(cards, context.gameData(), context.payerId()).size()
+                >= cost.minCardTypes();
+    }
+
+    @Override
+    public int cardsTaken(ExileCardsFromGraveyardCost cost, int xValue) {
+        return switch (cost.form()) {
+            case EXACTLY -> cost.count();
+            case X -> Math.max(xValue, cost.requireAtLeastOne() ? 1 : 0);
+            case ALL, ANY_NUMBER -> 0;
         };
     }
 
@@ -120,6 +137,10 @@ public class ExileCardsFromGraveyardCostHandler implements CostHandler<ExileCard
                 .map(card -> GraveyardCardPaymentSupport.graveyardOwnerOf(context.gameData(), card)).distinct().count() > 1) {
             return Optional.of(GameText.plain("The cards chosen to exile must come from a single graveyard"));
         }
+        if (cost.minCardTypes() > 0 && !hasCardTypes(context, cost, cards)) {
+            return Optional.of(GameText.plain("Must exile cards with at least " + cost.minCardTypes()
+                    + " card types among them from your graveyard" + suffix(context)));
+        }
         return Optional.empty();
     }
 
@@ -137,8 +158,8 @@ public class ExileCardsFromGraveyardCostHandler implements CostHandler<ExileCard
         } else if (cost.xForm()) {
             x = cards.size();
         }
-        // An "exile any number" cost of a spell is read by its own "exiled with" ability (Gorex, the Tombshell).
-        List<Card> exiled = cost.form() == ExileCardsFromGraveyardCost.Form.ANY_NUMBER
+        // An optional "exile any number" cost of a spell is read by its own "exiled with" ability (Gorex, the Tombshell).
+        List<Card> exiled = cost.form() == ExileCardsFromGraveyardCost.Form.ANY_NUMBER && cost.minCardTypes() == 0
                 ? support.exileLinkedToSpell(context, cards, context::endLogLine)
                 : support.exile(context, cards);
         return new PaidCost(exiled, List.of(), x);

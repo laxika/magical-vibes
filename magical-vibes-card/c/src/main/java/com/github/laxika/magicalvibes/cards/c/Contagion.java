@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -24,7 +24,7 @@ public class Contagion extends Card {
         // You may pay 1 life and exile a black card from your hand rather than pay this spell's mana cost.
         addCastingOption(new AlternateHandCast(List.of(
                 new PayLifeCost(1),
-                new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.BLACK), "black"))));
+                new ExileCardFromHandCost(new CardColorPredicate(CardColor.BLACK), "black", 1))));
 
         // Distribute two -2/-1 counters among one or two target creatures.
         target(new PermanentPredicateTargetFilter(

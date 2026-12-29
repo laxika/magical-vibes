@@ -10,7 +10,9 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -112,10 +114,20 @@ public abstract class ChosenCountersCostHandler<C extends CostEffect> implements
                 .toList();
     }
 
+    /** How many counters the cost could still take from each permanent that has any left after {@code chosenSoFar}. */
+    public Map<UUID, Integer> countersLeft(CostContext context, C cost, List<UUID> chosenSoFar) {
+        Map<UUID, Integer> left = new LinkedHashMap<>();
+        for (Permanent permanent : controlled(context, cost)) {
+            int available = available(context, cost, permanent, chosenSoFar);
+            if (available > 0) {
+                left.put(permanent.getId(), available);
+            }
+        }
+        return left;
+    }
+
     private int total(CostContext context, C cost, List<UUID> chosenSoFar) {
-        return controlled(context, cost).stream()
-                .mapToInt(permanent -> Math.max(0, available(context, cost, permanent, chosenSoFar)))
-                .sum();
+        return countersLeft(context, cost, chosenSoFar).values().stream().mapToInt(Integer::intValue).sum();
     }
 
     @Override
@@ -126,6 +138,12 @@ public abstract class ChosenCountersCostHandler<C extends CostEffect> implements
         }
         return fromOnePermanent(cost) ? !candidates(context, cost, xValue).permanentIds().isEmpty()
                 : total(context, cost, List.of()) >= counters;
+    }
+
+    /** A cost that must remove at least one counter can't be paid with an X of 0. */
+    @Override
+    public boolean canPayWithSomeX(CostContext context, C cost) {
+        return canPay(context, cost, allowsZero(cost) ? 0 : 1);
     }
 
     @Override

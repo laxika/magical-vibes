@@ -23,8 +23,8 @@ import java.util.List;
  * through the cast's graveyard index list like any exact count, and its rider sets the spell's X from the card.
  *
  * <p>The count forms ({@link Form}) exile a number of cards that isn't fixed by the card: an X ({@link #x}), any number
- * up to a maximum, each reducing the spell's generic mana cost ({@link #anyNumber}, {@link #upTo}), or the whole
- * graveyard ({@link #all()}). Each is paid on its own payment path, so a consumer of a fixed count asks
+ * up to a maximum, each reducing the spell's generic mana cost ({@link #anyNumber}, {@link #upTo}), any number with
+ * enough card types among them ({@link #anyNumberWithCardTypes}), or the whole graveyard ({@link #all()}). Each is paid on its own payment path, so a consumer of a fixed count asks
  * {@link #exactCount()} first and refuses a form it does not pay.
  *
  * @param count                  the exact number of cards exiled; with {@link Form#ANY_NUMBER} the most that may be
@@ -41,6 +41,9 @@ import java.util.List;
  *                               cost (Gorex: {2} per card)
  * @param rider                  with one card from your graveyard, what the exiled card does for the rest of the cost
  *                               or the spell ({@link OneCardRider#NONE} otherwise)
+ * @param minCardTypes           with {@link Form#ANY_NUMBER}, how many card types the exiled cards must have among them
+ *                               (Nethergoyf's escape: four), 0 for no such condition; such a cost must be paid, where
+ *                               one without it is a spell's optional additional cost
  * @param imprintOnSource        with one card from your graveyard, whether the exiled card is imprinted on the source
  *                               permanent, linking it to the ability's "the exiled card" (CR 607.2a)
  */
@@ -48,7 +51,7 @@ public record ExileCardsFromGraveyardCost(int count, CardType requiredType, Card
                                           boolean onlyFromGraveyard, boolean trackExiledCards, Form form,
                                           boolean fromSingleGraveyard, boolean requireAtLeastOne,
                                           int genericReductionPerCard, OneCardRider rider,
-                                          boolean imprintOnSource)
+                                          boolean imprintOnSource, int minCardTypes)
         implements CostEffect {
 
     /** What the one exiled card does beyond leaving the graveyard. */
@@ -77,7 +80,8 @@ public record ExileCardsFromGraveyardCost(int count, CardType requiredType, Card
         X,
         /**
          * Any number of cards up to {@code count}, zero included, each reducing the spell's generic mana cost by
-         * {@code genericReductionPerCard}; a spell's optional additional cost only.
+         * {@code genericReductionPerCard}: a spell's optional additional cost; or, with {@code minCardTypes}, any
+         * number of cards with that many card types among them, a part of an escape cost.
          */
         ANY_NUMBER,
         /** Every card of the payer's graveyard, with no choice; payable with an empty graveyard. */
@@ -107,6 +111,9 @@ public record ExileCardsFromGraveyardCost(int count, CardType requiredType, Card
         if (genericReductionPerCard < 0) {
             throw new IllegalArgumentException("generic reduction must not be negative");
         }
+        if (minCardTypes < 0 || minCardTypes > 0 && form != Form.ANY_NUMBER) {
+            throw new IllegalArgumentException("Only an any-number graveyard exile counts card types");
+        }
         if (form == Form.ALL && (requiredType != null || predicate != null)) {
             throw new IllegalArgumentException("An all graveyard exile takes every card");
         }
@@ -124,7 +131,7 @@ public record ExileCardsFromGraveyardCost(int count, CardType requiredType, Card
                                        boolean fromSingleGraveyard, boolean requireAtLeastOne,
                                        int genericReductionPerCard) {
         this(count, requiredType, predicate, onlyFromGraveyard, trackExiledCards, form, fromSingleGraveyard,
-                requireAtLeastOne, genericReductionPerCard, OneCardRider.NONE, false);
+                requireAtLeastOne, genericReductionPerCard, OneCardRider.NONE, false, 0);
     }
 
     public ExileCardsFromGraveyardCost(int count, CardType requiredType, CardPredicate predicate,
@@ -179,23 +186,28 @@ public record ExileCardsFromGraveyardCost(int count, CardType requiredType, Card
     /** This one card, also imprinted on the source permanent ("the exiled card"). */
     public ExileCardsFromGraveyardCost imprinting() {
         return new ExileCardsFromGraveyardCost(count, requiredType, predicate, onlyFromGraveyard, trackExiledCards,
-                form, fromSingleGraveyard, requireAtLeastOne, genericReductionPerCard, rider, true);
+                form, fromSingleGraveyard, requireAtLeastOne, genericReductionPerCard, rider, true, minCardTypes);
     }
 
     /** This one card, with {@code rider}. */
     public ExileCardsFromGraveyardCost with(OneCardRider rider) {
         return new ExileCardsFromGraveyardCost(count, requiredType, predicate, onlyFromGraveyard, trackExiledCards,
-                form, fromSingleGraveyard, requireAtLeastOne, genericReductionPerCard, rider, imprintOnSource);
+                form, fromSingleGraveyard, requireAtLeastOne, genericReductionPerCard, rider, imprintOnSource, minCardTypes);
     }
 
     /** "Exile X cards from your graveyard" (Harvest Pyre, Necropolis Fiend). */
     public static ExileCardsFromGraveyardCost x() {
-        return x(null);
+        return x((CardType) null);
     }
 
     /** "Exile X [type] cards from your graveyard" (Haunting Misery's creature cards). */
     public static ExileCardsFromGraveyardCost x(CardType requiredType) {
         return new ExileCardsFromGraveyardCost(1, requiredType, null, false, false, Form.X, false, false, 0);
+    }
+
+    /** "Exile X [matching] cards from your graveyard" (Flash of Insight's blue cards). */
+    public static ExileCardsFromGraveyardCost x(CardPredicate predicate) {
+        return new ExileCardsFromGraveyardCost(1, null, predicate, false, false, Form.X, false, false, 0);
     }
 
     /** "Exile X [type] cards from your graveyard", X at least one (Corpseweft, Ludevic). */
@@ -215,6 +227,12 @@ public record ExileCardsFromGraveyardCost(int count, CardType requiredType, Card
     public static ExileCardsFromGraveyardCost upTo(int maximum, CardPredicate predicate, int genericReductionPerCard) {
         return new ExileCardsFromGraveyardCost(maximum, null, predicate, false, false, Form.ANY_NUMBER, false, false,
                 genericReductionPerCard);
+    }
+
+    /** "Exile any number of other cards from your graveyard with N or more card types among them" (Nethergoyf). */
+    public static ExileCardsFromGraveyardCost anyNumberWithCardTypes(int minCardTypes) {
+        return new ExileCardsFromGraveyardCost(Integer.MAX_VALUE, null, null, false, false, Form.ANY_NUMBER, false,
+                false, 0, OneCardRider.NONE, false, minCardTypes);
     }
 
     /**

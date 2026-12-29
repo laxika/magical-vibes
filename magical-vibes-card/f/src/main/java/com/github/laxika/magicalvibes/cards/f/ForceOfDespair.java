@@ -4,9 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentEnteredBattlefieldThisTurnPredicate;
@@ -21,7 +21,7 @@ public class ForceOfDespair extends Card {
         // If it's not your turn, you may exile a black card from your hand rather than pay this
         // spell's mana cost.
         addCastingOption(new AlternateHandCast(
-                List.of(new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.BLACK), "black")),
+                List.of(new ExileCardFromHandCost(new CardColorPredicate(CardColor.BLACK), "black", 1)),
                 new NotControllerTurn(),
                 false));
 

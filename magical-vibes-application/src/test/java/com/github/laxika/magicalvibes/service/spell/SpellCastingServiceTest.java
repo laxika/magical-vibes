@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
@@ -33,7 +34,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CostKey;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -67,7 +67,6 @@ import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -511,7 +510,6 @@ class SpellCastingServiceTest {
         lenient().when(castingCostService.applyColoredManaCostReductions(
                         any(GameData.class), any(UUID.class), any(Card.class), any(ManaCost.class), anyList()))
                 .thenAnswer(invocation -> invocation.getArgument(3));
-        lenient().when(castingCostService.matchesExileFromHandCostCard(any(), any(), any())).thenReturn(true);
         lenient().when(castingCostService.costWithoutOwnMana(any(), any(), any(), anyString()))
                 .thenAnswer(invocation -> new ManaCost("{0}" + invocation.getArgument(3)));
         gd.playerManaPools.put(player2Id, new ManaPool());
@@ -705,7 +703,7 @@ class SpellCastingServiceTest {
         Card spell = createInstant("Flashback Discard Cost Spell", "{1}{U}");
         spell.addSpellEffect(new DrawCardEffect(1));
         spell.addCastingOption(new FlashbackCast("{1}{U}", List.of(
-                new com.github.laxika.magicalvibes.model.DiscardCardCastingCost())));
+                new com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost(null, null))));
         gd.playerGraveyards.get(player1Id).add(spell);
         addMana(player1Id, ManaColor.BLUE, 1);
         addMana(player1Id, ManaColor.COLORLESS, 1);
@@ -728,7 +726,7 @@ class SpellCastingServiceTest {
         Card spell = createInstant("Flashback Discard Cost Spell", "{1}{U}");
         spell.addSpellEffect(new DrawCardEffect(1));
         spell.addCastingOption(new FlashbackCast("{1}{U}", List.of(
-                new com.github.laxika.magicalvibes.model.DiscardCardCastingCost())));
+                new com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost(null, null))));
         gd.playerGraveyards.get(player1Id).add(spell);
         addMana(player1Id, ManaColor.BLUE, 1);
         addMana(player1Id, ManaColor.COLORLESS, 1);
@@ -736,7 +734,7 @@ class SpellCastingServiceTest {
         setHand(player1Id, List.of(createCreature("Kept Creature", "{1}{G}")));
 
         assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build()))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Must discard exactly 1 cards");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Must discard a card");
 
         assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(spell);
         assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(2);
@@ -1097,7 +1095,7 @@ class SpellCastingServiceTest {
         void rejectsUnpayableNormalCostWithoutChangingManaPool() {
             Card spell = createInstant("Alternate Spell", "{R}");
             spell.addCastingOption(new AlternateHandCast(List.of(
-                    new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.RED), "red"))));
+                    new ExileCardFromHandCost(new CardColorPredicate(CardColor.RED), "red", 1))));
             setHand(player1Id, List.of(spell));
 
             assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).build()))
@@ -1114,7 +1112,7 @@ class SpellCastingServiceTest {
         void exilesMultipleCardsForAlternateCost() {
             Card spell = createSorcery("Multi-exile Spell", "{5}{W}{W}");
             AlternateHandCast alternate = new AlternateHandCast(List.of(
-                    new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.WHITE), "white", 2)));
+                    new ExileCardFromHandCost(new CardColorPredicate(CardColor.WHITE), "white", 2)));
             spell.addCastingOption(alternate);
             offersPrintedAlternativeCost(alternate);
             Card firstWhiteCard = createInstant("White Card One", "{W}");
@@ -1124,6 +1122,7 @@ class SpellCastingServiceTest {
             secondWhiteCard.setColor(CardColor.WHITE);
             secondWhiteCard.setColors(List.of(CardColor.WHITE));
             setHand(player1Id, List.of(spell, firstWhiteCard, secondWhiteCard));
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any())).thenReturn(true);
 
             svc.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true)
                     .pay(CostPayment.handCards(CostKey.alternativeCost(0), List.of(1, 2))).build());
@@ -2382,6 +2381,8 @@ class SpellCastingServiceTest {
             lenient().when(gameQueryService.findPermanentById(gd, creature.getId())).thenReturn(creature);
             lenient().when(gameQueryService.findPermanentController(gd, creature.getId())).thenReturn(player1Id);
             lenient().when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
+            lenient().when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any()))
+                    .thenReturn(true);
         }
 
         /** Lets the creature's time counters, not its stun counter, be removed. */
@@ -2406,7 +2407,7 @@ class SpellCastingServiceTest {
         private Card graveyardCardWithAnyKindCounterCost() {
             Card card = createCreature("Graveyard Wurm", "{G}");
             card.addCastingOption(new com.github.laxika.magicalvibes.model.GraveyardCast(List.of(
-                    com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost.anyKind(1))));
+                    com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost.fromAmongCreatures(1))));
             gd.playerGraveyards.get(player1Id).add(card);
             permitGraveyardCast(GraveyardCastPermission.Kind.GRAVEYARD_CAST);
             addMana(player1Id, ManaColor.GREEN, 1);
@@ -2519,13 +2520,14 @@ class SpellCastingServiceTest {
         void paidTaxIsNotified() {
             Card spell = createSorcery("Alternate Spell", "{5}{W}{W}");
             AlternateHandCast alternate = new AlternateHandCast(List.of(
-                    new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.WHITE), "white")));
+                    new ExileCardFromHandCost(new CardColorPredicate(CardColor.WHITE), "white", 1)));
             spell.addCastingOption(alternate);
             offersPrintedAlternativeCost(alternate);
             Card whiteCard = createInstant("White Card", "{W}");
             whiteCard.setColor(CardColor.WHITE);
             whiteCard.setColors(List.of(CardColor.WHITE));
             setHand(player1Id, List.of(spell, whiteCard));
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any())).thenReturn(true);
             addMana(player1Id, ManaColor.COLORLESS, 1);
             when(castingCostService.getCastCostModifier(
                     eq(gd), eq(player1Id), eq(spell), anyInt(), any(), anyBoolean(), anyBoolean())).thenReturn(1);

@@ -4,9 +4,9 @@ import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffec
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
@@ -28,7 +28,7 @@ public class RunForYourLife extends Card {
                         new PermanentHasKeywordPredicate(Keyword.HASTE), "creatures with haste"), Subjects.target()));
 
         addCastingOption(new GraveyardCast(null, "{2}{U}{R}", List.of(
-                new ExileNCardsFromGraveyardCastingCost(null, "other cards", 4)),
+                new ExileCardsFromGraveyardCost(4, null)),
                 null, false, false, true));
     }
 }

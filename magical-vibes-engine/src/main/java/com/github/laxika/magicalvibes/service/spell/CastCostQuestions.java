@@ -6,20 +6,7 @@ import com.github.laxika.magicalvibes.model.CardCostReduction;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CostPayment;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
-import com.github.laxika.magicalvibes.model.DiscardXCardsCastingCost;
-import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.ExileXCardsFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
-import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
-import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermission;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastStep;
@@ -65,7 +52,9 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueC
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromControlledPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
@@ -402,36 +391,24 @@ public class CastCostQuestions {
                     permanent -> !sneaks(gameData, playerId, cast) || permanent.getAttackTarget() != null);
             case ExilePermanentCost exile -> costPermanents(gameData, playerId, cast, part, exile, 1, "to exile",
                     permanent -> true);
-            case RemoveXCountersFromControlledPermanentsCastingCost ignored ->
+            case RemoveOneOrMoreCountersFromControlledPermanentsCost ignored ->
                     counterRemoval(gameData, playerId, cast, part, x);
-            case RemoveCountersFromControlledCreaturesCastingCost removal ->
+            case RemoveCounterFromControlledPermanentCost removal ->
                     counterRemoval(gameData, playerId, cast, part, removal.count());
-            case CastCosts.CounterRemoval removal -> counterRemoval(gameData, playerId, cast, part, removal.count());
             case CastCosts.HarmonizeTap ignored -> harmonize(gameData, playerId, cast, part);
-            case DiscardCardCastingCost discard -> costHandCards(gameData, playerId, cast, part, discard.count(),
-                    "to discard", card -> matchesCard(gameData, card, discard.predicate()));
-            case DiscardXCardsCastingCost discard -> costHandCards(gameData, playerId, cast, part, x,
-                    "to discard", card -> matchesCard(gameData, card, discard.predicate()));
-            case CastCosts.PermissionDiscard discard -> costHandCards(gameData, playerId, cast, part, 1,
-                    "to discard", card -> matchesCard(gameData, card,
-                            discard.landCard() ? new CardTypePredicate(CardType.LAND) : null));
-            case ExileXCardsFromGraveyardCastingCost exile -> costGraveyardCards(gameData, playerId, cast, part, x, x,
-                    0, exile.predicate());
-            case ExileNCardsFromGraveyardCastingCost exile -> costGraveyardCards(gameData, playerId, cast, part,
-                    exile.count(), exile.anyNumber() ? Integer.MAX_VALUE : exile.count(), exile.minCardTypes(),
-                    exile.predicate());
-            case CastCosts.EscapeExile escape -> costGraveyardCards(gameData, playerId, cast, part, escape.count(),
-                    escape.count(), 0, null);
-            case CastCosts.Forage ignored -> forage(gameData, playerId, cast, key, new ForageCost());
-            case ExileCardsFromHandCastingCost exile -> costHandCards(gameData, playerId, cast, part, exile.count(),
-                    "to exile from your hand", card -> (exile.predicate() == null || castingCostService
-                            .matchesExileFromHandCostCard(gameData, card, exile.predicate()))
-                            && (!exile.manaValueEqualsX() || cast.request().isOpen(CastStep.X)
-                            || gameData.manaValueOf(card) == x));
-            case RevealCardsFromHandCastingCost reveal -> costHandCards(gameData, playerId, cast, part, 1,
-                    "to reveal from your hand", card -> matchesCard(gameData, card, reveal.predicate()));
-            case ExileCardFromGraveyardCastingCost exile -> costGraveyardCards(gameData, playerId, cast, part, 1, 1, 0,
-                    exile.predicate());
+            case DiscardCardTypeCost discard -> costHandCards(gameData, playerId, cast, part, discard, x,
+                    discard.count(), "to discard");
+            case DiscardXCardsCost discard -> costHandCards(gameData, playerId, cast, part, discard, x, x,
+                    "to discard");
+            case ExileCardFromHandCost exile -> costHandCards(gameData, playerId, cast, part,
+                    // The card chosen for a cost with mana value X says what X is, until X is announced.
+                    exile.manaValueEqualsX() && cast.request().isOpen(CastStep.X)
+                            ? new ExileCardFromHandCost(exile.predicate(), exile.label(), exile.count()) : exile,
+                    x, exile.count(), "to exile from your hand");
+            case RevealCardFromHandCost reveal -> costHandCards(gameData, playerId, cast, part, reveal, x, 1,
+                    "to reveal from your hand");
+            case ExileCardsFromGraveyardCost exile -> costGraveyardCards(gameData, playerId, cast, part, exile, x);
+            case ForageCost forage -> forage(gameData, playerId, cast, key, forage);
             case CollectEvidenceCost evidence -> cardCost(gameData, playerId, cast, key, part.action(), evidence);
             case HandAlternativeCost waterbend when waterbend.source() == HandAlternativeCost.Source.EXILE_WATERBEND ->
                     waterbendAlternative(gameData, playerId, cast, part);
@@ -475,11 +452,6 @@ public class CastCostQuestions {
         return cast.alternative() != null && cast.alternative().cast().sneak()
                 || gameData.castSourceOf(playerId) instanceof CastSource.Graveyard graveyard
                 && graveyard.grant() instanceof CastSpellsFromGraveyardPermission permission && permission.sneak();
-    }
-
-    private boolean matches(GameData gameData, UUID playerId, Permanent permanent, PermanentPredicate filter) {
-        return predicateEvaluationService.matchesPermanentPredicate(permanent, filter,
-                FilterContext.of(gameData).withSourceControllerId(playerId));
     }
 
     /** {@code playerId}'s permanents that {@code fits} accepts and {@code cast} names for no cost but {@code key}. */
@@ -538,29 +510,35 @@ public class CastCostQuestions {
                 + cast.face().getName() + ".");
     }
 
-    private boolean matchesCard(GameData gameData, Card card, CardPredicate predicate) {
-        return predicate == null
-                || predicateEvaluationService.matchesCardPredicate(card, predicate, card.getId(), gameData);
+    /** The cards {@code cost} may take with the X {@code x}, by id. */
+    private Set<UUID> payableCards(GameData gameData, UUID playerId, Cast cast, CostEffect cost, int x) {
+        return additionalSpellCostService.costCardCandidates(gameData, playerId, cast.physicalCard().getId(), cost, x)
+                .stream().map(Card::getId).collect(Collectors.toSet());
     }
 
     private CostCandidates costHandCards(GameData gameData, UUID playerId, Cast cast, CastCosts.PayableCost part,
-                                         int count, String toDo, Predicate<Card> fits) {
+                                         CostEffect cost, int x, int count, String toDo) {
+        Set<UUID> payable = payableCards(gameData, playerId, cast, cost, x);
         List<Card> candidates = handCardsForNoOther(gameData, playerId, cast.physicalCard().getId(), cast.request(),
-                part.key()).stream().filter(fits).toList();
+                part.key()).stream().filter(card -> payable.contains(card.getId())).toList();
         return CostCandidates.ofCards(part.key(), part.action(), Zone.HAND, candidates, count, count, "Choose "
                 + (count == 1 ? "a card" : count + " cards") + " " + toDo + " to cast " + cast.face().getName() + ".");
     }
 
     private CostCandidates costGraveyardCards(GameData gameData, UUID playerId, Cast cast, CastCosts.PayableCost part,
-                                              int minimum, int maximum, int minimumCardTypes,
-                                              CardPredicate predicate) {
+                                              ExileCardsFromGraveyardCost cost, int x) {
+        Set<UUID> payable = payableCards(gameData, playerId, cast, cost, x);
         List<Card> candidates = cardsNamedForNoOther(gameData.playerGraveyards.getOrDefault(playerId, List.of()),
                 cast.physicalCard().getId(), cast.request(), part.key(), CostPayment::graveyardCardIndices).stream()
-                .filter(card -> matchesCard(gameData, card, predicate)).toList();
-        String number = maximum == minimum ? minimum + " " + cards(minimum) : "any number of cards";
+                .filter(card -> payable.contains(card.getId())).toList();
+        int cardTypes = cost.minCardTypes();
+        boolean anyNumber = cost.form() == ExileCardsFromGraveyardCost.Form.ANY_NUMBER;
+        int minimum = cost.xForm() ? x : anyNumber ? (cardTypes > 0 ? 1 : 0) : cost.count();
+        int maximum = anyNumber ? cost.maxCards() : minimum;
         return new CostCandidates(part.key(), part.action(), List.of(), candidates, Zone.GRAVEYARD, List.of(),
-                List.of(), minimum, maximum, 0, null, minimumCardTypes, "Choose " + number
-                + (minimumCardTypes > 0 ? " with " + minimumCardTypes + " or more card types among them" : "")
+                List.of(), minimum, maximum, 0, null, cardTypes, "Choose "
+                + (anyNumber ? "any number of cards" : minimum + " " + cards(minimum))
+                + (cardTypes > 0 ? " with " + cardTypes + " or more card types among them" : "")
                 + " to exile from your graveyard to cast " + cast.face().getName() + ".");
     }
 
@@ -600,14 +578,15 @@ public class CastCostQuestions {
     CastAnnouncer.XBounds permissionX(GameData gameData, UUID playerId, Cast cast, List<CastCosts.PayableCost> parts) {
         CastAnnouncer.XBounds bounds = null;
         for (CastCosts.PayableCost part : parts) {
-            int minimum = part.cost() instanceof RemoveXCountersFromControlledPermanentsCastingCost ? 1 : 0;
+            int minimum = part.cost() instanceof RemoveOneOrMoreCountersFromControlledPermanentsCost removal
+                    && !removal.allowsZero() ? 1 : 0;
             int most = switch (part.cost()) {
                 case SacrificePermanentCost sacrifice when sacrifice.xForm() ->
                         castingCostObjects(gameData, playerId, cast, part).available();
-                case DiscardXCardsCastingCost ignored -> castingCostObjects(gameData, playerId, cast, part).available();
-                case ExileXCardsFromGraveyardCastingCost ignored ->
+                case DiscardXCardsCost ignored -> castingCostObjects(gameData, playerId, cast, part).available();
+                case ExileCardsFromGraveyardCost exile when exile.xForm() ->
                         castingCostObjects(gameData, playerId, cast, part).available();
-                case RemoveXCountersFromControlledPermanentsCastingCost ignored ->
+                case RemoveOneOrMoreCountersFromControlledPermanentsCost ignored ->
                         removableCounters(gameData, playerId, cast, part).values().stream()
                                 .mapToInt(Integer::intValue).sum();
                 default -> -1;
@@ -639,10 +618,9 @@ public class CastCostQuestions {
     /** How many counters the cost {@code part} removes in all, X announced by now; 0 for a cost that removes none. */
     static int countersRemoved(Cast cast, CastCosts.PayableCost part) {
         return switch (part.cost()) {
-            case RemoveXCountersFromControlledPermanentsCastingCost ignored ->
+            case RemoveOneOrMoreCountersFromControlledPermanentsCost ignored ->
                     CastAnnouncer.announcedX(cast.physicalCard(), cast.face(), cast.request());
-            case RemoveCountersFromControlledCreaturesCastingCost removal -> removal.count();
-            case CastCosts.CounterRemoval removal -> removal.count();
+            case RemoveCounterFromControlledPermanentCost removal -> removal.count();
             default -> 0;
         };
     }
@@ -653,28 +631,22 @@ public class CastCostQuestions {
      */
     Map<UUID, Integer> removableCounters(GameData gameData, UUID playerId, Cast cast, CastCosts.PayableCost part) {
         List<UUID> chosen = cast.request().payment(part.key()).permanentIds();
-        Map<UUID, Integer> removable = new LinkedHashMap<>();
-        for (Permanent permanent : permanentsForNoOther(gameData, playerId, cast, part.key(), ignored -> true)) {
-            int counters = switch (part.cost()) {
-                case RemoveXCountersFromControlledPermanentsCastingCost removal
-                        when removal.permanentPredicate() == null
-                        || matches(gameData, playerId, permanent, removal.permanentPredicate()) ->
-                        additionalSpellCostService.removableCostCounters(gameData, permanent, removal.counterType());
-                case RemoveCountersFromControlledCreaturesCastingCost removal
-                        when gameQueryService.isCreature(gameData, permanent) ->
-                        additionalSpellCostService.removableCostCounters(gameData, permanent, removal.counterType());
-                case CastCosts.CounterRemoval ignored when gameQueryService.isCreature(gameData, permanent) ->
-                        additionalSpellCostService.removableCostCounters(gameData, permanent, null);
-                case RemoveCountersForCostReductionEffect removal when gameQueryService.isCreature(gameData,
-                        permanent) ->
-                        additionalSpellCostService.removableCostCounters(gameData, permanent, removal.counterType());
-                default -> 0;
-            } - (int) chosen.stream().filter(permanent.getId()::equals).count();
-            if (counters > 0) {
-                removable.put(permanent.getId(), counters);
+        Map<UUID, Integer> left = new LinkedHashMap<>();
+        if (part.cost() instanceof RemoveCountersForCostReductionEffect removal) {
+            for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
+                int counters = !gameQueryService.isCreature(gameData, permanent) ? 0
+                        : additionalSpellCostService.removableCostCounters(gameData, permanent, removal.counterType())
+                        - (int) chosen.stream().filter(permanent.getId()::equals).count();
+                if (counters > 0) {
+                    left.put(permanent.getId(), counters);
+                }
             }
+        } else if (part.cost() instanceof CostEffect cost) {
+            left.putAll(additionalSpellCostService.removableCounters(gameData, playerId, cost, chosen));
         }
-        return removable;
+        left.keySet().retainAll(permanentsForNoOther(gameData, playerId, cast, part.key(), ignored -> true).stream()
+                .map(Permanent::getId).toList());
+        return left;
     }
 
     /** The permanent the next of the {@code count} counters {@code part} removes comes from. */

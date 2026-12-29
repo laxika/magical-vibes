@@ -132,7 +132,7 @@ class HorobisWhisperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castWithSplice(player1, 0, harness.getPermanentId(player2, "Hill Giant"), List.of(1));
+        harness.castWithSpliceExiling(player1, 0, harness.getPermanentId(player2, "Hill Giant"), 1, List.of(0, 1, 2, 3));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -169,7 +169,7 @@ class HorobisWhisperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         UUID bearId = harness.getPermanentId(player2, "Grizzly Bears");
-        assertThatThrownBy(() -> harness.castWithSplice(player1, 0, bearId, List.of(1)))
+        assertThatThrownBy(() -> harness.castWithSpliceExiling(player1, 0, bearId, 1, List.of(0, 1, 2)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -199,7 +199,7 @@ class HorobisWhisperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castWithSplice(player1, 0, harness.getPermanentId(player2, "Grizzly Bears"), List.of(1));
+        harness.castWithSpliceExiling(player1, 0, harness.getPermanentId(player2, "Grizzly Bears"), 1, List.of(0, 1, 2, 3));
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(4);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         harness.passBothPriorities();
@@ -223,7 +223,7 @@ class HorobisWhisperTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         UUID bearId = harness.getPermanentId(player2, "Grizzly Bears");
 
-        harness.castWithSplice(player1, 0, bearId, List.of(1));
+        harness.castWithSpliceExiling(player1, 0, bearId, 1, List.of(0, 1, 2, 3));
         harness.castAndResolveInstant(player2, 0, bearId);
         harness.passBothPriorities();
 

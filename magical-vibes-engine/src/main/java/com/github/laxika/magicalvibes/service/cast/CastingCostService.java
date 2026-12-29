@@ -12,17 +12,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
-import com.github.laxika.magicalvibes.model.DiscardXCardsCastingCost;
-import com.github.laxika.magicalvibes.model.CastingCost;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
-import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.ExileTopCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.FlashSurchargeCast;
-import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.ForetellCast;
-import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -34,15 +25,12 @@ import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
-import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.IncreaseActivationCostEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
-import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilityCostIncreasingEffect;
@@ -77,7 +65,6 @@ import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargeting
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.RequirePaymentToAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.RequirePhyrexianPaymentToAttackEffect;
-import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenNamePredicate;
@@ -1861,26 +1848,10 @@ public class CastingCostService {
         return source == null ? null : source.permanent();
     }
 
-    /**
-     * The card a permanent lets {@code playerId} discard rather than pay {@code card}'s mana cost
-     * ({@code AlternativeCostForSpellsEffect.discardCard}, {@link GameQueryService#findGrantedDiscardAlternateCast}),
-     * judged against the spell's colors, or {@code null} when none is offered for it.
-     */
-    public DiscardCardCastingCost findDiscardAlternativeCost(GameData gameData, UUID playerId, Card card) {
-        return gameQueryService.findGrantedDiscardAlternateCast(gameData, playerId, card)
-                .flatMap(cast -> cast.getCost(DiscardCardCastingCost.class))
-                .orElse(null);
-    }
-
-    /**
-     * Whether {@code playerId} has a card in hand other than {@code card} that the discard a permanent offers rather
-     * than {@code card}'s mana cost accepts.
-     */
+    /** Whether {@code playerId} can make the discard a permanent offers rather than {@code card}'s mana cost, if any. */
     public boolean canPayDiscardAlternativeCostFromBattlefield(GameData gameData, UUID playerId, Card card) {
-        DiscardCardCastingCost discard = findDiscardAlternativeCost(gameData, playerId, card);
-        return discard != null && gameData.playerHands.getOrDefault(playerId, List.of()).stream()
-                .anyMatch(candidate -> !candidate.getId().equals(card.getId())
-                        && discardAlternativeCostAccepts(gameData, discard, candidate));
+        return gameQueryService.findGrantedDiscardAlternateCast(gameData, playerId, card)
+                .filter(cast -> optionCosts.canPayAll(gameData, playerId, card, cast.costs())).isPresent();
     }
 
     /**
@@ -1895,44 +1866,6 @@ public class CastingCostService {
                         HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD, cast), 0, pool,
                         sourceZone))
                 .orElse(false);
-    }
-
-    /**
-     * Validates the hand card chosen for the discard a permanent offers rather than {@code card}'s mana cost, given by
-     * its index before the spell left the hand, and returns its index in the current hand. This works both before and
-     * after the spell itself has been removed from the hand ({@code spellCardIndex}, or -1 when the spell isn't cast
-     * from that hand).
-     */
-    public int validateDiscardAlternativeCost(GameData gameData, UUID playerId, Card card,
-                                              Integer discardHandCardIndex, int spellCardIndex) {
-        DiscardCardCastingCost discard = findDiscardAlternativeCost(gameData, playerId, card);
-        if (discard == null) {
-            throw new IllegalStateException("No permanent offers a discard rather than the mana cost");
-        }
-        List<Card> hand = gameData.playerHands.get(playerId);
-        String required = "Must discard " + (discard.label() != null ? discard.label() : "a card")
-                + " to cast " + card.getName();
-        if (discardHandCardIndex == null || hand == null) {
-            throw new IllegalStateException(required);
-        }
-        boolean spellStillInHand = spellCardIndex >= 0 && spellCardIndex < hand.size()
-                && hand.get(spellCardIndex).getId().equals(card.getId());
-        int effectiveIndex = spellCardIndex >= 0 && !spellStillInHand && discardHandCardIndex > spellCardIndex
-                ? discardHandCardIndex - 1 : discardHandCardIndex;
-        int selectedIndex = spellStillInHand ? discardHandCardIndex : effectiveIndex;
-        if (selectedIndex < 0 || selectedIndex >= hand.size()) {
-            throw new IllegalStateException(required);
-        }
-        Card selected = hand.get(selectedIndex);
-        if (selected.getId().equals(card.getId()) || !discardAlternativeCostAccepts(gameData, discard, selected)) {
-            throw new IllegalStateException(required);
-        }
-        return selectedIndex;
-    }
-
-    private boolean discardAlternativeCostAccepts(GameData gameData, DiscardCardCastingCost discard, Card candidate) {
-        return discard.predicate() == null || predicateEvaluationService.matchesCardPredicate(
-                candidate, discard.predicate(), candidate.getId(), gameData);
     }
 
     public boolean consumeFreeCastFromBattlefield(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
@@ -2724,62 +2657,8 @@ public class CastingCostService {
             return false;
         }
 
-        if (!optionCosts.canPayAll(gameData, playerId, card, altCast.costs(), 0)) {
+        if (!optionCosts.canPayAll(gameData, playerId, card, altCast.costs())) {
             return false;
-        }
-
-        if (altCast.getCost(com.github.laxika.magicalvibes.model.EachOpponentGainsLifeCastingCost.class).isPresent()
-                && gameData.orderedPlayerIds.stream().anyMatch(opponentId ->
-                !opponentId.equals(playerId) && !gameQueryService.canPlayerGainLife(gameData, opponentId))) {
-            return false;
-        }
-
-        var exileHandCost = altCast.getCost(ExileCardsFromHandCastingCost.class);
-        if (exileHandCost.isPresent()) {
-            List<Card> hand = gameData.playerHands.get(playerId);
-            if (hand == null) return false;
-            long matchingCount = hand.stream()
-                    .filter(c -> c != card)
-                    .filter(c -> exileHandCost.get().predicate() == null
-                            || matchesExileFromHandCostCard(gameData, c, exileHandCost.get().predicate()))
-                    .count();
-            if (matchingCount < exileHandCost.get().count()) return false;
-        }
-
-        List<DiscardCardCastingCost> discardHandCosts = altCast.getCosts(DiscardCardCastingCost.class);
-        if (!canPayDiscardCosts(gameData, playerId, card, discardHandCosts)) return false;
-
-        var revealHandCost = altCast.getCost(RevealCardsFromHandCastingCost.class);
-        if (revealHandCost.isPresent() && !revealHandCost.get().revealEntireHand()) {
-            List<Card> hand = gameData.playerHands.get(playerId);
-            if (hand == null) return false;
-            boolean hasMatchingCard = hand.stream()
-                    .filter(c -> c != card)
-                    .anyMatch(c -> revealHandCost.get().predicate() == null
-                            || predicateEvaluationService.matchesCardPredicate(
-                                    c, revealHandCost.get().predicate(), c.getId(), gameData));
-            if (!hasMatchingCard) return false;
-        }
-
-        var exileGraveyardCost = altCast.getCost(ExileTopCardsFromGraveyardCastingCost.class);
-        if (exileGraveyardCost.isPresent()) {
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            if (graveyard == null) return false;
-            long matchingCount = graveyard.stream()
-                    .filter(c -> exileGraveyardCost.get().predicate() == null
-                            || predicateEvaluationService.matchesCardPredicate(
-                                    c, exileGraveyardCost.get().predicate(), c.getId(), gameData))
-                    .count();
-            if (matchingCount < exileGraveyardCost.get().count()) return false;
-        }
-
-        var chosenExileGraveyardCost = altCast.getCost(ExileCardFromGraveyardCastingCost.class);
-        if (chosenExileGraveyardCost.isPresent()) {
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            if (graveyard == null || graveyard.stream().noneMatch(c ->
-                    chosenExileGraveyardCost.get().predicate() == null
-                            || predicateEvaluationService.matchesCardPredicate(
-                            c, chosenExileGraveyardCost.get().predicate(), c.getId(), gameData))) return false;
         }
 
         ManaCastingCost manaCost = altCast.mana();
@@ -2826,53 +2705,6 @@ public class CastingCostService {
         }
 
         return true;
-    }
-
-    /**
-     * Whether {@code card} may be exiled from hand for an alternative cost that takes cards of {@code predicate}: a
-     * color is read from the card's color as effects have changed it.
-     */
-    public boolean matchesExileFromHandCostCard(GameData gameData, Card card, CardPredicate predicate) {
-        if (predicate instanceof CardColorPredicate colorPredicate) {
-            return gameQueryService.getEffectiveCardColors(gameData, card).contains(colorPredicate.color());
-        }
-        return predicateEvaluationService.matchesCardPredicate(card, predicate, card.getId(), gameData);
-    }
-
-    private boolean canPayDiscardCosts(GameData gameData, UUID playerId, Card sourceCard,
-                                       List<DiscardCardCastingCost> costs) {
-        if (costs.isEmpty()) return true;
-        List<Card> hand = gameData.playerHands.get(playerId);
-        if (hand == null) return false;
-        List<DiscardCardCastingCost> individualCosts = new ArrayList<>();
-        for (DiscardCardCastingCost cost : costs) {
-            for (int i = 0; i < cost.count(); i++) {
-                individualCosts.add(cost);
-            }
-        }
-        return canMatchDiscardCosts(gameData, hand, sourceCard, individualCosts, 0, new HashSet<>());
-    }
-
-    private boolean canMatchDiscardCosts(GameData gameData, List<Card> hand, Card sourceCard,
-                                         List<DiscardCardCastingCost> costs, int costIndex,
-                                         Set<UUID> usedCardIds) {
-        if (costIndex == costs.size()) return true;
-        DiscardCardCastingCost cost = costs.get(costIndex);
-        for (Card candidate : hand) {
-            if ((sourceCard != null && candidate.getId().equals(sourceCard.getId()))
-                    || usedCardIds.contains(candidate.getId())) {
-                continue;
-            }
-            if (cost.predicate() == null || predicateEvaluationService.matchesCardPredicate(
-                    candidate, cost.predicate(), candidate.getId(), gameData)) {
-                usedCardIds.add(candidate.getId());
-                if (canMatchDiscardCosts(gameData, hand, sourceCard, costs, costIndex + 1, usedCardIds)) {
-                    return true;
-                }
-                usedCardIds.remove(candidate.getId());
-            }
-        }
-        return false;
     }
 
     private ManaCost manaCostOf(GameData gameData, Permanent permanent) {
@@ -3108,69 +2940,6 @@ public class CastingCostService {
         return payments;
     }
 
-    private boolean canPayFlashbackCounterCosts(GameData gameData, UUID playerId, FlashbackCast flashback) {
-        return flashback.costs().stream()
-                .filter(RemoveXCountersFromControlledPermanentsCastingCost.class::isInstance)
-                .map(RemoveXCountersFromControlledPermanentsCastingCost.class::cast)
-                .allMatch(cost -> totalMatchingCounters(gameData, playerId, cost) > 0);
-    }
-
-    private int totalMatchingCounters(GameData gameData, UUID playerId,
-                                       RemoveXCountersFromControlledPermanentsCastingCost cost) {
-        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> cost.permanentPredicate() == null
-                        || predicateEvaluationService.matchesPermanentPredicate(permanent, cost.permanentPredicate(),
-                        FilterContext.of(gameData).withSourceControllerId(playerId)))
-                .mapToInt(permanent -> additionalSpellCostService.removableCostCounters(
-                        gameData, permanent, cost.counterType()))
-                .sum();
-    }
-
-    /**
-     * Whether {@code playerId} can discard and remove counters as {@code flashback} costs, and no other part of it is one
-     * {@link OptionCosts} doesn't judge.
-     */
-    public boolean canPayFlashbackCardAndCounterCosts(GameData gameData, UUID playerId, FlashbackCast flashback) {
-        for (CostEffect cost : flashback.costs()) {
-            if (cost instanceof CastingCost
-                    && !(cost instanceof DiscardXCardsCastingCost)
-                    && !(cost instanceof DiscardCardCastingCost)
-                    && !(cost instanceof RemoveXCountersFromControlledPermanentsCastingCost)) {
-                return false;
-            }
-        }
-        return canPayFlashbackCounterCosts(gameData, playerId, flashback)
-                && canPayFlashbackFixedDiscardCosts(gameData, playerId, flashback);
-    }
-
-    /**
-     * Whether the player's hand holds enough cards for a flashback cost's fixed discards ("discard a card",
-     * Twinned Vision), each matching its cost's filter.
-     */
-    private boolean canPayFlashbackFixedDiscardCosts(GameData gameData, UUID playerId, FlashbackCast flashback) {
-        List<DiscardCardCastingCost> discardCosts = flashback.getCosts(DiscardCardCastingCost.class);
-        if (discardCosts.isEmpty()) {
-            return true;
-        }
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        int required = discardCosts.stream().mapToInt(DiscardCardCastingCost::count).sum();
-        if (hand.size() < required) {
-            return false;
-        }
-        for (DiscardCardCastingCost cost : discardCosts) {
-            if (cost.predicate() == null) {
-                continue;
-            }
-            long matching = hand.stream()
-                    .filter(c -> predicateEvaluationService.matchesCardPredicate(c, cost.predicate(), c.getId(), gameData))
-                    .count();
-            if (matching < cost.count()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     /**
      * Whether {@code card}'s additional costs can be paid, with the mana a cost may take instead ("[A] or pay
      * {N}") judged against {@code pool}, the mana the caster could have, rather than the mana in their pool now, with
@@ -3196,64 +2965,13 @@ public class CastingCostService {
         return additionalSpellCostService.canAffordManaAlternative(gameData, playerId, card, alternative, pool, sourceZone);
     }
 
-    /** Checks additional costs for a spell being cast from a graveyard zone. */
+    /**
+     * Whether the additional costs of {@code card} itself can be paid for a cast from a graveyard; those of the
+     * permission it is cast through aren't among them.
+     */
     public boolean canPayAdditionalSpellCostsFromGraveyard(GameData gameData, UUID playerId, Card card) {
-        if (!additionalSpellCostService.satisfiableForGraveyardCast(gameData, playerId, card)
-                || !canPayImposedSacrificeTax(gameData, playerId, card)) {
-            return false;
-        }
-        boolean canPayCounterCosts = card.getCastingOption(GraveyardCast.class)
-                .map(GraveyardCast::costs)
-                .orElse(List.of())
-                .stream()
-                .filter(RemoveCountersFromControlledCreaturesCastingCost.class::isInstance)
-                .map(RemoveCountersFromControlledCreaturesCastingCost.class::cast)
-                .allMatch(cost -> totalMatchingCounters(gameData, playerId, cost) >= cost.count());
-        return canPayCounterCosts && canPayGraveyardCastAdditionalCosts(gameData, playerId, card);
-    }
-
-    private int totalMatchingCounters(GameData gameData, UUID playerId,
-                                      RemoveCountersFromControlledCreaturesCastingCost cost) {
-        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(p -> gameQueryService.isCreature(gameData, p))
-                .mapToInt(p -> additionalSpellCostService.removableCostCounters(gameData, p, cost.counterType()))
-                .sum();
-    }
-
-    private boolean canPayGraveyardCastAdditionalCosts(GameData gameData, UUID playerId, Card card) {
-        var graveyardCast = card.getCastingOption(GraveyardCast.class);
-        if (graveyardCast.isEmpty()) {
-            return true;
-        }
-        if (!optionCosts.canPayAll(gameData, playerId, card, graveyardCast.get().costs(), 0)
-                || !canPayDiscardCosts(gameData, playerId, card,
-                graveyardCast.get().getCosts(DiscardCardCastingCost.class))) {
-            return false;
-        }
-        for (CostEffect cost : graveyardCast.get().costs()) {
-            if (!(cost instanceof CastingCost) || cost instanceof DiscardCardCastingCost) {
-                continue;
-            } else if (cost instanceof ExileNCardsFromGraveyardCastingCost exileCost) {
-                List<Card> matchingCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                        .filter(graveyardCard -> !graveyardCard.getId().equals(card.getId()))
-                        .filter(graveyardCard -> exileCost.predicate() == null
-                                || predicateEvaluationService.matchesCardPredicate(
-                                graveyardCard, exileCost.predicate(), graveyardCard.getId(), gameData))
-                        .toList();
-                if (matchingCards.size() < exileCost.count()) {
-                    return false;
-                }
-                if (exileCost.minCardTypes() > 0) {
-                    if (gameQueryService.cardTypesAmong(matchingCards, gameData, playerId).size()
-                            < exileCost.minCardTypes()) {
-                        return false;
-                    }
-                }
-            } else {
-                return false;
-            }
-        }
-        return true;
+        return additionalSpellCostService.satisfiableForGraveyardCast(gameData, playerId, card)
+                && canPayImposedSacrificeTax(gameData, playerId, card);
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
@@ -41,6 +42,11 @@ public record RemoveCounterFromControlledPermanentCost(List<CounterType> allowed
     public RemoveCounterFromControlledPermanentCost(int count, PermanentPredicate permanentPredicate,
                                                     boolean excludeSource) {
         this(List.of(CounterType.ANY), count, permanentPredicate, excludeSource);
+    }
+
+    /** "Remove N counters from among creatures you control": counters of any kinds. */
+    public static RemoveCounterFromControlledPermanentCost fromAmongCreatures(int count) {
+        return new RemoveCounterFromControlledPermanentCost(count, new PermanentIsCreaturePredicate(), false);
     }
 
     public RemoveCounterFromControlledPermanentCost {

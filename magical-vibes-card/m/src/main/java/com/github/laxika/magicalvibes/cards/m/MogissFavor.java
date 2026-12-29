@@ -2,8 +2,8 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -17,6 +17,6 @@ public class MogissFavor extends Card {
         target(TargetFilters.creature())
                 .addStaticEffect(new StaticBoostEffect(2, -1, Subjects.attachedCreature()));
         addCastingOption(new GraveyardCast(null, "{2}{B}", List.of(
-                new ExileNCardsFromGraveyardCastingCost(null, "other cards", 2))));
+                new ExileCardsFromGraveyardCost(2, null))));
     }
 }

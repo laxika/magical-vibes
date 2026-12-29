@@ -2507,6 +2507,16 @@ public class GameTestHarness {
     }
 
     /**
+     * Casts with splice where the spliced card's cost exiles the cards at {@code graveyardCardIndices} from the
+     * caster's graveyard.
+     */
+    public void castWithSpliceExiling(Player player, int cardIndex, UUID targetId, int spliceHandCardIndex,
+                                      List<Integer> graveyardCardIndices) {
+        ensurePriority(player);
+        casts.playCardWithSpliceExiling(player, cardIndex, targetId, spliceHandCardIndex, graveyardCardIndices);
+    }
+
+    /**
      * Casts with splice when the host spell and the spliced cards each have targets of their own;
      * {@code targetIds} lists the host's targets first, then each spliced card's, in splice order.
      */

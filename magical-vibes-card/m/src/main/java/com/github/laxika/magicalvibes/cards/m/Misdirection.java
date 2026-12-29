@@ -8,8 +8,8 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.effect.ChangeTargetOfTargetSpellWithSingleTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryIsSingleTargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
@@ -23,7 +23,7 @@ public class Misdirection extends Card {
 
     public Misdirection() {
         addCastingOption(new AlternateHandCast(List.of(
-                new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.BLUE), "blue"))));
+                new ExileCardFromHandCost(new CardColorPredicate(CardColor.BLUE), "blue", 1))));
         target(new StackEntryPredicateTargetFilter(
                         new StackEntryAllOfPredicate(List.of(
                                 new StackEntryNotPredicate(new StackEntryTypeInPredicate(StackEntryType.ABILITIES)),

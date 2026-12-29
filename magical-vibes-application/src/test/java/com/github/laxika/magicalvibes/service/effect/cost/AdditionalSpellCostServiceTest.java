@@ -175,7 +175,7 @@ class AdditionalSpellCostServiceTest {
 
             assertThatThrownBy(() -> svc.extractAndRemove(effects))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("activated ability's cost only");
+                    .hasMessageContaining("no additional cost of a spell");
         }
 
         @Test

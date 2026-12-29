@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.effect.BeholdCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
@@ -21,14 +22,9 @@ import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
-import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.CastSource;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -117,7 +113,7 @@ class CastCostsTest {
         UUID ownerId = UUID.randomUUID();
         Card spell = graveyardCard(ownerId, new FlashbackCast("{1}{R}", List.of(
                 SacrificePermanentCost.of(1, null, "a permanent"), new TapMultiplePermanentsCost(2, null),
-                new DiscardCardCastingCost())));
+                new DiscardCardTypeCost(null, null))));
 
         List<CastCosts.PayableCost> parts = castCosts(null).payableCosts(gameData, ownerId, spell,
                 offering(null, new CastSource.Graveyard(ownerId, spell.getId(),
@@ -138,8 +134,8 @@ class CastCostsTest {
     void flashbackListsItsGraveyardExileCounts() {
         UUID ownerId = UUID.randomUUID();
         Card spell = graveyardCard(ownerId, new FlashbackCast("{1}", List.of(
-                new ExileNCardsFromGraveyardCastingCost(null, "other cards", 3),
-                ExileNCardsFromGraveyardCastingCost.anyNumberWithCardTypes(4))));
+                new ExileCardsFromGraveyardCost(3, null),
+                ExileCardsFromGraveyardCost.anyNumberWithCardTypes(4))));
 
         List<CastCosts.PayableCost> parts = castCosts(null).payableCosts(gameData, ownerId, spell,
                 offering(null, new CastSource.Graveyard(ownerId, spell.getId(),
@@ -149,7 +145,7 @@ class CastCostsTest {
                 .containsOnly(CostAction.EXILE_FROM_GRAVEYARD);
         assertThat(parts).extracting(CastCosts.PayableCost::count).containsExactly(3, 0);
         assertThat(parts).extracting(CastCosts.PayableCost::label)
-                .containsExactly("Exile 3 other cards", "Exile any number of other cards");
+                .containsExactly("Exile 3 cards from your graveyard", "Exile cards from your graveyard");
     }
 
     @Test
@@ -430,8 +426,8 @@ class CastCostsTest {
     void alternativeCostListsItsObjectCostsInOrder() {
         HandAlternativeCost alternative = HandAlternativeCost.printed(new AlternateHandCast("{1}", List.of(
                 SacrificePermanentCost.of(2, null, "permanents"), new PayLifeCost(2),
-                new ExileCardsFromHandCastingCost(null, "blue", 2), new DiscardCardCastingCost(),
-                new DiscardCardCastingCost(), new ExileCardFromGraveyardCastingCost(null, null))));
+                new ExileCardFromHandCost(null, "blue", 2), new DiscardCardTypeCost(null, null),
+                new DiscardCardTypeCost(null, null), new ExileCardsFromGraveyardCost(1, null))));
 
         assertThat(CastCosts.alternativeCostParts(alternative))
                 .extracting(CastCosts.PayableCost::key, CastCosts.PayableCost::action, CastCosts.PayableCost::count,
@@ -447,7 +443,7 @@ class CastCostsTest {
                         org.assertj.core.groups.Tuple.tuple(CostKey.alternativeCost(3), CostAction.DISCARD, 1,
                                 Takes.NONE, Takes.ONE, Takes.NONE),
                         org.assertj.core.groups.Tuple.tuple(CostKey.alternativeCost(4),
-                                CostAction.EXILE_FROM_GRAVEYARD, 1, Takes.NONE, Takes.NONE, Takes.ONE));
+                                CostAction.EXILE_FROM_GRAVEYARD, 1, Takes.NONE, Takes.NONE, Takes.ANY));
     }
 
     @Test
@@ -853,12 +849,55 @@ class CastCostsTest {
 
         assertThat(CastCosts.chosenCosts(costs, CastCosts.parts(costs), List.of(
                 CostPayment.permanent(CostKey.permission(1), other),
-                CostPayment.permanent(CostKey.permission(0), PERMANENT)))).containsExactly(
+                CostPayment.permanent(CostKey.permission(0), PERMANENT)), List.of(), List.of())).containsExactly(
                 new ChosenCost(sacrifice, CostObjects.permanents(List.of(PERMANENT))),
                 new ChosenCost(life, CostObjects.NONE),
                 new ChosenCost(sameSacrifice, CostObjects.permanents(List.of(other))));
-        assertThat(CastCosts.chosenCosts(costs, CastCosts.parts(costs), List.of()))
+        assertThat(CastCosts.chosenCosts(costs, CastCosts.parts(costs), List.of(), List.of(), List.of()))
                 .isEqualTo(ChosenCost.withoutObjects(costs));
+    }
+
+    @Test
+    @DisplayName("A cost gets the hand and graveyard cards its payment names, and one naming no card there is refused")
+    void chosenCostsNameCards() {
+        CostEffect discard = new DiscardCardTypeCost(null, null);
+        CostEffect exile = new ExileCardsFromGraveyardCost(2, null);
+        List<CostEffect> costs = List.of(discard, exile);
+        Card inHand = new Card();
+        List<Card> graveyard = List.of(new Card(), new Card(), new Card());
+
+        assertThat(CastCosts.chosenCosts(costs, CastCosts.parts(costs), List.of(
+                CostPayment.handCard(CostKey.permission(0), 1),
+                CostPayment.graveyardCards(CostKey.permission(1), List.of(2, 0))), List.of(new Card(), inHand),
+                graveyard)).containsExactly(
+                new ChosenCost(discard, CostObjects.handCards(List.of(inHand))),
+                new ChosenCost(exile, CostObjects.graveyardCards(List.of(graveyard.get(2), graveyard.get(0)))));
+        assertThatThrownBy(() -> CastCosts.chosenCosts(costs, CastCosts.parts(costs),
+                List.of(CostPayment.handCard(CostKey.permission(0), 2)), List.of(new Card(), inHand), graveyard))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("One card can't be discarded or exiled for two costs of a cast")
+    void oneCardCantMoveForTwoCosts() {
+        UUID ownerId = UUID.randomUUID();
+        Card spell = graveyardCard(ownerId, new FlashbackCast("{1}", List.of(new DiscardCardTypeCost(null, null),
+                new DiscardCardTypeCost(null, null), new ExileCardsFromGraveyardCost(1, null),
+                new ExileCardsFromGraveyardCost(1, null))));
+        CastCosts.CastChoices choices = offering(null, new CastSource.Graveyard(ownerId, spell.getId(),
+                GraveyardCastPermission.Kind.FLASHBACK.id()));
+
+        assertThatThrownBy(() -> castCosts(null).validate(gameData, ownerId, spell, choices, List.of(
+                CostPayment.handCard(CostKey.permission(0), 0), CostPayment.handCard(CostKey.permission(1), 0))))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("with one object");
+        assertThatThrownBy(() -> castCosts(null).validate(gameData, ownerId, spell, choices, List.of(
+                CostPayment.graveyardCards(CostKey.permission(2), List.of(1)),
+                CostPayment.graveyardCards(CostKey.permission(3), List.of(1)))))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("with one object");
+        castCosts(null).validate(gameData, ownerId, spell, choices, List.of(
+                CostPayment.handCard(CostKey.permission(0), 0), CostPayment.handCard(CostKey.permission(1), 1),
+                CostPayment.graveyardCards(CostKey.permission(2), List.of(0)),
+                CostPayment.graveyardCards(CostKey.permission(3), List.of(1))));
     }
 
     @Test

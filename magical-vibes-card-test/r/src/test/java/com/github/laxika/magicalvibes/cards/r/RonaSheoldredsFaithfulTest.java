@@ -83,7 +83,7 @@ class RonaSheoldredsFaithfulTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyardWithDiscards(player1, 0, 0, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must discard exactly 2 cards");
+                .hasMessageContaining("Must discard 2 cards");
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(rona);
     }
 

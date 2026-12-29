@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.BecomeCreatureOutsideBattlefieldEffect;
@@ -46,7 +47,6 @@ import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffec
 import com.github.laxika.magicalvibes.model.filter.CardSharesColorWithSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -4910,7 +4910,7 @@ class GameQueryServiceTest {
 
             assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
                     HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD,
-                            new AlternateHandCast(List.of(new DiscardCardCastingCost(
+                            new AlternateHandCast(List.of(new DiscardCardTypeCost(
                                     new CardAnyOfPredicate(List.of(new CardColorPredicate(CardColor.RED))),
                                     "a card that shares a color")))));
         }

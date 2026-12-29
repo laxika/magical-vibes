@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.ForageCost;
+import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.cost.ChosenPermanentsCostHandler.PermanentUse;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -18,17 +19,17 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Judges and pays the costs a spell is cast for besides its mana: those a casting option lists (an alternative cost, a
  * flashback cost, the card's own graveyard cast), those of the permission it is cast through and those of the cards
  * spliced onto it. Each cost is its {@link CostHandler}'s; this adds only what one cost can't know: several of them take
- * one life total, and one permanent can't be tapped for two of them, nor sacrificed, exiled or returned for two. A
- * {@link CastingCost} has no handler, so it is passed over here and its cast judges and pays it itself.
+ * one life total, one permanent can't be tapped for two of them, nor sacrificed, exiled or returned for two, and one card
+ * can't leave the hand or the graveyard for two.
  *
- * <p>Whether a card can be cast is asked for every card a player could cast, so {@link #canPayAll} makes nothing for a
- * list that has no cost with a handler, as most have none, and weighs costs against each other only when there are
- * several.
+ * <p>Whether a card can be cast is asked for every card a player could cast, so {@link #canPayAll} makes nothing for an
+ * empty list, as most are, and weighs costs against each other only when there are several.
  */
 @Component
 public class OptionCosts {
@@ -42,34 +43,33 @@ public class OptionCosts {
     }
 
     /**
-     * Whether {@code playerId} could pay every one of {@code costs} for {@code spell} now, with the X {@code xValue}
-     * (CR 118.3).
+     * Whether {@code playerId} could pay every one of {@code costs} for {@code spell} now, with some X the caster could
+     * announce (CR 118.3, 601.2b).
      */
-    public boolean canPayAll(GameData gameData, UUID playerId, Card spell, List<CostEffect> costs, int xValue) {
-        CostContext context = null;
-        boolean several = false;
+    public boolean canPayAll(GameData gameData, UUID playerId, Card spell, List<CostEffect> costs) {
+        if (costs.isEmpty()) {
+            return true;
+        }
+        CostContext context = CostContext.spellCast(gameData,
+                new Player(playerId, gameData.playerIdToName.get(playerId)), spell);
         for (int i = 0; i < costs.size(); i++) {
             CostEffect cost = costs.get(i);
-            if (cost instanceof CastingCost) {
-                continue;
-            }
-            several = context != null;
-            if (context == null) {
-                context = CostContext.spellCast(gameData,
-                        new Player(playerId, gameData.playerIdToName.get(playerId)), spell);
-            }
-            if (!costHandlerRegistry.handlerFor(cost).canPay(context, cost, xValue)) {
+            if (!costHandlerRegistry.handlerFor(cost).canPayWithSomeX(context, cost)) {
                 return false;
             }
         }
-        return !several || hasLifeFor(gameData, playerId, lifePayments(context, ChosenCost.withoutObjects(costs), xValue))
-                && hasPermanentsForAll(context, costs, xValue, PermanentUse.TAPS)
-                && hasPermanentsForAll(context, costs, xValue, PermanentUse.MOVES);
+        return costs.size() == 1
+                || hasLifeFor(gameData, playerId, lifePayments(context, ChosenCost.withoutObjects(costs), 0))
+                && hasPermanentsForAll(context, costs, 0, PermanentUse.TAPS)
+                && hasPermanentsForAll(context, costs, 0, PermanentUse.MOVES)
+                && hasCardsForAll(context, costs, 0);
     }
 
     /**
      * Whether every permanent the costs among {@code costs} that do {@code use} must take can be a different one. A cost
-     * that can be paid with none (any number, an X of 0) must take none.
+     * that can be paid with none (any number, an X of 0) must take none. Each cost is taken to need as many permanents
+     * as its count, so one that a single permanent can pay more than one of (a tap that adds up powers) would be judged
+     * too strictly beside another; no option lists such a cost.
      */
     private boolean hasPermanentsForAll(CostContext context, List<CostEffect> costs, int xValue, PermanentUse use) {
         List<List<UUID>> choices = new ArrayList<>();
@@ -86,10 +86,27 @@ public class OptionCosts {
         return takingCosts < 2 || PermanentMatching.eachHasItsOwn(choices);
     }
 
+    /** Whether every card the {@code costs} must take from the hand or the graveyard can be a different one. */
+    private boolean hasCardsForAll(CostContext context, List<CostEffect> costs, int xValue) {
+        List<List<UUID>> choices = new ArrayList<>();
+        int takingCosts = 0;
+        for (CostEffect cost : costs) {
+            CostHandler<CostEffect> handler = costHandlerRegistry.handlerFor(cost);
+            int cards = handler.cardsTaken(cost, xValue);
+            if (cards == 0) {
+                continue;
+            }
+            takingCosts++;
+            CostObjects candidates = handler.candidates(context, cost, xValue);
+            choices.addAll(Collections.nCopies(cards, Stream.concat(candidates.handCards().stream(),
+                    candidates.graveyardCards().stream()).map(Card::getId).toList()));
+        }
+        return takingCosts < 2 || PermanentMatching.eachHasItsOwn(choices);
+    }
+
     /** The handler of {@code cost} when the permanents it takes are used as {@code use}, else {@code null}. */
     private ChosenPermanentsCostHandler<CostEffect> permanentsHandler(CostEffect cost, PermanentUse use) {
-        return !(cost instanceof CastingCost)
-                && costHandlerRegistry.handlerFor(cost) instanceof ChosenPermanentsCostHandler<CostEffect> handler
+        return costHandlerRegistry.handlerFor(cost) instanceof ChosenPermanentsCostHandler<CostEffect> handler
                 && handler.permanentUse() == use ? handler : null;
     }
 
@@ -99,9 +116,6 @@ public class OptionCosts {
      */
     public Optional<GameText> check(CostContext context, List<ChosenCost> costs, int xValue) {
         for (ChosenCost chosen : costs) {
-            if (chosen.cost() instanceof CastingCost) {
-                continue;
-            }
             Optional<GameText> refusal = costHandlerRegistry.handlerFor(chosen.cost())
                     .check(context, chosen.cost(), xValue, chosen.objects());
             if (refusal.isPresent()) {
@@ -110,6 +124,10 @@ public class OptionCosts {
         }
         if (usesOneTwice(costs, PermanentUse.TAPS) || usesOneTwice(costs, PermanentUse.MOVES)) {
             return Optional.of(GameText.plain("One permanent can't pay two of the costs of "
+                    + context.source().getName()));
+        }
+        if (movesOneCardTwice(costs)) {
+            return Optional.of(GameText.plain("One card can't pay two of the costs of "
                     + context.source().getName()));
         }
         return hasLifeFor(context.gameData(), context.payerId(), lifePayments(context, costs, xValue))
@@ -121,6 +139,23 @@ public class OptionCosts {
         for (ChosenCost chosen : costs) {
             if (!chosen.objects().permanentIds().isEmpty() && permanentsHandler(chosen.cost(), use) != null
                     && !chosen.objects().permanentIds().stream().allMatch(used::add)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether two of {@code costs} would move one card; a card revealed for one may still leave for another. */
+    private static boolean movesOneCardTwice(List<ChosenCost> costs) {
+        Set<UUID> moved = new HashSet<>();
+        for (ChosenCost chosen : costs) {
+            CostObjects objects = chosen.objects();
+            if (objects.handCards().isEmpty() && objects.graveyardCards().isEmpty()
+                    || chosen.cost() instanceof RevealCardFromHandCost) {
+                continue;
+            }
+            if (!Stream.concat(objects.handCards().stream(), objects.graveyardCards().stream())
+                    .map(Card::getId).allMatch(moved::add)) {
                 return true;
             }
         }
@@ -139,8 +174,7 @@ public class OptionCosts {
             }
         }
         for (ChosenCost chosen : costs) {
-            if (!(chosen.cost() instanceof CastingCost)
-                    && permanentsHandler(chosen.cost(), PermanentUse.TAPS) == null) {
+            if (permanentsHandler(chosen.cost(), PermanentUse.TAPS) == null) {
                 pay(context, chosen, xValue);
             }
         }
@@ -153,8 +187,8 @@ public class OptionCosts {
     /** The permanents chosen to be sacrificed for {@code costs}. */
     public List<UUID> sacrificed(List<ChosenCost> costs) {
         return costs.stream()
-                .filter(chosen -> !(chosen.cost() instanceof CastingCost)
-                        && costHandlerRegistry.handlerFor(chosen.cost()) instanceof SacrificeCostHandler<?>)
+                .filter(chosen -> costHandlerRegistry.handlerFor(chosen.cost()) instanceof SacrificeCostHandler<?>
+                        || chosen.cost() instanceof ForageCost)
                 .flatMap(chosen -> chosen.objects().permanentIds().stream()).toList();
     }
 
@@ -162,8 +196,7 @@ public class OptionCosts {
     public List<Integer> lifePayments(CostContext context, List<ChosenCost> costs, int xValue) {
         List<Integer> payments = new ArrayList<>();
         for (ChosenCost chosen : costs) {
-            int life = chosen.cost() instanceof CastingCost ? 0
-                    : costHandlerRegistry.handlerFor(chosen.cost()).lifePaid(context, chosen.cost(), xValue);
+            int life = costHandlerRegistry.handlerFor(chosen.cost()).lifePaid(context, chosen.cost(), xValue);
             if (life > 0) {
                 payments.add(life);
             }

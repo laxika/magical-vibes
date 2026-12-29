@@ -30,8 +30,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class CostEffectClassificationTest {
 
-    /** Paid through AlternativeCostForSpellsEffect by the casting services, not as an additional cost. */
+    /** Paid only as part of an alternative or splice cost by the casting services, not as an additional cost. */
     private static final Set<String> ALTERNATIVE_ONLY_COST_TYPES = Set.of(
+            "EachOpponentGainsLifeCost",
             "PayLifeEqualToSpellManaValueCost");
 
     /**

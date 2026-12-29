@@ -1300,32 +1300,25 @@ public class CastLegality {
                 .filteredGraveyardPermission(gameData, playerId, faceDown, permission).orElse(null);
         ManaPool paymentPool = filtered != null && filtered.permission().requiresLifeLossAbilityMana()
                 ? pool.lifeLossAbilityManaPool() : pool;
-        return graveyardPermissionCostsPayable(gameData, playerId, graveyard, graveyardCard, permission, filtered)
+        return graveyardPermissionCostsPayable(gameData, playerId, graveyardCard, permission, filtered)
                 && faceDownCastAffordable(gameData, playerId, graveyardCard, faceDown, Zone.GRAVEYARD, paymentPool);
     }
 
     /**
      * Whether what {@code permission} (its filtered form {@code filtered}, or {@code null}) has a cast of
-     * {@code graveyardCard} from {@code graveyard} pay beside its mana can be: the discard jump-start and retrace add
-     * (CR 702.133a, 702.81a), the other graveyard cards it exiles and a filtered permission's additional costs.
+     * {@code graveyardCard} by {@code playerId} pay beside its mana can be: the costs a cast through it is charged
+     * ({@link CastCosts#permissionCostRecords}), such as a flashback's sacrifice, the discard jump-start and retrace add
+     * (CR 702.133a, 702.81a), or the other graveyard cards an escape exiles (CR 702.138a).
      */
-    private boolean graveyardPermissionCostsPayable(GameData gameData, UUID playerId, List<Card> graveyard,
-                                                    Card graveyardCard, GraveyardCastPermission permission,
+    private boolean graveyardPermissionCostsPayable(GameData gameData, UUID playerId, Card graveyardCard,
+                                                    GraveyardCastPermission permission,
                                                     CastingPermissionService.FilteredGraveyardPermission filtered) {
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        if (permission.kind() == GraveyardCastPermission.Kind.JUMP_START && hand.isEmpty()
-                || permission.kind() == GraveyardCastPermission.Kind.RETRACE
-                && hand.stream().noneMatch(handCard -> handCard.hasType(CardType.LAND))) {
-            return false;
-        }
-        long otherGraveyardCards = graveyard.stream().filter(other -> other != graveyardCard).count();
-        int exiled = filtered != null ? filtered.permission().additionalGraveyardExileCount()
-                : permission.kind() == GraveyardCastPermission.Kind.CARD_PERMISSION
-                ? gameData.graveyardCardCastPermission(graveyardCard.getId(), playerId)
-                .map(GameData.GraveyardCardCastPermission::additionalGraveyardExileCount).orElse(0) : 0;
-        return otherGraveyardCards >= exiled && (filtered == null
-                || canPayFilteredGraveyardPermissionCosts(gameData, playerId, graveyardCard,
-                filtered.permission().additionalCosts()));
+        CastSource.Graveyard source = filtered != null
+                ? new CastSource.Graveyard(playerId, graveyardCard.getId(), permission.id(),
+                filtered.sourcePermanentId(), filtered.permission())
+                : castingPermissionService.graveyardCastSource(gameData, playerId, playerId, graveyardCard, permission);
+        return optionCosts.canPayAll(gameData, playerId, graveyardCard,
+                castCosts.permissionCostRecords(gameData, playerId, graveyardCard, source));
     }
 
     /** The land faces of {@code card}, in a graveyard, that could be played: its front face, or a modal back face. */
@@ -1446,7 +1439,7 @@ public class CastLegality {
                                              CastingPermissionService.FilteredGraveyardPermission filtered,
                                              ManaPool pool) {
         GraveyardCastPermission.Kind kind = permission.kind();
-        if (!graveyardPermissionCostsPayable(gameData, playerId, graveyard, graveyardCard, permission, filtered)) {
+        if (!graveyardPermissionCostsPayable(gameData, playerId, graveyardCard, permission, filtered)) {
             return false;
         }
         Optional<FlashbackCast> flashback = kind == GraveyardCastPermission.Kind.FLASHBACK
@@ -1489,13 +1482,7 @@ public class CastLegality {
                         gameData, playerId, castHalf, cost, alternativeSurcharge, pool, Zone.GRAVEYARD)));
         if (manaCostStr == null && !alternativePayable) {
             // A flashback with no mana cost: Group Project's tap cost or Dread Return's sacrifice cost.
-            return flashback.isPresent()
-                    && optionCosts.canPayAll(gameData, playerId, card, flashback.get().costs(), 0)
-                    && castingCostService.canPayFlashbackCardAndCounterCosts(gameData, playerId, flashback.get());
-        }
-        if (flashback.isPresent()
-                && !optionCosts.canPayAll(gameData, playerId, card, flashback.get().costs(), 0)) {
-            return false;
+            return flashback.isPresent();
         }
         ManaCost reducedCost = castingCostService.applyColoredManaCostReductions(
                 gameData, playerId, card, new ManaCost(manaCostStr == null ? "" : manaCostStr), cardHasFlashback);
@@ -1549,10 +1536,6 @@ public class CastLegality {
             return false;
         }
 
-        if (flashback.isPresent()
-                && !castingCostService.canPayFlashbackCardAndCounterCosts(gameData, playerId, flashback.get())) {
-            return false;
-        }
         // An exact number of qualifying cards in the graveyard, the card being cast not among them, for an own
         // graveyard cast that exiles them.
         if (graveyardCast.isPresent()) {
@@ -1574,30 +1557,6 @@ public class CastLegality {
         // Aftermath / flashback halves may carry additional cast costs (e.g. Finish's sacrifice a creature) on the
         // cast half, not the parent split card.
         return castingCostService.canPayAdditionalSpellCostsFromGraveyard(gameData, playerId, castHalf);
-    }
-
-    /**
-     * Whether {@code playerId} can pay the additional costs a filtered graveyard permission adds (Underworld Breach's
-     * exile, a sneak's returned attacker): life, a discard, returning or sacrificing enough matching permanents.
-     */
-    private boolean canPayFilteredGraveyardPermissionCosts(GameData gameData, UUID playerId, Card card,
-                                                           List<CostEffect> costs) {
-        if (!optionCosts.canPayAll(gameData, playerId, card, costs, 0)) {
-            return false;
-        }
-        for (CostEffect cost : costs) {
-            if (!(cost instanceof CastingCost)) {
-                continue;
-            }
-            if (cost instanceof DiscardCardCastingCost) {
-                if (gameData.playerHands.getOrDefault(playerId, List.of()).isEmpty()) {
-                    return false;
-                }
-            } else {
-                return false;
-            }
-        }
-        return true;
     }
 
     /**
@@ -1701,11 +1660,11 @@ public class CastLegality {
     }
 
     /**
-     * The records of the costs {@code playerId}'s cast {@code option}, of a card outside a hand and the command zone,
+     * The costs {@code playerId}'s cast {@code option}, of a card outside a hand and the command zone,
      * owes for the permission it is made through beside a price for the card itself
      * ({@link CastCosts#permissionCostRecords}).
      */
-    public List<?> permissionCosts(GameData gameData, UUID playerId, CastOption option) {
+    public List<CostEffect> permissionCosts(GameData gameData, UUID playerId, CastOption option) {
         CastSource source = switch (option.zone()) {
             case GRAVEYARD -> graveyardCastOf(gameData, playerId, option)
                     .map(cast -> castingPermissionService.graveyardCastSource(gameData, playerId,
@@ -1714,7 +1673,7 @@ public class CastLegality {
             case EXILE -> new CastSource.Exile(option.cardId(), gameData.exileCastZone(option.cardId()));
             default -> null;
         };
-        return source == null ? List.of() : characteristicsOf(gameData, option).<List<?>>map(face ->
+        return source == null ? List.of() : characteristicsOf(gameData, option).map(face ->
                 castCosts.permissionCostRecords(gameData, playerId, face, source)).orElse(List.of());
     }
 

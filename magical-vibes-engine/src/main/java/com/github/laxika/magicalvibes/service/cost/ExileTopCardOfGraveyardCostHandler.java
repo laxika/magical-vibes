@@ -31,42 +31,47 @@ public class ExileTopCardOfGraveyardCostHandler implements CostHandler<ExileTopC
 
     @Override
     public boolean canPay(CostContext context, ExileTopCardOfGraveyardCost cost, int xValue) {
-        return top(context, cost) != null;
+        return top(context, cost).size() == cost.count();
     }
 
     @Override
     public CostObjects candidates(CostContext context, ExileTopCardOfGraveyardCost cost, int xValue) {
-        Card top = top(context, cost);
-        return top == null ? CostObjects.NONE : CostObjects.graveyardCards(List.of(top));
+        return CostObjects.graveyardCards(top(context, cost));
+    }
+
+    @Override
+    public int cardsTaken(ExileTopCardOfGraveyardCost cost, int xValue) {
+        return cost.count();
     }
 
     @Override
     public Optional<GameText> check(CostContext context, ExileTopCardOfGraveyardCost cost, int xValue, CostObjects objects) {
-        if (top(context, cost) == null) {
-            return Optional.of(GameText.plain("No card in graveyard to exile"));
-        }
-        return Optional.empty();
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain(cannotPay(cost)));
     }
 
     @Override
     public PaidCost pay(CostContext context, ExileTopCardOfGraveyardCost cost, int xValue, CostObjects objects) {
-        Card top = top(context, cost);
-        if (top == null) {
-            throw new IllegalStateException("No card in graveyard to exile");
+        List<Card> top = top(context, cost);
+        if (top.size() < cost.count()) {
+            throw new IllegalStateException(cannotPay(cost));
         }
-        return PaidCost.ofCards(support.exile(context, List.of(top)));
+        return PaidCost.ofCards(support.exile(context, top));
     }
 
-    /** The topmost (most recently put there) card of the payer's graveyard of the cost's type, or {@code null}. */
-    private Card top(CostContext context, ExileTopCardOfGraveyardCost cost) {
-        List<Card> graveyard = support.graveyardCards(context, context.payerId(), null);
-        for (int i = graveyard.size() - 1; i >= 0; i--) {
-            Card card = graveyard.get(i);
-            if (cost.requiredType() == null
-                    || gameQueryService.cardHasType(card, cost.requiredType(), context.gameData())) {
-                return card;
-            }
-        }
-        return null;
+    private static String cannotPay(ExileTopCardOfGraveyardCost cost) {
+        return cost.count() == 1 ? "No card in graveyard to exile"
+                : "Must exile the top " + cost.count() + " matching cards of your graveyard";
+    }
+
+    /**
+     * The topmost (most recently put there) cards of the payer's graveyard that match the cost, the top one first: as
+     * many as it takes, or fewer when it hasn't that many.
+     */
+    private List<Card> top(CostContext context, ExileTopCardOfGraveyardCost cost) {
+        return support.graveyardCards(context, context.payerId(), cost.predicate()).reversed().stream()
+                .filter(card -> cost.requiredType() == null
+                        || gameQueryService.cardHasType(card, cost.requiredType(), context.gameData()))
+                .limit(cost.count()).toList();
     }
 }

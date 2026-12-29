@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -27,7 +27,7 @@ public class LunarHatchling extends Card {
 
         addCastingOption(new GraveyardCast(null, "{4}{G}{U}", List.of(
                 new ExilePermanentCost(new PermanentIsLandPredicate(), "a land", false),
-                new ExileNCardsFromGraveyardCastingCost(null, "other cards", 5)),
+                new ExileCardsFromGraveyardCost(5, null)),
                 null, false, false, true));
     }
 }

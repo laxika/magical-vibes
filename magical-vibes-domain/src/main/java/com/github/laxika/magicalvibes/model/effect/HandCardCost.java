@@ -27,6 +27,15 @@ public interface HandCardCost extends CostEffect {
      */
     String label();
 
+    /** The cards the cost takes as a player reads them: "a card", "an Island card", "2 blue cards". */
+    default String cardPhrase() {
+        String kind = label() == null ? "card" : label() + " card";
+        if (count() > 1) {
+            return count() + " " + kind + "s";
+        }
+        return ("aeiou".indexOf(Character.toLowerCase(kind.charAt(0))) >= 0 ? "an " : "a ") + kind;
+    }
+
     /**
      * Number of cards that must be paid.
      */

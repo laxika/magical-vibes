@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.cast.PerpetualCardCastCostSupport;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 import com.github.laxika.magicalvibes.testutil.Prevention;
@@ -40,7 +41,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.SettledEntry;
@@ -1084,7 +1084,7 @@ class GameDataDeepCopyTest {
     void deepCopyPreservesPerpetualAlternateCastsIndependently() {
         Card card = new GrizzlyBears();
         GrantedAlternateCast evoke = new GrantedAlternateCast(new AlternateHandCast(List.of(
-                new ExileCardsFromHandCastingCost(null, "a card"))), true);
+                new ExileCardFromHandCost(null, "a card", 1))), true);
         GrantedAlternateCast red = new GrantedAlternateCast(new AlternateHandCast("{R}"), false);
         gd.grantPerpetualAlternateCast(card.getId(), evoke);
 

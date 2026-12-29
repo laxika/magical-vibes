@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -2381,7 +2380,7 @@ public class GameQueryService {
             if (discard.predicate() instanceof CardSharesColorWithSpellPredicate && spellColors.isEmpty()) {
                 continue;
             }
-            return Optional.of(new AlternateHandCast(List.of(new DiscardCardCastingCost(
+            return Optional.of(new AlternateHandCast(List.of(new DiscardCardTypeCost(
                     PredicateEvaluationService.bindSpellColors(discard.predicate(), spellColors),
                     discard.label(), discard.count()))));
         }

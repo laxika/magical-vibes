@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.cost;
 
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.service.cost.ChosenCountersCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
@@ -17,8 +18,6 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
-import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
@@ -76,7 +75,6 @@ import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -467,7 +465,7 @@ public class AdditionalSpellCostService {
         }
         if (effects.stream().anyMatch(effect -> effect instanceof ExileCardFromHandCost exile && exile.exactCount())) {
             throw new IllegalStateException(
-                    "Exiling an exact number of cards from hand is an activated ability's cost only");
+                    "Exiling an exact number of cards from hand is no additional cost of a spell");
         }
         SacrificePermanentCost sacAllCost = removeFirst(effects, SacrificePermanentCost.class,
                 SacrificePermanentCost::allForm);
@@ -1003,7 +1001,7 @@ public class AdditionalSpellCostService {
                 if (!handlerCanPay(gameData, playerId, card, cost, 1)) return false;
             }
             case ExileCardFromHandCost cost when cost.exactCount() -> throw new IllegalStateException(
-                    "Exiling an exact number of cards from hand is an activated ability's cost only");
+                    "Exiling an exact number of cards from hand is no additional cost of a spell");
             // Exiling "any number of" hand cards is payable with zero, so it never blocks a cast.
             case ExileCardFromHandCost ignored -> { }
             // Exiling "any number of" graveyard cards is payable with zero, so it never blocks a cast.
@@ -1886,88 +1884,6 @@ public class AdditionalSpellCostService {
                 permanentId == null ? List.of() : List.of(permanentId)).getFirst();
     }
 
-
-    /** Validates a graveyard casting cost that removes counters from controlled creatures. */
-    public void validateRemoveCountersFromControlledCreaturesCost(
-            GameData gameData, Player player, Card card,
-            RemoveCountersFromControlledCreaturesCastingCost cost, List<UUID> permanentIds) {
-        if (cost == null) {
-            return;
-        }
-        if (cost.count() < 1) {
-            throw new IllegalStateException("The counter cost must remove at least one counter");
-        }
-        List<UUID> ids = permanentIds != null ? permanentIds : List.of();
-        if (ids.size() != cost.count()) {
-            throw new IllegalStateException("Must remove exactly " + cost.count()
-                    + " counters to cast " + card.getName());
-        }
-
-        HashMap<UUID, Integer> selectedCounts = new HashMap<>();
-        for (UUID id : ids) {
-            if (id == null) {
-                throw new IllegalStateException("Invalid creature selected for the counter cost");
-            }
-            selectedCounts.merge(id, 1, Integer::sum);
-        }
-        for (var selected : selectedCounts.entrySet()) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, selected.getKey());
-            if (permanent == null
-                    || !player.getId().equals(gameQueryService.findPermanentController(gameData, selected.getKey()))
-                    || !gameQueryService.isCreature(gameData, permanent)) {
-                throw new IllegalStateException("Counters must be removed from creatures you control");
-            }
-            if (removableCostCounters(gameData, permanent, cost.counterType()) < selected.getValue()) {
-                throw new IllegalStateException("Creature does not have enough counters to pay "
-                        + card.getName() + "'s cost");
-            }
-        }
-    }
-
-    /** Validates a variable counter cost on a graveyard cast. */
-    public void validateRemoveXCountersFromControlledPermanentsCost(
-            GameData gameData, Player player, Card card,
-            RemoveXCountersFromControlledPermanentsCastingCost cost, int xValue,
-            List<UUID> permanentIds) {
-        if (cost == null) {
-            return;
-        }
-        if (xValue < 1) {
-            throw new IllegalStateException("X must be greater than zero for " + card.getName()
-                    + "'s counter cost");
-        }
-        List<UUID> ids = permanentIds != null ? permanentIds : List.of();
-        if (ids.size() != xValue) {
-            throw new IllegalStateException("Must remove exactly " + xValue
-                    + " counters to cast " + card.getName());
-        }
-
-        HashMap<UUID, Integer> selectedCounts = new HashMap<>();
-        for (UUID id : ids) {
-            if (id == null) {
-                throw new IllegalStateException("Invalid permanent selected for the counter cost");
-            }
-            selectedCounts.merge(id, 1, Integer::sum);
-        }
-        for (var selected : selectedCounts.entrySet()) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, selected.getKey());
-            if (permanent == null
-                    || !player.getId().equals(gameQueryService.findPermanentController(gameData, selected.getKey()))) {
-                throw new IllegalStateException("Counters must be removed from permanents you control");
-            }
-            if (cost.permanentPredicate() != null
-                    && !predicateEvaluationService.matchesPermanentPredicate(permanent, cost.permanentPredicate(),
-                    FilterContext.of(gameData)
-                            .withSourceControllerId(player.getId()))) {
-                throw new IllegalStateException("Permanent does not match the counter cost restriction");
-            }
-            if (removableCostCounters(gameData, permanent, cost.counterType()) < selected.getValue()) {
-                throw new IllegalStateException("Permanent does not have enough counters to pay "
-                        + card.getName() + "'s cost");
-            }
-        }
-    }
-
     /**
      * How many counters a spell-casting "remove counters" cost can take from {@code permanent}: of any kind for a null
      * {@code counterType}, -1/-1 and +1/+1 counters for {@link CounterType#ANY}, else of that kind. A stun counter an
@@ -2196,18 +2112,26 @@ public class AdditionalSpellCostService {
      * instead of choosing a creature. Empty for any other cost.
      */
     public List<Card> costCardCandidates(GameData gameData, UUID playerId, UUID castCardId, CostEffect cost) {
+        return costCardCandidates(gameData, playerId, castCardId, cost, 0);
+    }
+
+    /** {@link #costCardCandidates(GameData, UUID, UUID, CostEffect)} for the X {@code xValue}. */
+    public List<Card> costCardCandidates(GameData gameData, UUID playerId, UUID castCardId, CostEffect cost,
+                                         int xValue) {
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         Predicate<Card> notCast = card -> !card.getId().equals(castCardId);
         return switch (cost) {
             case ExileCardsFromGraveyardCost exile -> graveyardCostCandidates(gameData, playerId, castCardId, exile,
-                    notCast);
+                    xValue, notCast);
             case CollectEvidenceCost evidence -> graveyardCostCandidates(gameData, playerId, castCardId, evidence,
-                    notCast);
+                    xValue, notCast);
             case ForageCost ignored -> graveyard.stream().filter(notCast).toList();
-            case DiscardCardTypeCost discard -> handCostCandidates(gameData, playerId, castCardId, discard);
-            case DiscardXCardsCost discard -> handMatching(gameData, hand, notCast, discard.predicate());
-            case ExileCardFromHandCost exile -> handCostCandidates(gameData, playerId, castCardId, exile);
+            case DiscardCardTypeCost discard -> handCostCandidates(gameData, playerId, castCardId, discard, xValue);
+            case DiscardXCardsCost discard when discard.randomSelection() ->
+                    handMatching(gameData, hand, notCast, discard.predicate());
+            case DiscardXCardsCost discard -> handCostCandidates(gameData, playerId, castCardId, discard, xValue);
+            case ExileCardFromHandCost exile -> handCostCandidates(gameData, playerId, castCardId, exile, xValue);
             case BeholdCost behold when !behold.chosenCreatureType() -> hand.stream().filter(notCast)
                     .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
                             new CardSubtypePredicate(behold.subtype()), card.getId(), gameData)).toList();
@@ -2223,11 +2147,11 @@ public class AdditionalSpellCostService {
      * never one of them.
      */
     private <C extends CostEffect> List<Card> graveyardCostCandidates(GameData gameData, UUID playerId,
-                                                                      UUID castCardId, C cost,
+                                                                      UUID castCardId, C cost, int xValue,
                                                                       Predicate<Card> notCast) {
         Card castCard = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                 .filter(card -> card.getId().equals(castCardId)).findFirst().orElse(null);
-        return costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, castCard), cost, 0)
+        return costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, castCard), cost, xValue)
                 .graveyardCards().stream().filter(notCast).toList();
     }
 
@@ -2239,11 +2163,22 @@ public class AdditionalSpellCostService {
 
     /** The hand cards {@code cost}'s {@link CostHandler} offers for the cast of the card {@code castCardId}. */
     private <C extends CostEffect> List<Card> handCostCandidates(GameData gameData, UUID playerId, UUID castCardId,
-                                                                 C cost) {
+                                                                 C cost, int xValue) {
         Card castCard = gameData.playerHands.getOrDefault(playerId, List.of()).stream()
                 .filter(card -> card.getId().equals(castCardId)).findFirst().orElse(null);
-        return costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, castCard), cost, 0)
+        return costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, castCard), cost, xValue)
                 .handCards();
+    }
+
+    /**
+     * How many counters {@code cost}, one that removes counters from among permanents, could still take from each of
+     * {@code playerId}'s permanents once one is taken for each time {@code chosen} names a permanent; empty for any
+     * other cost.
+     */
+    public <C extends CostEffect> Map<UUID, Integer> removableCounters(GameData gameData, UUID playerId, C cost,
+                                                                       List<UUID> chosen) {
+        return costHandlers().handlerFor(cost) instanceof ChosenCountersCostHandler<C> handler
+                ? handler.countersLeft(castContext(gameData, playerId, null), cost, chosen) : Map.of();
     }
 
     private List<Card> handMatching(GameData gameData, List<Card> hand, Predicate<Card> notCast,
@@ -2793,21 +2728,5 @@ public class AdditionalSpellCostService {
                 .findFirst()
                 .map(coe -> coe.decodeModeIndices(modeEncoding).size())
                 .orElse(0);
-    }
-
-    /**
-     * Validates retrace's additional cost (CR 702.81, discard a land card) without mutating
-     * anything. {@code discardHandCardIndex} indexes directly into the caster's hand — the
-     * retraced spell is in the graveyard, so no index adjustment applies.
-     */
-    public void validateRetraceDiscardCost(GameData gameData, Player player, Card card, Integer discardHandCardIndex) {
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        if (discardHandCardIndex == null || hand == null
-                || discardHandCardIndex < 0 || discardHandCardIndex >= hand.size()) {
-            throw new IllegalStateException("Must discard a land card to retrace " + card.getName());
-        }
-        if (!hand.get(discardHandCardIndex).hasType(CardType.LAND)) {
-            throw new IllegalStateException("Must discard a land card to retrace " + card.getName());
-        }
     }
 }

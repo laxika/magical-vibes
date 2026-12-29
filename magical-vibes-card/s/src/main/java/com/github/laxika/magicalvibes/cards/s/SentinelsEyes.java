@@ -2,9 +2,9 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -21,6 +21,6 @@ public class SentinelsEyes extends Card {
                 .addStaticEffect(new StaticBoostEffect(
                         1, 1, Set.of(Keyword.VIGILANCE), Subjects.attachedCreature()));
         addCastingOption(new GraveyardCast(null, "{W}", List.of(
-                new ExileNCardsFromGraveyardCastingCost(null, "other cards", 2)), null, false, false, true));
+                new ExileCardsFromGraveyardCost(2, null)), null, false, false, true));
     }
 }

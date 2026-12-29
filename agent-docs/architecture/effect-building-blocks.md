@@ -321,7 +321,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   [cost]. If you do": Kuldotha Flamefiend); the fight records (`FightTargetsEffect`,
   `FightEffect`, `EachFightsADifferentOneEffect`: fight is its own keyword action, CR 701.14b); `DrawUpToNCardsEffect` (the drawer
   chooses how many, CR 121.2b); Grist's `BecomeCreatureOutsideBattlefieldEffect`; the one-rule costs `ExileTopCardOfGraveyardCost`,
-  `ExileCardsCost(CardSubject)`, `ExileCardsFromHandCastingCost`, `SacrificeCreaturesWithTotalPowerCost`,
+  `ExileCardsCost(CardSubject)`, `SacrificeCreaturesWithTotalPowerCost`,
   `SacrificeDistinctNamePermanentsCost`, `SacrificePermanentsSequenceCost`, `ExileArtifactsWithTotalManaValueCost`,
   `ExileInstantOrSorcerySpellCost`, `ExileTopCardOfLibraryCost`, `ReturnCardFromGraveyardToHandCost` and
   `PutCounterOnOpponentCreatureCost`; the engine-internal `PlayersLoseLifeEffect`; and three records fixed in place under the

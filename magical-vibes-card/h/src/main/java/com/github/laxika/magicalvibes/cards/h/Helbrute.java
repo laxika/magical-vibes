@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 
@@ -14,7 +13,6 @@ public class Helbrute extends Card {
 
     public Helbrute() {
         addCastingOption(new GraveyardCast(List.of(
-                new ExileNCardsFromGraveyardCastingCost(
-                        new CardTypePredicate(CardType.CREATURE), "creature card", 1))));
+                ExileCardsFromGraveyardCost.one(CardType.CREATURE))));
     }
 }

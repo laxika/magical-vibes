@@ -305,13 +305,10 @@ public class CounterPaymentSupport {
     }
 
     /**
-     * The kinds a spell's casting cost that removes counters of {@code counterType} may remove: any kind for
-     * {@code null}, -1/-1 and +1/+1 counters for {@link CounterType#ANY}, else that kind.
+     * The kinds a spell's casting cost that removes counters of {@code counterType} may remove: -1/-1 and
+     * +1/+1 counters for {@link CounterType#ANY}, else that kind.
      */
     public static Predicate<CounterType> castingCostKinds(CounterType counterType) {
-        if (counterType == null) {
-            return kind -> true;
-        }
         return counterType == CounterType.ANY
                 ? kind -> kind == CounterType.PLUS_ONE_PLUS_ONE || kind == CounterType.MINUS_ONE_MINUS_ONE
                 : kind -> kind == counterType;
