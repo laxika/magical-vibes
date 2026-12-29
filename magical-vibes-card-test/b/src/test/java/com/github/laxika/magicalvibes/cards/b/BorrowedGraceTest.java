@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -65,7 +64,7 @@ class BorrowedGraceTest extends BaseCardTest {
         BorrowedGrace grace = new BorrowedGrace();
         harness.setHand(player1, List.of(grace));
         GrantedAlternateCast redCost = new GrantedAlternateCast(
-                new AlternateHandCast(List.of(new ManaCastingCost("{R}"))), false);
+                new AlternateHandCast("{R}"), false);
         gd.perpetualAlternateCasts.put(grace.getId(), List.of(redCost));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -33,8 +32,7 @@ public class DistendedMindbender extends Card {
     public DistendedMindbender() {
         // Emerge {5}{B}{B} — sacrifice a creature and pay the emerge cost reduced by that
         // creature's mana value (generic only; colored components cannot be reduced).
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{5}{B}{B}"),
+        addCastingOption(new AlternateHandCast("{5}{B}{B}", List.of(
                 new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate())
         ), true));
 

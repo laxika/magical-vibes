@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -29,8 +28,7 @@ public class SpiderUK extends Card {
         PermanentAllOfPredicate tappedCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentIsTappedPredicate()));
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{2}{W}"),
+        addCastingOption(new AlternateHandCast("{2}{W}", List.of(
                 new ReturnPermanentsCost(1, tappedCreature))));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),

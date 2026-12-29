@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Sum;
@@ -29,8 +28,7 @@ public class LightUpTheNight extends Card {
                 DealDamageEffect.toAnyTarget(new XValue()),
                 DealDamageEffect.toAnyTarget(new Sum(new XValue(), new Fixed(1)))
         ));
-        addCastingOption(new FlashbackCast(List.of(
-                new ManaCastingCost("{3}{R}"),
+        addCastingOption(new FlashbackCast("{3}{R}", List.of(
                 new RemoveXCountersFromControlledPermanentsCastingCost(
                         CounterType.LOYALTY, new PermanentIsPlaneswalkerPredicate())
         )));

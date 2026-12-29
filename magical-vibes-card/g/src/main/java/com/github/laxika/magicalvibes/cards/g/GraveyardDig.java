@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -23,8 +22,7 @@ import java.util.List;
 public class GraveyardDig extends Card {
 
     public GraveyardDig() {
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{2}{B/G}{B/G}"))));
+        addCastingOption(new AlternateHandCast("{2}{B/G}{B/G}"));
 
         addSpellEffect(new ConditionalEffect(
                 new CastForAlternateCost(),

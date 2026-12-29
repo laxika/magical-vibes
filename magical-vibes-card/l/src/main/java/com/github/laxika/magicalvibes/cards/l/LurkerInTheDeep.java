@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
@@ -35,7 +34,7 @@ import java.util.List;
 public class LurkerInTheDeep extends Card {
 
     public LurkerInTheDeep() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{U}{U}"))));
+        addCastingOption(new AlternateHandCast("{2}{U}{U}"));
 
         SeekEffect seekNonland = new SeekEffect(new CardNotPredicate(new CardTypePredicate(CardType.LAND)));
         addTrigger(Triggers.enters(ObjectRelation.THIS), seekNonland);

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -20,6 +19,6 @@ public class EusocialEngineering extends Card {
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
                 new CreateTokenEffect("Robot", 2, 2, null,
                         List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT)));
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{G}"))));
+        addCastingOption(new AlternateHandCast("{1}{G}"));
     }
 }

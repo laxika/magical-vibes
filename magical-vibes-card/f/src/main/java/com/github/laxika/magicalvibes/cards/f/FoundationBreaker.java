@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
@@ -21,7 +20,7 @@ import java.util.List;
 public class FoundationBreaker extends Card {
 
     public FoundationBreaker() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{G}"))));
+        addCastingOption(new AlternateHandCast("{1}{G}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
 
         target(new PermanentPredicateTargetFilter(

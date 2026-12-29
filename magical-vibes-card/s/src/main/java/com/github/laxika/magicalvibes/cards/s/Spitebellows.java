@@ -3,13 +3,10 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "MOR", collectorNumber = "105")
 @CardRegistration(set = "MM2", collectorNumber = "128")
@@ -22,7 +19,7 @@ public class Spitebellows extends Card {
 
     public Spitebellows() {
         // Evoke {1}{R}{R}: cast for the alternate cost instead of the mana cost; it's sacrificed on entry.
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}{R}"))));
+        addCastingOption(new AlternateHandCast("{1}{R}{R}"));
         // Evoke sacrifice: if it was cast for its evoke cost, sacrifice it as it enters.
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
 

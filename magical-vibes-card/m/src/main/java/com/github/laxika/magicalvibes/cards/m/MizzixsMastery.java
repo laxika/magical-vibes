@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -35,7 +34,7 @@ public class MizzixsMastery extends Card {
                 new CardTypePredicate(CardType.SORCERY)));
         GraveyardSearchScope ownGraveyard = GraveyardSearchScope.CONTROLLERS_GRAVEYARD;
 
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{5}{R}{R}{R}"))));
+        addCastingOption(new AlternateHandCast("{5}{R}{R}{R}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 SequenceEffect.of(

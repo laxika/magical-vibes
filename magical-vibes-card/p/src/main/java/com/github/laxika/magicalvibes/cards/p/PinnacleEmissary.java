@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.CanBlockOnlyIfAttackerMatchesPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -35,6 +34,6 @@ public class PinnacleEmissary extends Card {
                         "creatures with flying"))));
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ARTIFACT)), drone);
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{U/R}"))));
+        addCastingOption(new AlternateHandCast("{U/R}"));
     }
 }

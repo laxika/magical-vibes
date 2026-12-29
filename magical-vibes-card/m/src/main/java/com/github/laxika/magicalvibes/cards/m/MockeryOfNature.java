@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -21,8 +20,7 @@ import java.util.List;
 public class MockeryOfNature extends Card {
 
     public MockeryOfNature() {
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{7}{G}"),
+        addCastingOption(new AlternateHandCast("{7}{G}", List.of(
                 new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate())
         ), true));
 

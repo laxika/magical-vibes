@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -22,7 +21,7 @@ public class PermafrostTrap extends Card {
 
     public PermafrostTrap() {
         addCastingOption(new AlternateHandCast(
-                List.of(new ManaCastingCost("{U}")),
+                "{U}",
                 Conditions.anOpponent(Conditions.permanentsEnteredThisTurnAtLeast(1, new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardColorPredicate(CardColor.GREEN))))),

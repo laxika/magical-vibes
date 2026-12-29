@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -37,7 +36,7 @@ import java.util.List;
 public class CyclonicRift extends Card {
 
     public CyclonicRift() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{6}{U}"))));
+        addCastingOption(new AlternateHandCast("{6}{U}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 ReturnToHandEffect.target(),

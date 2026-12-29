@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -13,8 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByPredica
 import com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
-
-import java.util.List;
 
 /**
  * This spell can't be countered.
@@ -36,7 +33,7 @@ public class Counterflux extends Card {
                 new StackEntryNotPredicate(new StackEntryControlledByPredicate());
 
         addStaticEffect(new CantBeCounteredEffect());
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{U}{U}{R}"))));
+        addCastingOption(new AlternateHandCast("{1}{U}{U}{R}"));
         target(new StackEntryPredicateTargetFilter(
                 spellYouDontControl,
                 "Target must be a spell you don't control"))

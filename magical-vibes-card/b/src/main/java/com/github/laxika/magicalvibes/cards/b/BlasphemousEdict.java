@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -20,7 +19,7 @@ public class BlasphemousEdict extends Card {
 
     public BlasphemousEdict() {
         addCastingOption(new AlternateHandCast(
-                List.of(new ManaCastingCost("{B}")),
+                "{B}",
                 Conditions.permanentsOnBattlefieldAtLeast(13, new PermanentIsCreaturePredicate()),
                 false));
         addSpellEffect(new SacrificePermanentsEffect(

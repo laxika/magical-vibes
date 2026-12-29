@@ -1,13 +1,11 @@
 package com.github.laxika.magicalvibes.service;
 
-
 import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -718,8 +716,7 @@ class GameActionAvailabilityServiceTest {
             front.setModalDoubleFaced(true);
             com.github.laxika.magicalvibes.model.GrantedAlternateCast redCost =
                     new com.github.laxika.magicalvibes.model.GrantedAlternateCast(
-                            new com.github.laxika.magicalvibes.model.AlternateHandCast(List.of(
-                                    new com.github.laxika.magicalvibes.model.ManaCastingCost("{R}"))), false);
+                            new com.github.laxika.magicalvibes.model.AlternateHandCast("{R}"), false);
             lenient().when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id),
                     argThat(card -> card != null && card.getName().equals("Back Face")
                             && card.getId().equals(front.getId())), isNull(), eq(Zone.HAND)))
@@ -823,7 +820,7 @@ class GameActionAvailabilityServiceTest {
             plotCard.setName("Plot Card");
             plotCard.setType(CardType.CREATURE);
             plotCard.setKeywords(Set.of(Keyword.PLOT));
-            plotCard.addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}"))));
+            plotCard.addCastingOption(new AlternateHandCast("{1}"));
             gd.playerHands.get(player1Id).add(plotCard);
 
             assertThat(svc.getPlottableCardIndices(gd, player1Id)).isEmpty();

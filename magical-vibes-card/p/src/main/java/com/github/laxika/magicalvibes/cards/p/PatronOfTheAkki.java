@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -16,8 +15,7 @@ import java.util.List;
 public class PatronOfTheAkki extends Card {
 
     public PatronOfTheAkki() {
-        addCastingOption(AlternateHandCast.offering(List.of(
-                new ManaCastingCost("{4}{R}{R}"),
+        addCastingOption(AlternateHandCast.offering("{4}{R}{R}", List.of(
                 new SacrificePermanentsCost(1, new PermanentHasSubtypePredicate(CardSubtype.GOBLIN))
         )));
         addTrigger(Triggers.attacks(), BoostEffect.creaturesYouControl(2, 0));

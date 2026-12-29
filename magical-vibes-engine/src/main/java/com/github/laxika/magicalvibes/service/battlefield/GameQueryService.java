@@ -2177,7 +2177,7 @@ public class GameQueryService {
                             .collect(java.util.stream.Collectors.toSet());
                     if (!creatureTypes.isEmpty()) {
                         return Optional.of(new AlternateHandCast(
-                                List.of(new ManaCastingCost(grant.prowlCost())), creatureTypes));
+                                grant.prowlCost(), creatureTypes));
                     }
                 }
             }
@@ -2203,7 +2203,7 @@ public class GameQueryService {
                         && predicateEvaluationService.matchesCardPredicate(
                         card, grant.freerunningGrantFilter(), null, gameData, playerId)) {
                     return Optional.of(new AlternateHandCast(
-                            List.of(new ManaCastingCost(grant.freerunningCost())),
+                            grant.freerunningCost(),
                             new Freerunning(), false));
                 }
             }
@@ -2324,7 +2324,7 @@ public class GameQueryService {
         if (sourceZone == Zone.HAND
                 && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
             costs.add(HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WARP,
-                    new AlternateHandCast(List.of(new ManaCastingCost("{0}")))));
+                    new AlternateHandCast("{0}")));
         }
         findCollectEvidenceAlternativeCost(gameData, playerId, card)
                 .map(evidence -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE,
@@ -2417,7 +2417,7 @@ public class GameQueryService {
             } else if (grant.nonManaCost() == null
                     && new ManaCost(grant.manaCostFor(manaValue)).getManaValue() > 0) {
                 costs.add(HandAlternativeCost.byPermanent(source.getId(),
-                        new AlternateHandCast(List.of(new ManaCastingCost(grant.manaCostFor(manaValue)))), null,
+                        new AlternateHandCast(grant.manaCostFor(manaValue)), null,
                         grant.castsWithWarp()));
             }
         }
@@ -2452,8 +2452,8 @@ public class GameQueryService {
                     && grant.nonManaCost() instanceof ReturnPermanentToHandCost returnCost
                     && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData,
                             playerId)) {
-                return Optional.of(new AlternateHandCast(List.of(new ManaCastingCost(grant.manaCost()),
-                        new ReturnPermanentsCost(returnCost.count(), returnCost.filter()))));
+                return Optional.of(new AlternateHandCast(grant.manaCost(),
+                        List.of(new ReturnPermanentsCost(returnCost.count(), returnCost.filter()))));
             }
         }
         return Optional.empty();
@@ -2508,7 +2508,7 @@ public class GameQueryService {
                         && (sourceZone == Zone.HAND || !grant.fromHandOnly())
                         && predicateEvaluationService.matchesCardPredicate(
                         card, grant.evokeGrantFilter(), null, gameData, playerId)) {
-                    return Optional.of(new AlternateHandCast(List.of(new ManaCastingCost(grant.evokeCost()))));
+                    return Optional.of(new AlternateHandCast(grant.evokeCost()));
                 }
             }
         }

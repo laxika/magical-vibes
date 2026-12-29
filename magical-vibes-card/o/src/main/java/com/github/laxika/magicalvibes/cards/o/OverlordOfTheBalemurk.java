@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
@@ -37,7 +36,7 @@ import java.util.List;
 public class OverlordOfTheBalemurk extends Card {
 
     public OverlordOfTheBalemurk() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{B}"))));
+        addCastingOption(new AlternateHandCast("{1}{B}"));
 
         SequenceEffect millThenReturn = SequenceEffect.of(
                 new MillEffect(4, Subjects.you()),

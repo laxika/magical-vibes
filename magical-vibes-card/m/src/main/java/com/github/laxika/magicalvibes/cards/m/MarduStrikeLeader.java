@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -16,7 +15,7 @@ import java.util.Set;
 public class MarduStrikeLeader extends Card {
 
     public MarduStrikeLeader() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}{B}"))));
+        addCastingOption(new AlternateHandCast("{3}{B}"));
         addTrigger(Triggers.attacks(), new CreateTokenEffect(
                 1, "Warrior", 2, 1, CardColor.BLACK, List.of(CardSubtype.WARRIOR),
                 Set.of(), Set.of()

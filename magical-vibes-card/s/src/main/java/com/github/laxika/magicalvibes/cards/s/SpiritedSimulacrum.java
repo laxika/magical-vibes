@@ -7,13 +7,10 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.SeekEffect;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "YEOE", collectorNumber = "30")
 public class SpiritedSimulacrum extends Card {
@@ -24,6 +21,6 @@ public class SpiritedSimulacrum extends Card {
                         LibrarySearchDestination.BATTLEFIELD_TAPPED));
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 new SeekEffect(new CardNotPredicate(new CardTypePredicate(CardType.LAND))));
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{4}"))));
+        addCastingOption(new AlternateHandCast("{4}"));
     }
 }

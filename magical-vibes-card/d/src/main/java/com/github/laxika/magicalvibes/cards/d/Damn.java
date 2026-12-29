@@ -3,13 +3,11 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-import java.util.List;
 
 /**
  * Destroy target creature. A creature destroyed this way can't be regenerated.
@@ -27,7 +25,7 @@ import java.util.List;
 public class Damn extends Card {
 
     public Damn() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{W}{W}"))));
+        addCastingOption(new AlternateHandCast("{2}{W}{W}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 new DestroyTargetPermanentEffect(true),

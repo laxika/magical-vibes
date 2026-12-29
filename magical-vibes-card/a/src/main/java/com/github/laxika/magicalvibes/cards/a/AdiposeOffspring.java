@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentToughness;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
@@ -27,8 +26,7 @@ public class AdiposeOffspring extends Card {
     public AdiposeOffspring() {
         // Emerge {5}{W} — sacrifice a creature and pay the emerge cost reduced by that creature's
         // mana value (generic only; colored components cannot be reduced).
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{5}{W}"),
+        addCastingOption(new AlternateHandCast("{5}{W}", List.of(
                 new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate())
         ), true));
 

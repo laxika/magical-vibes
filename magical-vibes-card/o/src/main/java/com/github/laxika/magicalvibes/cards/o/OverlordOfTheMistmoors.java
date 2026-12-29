@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
@@ -31,7 +30,7 @@ import java.util.Set;
 public class OverlordOfTheMistmoors extends Card {
 
     public OverlordOfTheMistmoors() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{W}{W}"))));
+        addCastingOption(new AlternateHandCast("{2}{W}{W}"));
 
         CreateTokenEffect insect = new CreateTokenEffect(
                 2, "Insect", 2, 1, CardColor.WHITE, List.of(CardSubtype.INSECT),

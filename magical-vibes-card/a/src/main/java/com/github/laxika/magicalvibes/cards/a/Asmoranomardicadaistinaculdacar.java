@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -24,7 +23,7 @@ public class Asmoranomardicadaistinaculdacar extends Card {
 
     public Asmoranomardicadaistinaculdacar() {
         addCastingOption(new AlternateHandCast(
-                List.of(new ManaCastingCost("{B/R}")),
+                "{B/R}",
                 Conditions.discardedCardThisTurn(),
                 false));
 

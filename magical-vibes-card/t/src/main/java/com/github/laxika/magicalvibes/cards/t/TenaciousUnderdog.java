@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 
 import java.util.List;
 
@@ -13,8 +12,8 @@ import java.util.List;
 public class TenaciousUnderdog extends Card {
 
     public TenaciousUnderdog() {
-        addCastingOption(AlternateHandCast.blitz(List.of(
-                new ManaCastingCost("{2}{B}{B}"), new LifeCastingCost(2))));
+        addCastingOption(AlternateHandCast.blitz("{2}{B}{B}", List.of(
+                new LifeCastingCost(2))));
         addCastingOption(new GraveyardCast(null, "{2}{B}{B}", List.of(new LifeCastingCost(2)), null));
     }
 }

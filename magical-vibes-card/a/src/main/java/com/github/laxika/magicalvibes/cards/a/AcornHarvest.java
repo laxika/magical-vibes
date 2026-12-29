@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
@@ -18,8 +17,7 @@ public class AcornHarvest extends Card {
     public AcornHarvest() {
         addSpellEffect(new CreateTokenEffect(2, "Squirrel", 1, 1,
                 CardColor.GREEN, List.of(CardSubtype.SQUIRREL), Set.of(), Set.of()));
-        addCastingOption(new FlashbackCast(List.of(
-                new ManaCastingCost("{1}{G}"),
+        addCastingOption(new FlashbackCast("{1}{G}", List.of(
                 new LifeCastingCost(3))));
     }
 }

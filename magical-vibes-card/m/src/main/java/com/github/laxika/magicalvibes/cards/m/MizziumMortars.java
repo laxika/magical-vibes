@@ -3,15 +3,12 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-
-import java.util.List;
 
 /**
  * Mizzium Mortars deals 4 damage to target creature you don't control.
@@ -29,7 +26,7 @@ import java.util.List;
 public class MizziumMortars extends Card {
 
     public MizziumMortars() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}{R}{R}{R}"))));
+        addCastingOption(new AlternateHandCast("{3}{R}{R}{R}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 DealDamageEffect.toTargetCreature(4),

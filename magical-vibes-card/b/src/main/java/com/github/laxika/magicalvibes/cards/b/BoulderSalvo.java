@@ -3,12 +3,9 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-
-import java.util.List;
 
 @CardRegistration(set = "OGW", collectorNumber = "102")
 @CardRegistration(set = "PIO", collectorNumber = "125")
@@ -16,7 +13,7 @@ public class BoulderSalvo extends Card {
 
     public BoulderSalvo() {
         addCastingOption(new AlternateHandCast(
-                List.of(new ManaCastingCost("{1}{R}")),
+                "{1}{R}",
                 Conditions.castAnotherSpellThisTurn(), false));
         target(TargetFilters.creature())
                 .addSpellEffect(DealDamageEffect.toTargetCreature(4));

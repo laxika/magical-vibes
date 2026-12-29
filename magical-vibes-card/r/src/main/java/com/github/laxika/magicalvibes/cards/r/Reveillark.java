@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -38,7 +37,7 @@ public class Reveillark extends Card {
                         2, false, false));
 
         // Evoke {5}{W}: cast for the alternate cost instead of the mana cost; it's sacrificed on entry.
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{5}{W}"))));
+        addCastingOption(new AlternateHandCast("{5}{W}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
     }
 }

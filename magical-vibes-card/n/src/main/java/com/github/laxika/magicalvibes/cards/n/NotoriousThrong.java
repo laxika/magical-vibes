@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.DamageDealtToOpponentsThisTurn;
 import com.github.laxika.magicalvibes.model.condition.CastForProwlCost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -22,7 +21,7 @@ public class NotoriousThrong extends Card {
 
     public NotoriousThrong() {
         // Prowl {5}{U}: cast for this cost if you dealt combat damage to a player this turn with a Rogue.
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{5}{U}")), CardSubtype.ROGUE));
+        addCastingOption(new AlternateHandCast("{5}{U}", CardSubtype.ROGUE));
 
         // Create X 1/1 black Faerie Rogue creature tokens with flying, where X is the damage dealt to
         // your opponents this turn.

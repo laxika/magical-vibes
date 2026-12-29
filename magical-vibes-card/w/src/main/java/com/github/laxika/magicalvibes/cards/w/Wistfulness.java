@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -30,7 +29,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class Wistfulness extends Card {
 
     public Wistfulness() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{G/U}{G/U}"))));
+        addCastingOption(new AlternateHandCast("{G/U}{G/U}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
 
         target(new PermanentPredicateTargetFilter(

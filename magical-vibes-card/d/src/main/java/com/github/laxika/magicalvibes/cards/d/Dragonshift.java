@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -19,8 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.SetAllOwnCreaturesBasePowerTo
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-
-import java.util.List;
 
 /**
  * Until end of turn, target creature you control becomes a blue and red Dragon with base power
@@ -36,7 +33,7 @@ import java.util.List;
 public class Dragonshift extends Card {
 
     public Dragonshift() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}{U}{U}{R}{R}"))));
+        addCastingOption(new AlternateHandCast("{3}{U}{U}{R}{R}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 new LosesAllAbilitiesEffect(Subjects.target(), Duration.UNTIL_END_OF_TURN),

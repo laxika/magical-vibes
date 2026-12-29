@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -22,7 +21,7 @@ import java.util.List;
 public class WeftstalkerArdent extends Card {
 
     public WeftstalkerArdent() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{R}"))));
+        addCastingOption(new AlternateHandCast("{R}"));
 
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(

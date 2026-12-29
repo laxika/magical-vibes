@@ -3,14 +3,11 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-
-import java.util.List;
 
 /**
  * Target creature you control gets +2/+0 until end of turn.
@@ -24,7 +21,7 @@ import java.util.List;
 public class Dynacharge extends Card {
 
     public Dynacharge() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{R}"))));
+        addCastingOption(new AlternateHandCast("{2}{R}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 BoostEffect.target(2, 0),

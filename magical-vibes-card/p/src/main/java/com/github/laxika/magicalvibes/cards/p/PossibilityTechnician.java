@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -22,7 +21,7 @@ import java.util.List;
 public class PossibilityTechnician extends Card {
 
     public PossibilityTechnician() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}"))));
+        addCastingOption(new AlternateHandCast("{1}{R}"));
         addTriggeredAbility(new TriggeredAbility(List.of(
                         new TriggerCondition(Triggers.enters(ObjectRelation.THIS)),
                         new TriggerCondition(Triggers.enters(new PermanentHasSubtypePredicate(CardSubtype.KAVU),

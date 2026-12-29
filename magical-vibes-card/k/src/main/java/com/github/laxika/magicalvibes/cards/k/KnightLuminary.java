@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -25,6 +24,6 @@ public class KnightLuminary extends Card {
                 List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER),
                 Set.of(),
                 Set.of()));
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{W}"))));
+        addCastingOption(new AlternateHandCast("{1}{W}"));
     }
 }

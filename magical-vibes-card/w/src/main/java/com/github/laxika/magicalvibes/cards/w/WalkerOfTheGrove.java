@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -28,7 +27,7 @@ public class WalkerOfTheGrove extends Card {
                         List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of()));
 
         // Evoke {4}{G}: cast for the alternate cost instead of the mana cost; it's sacrificed on entry.
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{4}{G}"))));
+        addCastingOption(new AlternateHandCast("{4}{G}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
     }
 }

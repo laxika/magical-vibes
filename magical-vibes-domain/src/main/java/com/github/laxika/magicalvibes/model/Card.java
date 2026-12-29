@@ -2332,7 +2332,7 @@ public class Card {
         this.spellmorph = spellmorph;
         this.morphCostReduction = morphCostReduction;
         this.morphNonManaCosts = nonManaCosts;
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
+        addCastingOption(new AlternateHandCast("{3}"));
     }
 
     /**

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
@@ -24,7 +23,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class PerigeeBeckoner extends Card {
 
     public PerigeeBeckoner() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{B}"))));
+        addCastingOption(new AlternateHandCast("{1}{B}"));
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

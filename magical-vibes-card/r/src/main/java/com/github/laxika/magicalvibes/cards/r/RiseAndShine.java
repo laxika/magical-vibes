@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
@@ -29,7 +28,7 @@ import java.util.Set;
 public class RiseAndShine extends Card {
 
     public RiseAndShine() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{4}{U}{U}"))));
+        addCastingOption(new AlternateHandCast("{4}{U}{U}"));
 
         PermanentPredicate noncreatureArtifact = new PermanentAllOfPredicate(List.of(
                 new PermanentIsArtifactPredicate(),

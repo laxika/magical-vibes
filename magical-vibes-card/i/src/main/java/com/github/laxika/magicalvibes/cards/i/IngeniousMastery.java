@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
@@ -16,13 +15,11 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
-import java.util.List;
-
 @CardRegistration(set = "STX", collectorNumber = "44")
 public class IngeniousMastery extends Card {
 
     public IngeniousMastery() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{U}"))));
+        addCastingOption(new AlternateHandCast("{2}{U}"));
         addSpellEffect(new ConditionalEffect(
                 new CastForAlternateCost(),
                 // "An opponent creates two Treasure tokens and they scry 2": the caster chooses that opponent as the

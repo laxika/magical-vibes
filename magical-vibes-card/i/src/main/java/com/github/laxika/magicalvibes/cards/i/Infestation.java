@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -22,8 +21,8 @@ public class Infestation extends Card {
 
     public Infestation() {
         // Evoke {1}{B}{B}, pay 3 life; it's sacrificed on entry.
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{1}{B}{B}"), new LifeCastingCost(3))));
+        addCastingOption(new AlternateHandCast("{1}{B}{B}", List.of(
+                new LifeCastingCost(3))));
         // Evoke sacrifice: if it was cast for its evoke cost, sacrifice it as it enters.
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
 

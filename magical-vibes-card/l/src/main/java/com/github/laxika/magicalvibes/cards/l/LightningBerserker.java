@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 
 import java.util.List;
 
@@ -13,7 +12,7 @@ import java.util.List;
 public class LightningBerserker extends Card {
 
     public LightningBerserker() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{R}"))));
+        addCastingOption(new AlternateHandCast("{R}"));
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{R}",

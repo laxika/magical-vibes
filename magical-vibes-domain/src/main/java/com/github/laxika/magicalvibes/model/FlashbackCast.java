@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Flashback: cast this spell from the graveyard for its flashback cost,
@@ -12,6 +13,11 @@ public record FlashbackCast(List<CastingCost> costs, Condition availabilityCondi
 
     public FlashbackCast(List<CastingCost> costs) {
         this(costs, null);
+    }
+
+    /** Flashback for {@code manaCost} and {@code costs}. */
+    public FlashbackCast(String manaCost, List<CastingCost> costs) {
+        this(Stream.concat(Stream.of(new ManaCastingCost(manaCost)), costs.stream()).toList());
     }
 
     /**

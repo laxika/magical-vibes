@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -27,7 +26,7 @@ import java.util.Set;
 public class Catharsis extends Card {
 
     public Catharsis() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{R/W}{R/W}"))));
+        addCastingOption(new AlternateHandCast("{R/W}{R/W}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -19,7 +18,7 @@ import java.util.Set;
 public class SoulOfMigration extends Card {
 
     public SoulOfMigration() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}{W}"))));
+        addCastingOption(new AlternateHandCast("{3}{W}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(

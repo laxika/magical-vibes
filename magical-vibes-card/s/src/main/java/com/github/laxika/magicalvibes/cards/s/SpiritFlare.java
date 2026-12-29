@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -48,8 +47,7 @@ public class SpiritFlare extends Card {
                 "Second target must be an attacking or blocking creature an opponent controls"
         )).addSpellEffect(new ConditionalEffect(new HappenedThisWay(StepKind.TAP), DealDamageEffect.bite()));
 
-        addCastingOption(new FlashbackCast(List.of(
-                new ManaCastingCost("{1}{W}"),
+        addCastingOption(new FlashbackCast("{1}{W}", List.of(
                 new LifeCastingCost(3)
         )));
     }

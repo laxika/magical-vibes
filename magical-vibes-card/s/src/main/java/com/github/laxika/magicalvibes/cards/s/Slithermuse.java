@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
@@ -12,8 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "MOR", collectorNumber = "50")
 @CardRegistration(set = "ECC", collectorNumber = "69")
@@ -31,7 +28,7 @@ public class Slithermuse extends Card {
                         new Scaled(new CardsInHand(CountScope.CONTROLLER), -1))));
 
         // Evoke {3}{U}: cast for the alternate cost instead of the mana cost; it's sacrificed on entry.
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}{U}"))));
+        addCastingOption(new AlternateHandCast("{3}{U}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
     }
 }

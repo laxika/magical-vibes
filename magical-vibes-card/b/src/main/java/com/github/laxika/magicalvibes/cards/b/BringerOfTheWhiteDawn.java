@@ -5,14 +5,11 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "5DN", collectorNumber = "7")
 @CardRegistration(set = "AA4", collectorNumber = "2")
@@ -20,7 +17,7 @@ public class BringerOfTheWhiteDawn extends Card {
 
     public BringerOfTheWhiteDawn() {
         // You may pay {W}{U}{B}{R}{G} rather than pay this spell's mana cost.
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{W}{U}{B}{R}{G}"))));
+        addCastingOption(new AlternateHandCast("{W}{U}{B}{R}{G}"));
 
         // At the beginning of your upkeep, you may return target artifact card from your graveyard
         // to the battlefield.

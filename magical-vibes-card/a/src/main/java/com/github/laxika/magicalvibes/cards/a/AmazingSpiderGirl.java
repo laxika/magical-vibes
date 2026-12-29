@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -18,8 +17,7 @@ public class AmazingSpiderGirl extends Card {
         PermanentAllOfPredicate tappedCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentIsTappedPredicate()));
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{2}{W}"),
+        addCastingOption(new AlternateHandCast("{2}{W}", List.of(
                 new ReturnPermanentsCost(1, tappedCreature))));
     }
 }

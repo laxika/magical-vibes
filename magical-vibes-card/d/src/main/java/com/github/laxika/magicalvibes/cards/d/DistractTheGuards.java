@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Freerunning;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
@@ -17,7 +16,7 @@ public class DistractTheGuards extends Card {
 
     public DistractTheGuards() {
         addCastingOption(new AlternateHandCast(
-                List.of(new ManaCastingCost("{1}{W}")), new Freerunning(), false));
+                "{1}{W}", new Freerunning(), false));
         addSpellEffect(new CreateTokenEffect(3, "Human Rogue", 1, 1,
                 CardColor.WHITE, List.of(CardSubtype.HUMAN, CardSubtype.ROGUE), Set.of(), Set.of()));
     }

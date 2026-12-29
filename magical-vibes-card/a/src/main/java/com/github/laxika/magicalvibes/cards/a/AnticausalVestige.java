@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
@@ -29,6 +28,6 @@ public class AnticausalVestige extends Card {
                         "a permanent card"),
                         "You may put a permanent card with mana value less than or equal to the number of lands you "
                                 + "control from your hand onto the battlefield tapped.")));
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{4}"))));
+        addCastingOption(new AlternateHandCast("{4}"));
     }
 }

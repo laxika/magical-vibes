@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -217,7 +216,7 @@ class FireballTest extends BaseCardTest {
         Fireball fireball = new Fireball();
         harness.setHand(player1, List.of(fireball));
         GrantedAlternateCast redCost = new GrantedAlternateCast(
-                new AlternateHandCast(List.of(new ManaCastingCost("{R}"))), false);
+                new AlternateHandCast("{R}"), false);
         gd.perpetualAlternateCasts.put(fireball.getId(), List.of(redCost));
         harness.addMana(player1, ManaColor.RED, redMana);
 

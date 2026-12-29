@@ -5,12 +5,10 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 
-import java.util.List;
-
 @CardRegistration(set = "SNC", collectorNumber = "220")
 public class SecurityRhox extends Card {
 
     public SecurityRhox() {
-        addCastingOption(new AlternateHandCast(List.of(ManaCastingCost.treasureOnly("{R}{G}"))));
+        addCastingOption(new AlternateHandCast(ManaCastingCost.treasureOnly("{R}{G}")));
     }
 }

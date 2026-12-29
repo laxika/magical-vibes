@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ExileXCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
@@ -17,8 +16,7 @@ public class FlashOfInsight extends Card {
 
     public FlashOfInsight() {
         addSpellEffect(LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new XValue()));
-        addCastingOption(new FlashbackCast(List.of(
-                new ManaCastingCost("{1}{U}"),
+        addCastingOption(new FlashbackCast("{1}{U}", List.of(
                 new ExileXCardsFromGraveyardCastingCost(new CardColorPredicate(CardColor.BLUE), "blue"))));
     }
 }

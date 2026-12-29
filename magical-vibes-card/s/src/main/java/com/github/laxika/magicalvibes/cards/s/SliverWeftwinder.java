@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
@@ -55,7 +54,7 @@ public class SliverWeftwinder extends Card {
         CardSubtypePredicate sliverCard = new CardSubtypePredicate(CardSubtype.SLIVER);
         PermanentHasSubtypePredicate sliverCreature = new PermanentHasSubtypePredicate(CardSubtype.SLIVER);
 
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
+        addCastingOption(new AlternateHandCast("{3}"));
         addStaticEffect(AlternativeCostForSpellsEffect.warp("{3}", sliverCard));
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),

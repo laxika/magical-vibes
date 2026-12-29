@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Max;
@@ -40,6 +39,6 @@ public class OutlawStitcher extends Card {
                 zombieRogue, CounterType.PLUS_ONE_PLUS_ONE, countersForSpellsAfterFirst));
 
         // Plot {4}{U}
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{4}{U}"))));
+        addCastingOption(new AlternateHandCast("{4}{U}"));
     }
 }

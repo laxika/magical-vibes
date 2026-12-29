@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
@@ -39,7 +38,7 @@ class AdditionalCostPaymentOrderTest extends BaseCardTest {
         card.setManaCost("{1}");
         card.addCastingCost(new PayLifeCost(1));
         card.addCastingCost(AnyOfCost.of(new PayLifeCost(5), new PayManaCost("{2}")));
-        card.addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"),
+        card.addCastingOption(new AlternateHandCast("{3}", List.of(
                 new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate()))));
         return card;
     }

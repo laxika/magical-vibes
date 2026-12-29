@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.ControllerMainPhase;
 import com.github.laxika.magicalvibes.model.condition.Freerunning;
 import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
@@ -21,7 +20,7 @@ public class OverpoweringAttack extends Card {
 
     public OverpoweringAttack() {
         addCastingOption(new AlternateHandCast(
-                List.of(new ManaCastingCost("{2}{R}")), new Freerunning(), false));
+                "{2}{R}", new Freerunning(), false));
         addSpellEffect(new UntapPermanentsEffect(
                 Subjects.controlledBy(Subjects.you(), new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

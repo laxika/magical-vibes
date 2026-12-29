@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttacking
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * An alternate casting cost from hand that replaces the normal mana cost
@@ -51,17 +52,44 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
                 castTransformed, blitz, false);
     }
 
+    /** The alternative cost {@code manaCost}. */
+    public AlternateHandCast(String manaCost) {
+        this(manaCost, List.of());
+    }
+
+    /** The alternative cost {@code mana}. */
+    public AlternateHandCast(ManaCastingCost mana) {
+        this(List.of(mana));
+    }
+
+    /** The alternative cost {@code manaCost} and {@code costs}. */
+    public AlternateHandCast(String manaCost, List<CastingCost> costs) {
+        this(withMana(manaCost, costs));
+    }
+
     public AlternateHandCast(List<CastingCost> costs) {
         this(costs, Set.of(), null, false, false, false, false, false, null, false, false);
     }
 
-    public AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlDamageSubtypes) {
-        this(costs, prowlDamageSubtypes, null, false, false, false, false, false, null, false, false);
+    /** Prowl {@code manaCost}. */
+    public AlternateHandCast(String manaCost, Set<CardSubtype> prowlDamageSubtypes) {
+        this(withMana(manaCost, List.of()), prowlDamageSubtypes, null, false, false, false, false, false, null, false, false);
     }
 
     /** Convenience constructor for prowl with a single qualifying creature subtype. */
-    public AlternateHandCast(List<CastingCost> costs, CardSubtype prowlDamageSubtype) {
-        this(costs, Set.of(prowlDamageSubtype), null, false, false, false, false, false, null, false, false);
+    public AlternateHandCast(String manaCost, CardSubtype prowlDamageSubtype) {
+        this(manaCost, Set.of(prowlDamageSubtype));
+    }
+
+    /** The alternative cost {@code manaCost}, available while {@code availabilityCondition} is met. */
+    public AlternateHandCast(String manaCost, Condition availabilityCondition, boolean grantsFlash) {
+        this(manaCost, List.of(), availabilityCondition, grantsFlash);
+    }
+
+    /** {@link #AlternateHandCast(List, Condition, boolean)} with {@code manaCost} among the costs. */
+    public AlternateHandCast(String manaCost, List<CastingCost> costs, Condition availabilityCondition,
+                             boolean grantsFlash) {
+        this(withMana(manaCost, costs), availabilityCondition, grantsFlash);
     }
 
     /**
@@ -76,13 +104,17 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
      * Convenience constructor for emerge: mana + sacrifice alternate cost reduced by the
      * sacrificed permanent's mana value.
      */
-    public AlternateHandCast(List<CastingCost> costs, boolean reduceManaBySacrificedManaValue) {
-        this(costs, Set.of(), null, false, reduceManaBySacrificedManaValue, false, false, false, null, false, false);
+    public AlternateHandCast(String manaCost, List<CastingCost> costs, boolean reduceManaBySacrificedManaValue) {
+        this(withMana(manaCost, costs), Set.of(), null, false, reduceManaBySacrificedManaValue, false, false, false, null, false, false);
+    }
+
+    private static List<CastingCost> withMana(String manaCost, List<CastingCost> costs) {
+        return Stream.concat(Stream.of(new ManaCastingCost(manaCost)), costs.stream()).toList();
     }
 
     /** Convenience factory for offering alternate costs. */
-    public static AlternateHandCast offering(List<CastingCost> costs) {
-        return new AlternateHandCast(costs, Set.of(), null, true, false, true, false, false, null, false, false);
+    public static AlternateHandCast offering(String manaCost, List<CastingCost> costs) {
+        return new AlternateHandCast(withMana(manaCost, costs), Set.of(), null, true, false, true, false, false, null, false, false);
     }
 
     /** Creates a spectacle alternate cost gated by its spectacle condition. */
@@ -114,12 +146,12 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
 
     /** Creates Henzie's blitz alternate cost, which equals the card's mana cost. */
     public static AlternateHandCast blitz(String manaCost) {
-        return blitz(List.of(new ManaCastingCost(manaCost)));
+        return blitz(manaCost, List.of());
     }
 
-    /** Creates a blitz alternate cost paying the given costs (e.g. mana plus "Pay 2 life"). */
-    public static AlternateHandCast blitz(List<CastingCost> costs) {
-        return new AlternateHandCast(costs, Set.of(), null,
+    /** Creates a blitz alternate cost paying {@code manaCost} and {@code costs} (e.g. "Pay 2 life"). */
+    public static AlternateHandCast blitz(String manaCost, List<CastingCost> costs) {
+        return new AlternateHandCast(withMana(manaCost, costs), Set.of(), null,
                 false, false, false, false, false, null, false, true);
     }
 

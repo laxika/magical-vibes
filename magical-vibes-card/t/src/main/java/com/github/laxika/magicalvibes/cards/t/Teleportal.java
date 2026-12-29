@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -13,14 +12,12 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
-
 @CardRegistration(set = "RTR", collectorNumber = "202")
 @CardRegistration(set = "MM3", collectorNumber = "193")
 public class Teleportal extends Card {
 
     public Teleportal() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}{U}{R}"))));
+        addCastingOption(new AlternateHandCast("{3}{U}{R}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 BoostEffect.target(1, 0),

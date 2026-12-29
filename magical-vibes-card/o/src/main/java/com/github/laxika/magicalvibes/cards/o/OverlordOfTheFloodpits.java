@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
@@ -29,7 +28,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class OverlordOfTheFloodpits extends Card {
 
     public OverlordOfTheFloodpits() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{U}{U}"))));
+        addCastingOption(new AlternateHandCast("{1}{U}{U}"));
 
         SequenceEffect drawTwoDiscardOne = SequenceEffect.of(
                 new DrawCardEffect(2),

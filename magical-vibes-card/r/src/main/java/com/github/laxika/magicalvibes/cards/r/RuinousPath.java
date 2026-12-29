@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -37,7 +36,7 @@ public class RuinousPath extends Card {
     public RuinousPath() {
         // Two separate "target" instances, neither using "another", so one object may be chosen for both.
         setAllowSharedTargets(true);
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{5}{B}{B}"))));
+        addCastingOption(new AlternateHandCast("{5}{B}{B}"));
 
         target(new PermanentPredicateTargetFilter(
                 new PermanentAnyOfPredicate(List.of(

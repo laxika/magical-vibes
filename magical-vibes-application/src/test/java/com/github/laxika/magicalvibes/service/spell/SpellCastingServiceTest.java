@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -703,8 +702,7 @@ class SpellCastingServiceTest {
     void paysFixedDiscardInFlashbackCost() {
         Card spell = createInstant("Flashback Discard Cost Spell", "{1}{U}");
         spell.addSpellEffect(new DrawCardEffect(1));
-        spell.addCastingOption(new FlashbackCast(List.of(
-                new com.github.laxika.magicalvibes.model.ManaCastingCost("{1}{U}"),
+        spell.addCastingOption(new FlashbackCast("{1}{U}", List.of(
                 new com.github.laxika.magicalvibes.model.DiscardCardCastingCost())));
         gd.playerGraveyards.get(player1Id).add(spell);
         addMana(player1Id, ManaColor.BLUE, 1);
@@ -727,8 +725,7 @@ class SpellCastingServiceTest {
     void flashbackWithoutFixedDiscardIsRefused() {
         Card spell = createInstant("Flashback Discard Cost Spell", "{1}{U}");
         spell.addSpellEffect(new DrawCardEffect(1));
-        spell.addCastingOption(new FlashbackCast(List.of(
-                new com.github.laxika.magicalvibes.model.ManaCastingCost("{1}{U}"),
+        spell.addCastingOption(new FlashbackCast("{1}{U}", List.of(
                 new com.github.laxika.magicalvibes.model.DiscardCardCastingCost())));
         gd.playerGraveyards.get(player1Id).add(spell);
         addMana(player1Id, ManaColor.BLUE, 1);
@@ -877,7 +874,7 @@ class SpellCastingServiceTest {
     @DisplayName("A cast naming its own way pays the card's own alternative cost instead of casting its Adventure")
     void namedWayForcedAlternativeCostPaysTheCardsOwnCost() {
         Card front = setUpAdventurerInHand();
-        AlternateHandCast alternative = new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}")));
+        AlternateHandCast alternative = new AlternateHandCast("{1}{R}");
         front.addCastingOption(alternative);
         when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any()))
                 .thenReturn(List.of(HandAlternativeCost.printed(alternative)));
@@ -1549,7 +1546,7 @@ class SpellCastingServiceTest {
         @DisplayName("An overloaded spell with a declared target group is cast with no target")
         void overloadedSpellWithTargetGroupNeedsNoTarget() {
             Card instant = createInstant("Test Charge", "{R}");
-            AlternateHandCast overload = new AlternateHandCast(List.of(new ManaCastingCost("{2}{R}")));
+            AlternateHandCast overload = new AlternateHandCast("{2}{R}");
             instant.addCastingOption(overload);
             when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any()))
                     .thenReturn(List.of(HandAlternativeCost.printed(overload)));

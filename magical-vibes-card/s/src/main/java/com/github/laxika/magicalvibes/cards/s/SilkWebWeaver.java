@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -32,8 +31,7 @@ public class SilkWebWeaver extends Card {
         PermanentAllOfPredicate tappedCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentIsTappedPredicate()));
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{1}{G}{W}"),
+        addCastingOption(new AlternateHandCast("{1}{G}{W}", List.of(
                 new ReturnPermanentsCost(1, tappedCreature))));
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.CREATURE)),

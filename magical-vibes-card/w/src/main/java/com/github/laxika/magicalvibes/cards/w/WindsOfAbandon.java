@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
@@ -30,7 +29,7 @@ import java.util.List;
 public class WindsOfAbandon extends Card {
 
     public WindsOfAbandon() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{4}{W}{W}"))));
+        addCastingOption(new AlternateHandCast("{4}{W}{W}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 SequenceEffect.of(

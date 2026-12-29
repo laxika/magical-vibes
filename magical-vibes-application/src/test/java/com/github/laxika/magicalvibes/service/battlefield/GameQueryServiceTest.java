@@ -18,13 +18,11 @@ import com.github.laxika.magicalvibes.testutil.DamageEffects;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 
-
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
@@ -4885,10 +4883,10 @@ class GameQueryServiceTest {
         @DisplayName("Lists the printed alternative cost, then the perpetual ones in grant order, each under its own id")
         void listsPrintedThenPerpetualInGrantOrder() {
             Card card = createCreature("Alternative", 2, 2, CardColor.RED);
-            AlternateHandCast printed = new AlternateHandCast(List.of(new ManaCastingCost("{5}")));
+            AlternateHandCast printed = new AlternateHandCast("{5}");
             card.addCastingOption(printed);
             GrantedAlternateCast red = new GrantedAlternateCast(
-                    new AlternateHandCast(List.of(new ManaCastingCost("{R}"))), false);
+                    new AlternateHandCast("{R}"), false);
             GrantedAlternateCast blitz = new GrantedAlternateCast(AlternateHandCast.blitz("{1}{R}"), false);
             gd.grantPerpetualAlternateCast(card.getId(), red);
             gd.grantPerpetualAlternateCast(card.getId(), blitz);
@@ -4953,13 +4951,13 @@ class GameQueryServiceTest {
                     "{G}{W}{U}", new CardColorPredicate(CardColor.RED)));
             addPermanent(player1Id, spiderMan);
             Card spell = createCreature("Red Spell", 2, 2, CardColor.RED);
-            AlternateHandCast printed = new AlternateHandCast(List.of(new ManaCastingCost("{R}{G}")));
+            AlternateHandCast printed = new AlternateHandCast("{R}{G}");
             spell.addCastingOption(printed);
 
             assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
                     HandAlternativeCost.printed(printed),
                     HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING,
-                            new AlternateHandCast(List.of(new ManaCastingCost("{G}{W}{U}"),
+                            new AlternateHandCast("{G}{W}{U}", List.of(
                                     new ReturnPermanentsCost(1, new PermanentAllOfPredicate(List.of(
                                             new PermanentIsCreaturePredicate(),
                                             new PermanentIsTappedPredicate())))))));
@@ -4986,11 +4984,11 @@ class GameQueryServiceTest {
             jodah.addStaticEffect(new AlternativeCostForSpellsEffect("{W}{U}{B}{R}{G}", null));
             Permanent jodahPermanent = addPermanent(player1Id, jodah);
             Card spell = createCreature("Spell", 2, 2, CardColor.RED);
-            spell.addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{5}"))));
+            spell.addCastingOption(new AlternateHandCast("{5}"));
 
             assertThat(gqs.manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD)).containsExactly(
                     HandAlternativeCost.byPermanent(jodahPermanent.getId(),
-                            new AlternateHandCast(List.of(new ManaCastingCost("{W}{U}{B}{R}{G}"))), null, false));
+                            new AlternateHandCast("{W}{U}{B}{R}{G}"), null, false));
             assertThat(gqs.manaPaymentAlternativeCosts(gd, player2Id, spell, Zone.GRAVEYARD)).isEmpty();
         }
 
@@ -5010,9 +5008,9 @@ class GameQueryServiceTest {
 
             assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
                     HandAlternativeCost.byPermanent(jodahPermanent.getId(),
-                            new AlternateHandCast(List.of(new ManaCastingCost("{W}{U}{B}{R}{G}"))), null, false),
+                            new AlternateHandCast("{W}{U}{B}{R}{G}"), null, false),
                     HandAlternativeCost.byPermanent(kentaroPermanent.getId(),
-                            new AlternateHandCast(List.of(new ManaCastingCost("{1}"))), null, false));
+                            new AlternateHandCast("{1}"), null, false));
             assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null))
                     .extracting(HandAlternativeCost::id)
                     .containsExactly("permanent-" + jodahPermanent.getId(), "permanent-" + kentaroPermanent.getId());

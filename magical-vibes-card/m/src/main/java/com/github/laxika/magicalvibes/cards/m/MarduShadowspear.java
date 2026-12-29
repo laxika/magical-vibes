@@ -3,18 +3,15 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "FRF", collectorNumber = "74")
 public class MarduShadowspear extends Card {
 
     public MarduShadowspear() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{B}"))));
+        addCastingOption(new AlternateHandCast("{1}{B}"));
         addTrigger(Triggers.attacks(), new LoseLifeEffect(1, Subjects.eachOpponent()));
     }
 }

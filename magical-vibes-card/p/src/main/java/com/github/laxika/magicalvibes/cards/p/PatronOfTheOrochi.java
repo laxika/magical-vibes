@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -22,8 +21,7 @@ import java.util.Set;
 public class PatronOfTheOrochi extends Card {
 
     public PatronOfTheOrochi() {
-        addCastingOption(AlternateHandCast.offering(List.of(
-                new ManaCastingCost("{6}{G}{G}"),
+        addCastingOption(AlternateHandCast.offering("{6}{G}{G}", List.of(
                 new SacrificePermanentsCost(1, new PermanentHasSubtypePredicate(CardSubtype.SNAKE))
         )));
         addActivatedAbility(new ActivatedAbility(true, null,

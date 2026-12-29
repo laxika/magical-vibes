@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -32,7 +31,7 @@ import java.util.List;
 public class StreetSpasm extends Card {
 
     public StreetSpasm() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{X}{X}{R}{R}"))));
+        addCastingOption(new AlternateHandCast("{X}{X}{R}{R}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 DealDamageEffect.toTargetCreature(new XValue()),

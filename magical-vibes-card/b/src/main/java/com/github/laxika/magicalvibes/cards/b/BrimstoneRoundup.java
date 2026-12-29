@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -21,7 +20,7 @@ import java.util.Set;
 public class BrimstoneRoundup extends Card {
 
     public BrimstoneRoundup() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{R}"))));
+        addCastingOption(new AlternateHandCast("{2}{R}"));
         addTrigger(Triggers.youCastSpell().nthThisTurn(2),
                 new CreateTokenEffect(
                         CardType.CREATURE, 1, "Mercenary", 1, 1, CardColor.RED, null,

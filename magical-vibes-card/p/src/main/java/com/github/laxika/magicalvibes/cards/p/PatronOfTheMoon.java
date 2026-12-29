@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -25,8 +24,7 @@ import java.util.List;
 public class PatronOfTheMoon extends Card {
 
     public PatronOfTheMoon() {
-        addCastingOption(AlternateHandCast.offering(List.of(
-                new ManaCastingCost("{5}{U}{U}"),
+        addCastingOption(AlternateHandCast.offering("{5}{U}{U}", List.of(
                 new SacrificePermanentsCost(1, new PermanentHasSubtypePredicate(CardSubtype.MOONFOLK))
         )));
         // {1}: Put up to two land cards from your hand onto the battlefield tapped.

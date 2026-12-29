@@ -4,19 +4,16 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "FRF", collectorNumber = "155")
 @CardRegistration(set = "C17", collectorNumber = "176")
 public class KolaghanTheStormsFury extends Card {
 
     public KolaghanTheStormsFury() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}{B}{R}"))));
+        addCastingOption(new AlternateHandCast("{3}{B}{R}"));
 
         // Whenever a Dragon you control attacks, creatures you control get +1/+0 until end of turn.
         addTrigger(Triggers.creatureYouControlAttacks()

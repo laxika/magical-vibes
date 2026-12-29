@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
@@ -456,7 +455,7 @@ class ExtusOriqOverlordTest extends BaseCardTest {
             ExtusOriqOverlord extus = new ExtusOriqOverlord();
             harness.setHand(player1, List.of(extus));
             GrantedAlternateCast redCost = new GrantedAlternateCast(
-                    new AlternateHandCast(List.of(new ManaCastingCost("{R}"))), false);
+                    new AlternateHandCast("{R}"), false);
             gd.perpetualAlternateCasts.put(extus.getId(), List.of(redCost));
             harness.addMana(player1, ManaColor.RED, 1);
             return redCost;

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.condition.CastUsingWebSlinging;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -30,8 +29,7 @@ public class SpidersManHeroicHorde extends Card {
         PermanentAllOfPredicate tappedCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentIsTappedPredicate()));
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{4}{G}{G}"),
+        addCastingOption(new AlternateHandCast("{4}{G}{G}", List.of(
                 new ReturnPermanentsCost(1, tappedCreature))));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),

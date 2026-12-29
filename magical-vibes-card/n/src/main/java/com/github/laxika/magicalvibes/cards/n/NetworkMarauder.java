@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -35,7 +34,7 @@ public class NetworkMarauder extends Card {
             PerpetuallyBoostCardEffect.toCards(Subjects.cardsYouOwn(BOOSTED_CARDS), 1, 1);
 
     public NetworkMarauder() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{U}"))));
+        addCastingOption(new AlternateHandCast("{1}{U}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), BOOST);
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -32,6 +31,6 @@ public class StarfieldShepherd extends Card {
                 new CardMaxManaValuePredicate(1)));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SearchLibraryEffect(
                 new CardAnyOfPredicate(List.of(basicPlains, smallCreature))));
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{W}"))));
+        addCastingOption(new AlternateHandCast("{1}{W}"));
     }
 }

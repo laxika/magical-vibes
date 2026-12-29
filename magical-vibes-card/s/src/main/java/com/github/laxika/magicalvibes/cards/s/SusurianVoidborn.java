@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -14,8 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-
 @CardRegistration(set = "EOE", collectorNumber = "118")
 public class SusurianVoidborn extends Card {
 
@@ -24,7 +21,7 @@ public class SusurianVoidborn extends Card {
             new GainLifeEffect(1));
 
     public SusurianVoidborn() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{B}"))));
+        addCastingOption(new AlternateHandCast("{B}"));
 
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),

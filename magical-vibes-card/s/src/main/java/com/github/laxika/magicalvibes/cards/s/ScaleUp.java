@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -16,8 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.SetAllOwnCreaturesBasePowerTo
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-
-import java.util.List;
 
 /**
  * Until end of turn, target creature you control becomes a green Wurm with base power and
@@ -31,7 +28,7 @@ import java.util.List;
 public class ScaleUp extends Card {
 
     public ScaleUp() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{4}{G}{G}"))));
+        addCastingOption(new AlternateHandCast("{4}{G}{G}"));
 
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),

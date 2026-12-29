@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
@@ -22,7 +21,7 @@ import java.util.List;
 public class ArachnePsionicWeaver extends Card {
 
     public ArachnePsionicWeaver() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{W}"),
+        addCastingOption(new AlternateHandCast("{W}", List.of(
                 new ReturnPermanentsCost(1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(), new PermanentIsTappedPredicate()))))));
         addStaticEffect(new ChooseCardTypeOnEnterEffect(List.of(CardType.CREATURE), true));

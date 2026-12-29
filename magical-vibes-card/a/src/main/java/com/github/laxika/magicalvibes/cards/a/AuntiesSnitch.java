@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
@@ -29,7 +28,7 @@ public class AuntiesSnitch extends Card {
 
         // Prowl {1}{B}: cast for this cost if you dealt combat damage to a player this turn with a
         // Goblin or Rogue.
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{B}")),
+        addCastingOption(new AlternateHandCast("{1}{B}",
                 Set.of(CardSubtype.GOBLIN, CardSubtype.ROGUE)));
 
         // Whenever a Goblin or Rogue you control deals combat damage to a player, if this card is in

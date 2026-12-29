@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ExileXCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.AmassGoblinsEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -27,8 +26,7 @@ public class SummonsOfSaruman extends Card {
         addSpellEffect(CastCardsWithoutPayingManaCostEffect.upTo(1,
                         Subjects.cardsThisWay(StepKind.MILL, CardPredicateUtils.instantOrSorcery()))
                 .withTotalManaValueAtMost(new XValue()));
-        addCastingOption(new FlashbackCast(List.of(
-                new ManaCastingCost("{3}{U}{R}"),
+        addCastingOption(new FlashbackCast("{3}{U}{R}", List.of(
                 new ExileXCardsFromGraveyardCastingCost(null, null))));
     }
 }

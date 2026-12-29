@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -27,7 +26,7 @@ public class PitfallTrap extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentIsAttackingPredicate()));
         addCastingOption(new AlternateHandCast(
-                List.of(new ManaCastingCost("{W}")),
+                "{W}",
                 new AllOf(List.of(
                         Conditions.permanentsOnBattlefieldAtLeast(1, attackingCreature),
                         Conditions.permanentsOnBattlefieldAtMost(1, attackingCreature))),

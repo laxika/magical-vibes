@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificeXPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -25,8 +24,7 @@ public class FirecatBlitz extends Card {
                 CardColor.RED, null, List.of(CardSubtype.ELEMENTAL, CardSubtype.CAT),
                 Set.of(Keyword.HASTE), Set.of(), false, false, List.of(), List.of(),
                 false, true, false, 0, Set.of()));
-        addCastingOption(new FlashbackCast(List.of(
-                new ManaCastingCost("{R}{R}"),
+        addCastingOption(new FlashbackCast("{R}{R}", List.of(
                 new SacrificeXPermanentsCastingCost(new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN)))));
     }
 }

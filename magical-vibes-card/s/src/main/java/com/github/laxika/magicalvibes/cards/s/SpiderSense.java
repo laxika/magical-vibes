@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
@@ -25,8 +24,7 @@ public class SpiderSense extends Card {
         PermanentAllOfPredicate tappedCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentIsTappedPredicate()));
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{U}"),
+        addCastingOption(new AlternateHandCast("{U}", List.of(
                 new ReturnPermanentsCost(1, tappedCreature))));
 
         target(new StackEntryPredicateTargetFilter(

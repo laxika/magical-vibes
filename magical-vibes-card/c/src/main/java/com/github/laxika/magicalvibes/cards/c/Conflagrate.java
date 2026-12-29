@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DiscardXCardsCastingCost;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 
@@ -17,8 +16,7 @@ public class Conflagrate extends Card {
 
     public Conflagrate() {
         addSpellEffect(DealDividedDamageEffect.chosenAmongAnyTargets(new XValue()));
-        addCastingOption(new FlashbackCast(List.of(
-                new ManaCastingCost("{R}{R}"),
+        addCastingOption(new FlashbackCast("{R}{R}", List.of(
                 new DiscardXCardsCastingCost())));
     }
 }

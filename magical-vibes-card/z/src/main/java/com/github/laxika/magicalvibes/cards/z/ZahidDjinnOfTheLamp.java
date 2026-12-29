@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.z;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 
@@ -15,8 +14,7 @@ import java.util.List;
 public class ZahidDjinnOfTheLamp extends Card {
 
     public ZahidDjinnOfTheLamp() {
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{3}{U}"),
+        addCastingOption(new AlternateHandCast("{3}{U}", List.of(
                 new TapUntappedPermanentsCost(1, new PermanentIsArtifactPredicate())
         )));
     }

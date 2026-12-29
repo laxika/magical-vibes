@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -22,8 +21,7 @@ import java.util.Set;
 public class TegwyllsScouring extends Card {
 
     public TegwyllsScouring() {
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{4}{B}{B}"),
+        addCastingOption(new AlternateHandCast("{4}{B}{B}", List.of(
                 new TapUntappedPermanentsCost(3, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentHasKeywordPredicate(Keyword.FLYING))))), null, true));

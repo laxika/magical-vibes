@@ -5,18 +5,15 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "OTJ", collectorNumber = "146")
 public class SlickshotShowOff extends Card {
 
     public SlickshotShowOff() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}"))));
+        addCastingOption(new AlternateHandCast("{1}{R}"));
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                 BoostEffect.self(2, 0));
     }

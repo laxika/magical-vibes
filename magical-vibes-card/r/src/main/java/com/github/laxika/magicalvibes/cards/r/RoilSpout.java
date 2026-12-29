@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -29,7 +28,7 @@ public class RoilSpout extends Card {
     }
 
     public RoilSpout() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{4}{W}{U}"))));
+        addCastingOption(new AlternateHandCast("{4}{W}{U}"));
 
         target(TargetFilters.creature())
                 .addSpellEffect(new PutTargetOnTopOfLibraryEffect());

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
@@ -24,7 +23,7 @@ import java.util.List;
 public class BalefulMastery extends Card {
 
     public BalefulMastery() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{B}"))));
+        addCastingOption(new AlternateHandCast("{1}{B}"));
         target(new PermanentPredicateTargetFilter(
                 new PermanentAnyOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -23,7 +22,7 @@ public class CrushOfTentacles extends Card {
 
     public CrushOfTentacles() {
         addCastingOption(new AlternateHandCast(
-                List.of(new ManaCastingCost("{3}{U}{U}")),
+                "{3}{U}{U}",
                 Conditions.castAnotherSpellThisTurn(),
                 false));
         addSpellEffect(ReturnToHandEffect.allPermanentsMatching(

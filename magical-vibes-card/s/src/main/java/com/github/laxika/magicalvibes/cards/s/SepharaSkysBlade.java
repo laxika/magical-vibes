@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -22,8 +21,7 @@ import java.util.List;
 public class SepharaSkysBlade extends Card {
 
     public SepharaSkysBlade() {
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{W}"),
+        addCastingOption(new AlternateHandCast("{W}", List.of(
                 new TapUntappedPermanentsCost(4, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentHasKeywordPredicate(Keyword.FLYING)))))));

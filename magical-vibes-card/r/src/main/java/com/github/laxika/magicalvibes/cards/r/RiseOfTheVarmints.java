@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -24,6 +23,6 @@ public class RiseOfTheVarmints extends Card {
                 "Varmint", 2, 1, CardColor.GREEN, List.of(CardSubtype.VARMINT), Set.of(), Set.of()));
 
         // Plot {2}{G}
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{G}"))));
+        addCastingOption(new AlternateHandCast("{2}{G}"));
     }
 }

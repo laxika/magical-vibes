@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -17,8 +16,7 @@ import java.util.List;
 public class PatronOfTheKitsune extends Card {
 
     public PatronOfTheKitsune() {
-        addCastingOption(AlternateHandCast.offering(List.of(
-                new ManaCastingCost("{4}{W}{W}"),
+        addCastingOption(AlternateHandCast.offering("{4}{W}{W}", List.of(
                 new SacrificePermanentsCost(1, new PermanentHasSubtypePredicate(CardSubtype.FOX))
         )));
         // Whenever a creature attacks, you may gain 1 life. Fires once per attacking creature,

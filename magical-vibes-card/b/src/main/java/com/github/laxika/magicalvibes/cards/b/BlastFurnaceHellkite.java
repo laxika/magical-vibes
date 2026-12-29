@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -18,8 +17,7 @@ import java.util.List;
 public class BlastFurnaceHellkite extends Card {
 
     public BlastFurnaceHellkite() {
-        addCastingOption(AlternateHandCast.offering(List.of(
-                new ManaCastingCost("{7}{R}{R}"),
+        addCastingOption(AlternateHandCast.offering("{7}{R}{R}", List.of(
                 new SacrificePermanentsCost(1, new PermanentIsArtifactPredicate())
         )));
 

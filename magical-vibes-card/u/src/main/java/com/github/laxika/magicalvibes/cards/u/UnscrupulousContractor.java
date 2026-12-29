@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -16,8 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "OTJ", collectorNumber = "112")
 public class UnscrupulousContractor extends Card {
@@ -35,6 +32,6 @@ public class UnscrupulousContractor extends Card {
                 "Sacrifice a creature?"));
 
         // Plot {2}{B}
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{B}"))));
+        addCastingOption(new AlternateHandCast("{2}{B}"));
     }
 }

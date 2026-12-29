@@ -42,7 +42,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.SettledEntry;
 import com.github.laxika.magicalvibes.model.AbilityZones;
@@ -1086,8 +1085,7 @@ class GameDataDeepCopyTest {
         Card card = new GrizzlyBears();
         GrantedAlternateCast evoke = new GrantedAlternateCast(new AlternateHandCast(List.of(
                 new ExileCardsFromHandCastingCost(null, "a card"))), true);
-        GrantedAlternateCast red = new GrantedAlternateCast(new AlternateHandCast(List.of(
-                new ManaCastingCost("{R}"))), false);
+        GrantedAlternateCast red = new GrantedAlternateCast(new AlternateHandCast("{R}"), false);
         gd.grantPerpetualAlternateCast(card.getId(), evoke);
 
         GameData copy = gd.simulationCopy();

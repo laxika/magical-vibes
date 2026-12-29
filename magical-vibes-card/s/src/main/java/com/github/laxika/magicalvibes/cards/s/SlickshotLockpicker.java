@@ -7,17 +7,14 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 @CardRegistration(set = "OTJ", collectorNumber = "67")
 public class SlickshotLockpicker extends Card {
 
     public SlickshotLockpicker() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{U}"))));
+        addCastingOption(new AlternateHandCast("{2}{U}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), GrantAbilityToGraveyardCardsEffect.flashback(
                 Subjects.targetCard(
                         CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));

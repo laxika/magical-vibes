@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
@@ -30,7 +29,7 @@ import java.util.Set;
 public class OverlordOfTheHauntwoods extends Card {
 
     public OverlordOfTheHauntwoods() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{G}{G}"))));
+        addCastingOption(new AlternateHandCast("{1}{G}{G}"));
 
         CreateTokenEffect everywhere = new CreateTokenEffect(
                 CardType.LAND,

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -32,7 +31,7 @@ public class SlingbowTrap extends Card {
                 new PermanentColorInPredicate(Set.of(CardColor.BLACK))));
 
         addCastingOption(new AlternateHandCast(
-                List.of(new ManaCastingCost("{G}")),
+                "{G}",
                 Conditions.permanentsOnBattlefieldAtLeast(1, blackFlyingAttacker),
                 false));
 

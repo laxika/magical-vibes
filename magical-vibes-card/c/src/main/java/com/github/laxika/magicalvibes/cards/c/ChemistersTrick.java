@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -13,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-
-import java.util.List;
 
 /**
  * Target creature you don't control gets -2/-0 until end of turn and attacks this turn if able.
@@ -29,7 +26,7 @@ public class ChemistersTrick extends Card {
     public ChemistersTrick() {
         var opponentCreatures = new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate());
 
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}{U}{R}"))));
+        addCastingOption(new AlternateHandCast("{3}{U}{R}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 BoostEffect.target(-2, 0),

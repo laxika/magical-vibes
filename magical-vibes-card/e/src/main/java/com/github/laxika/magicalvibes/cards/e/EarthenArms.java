@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -28,7 +27,7 @@ public class EarthenArms extends Card {
     }
 
     public EarthenArms() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{6}{G}"))));
+        addCastingOption(new AlternateHandCast("{6}{G}"));
         setAllowSharedTargets(true);
 
         target(TargetFilters.permanent())

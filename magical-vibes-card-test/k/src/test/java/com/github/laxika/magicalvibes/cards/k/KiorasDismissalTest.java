@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -90,7 +89,7 @@ class KiorasDismissalTest extends BaseCardTest {
         KiorasDismissal dismissal = new KiorasDismissal();
         harness.setHand(player1, List.of(dismissal));
         GrantedAlternateCast redCost = new GrantedAlternateCast(
-                new AlternateHandCast(List.of(new ManaCastingCost("{R}"))), false);
+                new AlternateHandCast("{R}"), false);
         gd.perpetualAlternateCasts.put(dismissal.getId(), List.of(redCost));
         harness.addMana(player1, ManaColor.RED, 1);
 

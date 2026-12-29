@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
@@ -27,7 +26,7 @@ import java.util.List;
 public class OverlordOfTheBoilerbilges extends Card {
 
     public OverlordOfTheBoilerbilges() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{R}{R}"))));
+        addCastingOption(new AlternateHandCast("{2}{R}{R}"));
 
         DealDamageEffect damage = DealDamageEffect.toAnyTarget(4);
         addTrigger(Triggers.enters(ObjectRelation.THIS), damage);

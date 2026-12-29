@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -20,14 +19,12 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-
 @CardRegistration(set = "ECL", collectorNumber = "249")
 @CardRegistration(set = "ECL", collectorNumber = "295")
 public class Vibrance extends Card {
 
     public Vibrance() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{R/G}{R/G}"))));
+        addCastingOption(new AlternateHandCast("{R/G}{R/G}"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
 
         target(new AnyTargetPredicateTargetFilter(

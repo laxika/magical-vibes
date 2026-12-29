@@ -3,13 +3,10 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-
-import java.util.List;
 
 /**
  * Target creature you control gets +2/+2 until end of turn.
@@ -21,7 +18,7 @@ import java.util.List;
 public class StirringAddress extends Card {
 
     public StirringAddress() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{5}{W}"))));
+        addCastingOption(new AlternateHandCast("{5}{W}"));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 BoostEffect.target(2, 2),

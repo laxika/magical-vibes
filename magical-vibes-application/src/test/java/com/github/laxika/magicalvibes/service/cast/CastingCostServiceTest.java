@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -2356,8 +2355,8 @@ class CastingCostServiceTest {
 
         private final Card spell = new Card();
         private final PermanentPredicate tappedCreature = new PermanentIsTappedPredicate();
-        private final AlternateHandCast webSlinging = new AlternateHandCast(List.of(
-                new ManaCastingCost("{G}{W}{U}"), new ReturnPermanentsCost(1, tappedCreature)));
+        private final AlternateHandCast webSlinging = new AlternateHandCast("{G}{W}{U}", List.of(
+                new ReturnPermanentsCost(1, tappedCreature)));
         private Permanent creature;
 
         @BeforeEach
@@ -2508,7 +2507,7 @@ class CastingCostServiceTest {
             enchantmentCreature.addMorph("{3}{G}");
             when(gameQueryService.handAlternativeCosts(gd, player1Id, enchantmentCreature, null, Zone.HAND))
                     .thenReturn(List.of(HandAlternativeCost.printed(
-                            new AlternateHandCast(List.of(new ManaCastingCost("{3}"))))));
+                            new AlternateHandCast("{3}"))));
             gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 3);
 
             assertThat(svc.canPayAlternateHandCast(gd, player1Id, enchantmentCreature,
@@ -2553,7 +2552,7 @@ class CastingCostServiceTest {
             spell.setManaCost("{4}{R}");
             spell.setKeywords(Set.of());
             LibraryHistoryFixtures.drewCard(gd, player1Id, spell);
-            AlternateHandCast evoke = new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}")));
+            AlternateHandCast evoke = new AlternateHandCast("{1}{R}");
 
             assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, Zone.HAND, 0)).isEqualTo(2);
             assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, Zone.HAND, 1)).isEqualTo(3);
@@ -2591,9 +2590,9 @@ class CastingCostServiceTest {
 
         private final Card card = new Card();
         private final HandAlternativeCost printedFive = HandAlternativeCost.printed(
-                new AlternateHandCast(List.of(new ManaCastingCost("{5}"))));
+                new AlternateHandCast("{5}"));
         private final HandAlternativeCost perpetualRed = HandAlternativeCost.perpetual(0, new GrantedAlternateCast(
-                new AlternateHandCast(List.of(new ManaCastingCost("{R}"))), false));
+                new AlternateHandCast("{R}"), false));
 
         @Test
         @DisplayName("A card can be cast for an alternative cost when any one of its alternative costs can be paid")
@@ -2766,7 +2765,7 @@ class CastingCostServiceTest {
             jodah = new Permanent(source);
             gd.playerBattlefields.get(player1Id).add(jodah);
             jodahsCost = HandAlternativeCost.byPermanent(jodah.getId(),
-                    new AlternateHandCast(List.of(new ManaCastingCost("{W}{U}{B}{R}{G}"))), null, false);
+                    new AlternateHandCast("{W}{U}{B}{R}{G}"), null, false);
             lenient().when(gameQueryService.manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD))
                     .thenReturn(List.of(jodahsCost));
             lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), eq(gd), eq(player1Id)))
@@ -2888,7 +2887,7 @@ class CastingCostServiceTest {
                     HandAlternativeCost.permanentCostId(UUID.randomUUID()))).isNull();
 
             HandAlternativeCost blitz = HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_BLITZ,
-                    new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}"))));
+                    new AlternateHandCast("{1}{R}"));
             when(gameQueryService.handAlternativeCosts(gd, player1Id, spell, null, Zone.HAND)).thenReturn(List.of(blitz));
             assertThat(svc.alternativeManaCost(gd, player1Id, spell, Zone.HAND, blitz.id())).isEqualTo("{1}{R}");
         }

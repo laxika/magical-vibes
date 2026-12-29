@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
@@ -115,7 +114,7 @@ class CastCostsTest {
     @DisplayName("A flashback lists each cost of its own that takes objects as a permission part, in order")
     void flashbackListsItsObjectCostsInOrder() {
         UUID ownerId = UUID.randomUUID();
-        Card spell = graveyardCard(ownerId, new FlashbackCast(List.of(new ManaCastingCost("{1}{R}"),
+        Card spell = graveyardCard(ownerId, new FlashbackCast("{1}{R}", List.of(
                 new SacrificePermanentsCost(1, null), new TapUntappedPermanentsCost(2, null),
                 new DiscardCardCastingCost())));
 
@@ -137,7 +136,7 @@ class CastCostsTest {
     @DisplayName("A flashback's graveyard exiles are listed with how many cards each asks for, or 0 for any number")
     void flashbackListsItsGraveyardExileCounts() {
         UUID ownerId = UUID.randomUUID();
-        Card spell = graveyardCard(ownerId, new FlashbackCast(List.of(new ManaCastingCost("{1}"),
+        Card spell = graveyardCard(ownerId, new FlashbackCast("{1}", List.of(
                 new ExileNCardsFromGraveyardCastingCost(null, "other cards", 3),
                 ExileNCardsFromGraveyardCastingCost.anyNumberWithCardTypes(4))));
 
@@ -428,8 +427,8 @@ class CastCostsTest {
     @Test
     @DisplayName("An alternative cost lists each of its costs that takes objects as its own part, in order")
     void alternativeCostListsItsObjectCostsInOrder() {
-        HandAlternativeCost alternative = HandAlternativeCost.printed(new AlternateHandCast(List.of(
-                new ManaCastingCost("{1}"), new SacrificePermanentsCost(2, null), new LifeCastingCost(2),
+        HandAlternativeCost alternative = HandAlternativeCost.printed(new AlternateHandCast("{1}", List.of(
+                new SacrificePermanentsCost(2, null), new LifeCastingCost(2),
                 new ExileCardsFromHandCastingCost(null, "blue", 2), new DiscardCardCastingCost(),
                 new DiscardCardCastingCost(), new ExileCardFromGraveyardCastingCost(null, null))));
 
