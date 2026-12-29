@@ -416,8 +416,6 @@ public class StackEntry {
     @Setter private boolean cyclingAbility;
     /** Whether this is a planeswalker loyalty ability, as opposed to another ability the planeswalker has. */
     @Setter private boolean loyaltyAbility;
-    /** Cards exiled from the graveyard to pay this spell's delve cost. */
-    @Setter private List<UUID> delvedCardIds = List.of();
     /** The cards exiled to pay this spell's delve cost, kept even after they leave exile (Soulflayer). */
     @Setter private List<Card> delvedCards = List.of();
     /**

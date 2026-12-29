@@ -54,7 +54,6 @@ public sealed interface DynamicAmount permits
         DistinctPowersAmongControlledCreatures,
         CardsDiscardedByTargetPlayerThisTurn,
         CardsDiscardedOrCycledThisTurn,
-        CardsDelved,
         CardsExiledWithSource,
         CardsInExile,
         SuspendedCards,

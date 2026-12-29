@@ -479,7 +479,6 @@ public class CopySupport {
         copy.setActivatedAbilityExiledCardIds(source.getActivatedAbilityExiledCardIds());
         copy.setActivatedAbilityExiledCards(source.getActivatedAbilityExiledCards());
         copy.setCardsMilledAsActivationCost(source.getCardsMilledAsActivationCost());
-        copy.setDelvedCardIds(source.getDelvedCardIds());
         copy.setDelvedCards(source.getDelvedCards());
         copy.setRevealedPowerCostCard(source.getRevealedPowerCostCard());
         copy.setRevealedPowerCostCardLastKnownPower(source.getRevealedPowerCostCardLastKnownPower());

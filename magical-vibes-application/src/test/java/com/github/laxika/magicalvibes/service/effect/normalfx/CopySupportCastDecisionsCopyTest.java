@@ -92,7 +92,6 @@ class CopySupportCastDecisionsCopyTest {
         original.setSacrificedToughness(5);
         original.setExiledCostCardId(exiled.getId());
         original.setExiledCostCardSnapshot(exiled);
-        original.setDelvedCardIds(List.of(delved.getId()));
         original.setDelvedCards(List.of(delved));
         original.setRevealedPowerCostCard(revealed);
         original.setRevealedPowerCostCardLastKnownPower(6);
@@ -105,7 +104,6 @@ class CopySupportCastDecisionsCopyTest {
         assertThat(copy.getSacrificedToughness()).isEqualTo(5);
         assertThat(copy.getExiledCostCardId()).isEqualTo(exiled.getId());
         assertThat(copy.getExiledCostCardSnapshot()).isSameAs(exiled);
-        assertThat(copy.getDelvedCardIds()).containsExactly(delved.getId());
         assertThat(copy.getDelvedCards()).containsExactly(delved);
         assertThat(copy.getRevealedPowerCostCard()).isSameAs(revealed);
         assertThat(copy.getRevealedPowerCostCardLastKnownPower()).isEqualTo(6);

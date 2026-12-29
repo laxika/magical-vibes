@@ -540,16 +540,6 @@ else and, for an effect, what the card says.
 
 ---
 
-## 159. `CardsDelved` and what feeds it have no user
-**Found:** 2026-12-28, by a scan for constructors without a caller
-
-No card and no service creates the amount `CardsDelved`; Murktide Regent, for which it was made, counts `CardsExiledWithSource`. Only for it `AmountEvaluationService` has a
-branch and `countDelvedCards`, and `StackEntry.delvedCardIds` is set by `SpellCastingService` and copied by `CopySupport`.
-
-**Likely fix:** delete the record, its branch, the stack entry's field with its two writers and the lines on it in `EFFECTS_INDEX.md` and `EFFECTS_QUICK_REFERENCE.md`.
-
----
-
 ## 160. Two kinds of graveyard targets still have checks of their own
 **Found:** 2026-12-28, while giving a spell's and an ability's graveyard targets one description
 

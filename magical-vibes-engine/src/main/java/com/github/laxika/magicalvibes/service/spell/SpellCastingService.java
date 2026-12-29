@@ -6600,7 +6600,6 @@ public class SpellCastingService {
             // "The creature tapped to pay this spell's additional cost" is Subjects.paidAsCost().
             entry.setChosenCostPermanentIds(additionalCostPayment.tappedPermanentIds());
         }
-        entry.setDelvedCardIds(additionalCostPayment.delvedCardIds());
         entry.setDelvedCards(delvedCardsOf(gameData, additionalCostPayment.delvedCardIds()));
         stampSacrificedCostSnapshot(entry, additionalCostPayment);
         if (cast.additionalCosts().chooseCreatureOrRevealCreatureCardCost() != null) {

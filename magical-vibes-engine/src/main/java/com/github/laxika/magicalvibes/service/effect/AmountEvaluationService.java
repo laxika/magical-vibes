@@ -69,7 +69,6 @@ import com.github.laxika.magicalvibes.model.amount.TriggeringSpellModeCount;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongPermanentsSacrificedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongControlledPermanents;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongSpellsCastThisTurn;
-import com.github.laxika.magicalvibes.model.amount.CardsDelved;
 import com.github.laxika.magicalvibes.model.amount.CardsDiscardedByTargetPlayerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardsDiscardedOrCycledThisTurn;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
@@ -656,8 +655,6 @@ public class AmountEvaluationService {
                     countSuspendedCards(gameData, c, ctx);
             case CardsExiledWithSource c ->
                     countCardsExiledWithSource(gameData, c, ctx);
-            case CardsDelved delved ->
-                    countDelvedCards(gameData, delved, ctx);
             case GreatestManaValueAmongCardsExiledWithSource ignored ->
                     greatestManaValueAmongCardsExiledWithSource(gameData, ctx);
             case ForetoldCardsInExile c ->
@@ -3420,21 +3417,6 @@ public class AmountEvaluationService {
                 if (gameData.isSuspended(exiled.card().getId())) {
                     matches++;
                 }
-            }
-        }
-        return matches;
-    }
-
-    private int countDelvedCards(GameData gameData, CardsDelved count, AmountContext ctx) {
-        if (ctx.stackEntry() == null) {
-            return 0;
-        }
-        int matches = 0;
-        for (UUID cardId : ctx.stackEntry().getDelvedCardIds()) {
-            var exiledCard = gameData.findExiledCard(cardId);
-            if (exiledCard != null && !exiledCard.card().isToken()
-                    && predicateEvaluationService.matchesCardPredicate(exiledCard.card(), count.filter(), null, gameData)) {
-                matches++;
             }
         }
         return matches;
