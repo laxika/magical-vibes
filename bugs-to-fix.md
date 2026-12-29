@@ -683,3 +683,13 @@ CR 707.10c): the copy keeps its target and its controller is not asked. `CopyCon
 `TargetLegalityService.isLegalNewTarget` judges an ability with one target by `checkAbilityTargeting` and the target zone, which is empty for a card kept in `targetCardIds`;
 it needs `isLegalNewCardTarget` there. Any trigger with an event player or object and one target card in a graveyard is concerned. Test: the copy offers both cards of the damaged
 player's graveyard and none of its controller's.
+
+---
+
+## 751. A cast that splices never asks which replacement effect applies to the permanents it sacrifices
+
+**Found:** 2026-12-29, reading `SpellCastingService.askCastCostSacrificesFirst` while testing the splice costs (a debug run confirmed the ids reach it and no question follows).
+
+CR 616.1: when several replacement effects apply to a permanent leaving, its controller chooses one. A cast asks that before anything is paid and is then made again, but only while nothing has been logged since it began (`CastStartState.logSize`). `resolveAndAppendSpliceEffects` logs "X splices Y onto Z" as the choices are worked out, before that check, so a cast that splices is never asked, whichever cost makes the sacrifice.
+
+Likely fix: log the spliced cards once the cast is past the questions (where the alternative cost is logged). Test: splice a card onto a spell with casualty or a kicker sacrifice and sacrifice a Gravebane Zombie while the opponent controls Kalitas, Traitor of Ghet.
