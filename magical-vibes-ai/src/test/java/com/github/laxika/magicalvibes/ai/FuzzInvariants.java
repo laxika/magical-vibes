@@ -212,7 +212,9 @@ final class FuzzInvariants {
      * cease to exist). Permanents are counted via {@link Permanent#cardsLeavingBattlefield()}
      * because those are the objects the engine moves between zones (transformed
      * permanents carry a different face on {@code getCard()}, and melded or merged ones and a
-     * Werewhat with an exiled card as its back face are made of several cards). A card's back face is counted
+     * Werewhat with an exiled card as its back face are made of several cards). Spells are counted via
+     * {@link StackEntry#getPhysicalCard()} for the same reason: a spell cast as an Adventure has the
+     * Adventure on {@code getCard()}, a face with an id of its own. A card's back face is counted
      * too, because two physical cards can become one modal double-faced card for the rest of
      * the game (Blurry Visionary): the card put behind lives on only as the fused card's back
      * face. Ordinary double-faced cards get a fresh id for their back face, so counting it
@@ -268,8 +270,9 @@ final class FuzzInvariants {
                     || entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY) {
                 continue;
             }
-            if (entry.getCard() != null) {
-                countCard(entry.getCard(), counts);
+            Card physicalCard = entry.getPhysicalCard();
+            if (physicalCard != null) {
+                countCard(physicalCard, counts);
             }
         }
     }

@@ -4,13 +4,16 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.cards.b.BlackerLotus;
 import com.github.laxika.magicalvibes.cards.b.BlurryVisionary;
+import com.github.laxika.magicalvibes.cards.b.BrazenBorrower;
 import com.github.laxika.magicalvibes.cards.d.DelverOfSecrets;
+import com.github.laxika.magicalvibes.cards.e.EpicExperiment;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Helvault;
 import com.github.laxika.magicalvibes.cards.i.IntangibleVibes;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Shahrazad;
+import com.github.laxika.magicalvibes.cards.t.ThousandYearStorm;
 import com.github.laxika.magicalvibes.cards.t.TimeSidewalk;
 import com.github.laxika.magicalvibes.cards.w.Werewhat;
 
@@ -488,6 +491,66 @@ class FuzzInvariantsTest {
     }
 
     @Test
+    @DisplayName("A card cast as its Adventure is counted while the Adventure is on the stack and after it resolves")
+    void adventureSpellIsCountedByConservation() {
+        Card borrower = castPettyTheftFromHand();
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Petty Theft"));
+        assertThat(checkTwice()).isNull();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(borrower.getId())).isNotNull();
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("A card cast as its Adventure that vanishes from the stack is reported by conservation")
+    void vanishedAdventureSpellIsReportedByConservation() {
+        castPettyTheftFromHand();
+
+        gd.stack.clear();
+
+        assertThat(invariants.check(gd)).isNull();
+        assertThat(invariants.check(gd)).contains("Brazen Borrower").contains("found 0 times");
+    }
+
+    @Test
+    @DisplayName("A card Epic Experiment casts as its Adventure is counted while Thousand-Year Storm copies the spell")
+    void copiedAdventureSpellCastFromExileIsCountedByConservation() {
+        Card borrower = new BrazenBorrower();
+        Card experiment = new EpicExperiment();
+        harness.addToBattlefield(player1, new ThousandYearStorm());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(borrower));
+        harness.setHand(player1, List.of(experiment));
+        invariants = new FuzzInvariants(harness.getGameQueryService(), Map.of(
+                borrower.getId(), borrower.getName(), experiment.getId(), experiment.getName()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castSorcery(player1, 0, 2);
+        while (!gd.interaction.isAwaitingInput() && !gd.stack.isEmpty()) {
+            harness.passBothPriorities();
+        }
+        harness.castInTurn(player1, List.of(borrower.getId()));
+        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(checkTwice()).isNull();
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.stack).extracting(StackEntry::isCopy).containsExactly(false, true);
+        assertThat(checkTwice()).isNull();
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
     @DisplayName("A card Blurry Visionary fuses behind another as its back face is counted by conservation")
     void cardFusedAsBackFaceIsCountedByConservation() {
         Card front = new GrizzlyBears();
@@ -647,6 +710,19 @@ class FuzzInvariantsTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         return lotus;
+    }
+
+    /** Casts a tracked Brazen Borrower from hand as its Adventure, targeting an opponent's creature, and returns it. */
+    private Card castPettyTheftFromHand() {
+        Card borrower = new BrazenBorrower();
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(borrower));
+        invariants = new FuzzInvariants(harness.getGameQueryService(),
+                Map.of(borrower.getId(), borrower.getName()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAdventure(player1, 0, target.getId());
+        return borrower;
     }
 
     /** Resolves Blurry Visionary over a two-card library, putting {@code front} in front of {@code back}. */
