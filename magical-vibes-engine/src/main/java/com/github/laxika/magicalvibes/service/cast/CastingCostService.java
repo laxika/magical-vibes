@@ -2412,6 +2412,17 @@ public class CastingCostService {
     }
 
     /**
+     * {@link #withinPayableLife} for a special action's {@code cost}: "players can't pay life to cast spells or activate
+     * abilities" doesn't stop it, being unable to lose life does (CR 116.2, 119.8).
+     */
+    public List<ManaCost> withinPayableLifeForSpecialAction(GameData gameData, UUID playerId, ManaCost cost) {
+        return cost.hasPhyrexianMana()
+                ? cost.withPhyrexianLifeAtMost(gameQueryService.canPlayerLoseLife(gameData, playerId)
+                        ? gameData.getLife(playerId) : 0)
+                : List.of(cost);
+    }
+
+    /**
      * Whether {@code pool} pays the mana of {@code spell}'s total cost, {@code cost} with {@code additionalCost} more
      * generic mana, whatever cost it is cast for from {@code sourceZone}, with all that may pay a part of it: mana of any
      * type, life for black mana (K'rrik), cards exiled for delve (CR 702.66a), creatures tapped for convoke (CR 702.51a)

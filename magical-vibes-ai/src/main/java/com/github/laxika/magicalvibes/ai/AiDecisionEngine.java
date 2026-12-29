@@ -619,7 +619,7 @@ public abstract class AiDecisionEngine {
         if (choice != null && aiPlayer.getId().equals(choice.playerId())) {
             ManaBill bill = new ManaBill(new ManaCost(choice.manaCost()), new ManaPaidFor.SpecialAction(
                     ManaPaidFor.SpecialActionKind.TURN_FACE_UP,
-                    gameQueryService.findPermanentById(gameData, choice.permanentId()), null), PaymentWorth.ONLY_TAPS);
+                    gameQueryService.findPermanentById(gameData, choice.request().permanentId()), null), PaymentWorth.ONLY_TAPS);
             PaymentResult payment = costPayment.payMost(gameData, aiPlayer.getId(), choice.maxValue(), bill::withX,
                     manaTapAction());
             if (payment == PaymentResult.UNPAID) {

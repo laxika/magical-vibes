@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
 import com.github.laxika.magicalvibes.model.effect.ExertSelfCost;
 import com.github.laxika.magicalvibes.model.effect.ExileArtifactsWithTotalManaValueCost;
 import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
+import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
 import com.github.laxika.magicalvibes.model.effect.RevealXCardsFromHandCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -165,6 +166,47 @@ class AbilityOnlyCostHandlersTest extends BaseCardTest {
 
             assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
             assertThat(log()).anyMatch(line -> line.contains("reveals Llanowar Elves, Giant Growth as a cost."));
+        }
+
+        @Test
+        @DisplayName("Reveals one matching card and gives its mana value as X when the cost tracks it")
+        void revealsOneMatchingCard() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            CostContext context = CostContext.turningFaceUp(gd, player1, bears);
+            Card angel = new SerraAngel();
+            Card shock = new Shock();
+            harness.setHand(player1, List.of(angel, shock));
+            RevealCardFromHandCost cost = new RevealCardFromHandCost(
+                    new CardColorPredicate(CardColor.WHITE), "white", true);
+
+            assertThat(handler(cost).candidates(context, cost, 0).handCards()).containsExactly(angel);
+            assertThat(handler(cost).check(context, cost, 0, CostObjects.NONE).map(GameText::renderPublic))
+                    .contains("Must reveal white card");
+            assertThat(handler(cost).check(context, cost, 0, CostObjects.handCards(List.of(shock)))
+                    .map(GameText::renderPublic)).contains("Revealed card must be white card");
+
+            PaidCost paid = pay(cost, context, 0, CostObjects.handCards(List.of(angel)));
+
+            assertThat(paid.xValue()).isEqualTo(5);
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(angel, shock);
+            assertThat(log()).anyMatch(line -> line.contains(
+                    "reveals Serra Angel from their hand to turn Grizzly Bears face up."));
+        }
+
+        @Test
+        @DisplayName("The spell being cast can't be the card revealed, and an optional reveal needs none")
+        void spellCannotRevealItself() {
+            Card growth = new GiantGrowth();
+            harness.setHand(player1, List.of(growth));
+            CostContext context = CostContext.spellCast(gd, player1, growth);
+            RevealCardFromHandCost cost = new RevealCardFromHandCost(new CardColorPredicate(CardColor.GREEN), "green");
+            RevealCardFromHandCost optional = RevealCardFromHandCost.optional(cost.predicate(), cost.label());
+
+            assertThat(handler(cost).canPay(context, cost, 0)).isFalse();
+            assertThat(handler(cost).check(context, cost, 0, CostObjects.NONE).map(GameText::renderPublic))
+                    .contains("Must reveal green card to cast Giant Growth");
+            assertThat(handler(optional).canPay(context, optional, 0)).isTrue();
+            assertThat(handler(optional).check(context, optional, 0, CostObjects.NONE)).isEmpty();
         }
 
         @Test

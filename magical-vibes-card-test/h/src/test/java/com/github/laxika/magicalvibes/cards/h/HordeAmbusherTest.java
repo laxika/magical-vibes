@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.cards.c.CanyonLurkers;
@@ -144,5 +145,22 @@ class HordeAmbusherTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("A manifested one whose mana cost is payable too still reveals the named card for its morph cost")
+    void manifestedOneRevealsTheNamedCardForTheMorphCost() {
+        Permanent ambusher = addCreatureReady(player1, new HordeAmbusher());
+        ambusher.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        ambusher.setManifested(true);
+        harness.setHand(player1, List.of(new CanyonLurkers()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.turnFaceUp(player1, 0, 0);
+        harness.handleListChoice(player1, "Morph cost");
+
+        assertThat(ambusher.isFaceDown()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
     }
 }

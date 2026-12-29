@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -19,7 +19,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class FathomSeer extends Card {
 
     public FathomSeer() {
-        addMorph("{0}", new ReturnPermanentsCost(2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND)));
+        addMorph("{0}", ReturnPermanentToHandCost.youControl(
+                2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND), "Islands"));
         addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS), new DrawCardEffect(2));
     }
 }

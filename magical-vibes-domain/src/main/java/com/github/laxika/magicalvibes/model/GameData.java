@@ -2125,11 +2125,9 @@ public class GameData {
     /**
      * Turning a face-down permanent face up (a special action, CR 116.2b) stopped once its costs were validated and
      * before any of them was paid, so that a permanent its morph cost sacrifices could have its death replacement
-     * chosen first (CR 616.1): the request to make again once every answer is in. The face-down permanent and the
-     * cost's permanents are named by id.
+     * chosen first (CR 616.1): the request to make again once every answer is in.
      */
-    public record TurnFaceUpReplay(Player player, UUID permanentId, Integer revealedHandCardIndex,
-                                   java.util.List<UUID> costPermanentIds, Integer xValue, Boolean payMorphCost)
+    public record TurnFaceUpReplay(Player player, TurnFaceUpRequest request)
             implements DeathReplacementChoiceReplay {
     }
 

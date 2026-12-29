@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.condition.EntryFactCondition;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -27,7 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
@@ -319,16 +317,8 @@ public class Card {
     private boolean spellmorph;
     /** Optional dynamic generic reduction applied to the morph/disguise face-up cost. */
     private DynamicAmount morphCostReduction;
-    /** Optional card-reveal component of a morph face-up cost. */
-    private RevealCardsFromHandCastingCost morphRevealCost;
-    /** Optional permanent-return component of a morph face-up cost. */
-    private ReturnPermanentsCost morphAdditionalCost;
-    /** Optional permanent-sacrifice component of a morph face-up cost. */
-    private SacrificePermanentsCost morphSacrificeCost;
-    /** Optional discard component of a morph face-up cost. */
-    private DiscardCardTypeCost morphDiscardCost;
-    /** Optional life component of a morph face-up cost. */
-    private LifeCastingCost morphLifeCost;
+    /** What a morph/disguise face-up cost takes besides mana ("Morph—Sacrifice another creature"), in payment order. */
+    private List<CostEffect> morphNonManaCosts = List.of();
     /** Card-specific "cast this spell only when …" restriction, or null for normal timing. Defiant Stand. */
     private SpellCastTimingRestriction spellCastTimingRestriction;
     /**
@@ -506,11 +496,7 @@ public class Card {
         this.morphCost = source.morphCost;
         this.spellmorph = source.spellmorph;
         this.morphCostReduction = source.morphCostReduction;
-        this.morphRevealCost = source.morphRevealCost;
-        this.morphAdditionalCost = source.morphAdditionalCost;
-        this.morphSacrificeCost = source.morphSacrificeCost;
-        this.morphDiscardCost = source.morphDiscardCost;
-        this.morphLifeCost = source.morphLifeCost;
+        this.morphNonManaCosts = source.morphNonManaCosts;
         this.spellCastTimingRestriction = source.spellCastTimingRestriction;
         this.castCondition = source.castCondition;
         this.flashCastCondition = source.flashCastCondition;
@@ -643,11 +629,7 @@ public class Card {
         this.morphCost = face.morphCost;
         this.spellmorph = face.spellmorph;
         this.morphCostReduction = face.morphCostReduction;
-        this.morphRevealCost = face.morphRevealCost;
-        this.morphAdditionalCost = face.morphAdditionalCost;
-        this.morphSacrificeCost = face.morphSacrificeCost;
-        this.morphDiscardCost = face.morphDiscardCost;
-        this.morphLifeCost = face.morphLifeCost;
+        this.morphNonManaCosts = face.morphNonManaCosts;
         this.spellCastTimingRestriction = face.spellCastTimingRestriction;
         this.castCondition = face.castCondition;
         this.flashCastCondition = face.flashCastCondition;
@@ -887,11 +869,7 @@ public class Card {
         morphCost = null;
         spellmorph = false;
         morphCostReduction = null;
-        morphRevealCost = null;
-        morphAdditionalCost = null;
-        morphSacrificeCost = null;
-        morphDiscardCost = null;
-        morphLifeCost = null;
+        morphNonManaCosts = List.of();
         targetGroups.clear();
         effectTargetIndexMap.clear();
         abilities.clear();
@@ -2337,115 +2315,31 @@ public class Card {
         addCastingOption(new PrototypeCast(manaCost, color, power, toughness));
     }
 
-    /** Adds morph and its standard face-down alternate casting cost. */
-    public void addMorph(String morphCost) {
-        assertMutable();
-        this.morphCost = morphCost;
-        this.spellmorph = false;
-        this.morphCostReduction = null;
-        this.morphRevealCost = null;
-        this.morphAdditionalCost = null;
-        this.morphSacrificeCost = null;
-        this.morphDiscardCost = null;
-        this.morphLifeCost = null;
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
+    /**
+     * Adds morph or disguise and its standard face-down alternate casting cost: the face-up cost is the mana
+     * {@code morphCost} ("{0}" when it takes none) and {@code nonManaCosts} with it.
+     */
+    public void addMorph(String morphCost, CostEffect... nonManaCosts) {
+        setMorph(morphCost, false, null, List.of(nonManaCosts));
     }
 
     /** Adds morph/disguise with a dynamic generic reduction to its face-up cost. */
     public void addMorph(String morphCost, DynamicAmount morphCostReduction) {
-        assertMutable();
-        this.morphCost = morphCost;
-        this.spellmorph = false;
-        this.morphCostReduction = morphCostReduction;
-        this.morphRevealCost = null;
-        this.morphAdditionalCost = null;
-        this.morphSacrificeCost = null;
-        this.morphDiscardCost = null;
-        this.morphLifeCost = null;
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
-    }
-
-    /** Adds morph with a permanent-return component to its face-up cost. */
-    public void addMorph(String morphCost, ReturnPermanentsCost additionalCost) {
-        assertMutable();
-        this.morphCost = morphCost;
-        this.spellmorph = false;
-        this.morphCostReduction = null;
-        this.morphRevealCost = null;
-        this.morphAdditionalCost = additionalCost;
-        this.morphSacrificeCost = null;
-        this.morphDiscardCost = null;
-        this.morphLifeCost = null;
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
-    }
-
-    /** Adds morph whose face-up cost includes sacrificing matching permanents. */
-    public void addMorph(String morphCost, SacrificePermanentsCost additionalCost) {
-        assertMutable();
-        this.morphCost = morphCost;
-        this.spellmorph = false;
-        this.morphCostReduction = null;
-        this.morphRevealCost = null;
-        this.morphAdditionalCost = null;
-        this.morphSacrificeCost = additionalCost;
-        this.morphDiscardCost = null;
-        this.morphLifeCost = null;
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
-    }
-
-    /** Adds morph whose face-up cost is discarding a card matching the supplied cost. */
-    public void addMorph(String morphCost, DiscardCardTypeCost additionalCost) {
-        assertMutable();
-        this.morphCost = morphCost;
-        this.spellmorph = false;
-        this.morphCostReduction = null;
-        this.morphRevealCost = null;
-        this.morphAdditionalCost = null;
-        this.morphSacrificeCost = null;
-        this.morphDiscardCost = additionalCost;
-        this.morphLifeCost = null;
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
-    }
-
-    /** Adds morph whose face-up cost includes a life payment. */
-    public void addMorph(String morphCost, LifeCastingCost additionalCost) {
-        assertMutable();
-        this.morphCost = morphCost;
-        this.spellmorph = false;
-        this.morphCostReduction = null;
-        this.morphRevealCost = null;
-        this.morphAdditionalCost = null;
-        this.morphSacrificeCost = null;
-        this.morphDiscardCost = null;
-        this.morphLifeCost = additionalCost;
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
-    }
-
-    /** Adds morph whose face-up cost is revealing a matching card from hand. */
-    public void addMorphWithRevealCost(CardPredicate revealPredicate, String revealLabel) {
-        assertMutable();
-        this.morphCost = "{0}";
-        this.spellmorph = false;
-        this.morphCostReduction = null;
-        this.morphRevealCost = new RevealCardsFromHandCastingCost(revealPredicate, revealLabel);
-        this.morphAdditionalCost = null;
-        this.morphSacrificeCost = null;
-        this.morphDiscardCost = null;
-        this.morphLifeCost = null;
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
+        setMorph(morphCost, false, morphCostReduction, List.of());
     }
 
     /** Adds spellmorph and its standard face-down alternate casting cost. */
     public void addSpellmorph(String spellmorphCost) {
+        setMorph(spellmorphCost, true, null, List.of());
+    }
+
+    private void setMorph(String morphCost, boolean spellmorph, DynamicAmount morphCostReduction,
+                          List<CostEffect> nonManaCosts) {
         assertMutable();
-        this.morphCost = spellmorphCost;
-        this.spellmorph = true;
-        this.morphCostReduction = null;
-        this.morphRevealCost = null;
-        this.morphAdditionalCost = null;
-        this.morphSacrificeCost = null;
-        this.morphDiscardCost = null;
-        this.morphLifeCost = null;
+        this.morphCost = morphCost;
+        this.spellmorph = spellmorph;
+        this.morphCostReduction = morphCostReduction;
+        this.morphNonManaCosts = nonManaCosts;
         addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
     }
 
@@ -2459,11 +2353,7 @@ public class Card {
         this.morphCost = source.morphCost;
         this.spellmorph = source.spellmorph;
         this.morphCostReduction = source.morphCostReduction;
-        this.morphRevealCost = source.morphRevealCost;
-        this.morphAdditionalCost = source.morphAdditionalCost;
-        this.morphSacrificeCost = source.morphSacrificeCost;
-        this.morphDiscardCost = source.morphDiscardCost;
-        this.morphLifeCost = source.morphLifeCost;
+        this.morphNonManaCosts = source.morphNonManaCosts;
     }
 
     public <T extends CastingOption> Optional<T> getCastingOption(Class<T> type) {

@@ -54,7 +54,7 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
             case X -> xValue <= 0 ? !cost.requireAtLeastOne()
                     : candidates(context, cost, xValue).permanentIds().size() >= xValue;
             case ALL -> allMatching(context, cost).stream()
-                    .allMatch(permanent -> gameQueryService.canSacrificePermanentForCosts(context.gameData(), permanent));
+                    .allMatch(permanent -> support.canSacrifice(context, permanent));
             case HALF_ROUNDED_UP -> candidates(context, cost, xValue).permanentIds().size()
                     >= cost.halfOf(allMatching(context, cost).size());
         };
@@ -70,7 +70,7 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
         requirePayableForm(context, cost);
         if (cost.allForm()) {
             return CostObjects.permanents(allMatching(context, cost).stream()
-                    .filter(permanent -> gameQueryService.canSacrificePermanentForCosts(context.gameData(), permanent))
+                    .filter(permanent -> support.canSacrifice(context, permanent))
                     .map(Permanent::getId)
                     .toList());
         }

@@ -26,7 +26,7 @@ class TurnFaceUpXValueChoiceAiStrategy
 
         ManaPool pool = ctx.gameData().playerManaPools.get(interaction.playerId());
         ManaPaidFor paidFor = new ManaPaidFor.SpecialAction(ManaPaidFor.SpecialActionKind.TURN_FACE_UP,
-                ctx.gameQueryService().findPermanentById(ctx.gameData(), interaction.permanentId()), null);
+                ctx.gameQueryService().findPermanentById(ctx.gameData(), interaction.request().permanentId()), null);
         int payableX = pool == null ? 0 : new ManaCost(interaction.manaCost())
                 .calculateMaxX(pool, ctx.gameActions().manaSpendContext(ctx.gameData(), pool, paidFor), 0);
         int chosenValue = Math.min(interaction.maxValue(), payableX);

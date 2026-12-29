@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.cards.e.ExiledDoomsayer;
+import com.github.laxika.magicalvibes.cards.a.AngelOfJubilation;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -120,5 +122,39 @@ class ZombieCutthroatTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         return findPermanent(player1, "Zombie Cutthroat");
+    }
+
+    @Test
+    @CardUsed(AngelOfJubilation.class)
+    @DisplayName("Turning it face up is a special action, so an Angel of Jubilation doesn't stop the life payment")
+    void prohibitionOnPayingLifeForSpellsAndAbilitiesDoesNotApply() {
+        harness.addToBattlefield(player2, new AngelOfJubilation());
+        Permanent cutthroat = castFaceDown();
+        harness.setLife(player1, 10);
+
+        harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(cutthroat));
+
+        assertThat(cutthroat.isFaceDown()).isFalse();
+        harness.assertLife(player1, 5);
+    }
+
+    @Test
+    @CardUsed(ExiledDoomsayer.class)
+    @DisplayName("A player who can't lose life spends no mana on the refused turn-up")
+    void refusedLifePaymentSpendsNoMana() {
+        harness.addToBattlefield(player2, new ExiledDoomsayer());
+        Permanent cutthroat = castFaceDown();
+        harness.setLife(player1, 10);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
+                new PlayersCantLoseLifeEffect(Subjects.you()), player1.getId(), Duration.UNTIL_END_OF_TURN));
+
+        assertThatThrownBy(() -> harness.turnFaceUp(
+                player1, gd.playerBattlefields.get(player1.getId()).indexOf(cutthroat)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(cutthroat.isFaceDown()).isTrue();
+        harness.assertLife(player1, 10);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
     }
 }

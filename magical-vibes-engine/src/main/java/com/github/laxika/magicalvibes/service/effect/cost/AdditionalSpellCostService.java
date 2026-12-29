@@ -2588,12 +2588,7 @@ public class AdditionalSpellCostService {
         if (effectiveIndex < 0 || effectiveIndex >= hand.size()) {
             throw new IllegalStateException("Must reveal " + label + " to cast " + card.getName());
         }
-        Card toReveal = hand.get(effectiveIndex);
-        if (toReveal.getId().equals(card.getId())
-                || (cost.predicate() != null
-                && !predicateEvaluationService.matchesCardPredicate(toReveal, cost.predicate(), toReveal.getId(), gameData))) {
-            throw new IllegalStateException("Revealed card must be " + label);
-        }
+        validateHandCards(gameData, player, card, cost, 0, List.of(hand.get(effectiveIndex)));
         return effectiveIndex;
     }
 

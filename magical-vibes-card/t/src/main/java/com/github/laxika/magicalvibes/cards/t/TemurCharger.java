@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -15,7 +16,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class TemurCharger extends Card {
 
     public TemurCharger() {
-        addMorphWithRevealCost(new CardColorPredicate(CardColor.GREEN), "green");
+        addMorph("{0}", new RevealCardFromHandCost(new CardColorPredicate(CardColor.GREEN), "green"));
         target(TargetFilters.creature())
                 .addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),
                         new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));

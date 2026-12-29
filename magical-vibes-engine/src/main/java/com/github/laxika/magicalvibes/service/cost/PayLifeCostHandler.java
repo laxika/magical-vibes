@@ -102,9 +102,12 @@ public class PayLifeCostHandler implements CostHandler<PayLifeCost> {
             case SPELL_CAST -> gameQueryService.canPayLifeForCosts(gameData, context.payerId());
             case ACTIVATION -> gameQueryService.canPayLifeForCosts(gameData, manaAbility)
                     && gameQueryService.canPlayerLoseLife(gameData, context.payerId());
-            case RESOLUTION -> gameQueryService.canPlayerLoseLife(gameData, context.payerId());
+            case SPECIAL_ACTION, RESOLUTION -> gameQueryService.canPlayerLoseLife(gameData, context.payerId());
         };
         if (!allowed) {
+            if (context.purpose() == CostPurpose.SPECIAL_ACTION) {
+                return Optional.of(GameText.plain("Cannot pay life to turn the permanent face up"));
+            }
             return Optional.of(GameText.plain(context.purpose() == CostPurpose.SPELL_CAST && context.source() != null
                     ? "Players can't pay life to cast " + context.source().getName()
                     : "Players can't pay life to activate abilities"));

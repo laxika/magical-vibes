@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PutCardExiledWithSourceIntoGraveyardCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CasualtyCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.RevealCardFromHandCostHandler;
 import com.github.laxika.magicalvibes.service.cost.SacrificeCreaturesWithTotalPowerCostHandler;
 import com.github.laxika.magicalvibes.service.cost.SacrificeDistinctNamePermanentsCostHandler;
 import com.github.laxika.magicalvibes.service.cost.SacrificePermanentCostHandler;
@@ -203,6 +204,7 @@ public final class TestCostHandlers {
                         graveyardService, exileService, gameLogService),
                 new ExileInstantOrSorcerySpellCostHandler(gameLogService),
                 new RevealHandCostHandler(null),
+                new RevealCardFromHandCostHandler(hand, gameQueryService, null, gameLogService),
                 new RevealXCardsFromHandCostHandler(predicateEvaluationService, null, gameLogService),
                 new RevealTwoCardsSharingColorCostHandler(gameLogService),
                 new RevealChosenPlayerCostHandler(gameQueryService, gameLogService),

@@ -74,7 +74,7 @@ public class PermanentSacrificePaymentSupport {
      * The payer's permanents matching {@code filter} ({@code null}: any) that they could choose to sacrifice for the
      * cost, in battlefield order, without the cost's source permanent when {@code excludeSource} ("another"). For a
      * spell or an activated ability that is every permanent no cost prohibition or "can't be sacrificed" keeps, nor
-     * one that can't be chosen (one chosen for another of the activation's costs is refused as the costs are checked,
+     * one that can't be chosen; for a special action the prohibitions, which name spells and abilities, don't count (one chosen for another of the activation's costs is refused as the costs are checked,
      * {@code ActivationCosts.requireDistinctSacrifices}); for a resolving effect's
      * cost the payer's permanents its controller's effects could make them sacrifice (Sigarda, Host of Herons), the
      * filter judged from the resolving entry (CR 608.2d, 701.21a).
@@ -92,17 +92,29 @@ public class PermanentSacrificePaymentSupport {
         return battlefield.stream()
                 .filter(permanent -> !excludeSource || sourceId == null || !permanent.getId().equals(sourceId))
                 .filter(permanent -> filter == null || matches(context, permanent, filter))
-                .filter(permanent -> gameQueryService.canChooseToSacrificeForCosts(gameData, permanent, filter))
+                .filter(permanent -> context.purpose() == CostPurpose.SPECIAL_ACTION
+                        ? canSacrifice(context, permanent) && !gameQueryService.cantBeChosen(gameData, permanent)
+                        : gameQueryService.canChooseToSacrificeForCosts(gameData, permanent, filter))
                 .toList();
     }
 
     /**
+     * Whether {@code permanent} could be sacrificed for the cost: for a special action whenever it isn't one that can't
+     * be sacrificed, as "players can't sacrifice creatures to cast spells or activate abilities" doesn't name it.
+     */
+    public boolean canSacrifice(CostContext context, Permanent permanent) {
+        return context.purpose() == CostPurpose.SPECIAL_ACTION
+                ? !gameQueryService.cantBeSacrificed(context.gameData(), permanent)
+                : gameQueryService.canSacrificePermanentForCosts(context.gameData(), permanent);
+    }
+
+    /**
      * Whether {@code permanent} matches {@code filter} as the cost reads it: from the activated ability's source
-     * ("another", "this creature"), plainly for a spell's cost.
+     * or the permanent turned face up ("another", "this creature"), plainly for a spell's cost.
      */
     public boolean matches(CostContext context, Permanent permanent, PermanentPredicate filter) {
         GameData gameData = context.gameData();
-        if (context.purpose() != CostPurpose.ACTIVATION || context.sourcePermanentId() == null) {
+        if (!context.judgedFromSourcePermanent()) {
             return predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter);
         }
         Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());

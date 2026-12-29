@@ -529,8 +529,8 @@ public sealed interface ChoiceContext {
         }
     }
 
-    /** Chooses between the printed creature mana cost and its morph cost for a manifested or cloaked card. */
-    record TurnFaceUpCostChoice(UUID permanentId) implements ChoiceContext {}
+    /** Chooses between the printed creature mana cost and its morph cost for a manifested or cloaked card, turned up as {@code request} says. */
+    record TurnFaceUpCostChoice(TurnFaceUpRequest request) implements ChoiceContext {}
 
     /** The controller chooses a dungeon or an outgoing room while resolving venture. */
     record VentureChoice(StackEntry sourceEntry, Dungeon dungeon, Map<String, Integer> rooms)

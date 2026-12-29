@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -17,7 +18,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class RuthlessRipper extends Card {
 
     public RuthlessRipper() {
-        addMorphWithRevealCost(new CardColorPredicate(CardColor.BLACK), "black");
+        addMorph("{0}", new RevealCardFromHandCost(new CardColorPredicate(CardColor.BLACK), "black"));
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"

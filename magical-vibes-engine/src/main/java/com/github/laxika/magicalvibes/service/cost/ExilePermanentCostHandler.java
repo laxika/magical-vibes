@@ -87,7 +87,7 @@ public class ExilePermanentCostHandler implements ChosenPermanentsCostHandler<Ex
     private static UUID exiledWithId(CostContext context, ExilePermanentCost cost) {
         return switch (context.purpose()) {
             case SPELL_CAST -> context.source() == null ? null : context.source().getId();
-            case ACTIVATION -> cost.trackWithSource() ? context.sourcePermanentId() : null;
+            case ACTIVATION, SPECIAL_ACTION -> cost.trackWithSource() ? context.sourcePermanentId() : null;
             case RESOLUTION -> null;
         };
     }

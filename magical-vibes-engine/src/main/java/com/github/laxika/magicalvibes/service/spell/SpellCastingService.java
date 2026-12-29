@@ -593,21 +593,12 @@ public class SpellCastingService {
                 gameData, player, card, cost, handCardIndex, spellCardIndex);
         if (effectiveIndex < 0) return resolvedXValue;
         Card toReveal = gameData.playerHands.get(player.getId()).get(effectiveIndex);
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " reveals ")
-                .card(toReveal)
-                .text(" from their hand to cast ")
-                .card(card)
-                .text(".")
-                .build());
-        cardRevealService.revealToAllPlayers(gameData, player.getId(), GameEventFact.RevealZone.HAND,
-                List.of(toReveal));
+        PaidCost paid = costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost,
+                resolvedXValue, CostObjects.handCards(List.of(toReveal)));
         if (cost.trackPower()) {
             gameData.pendingRevealedPowerCostCards.put(card.getId(), toReveal);
-            Integer power = gameQueryService.getEffectiveCardPower(gameData, toReveal);
-            return power == null ? 0 : Math.max(0, power);
         }
-        return cost.trackManaValue() ? gameData.manaValueOf(toReveal) : resolvedXValue;
+        return paid.xValue() != null ? paid.xValue() : resolvedXValue;
     }
 
     /** Pays the cost by choosing a controlled creature or revealing a creature card from hand. */
@@ -1967,9 +1958,9 @@ public class SpellCastingService {
         finishSpellCast(gameData, playerId, card);
     }
 
-    /** Validates the permanent choices for a morph face-up return cost before any cost is paid. */
-    public void validateMorphAdditionalCost(GameData gameData, Player player, ReturnPermanentsCost cost,
-                                             List<UUID> permanentIds) {
+    /** Validates the permanents named for a graveyard permission's return cost before any cost is paid. */
+    private void validateReturnedPermanents(GameData gameData, Player player, ReturnPermanentsCost cost,
+                                            List<UUID> permanentIds) {
         List<UUID> ids = permanentIds != null ? permanentIds : List.of();
         if (ids.size() != cost.count()) {
             throw new IllegalStateException("Must return exactly " + cost.count() + " permanents");
@@ -1991,86 +1982,6 @@ public class SpellCastingService {
                 throw new IllegalStateException("Return target does not match the required filter");
             }
         }
-    }
-
-    /** Returns the already-validated permanents for a morph face-up cost together. */
-    public void payMorphAdditionalCost(GameData gameData, Player player, Card card, ReturnPermanentsCost cost,
-                                        List<UUID> permanentIds) {
-        returnForCastingCost(gameData, player, card, permanentIds);
-    }
-
-
-    /** Validates the permanent choices for a morph face-up sacrifice cost before any cost is paid. */
-    public void validateMorphSacrificeCost(GameData gameData, Player player, UUID sourcePermanentId,
-                                           SacrificePermanentsCost cost, List<UUID> permanentIds) {
-        List<UUID> ids = permanentIds != null ? permanentIds : List.of();
-        if (ids.size() != cost.count()) {
-            throw new IllegalStateException("Must sacrifice exactly " + cost.count() + " permanents");
-        }
-        Set<UUID> uniqueIds = new HashSet<>();
-        List<Permanent> battlefield = gameData.playerBattlefields.get(player.getId());
-        for (UUID permanentId : ids) {
-            if (!uniqueIds.add(permanentId)) {
-                throw new IllegalStateException("Each permanent may be chosen only once");
-            }
-            Permanent toSacrifice = battlefield == null ? null : battlefield.stream()
-                    .filter(permanent -> permanent.getId().equals(permanentId))
-                    .findFirst()
-                    .orElse(null);
-            if (toSacrifice == null) {
-                throw new IllegalStateException("Sacrifice target not found on your battlefield");
-            }
-            if (!predicateEvaluationService.matchesPermanentPredicate(
-                    toSacrifice, cost.filter(), FilterContext.of(gameData).withSourcePermanentId(sourcePermanentId))) {
-                throw new IllegalStateException("Sacrifice target does not match the required filter");
-            }
-        }
-    }
-
-    /** Pays the already-validated permanents for a morph face-up sacrifice cost. */
-    public void payMorphSacrificeCost(GameData gameData, Player player, UUID sourcePermanentId, Card card,
-                                      SacrificePermanentsCost cost, List<UUID> permanentIds) {
-        sacrificeChosenForSpell(gameData, player, card, permanentIds, "a matching permanent",
-                permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, cost.filter(),
-                        FilterContext.of(gameData).withSourcePermanentId(sourcePermanentId)));
-    }
-
-    /** Validates the discard component of a morph face-up cost before any cost is paid. */
-    public void validateMorphDiscardCost(GameData gameData, Player player, Card card,
-                                         DiscardCardTypeCost cost, Integer discardHandCardIndex) {
-        additionalSpellCostService.validateDiscardCost(
-                gameData, player, card, cost, discardHandCardIndex, -1);
-    }
-
-    /** Pays the already-validated discard component of a morph face-up cost. */
-    public void payMorphDiscardCost(GameData gameData, Player player, Card card,
-                                    DiscardCardTypeCost cost, Integer discardHandCardIndex) {
-        int effectiveIndex = additionalSpellCostService.validateDiscardCost(
-                gameData, player, card, cost, discardHandCardIndex, -1);
-        handCardPaymentSupport.discard(CostContext.spellCast(gameData, player, card),
-                List.of(gameData.playerHands.get(player.getId()).get(effectiveIndex)),
-                line -> line.text(" to turn ").card(card).text(" face up."));
-    }
-
-    /**
-     * Validates the life component of a morph face-up cost before any cost is paid: a player who can't lose life can't
-     * pay life (CR 119.8). Turning a permanent face up is a special action, not a spell or an ability, so the "can't pay
-     * life to cast spells or activate abilities" prohibitions don't apply.
-     */
-    public void validateMorphLifeCost(GameData gameData, Player player, LifeCastingCost cost) {
-        UUID playerId = player.getId();
-        if (!gameQueryService.canPlayerLoseLife(gameData, playerId)) {
-            throw new IllegalStateException("Cannot pay life to turn the permanent face up");
-        }
-        if (gameData.getLife(playerId) < cost.amount()) {
-            throw new IllegalStateException("Not enough life to turn the permanent face up");
-        }
-    }
-
-    /** Pays the already-validated life component of a morph face-up cost. */
-    public void payMorphLifeCost(GameData gameData, Player player, Card card, LifeCastingCost cost) {
-        lifeSupport.applyLifePayment(gameData, player.getId(), cost.amount(), card.getName());
     }
 
     /**
@@ -7285,12 +7196,6 @@ public class SpellCastingService {
      * the cost and {@code additionalGenericCost} need. Leaving out cost reductions the payment applies later only
      * makes this pay more with life, so a Lich's Duel Mastery question it predicts may go unused, never unasked.
      */
-    private int phyrexianLifePayment(GameData gameData, UUID playerId, ManaPaidFor paidFor, String manaCost,
-                                     Integer phyrexianLifeCount, int xValue, int additionalGenericCost) {
-        return manaCost == null ? 0 : phyrexianLifePayment(gameData, playerId, paidFor, new ManaCost(manaCost),
-                phyrexianLifeCount, xValue, additionalGenericCost);
-    }
-
     private int phyrexianLifePayment(GameData gameData, UUID playerId, ManaPaidFor paidFor, ManaCost manaCost,
                                      Integer phyrexianLifeCount, int xValue, int additionalGenericCost) {
         ManaCost cost = manaCost;
@@ -7313,33 +7218,16 @@ public class SpellCastingService {
 
     /**
      * CR 616.1 and CR 702.37e: once the costs of turning a face-down permanent face up are validated and before any
-     * is paid, asks the death replacement questions of the permanents its morph cost sacrifices. When one is asked,
-     * the caller stops and turns it face up again once every answer is in; the sacrifices then consume the answers.
+     * is paid (or revealed), asks the death replacement questions of the permanents they sacrifice
+     * ({@code sacrificeIds}) and of the Lich's Duel Masteries that its {@code lifePayments} separate life payments would
+     * sacrifice instead (paying life is losing it, CR 119.4). When one is asked, the caller stops and turns it face up
+     * again once every answer is in; the payments then consume the answers.
      *
      * @return whether a question was asked
      */
-    public boolean askMorphSacrificeCostFirst(GameData gameData, Player player, List<UUID> sacrificeIds) {
-        return askCostSacrificesFirst(gameData, player, new java.util.LinkedHashSet<>(sacrificeIds));
-    }
-
-    /**
-     * CR 616.1 and CR 702.37e: once the costs of turning a face-down permanent face up are validated and before any
-     * is paid (or revealed), asks the death replacement questions of the Lich's Duel Masteries its life payments would
-     * sacrifice instead (paying life is losing it, CR 119.4): a morph cost's life ({@code lifeCost}) and the Phyrexian
-     * symbols of {@code faceUpManaCost} paid with life ({@link #phyrexianLifePayment}). When one is asked, the caller
-     * stops and turns it face up again once every answer is in; the life payments' sacrifices then consume the
-     * answers.
-     *
-     * @return whether a question was asked
-     */
-    public boolean askTurnFaceUpLifeCostsFirst(GameData gameData, Player player, LifeCastingCost lifeCost,
-                                               String faceUpManaCost, int xValue) {
-        int payments = (lifeCost != null && lifeCost.amount() > 0 ? 1 : 0)
-                + (faceUpManaCost != null
-                        && phyrexianLifePayment(gameData, player.getId(), ManaPaidFor.turnFaceUp(null, null),
-                        faceUpManaCost, null, xValue, 0) > 0 ? 1 : 0);
-        Set<UUID> asked = withLifePaymentSacrifice(gameData, player, Set.of(), payments);
-        return !asked.isEmpty() && askCostSacrificesFirst(gameData, player, asked);
+    public boolean askTurnFaceUpCostsFirst(GameData gameData, Player player, Set<UUID> sacrificeIds, int lifePayments) {
+        return askCostSacrificesFirst(gameData, player,
+                withLifePaymentSacrifice(gameData, player, sacrificeIds, lifePayments));
     }
 
     /**
@@ -13100,7 +12988,7 @@ public class SpellCastingService {
             } else if (cost instanceof DiscardCardCastingCost) {
                 // The discard selection was validated as a group above.
             } else if (cost instanceof ReturnPermanentsCost returnCost) {
-                validateMorphAdditionalCost(gameData, player, returnCost,
+                validateReturnedPermanents(gameData, player, returnCost,
                         sacrificePermanentId == null ? List.of() : List.of(sacrificePermanentId));
             } else if (cost instanceof SacrificePermanentsCost sacrificeCost) {
                 for (int i = 0; i < sacrificeCost.count(); i++) {
@@ -13239,8 +13127,8 @@ public class SpellCastingService {
                 lifeSupport.applyLifePayment(gameData, playerId, lifeCost.amount(), card.getName());
             } else if (cost instanceof DiscardCardCastingCost) {
                 // Discard costs are paid together below so pre-removal hand indices remain stable.
-            } else if (cost instanceof ReturnPermanentsCost returnCost) {
-                payMorphAdditionalCost(gameData, player, card, returnCost,
+            } else if (cost instanceof ReturnPermanentsCost) {
+                returnForCastingCost(gameData, player, card,
                         sacrificePermanentId == null ? List.of() : List.of(sacrificePermanentId));
             } else if (cost instanceof SacrificePermanentsCost sacrificeCost) {
                 sacrificeIdsForSpellCost(gameData, player, card,

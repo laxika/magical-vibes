@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -12,7 +13,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class WatcherOfTheRoost extends Card {
 
     public WatcherOfTheRoost() {
-        addMorphWithRevealCost(new CardColorPredicate(CardColor.WHITE), "white");
+        addMorph("{0}", new RevealCardFromHandCost(new CardColorPredicate(CardColor.WHITE), "white"));
         addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS), new GainLifeEffect(2));
     }
 }

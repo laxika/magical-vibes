@@ -139,7 +139,7 @@ public class PermanentChoiceHandlerService {
                             .completeCastAfterCostSacrificeAnswers(gameData, castReplay));
             case GameData.TurnFaceUpReplay turnFaceUpReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> gameServiceProvider.getObject()
-                            .completeTurnFaceUpAfterCostSacrificeAnswers(gameData, turnFaceUpReplay));
+                            .completeTurnFaceUp(gameData, turnFaceUpReplay.player(), turnFaceUpReplay.request()));
             case GameData.PlotReplay plotReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> spellCastingServiceProvider.getObject().plotAfterLifeCostAnswers(gameData, plotReplay));
             case GameData.MayPaymentReplay mayReplay -> payAgainAfterDeathReplacements(gameData,

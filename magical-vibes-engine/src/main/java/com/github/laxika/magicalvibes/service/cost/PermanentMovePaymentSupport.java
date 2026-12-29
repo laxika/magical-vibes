@@ -142,7 +142,7 @@ public class PermanentMovePaymentSupport {
 
     /**
      * Whether {@code permanent} matches {@code filter} as the cost reads it: from the resolving entry for a resolution
-     * cost ("another" than its source or target), from the activated ability's source, plainly for a spell's cost.
+     * cost ("another" than its source or target), from the activated ability's source or the permanent turned face up, plainly for a spell's cost.
      */
     public boolean matches(CostContext context, Permanent permanent, PermanentPredicate filter) {
         GameData gameData = context.gameData();
@@ -316,7 +316,7 @@ public class PermanentMovePaymentSupport {
                     .withSourcePermanentSnapshot(entry.getSourcePermanentSnapshot())
                     .withTargetCardId(target == null ? null : target.getOriginalCard().getId());
         }
-        if (context.purpose() == CostPurpose.ACTIVATION && context.sourcePermanentId() != null) {
+        if (context.judgedFromSourcePermanent()) {
             Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
             FilterContext filterContext = FilterContext.of(gameData)
                     .withSourcePermanentId(context.sourcePermanentId())

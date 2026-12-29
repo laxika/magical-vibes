@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.cards.g.GrinningDemon;
+import com.github.laxika.magicalvibes.cards.a.AngelOfJubilation;
 import com.github.laxika.magicalvibes.cards.s.Shriekmaw;
 import com.github.laxika.magicalvibes.cards.b.BarrenMoor;
 import com.github.laxika.magicalvibes.cards.b.Bloodtracker;
@@ -353,5 +359,61 @@ class KrrikSonOfYawgmothTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({GrinningDemon.class, AngelOfJubilation.class})
+    @DisplayName("The black mana of a morph cost can be paid with life, a special action no Angel of Jubilation stops")
+    void morphCostPaidWithLife() {
+        harness.addToBattlefield(player2, new AngelOfJubilation());
+        Permanent demon = faceDownDemon();
+
+        harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(demon));
+
+        assertThat(demon.isFaceDown()).isFalse();
+        harness.assertLife(player1, 16);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed(GrinningDemon.class)
+    @DisplayName("A morph cost isn't paid with more life than the player has, and the refused turn-up costs nothing")
+    void morphCostTakesNoMoreLifeThanThePlayerHas() {
+        Permanent demon = faceDownDemon();
+        harness.setLife(player1, 3);
+
+        assertThatThrownBy(() -> harness.turnFaceUp(player1,
+                gd.playerBattlefields.get(player1.getId()).indexOf(demon)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(demon.isFaceDown()).isTrue();
+        harness.assertLife(player1, 3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed(GrinningDemon.class)
+    @DisplayName("A player who can't lose life can't pay life for a morph cost's black mana")
+    void morphCostNotPaidWithLifeByPlayerWhoCannotLoseLife() {
+        Permanent demon = faceDownDemon();
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
+                new PlayersCantLoseLifeEffect(Subjects.you()), player1.getId(), Duration.UNTIL_END_OF_TURN));
+
+        assertThatThrownBy(() -> harness.turnFaceUp(player1,
+                gd.playerBattlefields.get(player1.getId()).indexOf(demon)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(demon.isFaceDown()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+    }
+
+    private Permanent faceDownDemon() {
+        addKrrik();
+        harness.setHand(player1, List.of(new GrinningDemon()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castCreatureWithMorph(player1, 0);
+        resolveAllTriggers();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        return findPermanent(player1, "Grinning Demon");
     }
 }

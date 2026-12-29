@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -17,7 +18,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class HordeAmbusher extends Card {
 
     public HordeAmbusher() {
-        addMorphWithRevealCost(new CardColorPredicate(CardColor.RED), "red");
+        addMorph("{0}", new RevealCardFromHandCost(new CardColorPredicate(CardColor.RED), "red"));
         addTrigger(Triggers.blocks(), TriggerOptions.ONE_OR_MORE,
                 DealDamageEffect.to(Subjects.you(), 1));
         target(TargetFilters.creature()).addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),

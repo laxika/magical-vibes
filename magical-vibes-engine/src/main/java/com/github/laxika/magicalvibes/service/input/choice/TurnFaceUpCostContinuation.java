@@ -34,7 +34,7 @@ public class TurnFaceUpCostContinuation implements ListChoiceContinuation<Choice
     public void validate(GameData gameData, Player player, ChoiceContext.TurnFaceUpCostChoice choice,
                          ListAnswer answer) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(player.getId());
-        Permanent permanent = gameQueryService.findPermanentById(gameData, choice.permanentId());
+        Permanent permanent = gameQueryService.findPermanentById(gameData, choice.request().permanentId());
         if (battlefield == null || permanent == null || !battlefield.contains(permanent) || !permanent.isFaceDown()
                 || gameQueryService.isTurnFaceUpPrevented(gameData, permanent)) {
             throw new IllegalStateException("Permanent is no longer controlled by the player");
@@ -44,8 +44,8 @@ public class TurnFaceUpCostContinuation implements ListChoiceContinuation<Choice
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.TurnFaceUpCostChoice choice,
                           ListAnswer answer) {
-        gameServiceProvider.getObject().completeTurnFaceUpCostChoice(
-                gameData, player, choice.permanentId(), answer.key().equals("Morph cost"));
+        gameServiceProvider.getObject().completeTurnFaceUp(gameData, player,
+                choice.request().withPayMorphCost(answer.key().equals("Morph cost")));
         return Epilogue.FINISH;
     }
 }

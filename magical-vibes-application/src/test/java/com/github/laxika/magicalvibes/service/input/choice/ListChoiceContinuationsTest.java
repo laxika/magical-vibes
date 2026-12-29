@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.TurnFaceUpRequest;
 import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
@@ -195,12 +196,12 @@ class ListChoiceContinuationsTest {
                 new TurnFaceUpCostContinuation(gameQueryService, gameServiceProvider);
         private final Permanent permanent = mock(Permanent.class);
         private final ChoiceContext.TurnFaceUpCostChoice choice =
-                new ChoiceContext.TurnFaceUpCostChoice(UUID.randomUUID());
+                new ChoiceContext.TurnFaceUpCostChoice(TurnFaceUpRequest.of(UUID.randomUUID()));
         private final ListAnswer morph = answer(choice, List.of("Mana cost", "Morph cost"), "Morph cost");
 
         @BeforeEach
         void putPermanent() {
-            when(gameQueryService.findPermanentById(gameData, choice.permanentId())).thenReturn(permanent);
+            when(gameQueryService.findPermanentById(gameData, choice.request().permanentId())).thenReturn(permanent);
             when(permanent.isFaceDown()).thenReturn(true);
             gameData.playerBattlefields.put(alice.getId(), new ArrayList<>(List.of(permanent)));
         }
@@ -232,7 +233,8 @@ class ListChoiceContinuationsTest {
             continuation.validate(gameData, alice, choice, morph);
             Epilogue ending = continuation.apply(gameData, alice, choice, morph);
 
-            verify(gameService).completeTurnFaceUpCostChoice(gameData, alice, choice.permanentId(), true);
+            verify(gameService).completeTurnFaceUp(gameData, alice,
+                    choice.request().withPayMorphCost(true));
             assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
     }

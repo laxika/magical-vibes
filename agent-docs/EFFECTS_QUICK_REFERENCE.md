@@ -845,7 +845,7 @@ mana; controller-scoped and allowed to reduce the generic portion to zero (Silve
 
 - `BecomeColorlessEffect(PermanentSubject[, PermanentPredicate])` — STATIC layer-5 color-setting effect: permanents in scope matching the optional predicate become colorless; `Subjects.otherPermanents()` includes the source through the self-handler (Ghostflame Sliver, Thran Lens)
 - `SpendManaAsAnyColorEffect()` — STATIC global mana permission: players may spend mana as though it were mana of any color. `SpendManaAsAnyColorEffect(false)` applies only to the source's controller (Chromatic Orrery); the default applies to every player (Mycosynth Lattice); `SpendManaAsAnyColorEffect.whiteMana()` covers white mana only and is floated by `GrantStaticEffectToPlayerEffect.untilEndOfTurn` (False Dawn). A `ManaSpendPermissions` entry in each applicable player's payment context, worked out by `ManaSpendRules.permissionsFor`.
-- `PayBlackManaWithLifeEffect()` — STATIC mana permission: the controller may pay 2 life instead of each black mana symbol in a casting or activation cost. Payment uses the existing Phyrexian-mana path, preferring available black mana before life (K'rrik, Son of Yawgmoth)
+- `PayBlackManaWithLifeEffect()` — STATIC mana permission: the controller may pay 2 life instead of each black mana symbol in a casting, activation or turn-face-up cost. Payment uses the existing Phyrexian-mana path, preferring available black mana before life (K'rrik, Son of Yawgmoth)
 
 
 

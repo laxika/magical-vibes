@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 
@@ -67,6 +68,12 @@ public record CostContext(GameData gameData, Player payer, Card source, UUID sou
                 activator.getId(), null);
     }
 
+    /** What {@code payer} pays beside mana to turn their face-down {@code permanent} face up (CR 702.37e). */
+    public static CostContext turningFaceUp(GameData gameData, Player payer, Permanent permanent) {
+        return new CostContext(gameData, payer, permanent.getCard(), permanent.getId(), CostPurpose.SPECIAL_ACTION,
+                payer.getId(), null);
+    }
+
     /** A cost {@code payer} pays as an effect of {@code source}, controlled by {@code causeControllerId}, resolves. */
     public static CostContext resolution(GameData gameData, Player payer, Card source, UUID causeControllerId) {
         return new CostContext(gameData, payer, source, null, CostPurpose.RESOLUTION, causeControllerId, null);
@@ -98,19 +105,26 @@ public record CostContext(GameData gameData, Player payer, Card source, UUID sou
         return payer.getId();
     }
 
+    /** Whether the cost's filter is read from {@link #sourcePermanentId}: an ability's or a face-down permanent's own cost. */
+    public boolean judgedFromSourcePermanent() {
+        return sourcePermanentId != null
+                && (purpose == CostPurpose.ACTIVATION || purpose == CostPurpose.SPECIAL_ACTION);
+    }
+
     /** Whether a player other than the payer's own effect asks for the cost (a discard caused by an opponent). */
     public boolean causedByOpponent() {
         return !payer.getId().equals(causeControllerId);
     }
 
     /**
-     * Ends a payment's log line with what the cost is paid for: "to cast [spell].", "as an activation cost." or
-     * "for [source]." (a resolution cost), and builds it.
+     * Ends a payment's log line with what the cost is paid for: "to cast [spell].", "as an activation cost.",
+     * "to turn [permanent] face up." or "for [source]." (a resolution cost), and builds it.
      */
     public GameLog.Builder endLogLine(GameLog.Builder line) {
         return switch (purpose) {
             case SPELL_CAST -> line.text(" to cast ").card(source).text(".");
             case ACTIVATION -> line.text(" as an activation cost.");
+            case SPECIAL_ACTION -> line.text(" to turn ").card(source).text(" face up.");
             case RESOLUTION -> source != null ? line.text(" for ").card(source).text(".") : line.text(".");
         };
     }

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SelectionCount;
+import com.github.laxika.magicalvibes.model.TurnFaceUpRequest;
 import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
@@ -81,7 +82,7 @@ class ChoiceContinuationRegistryTest {
         void answersOnlyRegisteredContextTypes() {
             RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.FINISH);
             registry.register(continuation);
-            var unregistered = listChoice(new ChoiceContext.TurnFaceUpCostChoice(UUID.randomUUID()),
+            var unregistered = listChoice(new ChoiceContext.TurnFaceUpCostChoice(TurnFaceUpRequest.of(UUID.randomUUID())),
                     List.of("NATIVE", "GRANTED"), List.of());
             gameData.interaction.beginInteraction(unregistered);
 
