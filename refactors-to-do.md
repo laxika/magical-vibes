@@ -446,17 +446,15 @@ effects, and a test that the question's effect isn't done twice. Don't commit.
 
 ---
 
-## 160. Two kinds of graveyard targets still have checks of their own
+## 160. A single returned graveyard card still has target checks of its own
 **Found:** 2026-12-28, while giving a spell's and an ability's graveyard targets one description
 
 `GraveyardTargetGroups` judges the target cards of every effect that states target groups (`CardEffect.graveyardTargets()`), for spells, abilities,
-triggers, new targets and the check on resolution. Two kinds state none and keep branches of their own:
+triggers, new targets and the check on resolution. One kind states none and keeps branches of its own:
 
-- `ExileCardsEffect` with a scope `TARGET_CARDS_ANY_GRAVEYARD`, `TARGET_CARDS_OPPONENT_GRAVEYARD` or `TARGET_CARDS_CONTROLLER_GRAVEYARD` (Rag Dealer): three
-  branches of about 30 lines each in `TargetLegalityService.checkMultiTargetGraveyardAbility`, and their own cases in `ValidTargetService`, `GraveyardTargetingSupport`
-  and `ActivationTargets`. The same exile written with the subject `Subjects.targetGraveyardCards(...)` needs none of them, so the scopes could go.
-- a single target card of `ReturnCardFromGraveyardEffect` (`targetGraveyard`), which entry 137 takes apart: with a `CardSubject` for "which card" it becomes a target
-  group of one, and `SpellCastingService.checkTargetLegality` loses `needsSingleGraveyardTargeting` and what hangs on it.
+- a single target card of `ReturnCardFromGraveyardEffect` (`targetGraveyard`), which entry 137 takes apart: with a `CardSubject` for "which card"
+  (`Subjects.targetCard`, as `ExileCardsEffect` has it, or a target group of one), `SpellCastingService.checkTargetLegality` loses
+  `needsSingleGraveyardTargeting` and what hangs on it, and `TargetLegalityService.checkMultiTargetGraveyardAbility` its branch for that effect.
 
 ---
 
