@@ -32,7 +32,7 @@ public class MayCastExiledCardWithNormalCostHandler implements MayEffectHandlerB
     private final InputCompletionService inputCompletionService;
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
-    private final com.github.laxika.magicalvibes.service.spell.SpellCastingService spellCastingService;
+    private final com.github.laxika.magicalvibes.service.spell.LandPlayService landPlayService;
     private final ResolutionPlayFaces resolutionPlayFaces;
 
     @Override
@@ -58,7 +58,7 @@ public class MayCastExiledCardWithNormalCostHandler implements MayEffectHandlerB
                 }
             }
             if (face != null && face.hasType(CardType.LAND)) {
-                spellCastingService.playLandFromExileDuringResolution(
+                landPlayService.playLandFromExileDuringResolution(
                         gameData, player, ability.targetCardId(), face, true);
                 inputCompletionService.finish(gameData);
                 return;

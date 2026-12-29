@@ -53,6 +53,7 @@ import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AlternativeCostPaymentSupport;
+import com.github.laxika.magicalvibes.service.spell.LandPlayService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -120,6 +121,7 @@ public class MayCastHandlerService {
     private final ExileService exileService;
     private final ExileFreeCastSupport exileFreeCastSupport;
     private final SpellCastingService spellCastingService;
+    private final LandPlayService landPlayService;
     private final com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
     private final com.github.laxika.magicalvibes.service.cast.CastingPermissionService castingPermissionService;
     private final TargetLegalityService targetLegalityService;
@@ -873,7 +875,7 @@ public class MayCastHandlerService {
 
         // Playing a land needs the player's own turn and a land play left (CR 305.2b, 305.3).
         if (allowLand && face.hasType(CardType.LAND)
-                && !spellCastingService.canPlayLandDuringResolution(
+                && !landPlayService.canPlayLandDuringResolution(
                 gameData, player.getId(), face, Zone.GRAVEYARD)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " can't be played right now and remains in the graveyard."));
@@ -951,7 +953,7 @@ public class MayCastHandlerService {
             return;
         }
         if (face.hasType(CardType.LAND)
-                && !spellCastingService.canPlayLandForMadness(gameData, player.getId(), face)) {
+                && !landPlayService.canPlayLandForMadness(gameData, player.getId(), face)) {
             inputCompletionService.finish(gameData);
             return;
         }
@@ -1136,7 +1138,7 @@ public class MayCastHandlerService {
         }
 
         if (cardToCast.hasType(CardType.LAND)
-                && !spellCastingService.canPlayLandForMadness(gameData, player.getId(), cardToCast)) {
+                && !landPlayService.canPlayLandForMadness(gameData, player.getId(), cardToCast)) {
             gameData.removeFromExile(cardToCast.getId());
             graveyardService.putMadnessCardIntoGraveyard(gameData, player.getId(), cardToCast);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
@@ -1174,7 +1176,7 @@ public class MayCastHandlerService {
             lifeSupport.applyLifePayment(gameData, player.getId(), madnessLifeCost,
                     cardToCast.getName() + "'s madness cost");
         }
-        spellCastingService.playLandFromMadness(gameData, player, cardToCast.getId());
+        landPlayService.playLandFromMadness(gameData, player, cardToCast.getId());
         inputCompletionService.finish(gameData);
     }
 

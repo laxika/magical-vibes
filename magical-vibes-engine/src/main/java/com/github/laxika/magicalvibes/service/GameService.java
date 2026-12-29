@@ -62,6 +62,7 @@ import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyServic
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.spell.LandPlayService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -118,6 +119,8 @@ public class GameService {
 
     private final SpellCastingService spellCastingService;
 
+    private final LandPlayService landPlayService;
+
     private final StackResolutionService stackResolutionService;
 
     private final AbilityActivationService abilityActivationService;
@@ -146,7 +149,8 @@ public class GameService {
     public GameService(GameQueryService gameQueryService, GameLogService gameLogService,
                        CombatService combatService, TurnProgressionService turnProgressionService,
                        InteractionHandlerRegistry interactionHandlerRegistry,
-                       SpellCastingService spellCastingService, StackResolutionService stackResolutionService,
+                       SpellCastingService spellCastingService, LandPlayService landPlayService,
+                       StackResolutionService stackResolutionService,
                        AbilityActivationService abilityActivationService, MulliganService mulliganService,
                        GameOutcomeService gameOutcomeService, GameMutationCoordinator mutationCoordinator,
                        ManaChoiceNarrowingService manaChoiceNarrowingService,
@@ -162,6 +166,7 @@ public class GameService {
         this.turnProgressionService = turnProgressionService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
         this.spellCastingService = spellCastingService;
+        this.landPlayService = landPlayService;
         this.stackResolutionService = stackResolutionService;
         this.abilityActivationService = abilityActivationService;
         this.mulliganService = mulliganService;
@@ -180,12 +185,13 @@ public class GameService {
     public GameService(GameQueryService gameQueryService, GameLogService gameLogService,
                        CombatService combatService, TurnProgressionService turnProgressionService,
                        InteractionHandlerRegistry interactionHandlerRegistry,
-                       SpellCastingService spellCastingService, StackResolutionService stackResolutionService,
+                       SpellCastingService spellCastingService, LandPlayService landPlayService,
+                       StackResolutionService stackResolutionService,
                        AbilityActivationService abilityActivationService, MulliganService mulliganService,
                        GameOutcomeService gameOutcomeService, GameMutationCoordinator mutationCoordinator,
                        ManaChoiceNarrowingService manaChoiceNarrowingService) {
         this(gameQueryService, gameLogService, combatService, turnProgressionService,
-                interactionHandlerRegistry, spellCastingService, stackResolutionService,
+                interactionHandlerRegistry, spellCastingService, landPlayService, stackResolutionService,
                 abilityActivationService, mulliganService, gameOutcomeService, mutationCoordinator,
                 manaChoiceNarrowingService, null, null, null, null, null, null);
     }
@@ -803,11 +809,11 @@ public class GameService {
 
     /**
      * Plays the land card {@code graveyardCardId} from a graveyard as the face X = {@code xValue} selects, a special
-     * action of its own (CR 116.2a); see {@link SpellCastingService#playGraveyardLand}.
+     * action of its own (CR 116.2a); see {@link LandPlayService#playGraveyardLand}.
      */
     public void playGraveyardLand(GameData gameData, Player player, UUID graveyardCardId, Integer xValue) {
         act(gameData, player, PRIORITY_DECISION,
-                actor -> spellCastingService.playGraveyardLand(gameData, actor, graveyardCardId, xValue));
+                actor -> landPlayService.playGraveyardLand(gameData, actor, graveyardCardId, xValue));
     }
 
     /**

@@ -62,6 +62,7 @@ import java.util.UUID;
 public class CastSessionService {
 
     @Autowired @Lazy private SpellCastingService spellCastingService;
+    @Autowired @Lazy private LandPlayService landPlayService;
     @Autowired @Lazy private CastAnnouncer castAnnouncer;
     @Autowired @Lazy private CastCostQuestions castCostQuestions;
     @Autowired @Lazy private InputCompletionService inputCompletionService;
@@ -114,7 +115,7 @@ public class CastSessionService {
                     request.cardIndex(hand.index()).forceAlternateCost(forced).build());
             case CastStart.Source.Command ignored -> spellCastingService.playCard(gameData, player,
                     request.cardIndex(0).forceAlternateCost(forced).build());
-            case CastStart.Source.Graveyard graveyard when graveyard.land() -> spellCastingService.playGraveyardLand(
+            case CastStart.Source.Graveyard graveyard when graveyard.land() -> landPlayService.playGraveyardLand(
                     gameData, player, graveyardCardId(gameData, player, graveyard.index()),
                     start.face() == CastOption.Face.BACK ? 1 : 0);
             case CastStart.Source.Graveyard graveyard -> spellCastingService.playFlashbackSpell(gameData, player,

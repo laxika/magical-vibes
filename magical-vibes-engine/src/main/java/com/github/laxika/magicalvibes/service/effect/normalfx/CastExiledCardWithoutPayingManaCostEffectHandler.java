@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
-import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
+import com.github.laxika.magicalvibes.service.spell.LandPlayService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -33,13 +33,13 @@ public class CastExiledCardWithoutPayingManaCostEffectHandler implements NormalE
     private final ResolutionPlayFaces resolutionPlayFaces;
     private final CastingPermissionService castingPermissionService;
     private final AdditionalSpellCostService additionalSpellCostService;
-    private SpellCastingService spellCastingService;
+    private LandPlayService landPlayService;
 
-    /** Set after construction, as spell casting itself needs the effect handlers. */
+    /** Set after construction, as a land play itself needs the effect handlers. */
     @Autowired
     @Lazy
-    void setSpellCastingService(SpellCastingService spellCastingService) {
-        this.spellCastingService = spellCastingService;
+    void setLandPlayService(LandPlayService landPlayService) {
+        this.landPlayService = landPlayService;
     }
 
     @Override
@@ -69,7 +69,7 @@ public class CastExiledCardWithoutPayingManaCostEffectHandler implements NormalE
                 return;
             }
             gameData.resolutionPlayFace = null;
-            if (face.hasType(CardType.LAND) && spellCastingService.playLandFromExileDuringResolution(
+            if (face.hasType(CardType.LAND) && landPlayService.playLandFromExileDuringResolution(
                     gameData, player, castEffect.exiledCardId(), face, false)) {
                 return;
             }

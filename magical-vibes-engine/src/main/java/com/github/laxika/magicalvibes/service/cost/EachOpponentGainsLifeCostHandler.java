@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Pays "have each opponent gain N life"; a player who can't gain life can't be made to for it (CR 118.3). */
+/** Pays "have each opponent gain N life"; it can't be paid if one of them can't gain life (CR 119.7). */
 @Component
 public class EachOpponentGainsLifeCostHandler implements CostHandler<EachOpponentGainsLifeCost> {
 

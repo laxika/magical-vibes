@@ -202,6 +202,7 @@ class SpellCastingServiceTest {
     private PlayerInputService playerInputService;
 
     private SpellCastingService svc;
+    private LandPlayService landPlayService;
     @Mock
     private CastAnnouncer castAnnouncer;
 
@@ -446,18 +447,26 @@ class SpellCastingServiceTest {
         com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs.stub(gameQueryService, predicateEvaluationService);
         AdditionalSpellCostService additionalSpellCostService =
                 new AdditionalSpellCostService(gameQueryService, predicateEvaluationService, costHandlerRegistry);
-        svc = new SpellCastingService(cardRevealService, battlefieldEntryService, cloneService, null,
+        ManaSpendRules manaSpendRules = new ManaSpendRules(gameQueryService, predicateEvaluationService,
+                castingPermissionService);
+        com.github.laxika.magicalvibes.service.cast.LandPlayLegality landPlayLegality =
+                new com.github.laxika.magicalvibes.service.cast.LandPlayLegality(castingPermissionService,
+                        gameQueryService, null);
+        PlayPermissionUse playPermissionUse = new PlayPermissionUse(castingPermissionService);
+        landPlayService = new LandPlayService(gameQueryService, castingPermissionService, landPlayLegality,
+                actionAvailabilityService, manaSpendRules, playPermissionUse, permanentRemovalService,
+                battlefieldEntryService, cloneService, turnProgressionService, gameLogService);
+        svc = new SpellCastingService(cardRevealService, landPlayService, playPermissionUse, null,
                 new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(gameQueryService,
                         predicateEvaluationService, amountEvaluationService),
                 gameQueryService, predicateEvaluationService,
-                new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService),
+                manaSpendRules,
                 actionAvailabilityService, gameLogService,
                 castingCostService, castingPermissionService,
                 new com.github.laxika.magicalvibes.service.cast.CastLegality(castingPermissionService,
                         gameQueryService, null, null, null, null, null, null, null, null, null,
                         new com.github.laxika.magicalvibes.service.cost.OptionCosts(costHandlerRegistry, lifeSupport)),
-                new com.github.laxika.magicalvibes.service.cast.LandPlayLegality(castingPermissionService,
-                        gameQueryService, null),
+                landPlayLegality,
                 turnProgressionService,
                 targetLegalityService, new com.github.laxika.magicalvibes.service.target.TargetabilityService(gameQueryService),
                 new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
@@ -1139,7 +1148,7 @@ class SpellCastingServiceTest {
             gd.playerGraveyards.get(player1Id).add(land);
             when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(player1Id);
 
-            assertThatThrownBy(() -> svc.playGraveyardLand(gd, player1, land.getId(), 0))
+            assertThatThrownBy(() -> landPlayService.playGraveyardLand(gd, player1, land.getId(), 0))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Card is not playable from graveyard");
         }
@@ -1205,7 +1214,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.canPlayGraveyardLand(eq(gd), eq(player1Id), any(Card.class), eq(player1Id)))
                     .thenReturn(true);
 
-            svc.playGraveyardLand(gd, player1, land.getId(), 0);
+            landPlayService.playGraveyardLand(gd, player1, land.getId(), 0);
 
             ArgumentCaptor<Permanent> permanentCaptor = ArgumentCaptor.forClass(Permanent.class);
             verify(battlefieldEntryService).putLandOntoBattlefield(

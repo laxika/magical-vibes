@@ -87,31 +87,21 @@ Don't commit.
 
 ---
 
-## 139. `SpellCastingService` is 15,468 lines, with a cast path for each zone
+## 139. `SpellCastingService` holds every step of a cast, with a zone's rules spread over them
 
-**Status:** open, easiest after entries 136 and 138 · **Found:** 2026-12-28, architecture survey
+**Status:** in progress · **Found:** 2026-12-28, architecture survey; text corrected 2026-12-29
 
-**Problem.** The class has about 520 methods and 35 injected fields. The steps of a cast are partly shared (`chooseModesAndAdditionalCosts`,
-`checkTargetLegality`, `checkTotalCost`, `payTotalCost`) and partly written per zone: `playCardInternalImpl` for the hand,
-`castFromGraveyard`, `checkExileCast`, `checkLibraryTopCast`, `checkOutsideGameCast`, `checkBattlefieldCast`, `castFromSource`, each with
-its own permission and cost checks. It also plays lands, plots and turns permanents face up. It makes 42 of the 108
-`new StackEntry(...)` calls in main code, mostly through a 12-argument constructor with `null`, `Map.of()` and `List.of()` in between.
+**Problem.** The class has about 12,000 lines and 450 methods. Every cast already runs through one pipeline, but a zone still differs in how
+its source is set (own hand: nothing; the commander and another player's hand: fields of their own; every other zone: a `CastSource`), in how
+its permission is checked, paid and stamped (one `SourceCastUse` per zone, about 2,200 lines), and in zone branches spread over the steps.
 
 **Why it matters.** It is the file most casting work has to read, and the place where "works from hand, not from exile" bugs come from.
 
-**Proposed direction.** A cast's source is a value (zone, card, owner, permission, extra costs), and everything after it is one
-pipeline. Then split by step of CR 601.2, not by zone: announcement, targets, total cost, payment, putting it on the stack. Land plays,
-plotting and turning face up leave for their own services. `StackEntry` gets a builder in place of its 13 constructors.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 139: turn SpellCastingService into one cast pipeline over a cast source. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and architecture/casting-stack.md first. Check that entries 136 and 138 have landed; if not, say what of
-them this needs. Tabulate, for each zone, what its path does at each step of CR 601.2, and mark real rules differences against
-accidental ones. Show me the table and the target classes. Move out land plays, plotting and turning face up first (no behaviour
-change), then merge the zones one at a time. Don't commit.
-```
+**Direction.** Playing lands, plotting and turning face up have services of their own (`LandPlayService`, `PlotService`, `TurnFaceUpService`).
+Then every cast gets a `CastSource` value (zone, card, owner, permission), the rules of each kind of source move behind one class per kind,
+and what is left is split by step of CR 601.2, not by zone: mana, payment, targets, modes, total cost, stack entry. Entry 138's work on casts
+comes before that split. Last, `StackEntry` gets a builder for its long constructors in main code (87 `new StackEntry(...)` calls, 29 of them
+the copy constructor).
 
 ---
 

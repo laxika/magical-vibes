@@ -72,6 +72,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.spell.LandPlayService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -94,6 +95,7 @@ class MayCastHandlerServiceTest {
     @Mock private com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     @Mock private com.github.laxika.magicalvibes.service.cast.PotentialManaService potentialManaService;
     @Mock private SpellCastingService spellCastingService;
+    @Mock private LandPlayService landPlayService;
     @Mock private TargetLegalityService targetLegalityService;
     @Mock private ValidTargetService validTargetService;
 
@@ -1299,7 +1301,7 @@ class MayCastHandlerServiceTest {
             Card land = createLand("Forest");
             when(gameQueryService.findCardInGraveyardById(gd, land.getId())).thenReturn(land);
             when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(PLAYER1_ID);
-            when(spellCastingService.canPlayLandDuringResolution(gd, PLAYER1_ID, land, Zone.GRAVEYARD)).thenReturn(true);
+            when(landPlayService.canPlayLandDuringResolution(gd, PLAYER1_ID, land, Zone.GRAVEYARD)).thenReturn(true);
 
             svc.handlePlayFromGraveyardChoice(gd, player1, true, abilityFor(land),
                     new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), null);
@@ -1338,7 +1340,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(PLAYER1_ID);
             when(resolutionPlayFaces.choose(eq(gd), eq(player1), any(), eq(land), eq(Zone.GRAVEYARD), any()))
                     .thenReturn(back);
-            when(spellCastingService.canPlayLandDuringResolution(gd, PLAYER1_ID, back, Zone.GRAVEYARD)).thenReturn(true);
+            when(landPlayService.canPlayLandDuringResolution(gd, PLAYER1_ID, back, Zone.GRAVEYARD)).thenReturn(true);
 
             svc.handlePlayFromGraveyardChoice(gd, player1, true, abilityFor(land),
                     new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), null);

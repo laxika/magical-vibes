@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
 import com.github.laxika.magicalvibes.model.BestowCast;
@@ -177,8 +176,6 @@ import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -264,9 +261,9 @@ public class SpellCastingService {
 
     private final CardRevealService cardRevealService;
 
-    private final BattlefieldEntryService battlefieldEntryService;
+    private final LandPlayService landPlayService;
 
-    @Lazy private final CloneService cloneService;
+    private final PlayPermissionUse playPermissionUse;
 
     private final SpellGraveyardTargetChoices spellGraveyardTargetChoices;
     private final GraveyardTargetGroups graveyardTargetGroups;
@@ -716,16 +713,6 @@ public class SpellCastingService {
     private static int castFaceXValue(GameData gameData, Card face, boolean modalBackFace, int xValue) {
         ManaCost cost = gameData.manaCostOf(face);
         return modalBackFace && (cost == null || !cost.hasX()) ? 0 : xValue;
-    }
-
-    private static Card selectedModalDoubleFacedLandFace(Card card, int modeIndex) {
-        if (!card.isModalDoubleFaced()) {
-            return card;
-        }
-        if (modeIndex < 0 || modeIndex > 1 || card.getBackFaceCard() == null) {
-            throw new IllegalStateException("Invalid modal double-faced land face");
-        }
-        return modeIndex == 0 ? card : card.getBackFaceCard();
     }
 
     /**
@@ -2545,7 +2532,7 @@ public class SpellCastingService {
      * it puts on the stack ({@link #prepareSpell}). Then come its modes and additional costs
      * ({@link #chooseModesAndAdditionalCosts}), its targets ({@link #shapeTargets}, {@link #checkTargetLegality}), its total cost ({@link #checkTotalCost}) and
      * the payment ({@link #assist}, {@link #prepay}, {@link #payTotalCost}); a land is played instead
-     * ({@link #playLand}). The spell's stack entry ({@link #permanentStackEntry}, {@link #instantOrSorceryStackEntry})
+     * ({@link LandPlayService}). The spell's stack entry ({@link #permanentStackEntry}, {@link #instantOrSorceryStackEntry})
      * gets what the cast chose and paid ({@link #stampCast}) and the spell becomes cast (CR 601.2i).
      */
     private void playCardInternalImpl(CastContext ctx) {
@@ -2617,7 +2604,10 @@ public class SpellCastingService {
         Card castCharacteristics = prepayment.castCharacteristics();
 
         if (card.hasType(CardType.LAND) && !castingFaceDown) {
-            playLand(ctx, origin, prepared, choices);
+            landPlayService.playLand(gameData, player,
+                    prepared.playingModalBackLand() ? prepared.preparedCard() : card,
+                    LandPlayService.selectedModalDoubleFacedLandFace(card, choices.effectiveXValue()),
+                    origin.castSourceZone(), choices.effectiveXValue());
         } else if (castingFaceDown
                 || castCharacteristics.hasType(CardType.CREATURE)
                 || castCharacteristics.hasType(CardType.ENCHANTMENT)
@@ -4625,7 +4615,7 @@ public class SpellCastingService {
             additionalSpellCostService.validatePayLifeCost(gameData, player, card, buybackEffect.lifeCost());
         }
         if (card.hasType(CardType.LAND) && !castingFaceDown) {
-            payLandPlayCost(gameData, playerId, card);
+            landPlayService.payLandPlayCost(gameData, playerId, card);
         }
         if (commandCast) {
             validateCommanderTaxLifePayment(gameData, playerId, card);
@@ -4658,51 +4648,6 @@ public class SpellCastingService {
         Card castCharacteristics = castFace;
         return new Prepayment(buybackEffect, optionalObjects, stackBeforeCastingCosts, paymentCostSelection,
                 castCharacteristics);
-    }
-
-    /**
-     * Plays a land: it doesn't use the stack and goes straight onto the battlefield (CR 305.1), unless a clone
-     * replacement asks what it enters as first; then its entry abilities run, it counts as played and priority
-     * moves on.
-     */
-    private void playLand(CastContext ctx, CastOrigin origin, PreparedSpell prepared, SpellChoices choices) {
-        GameData gameData = ctx.gameData();
-        Player player = ctx.player();
-        UUID playerId = player.getId();
-        Zone castSourceZone = origin.castSourceZone();
-        Card preparedCard = prepared.preparedCard();
-        boolean playingModalBackLand = prepared.playingModalBackLand();
-        final Card card = prepared.card();
-        int effectiveXValue = choices.effectiveXValue();
-        // Lands bypass the stack — go directly onto battlefield
-        Card landFace = selectedModalDoubleFacedLandFace(card, effectiveXValue);
-        Permanent permanent = new Permanent(playingModalBackLand ? preparedCard : card);
-        permanent.setCard(landFace);
-        gameLogService.append(gameData, GameLog.playerPlays(player.getUsername(), landFace));
-        log.info("Game {} - {} plays {}", gameData.id, player.getUsername(), landFace.getName());
-        permanent.setEnteredFromZone(castSourceZone);
-        if (cloneService.prepareCloneReplacementEffect(gameData, playerId, landFace, null, effectiveXValue, true)) {
-            gameData.cloneOperation.preparedPermanent = permanent;
-            return;
-        }
-        battlefieldEntryService.putLandOntoBattlefield(gameData, playerId, permanent, castSourceZone);
-
-        // A land whose entry is replaced by "sacrifice an untapped [land] instead" (Balduvian
-        // Trading Post) parks the entry on a permanent choice; ETB effects and auto-pass must
-        // wait until that choice resumes the entry, which is when that land is played. Playing a land puts it onto
-        // the battlefield (CR 305.1): a land on it is played even while its entering still asks for a choice.
-        boolean landEntered = !gameData.interaction.isAwaitingInput()
-            || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
-        if (!gameData.interaction.isAwaitingInput()) {
-            // Process ETB effects for lands (e.g. Glimmerpost)
-            battlefieldEntryService.processLandETBEffects(gameData, playerId, landFace);
-        }
-        if (landEntered) {
-            ActionEvents.landPlayed(gameData, playerId, landFace);
-        }
-        if (!gameData.interaction.isAwaitingInput()) {
-            turnProgressionService.resolveAutoPass(gameData);
-        }
     }
 
     /**
@@ -7334,205 +7279,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Plays the land card {@code graveyardCardId} from a graveyard, a special action rather than a cast (CR 116.2a,
-     * 305.1), as the face X = {@code xValue} selects (a modal double-faced card's land back face at 1, CR 712.9),
-     * when a permission lets {@code player} play that face from there now.
-     */
-    public void playGraveyardLand(GameData gameData, Player player, UUID graveyardCardId, Integer xValue) {
-        if (gameData.status != GameStatus.RUNNING) {
-            throw new IllegalStateException("Game is not running");
-        }
-        UUID playerId = player.getId();
-        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, graveyardCardId);
-        List<Card> graveyard = graveyardOwnerId == null
-                ? null : gameData.playerGraveyards.get(graveyardOwnerId);
-        int cardIndex = -1;
-        if (graveyard != null) {
-            for (int i = 0; i < graveyard.size(); i++) {
-                if (graveyard.get(i).getId().equals(graveyardCardId)) {
-                    cardIndex = i;
-                    break;
-                }
-            }
-        }
-        if (cardIndex < 0) {
-            throw new IllegalArgumentException("Invalid graveyard card id");
-        }
-        Card card = graveyard.get(cardIndex);
-        int faceSelection = xValue != null ? xValue : 0;
-        Card face = card.createRuntimeCopyWithFace(selectedModalDoubleFacedLandFace(card, faceSelection));
-        face.setOwnerId(card.getOwnerId());
-        if (!actionAvailabilityService.canPlayGraveyardLand(gameData, playerId, face, graveyardOwnerId)) {
-            throw new IllegalStateException("Card is not playable from graveyard");
-        }
-        playGraveyardLandFromLocation(gameData, player, graveyard, cardIndex, faceSelection);
-    }
-
-    private void playGraveyardLandFromLocation(GameData gameData, Player player, List<Card> graveyard,
-                                               int cardIndex, int xValue) {
-        UUID playerId = player.getId();
-        if (graveyard == null || cardIndex < 0 || cardIndex >= graveyard.size()) {
-            throw new IllegalArgumentException("Invalid graveyard card index");
-        }
-        Card graveyardCard = graveyard.get(cardIndex);
-        Card landFace = selectedModalDoubleFacedLandFace(graveyardCard, xValue);
-        if (!landFace.hasType(CardType.LAND)) {
-            throw new IllegalStateException("Only lands can be played from graveyard");
-        }
-        payLandPlayCost(gameData, playerId, landFace);
-        Card permissionFace = graveyardCard.createRuntimeCopyWithFace(landFace);
-        permissionFace.setOwnerId(graveyardCard.getOwnerId());
-        boolean entersTapped = gameData.graveyardPlayEntersTapped(graveyardCard.getId());
-        UUID graveyardOwnerId = resolveGraveyardOwner(gameData, graveyard, graveyardCard.getId());
-        Optional<CastingPermissionService.GraveyardLandPermission> graveyardLandPermission =
-                castingPermissionService.findGraveyardLandPermission(gameData, playerId, permissionFace);
-        graveyardLandPermission.ifPresent(permission ->
-                castingPermissionService.markGraveyardLandPermissionUsed(
-                        gameData, playerId, permission.sourcePermanentId()));
-        permanentRemovalService.removeCardFromGraveyardById(gameData, graveyardCard.getId());
-        Permanent permanent = new Permanent(graveyardCard);
-        permanent.setCard(landFace);
-        permanent.setEnteredFromGraveyardOwnerId(graveyardOwnerId);
-        if (graveyardLandPermission.isPresent()
-                && graveyardLandPermission.get().permission().exileIfLeavesBattlefield()) {
-            gameData.grantAbilityToPermanent(landFace.getName(),
-                    graveyardLandPermission.get().sourcePermanentId(), playerId, ExileIfLeavesBattlefieldEffect.ability(),
-                    permanent.getId(), com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT);
-        }
-        if (graveyardLandPermission.isPresent()
-                && graveyardLandPermission.get().permission().entryTriggeredAbilityGrant() != null) {
-            var grant = graveyardLandPermission.get().permission().entryTriggeredAbilityGrant();
-            gameData.grantAbilityToPermanent(landFace.getName(),
-                    graveyardLandPermission.get().sourcePermanentId(), playerId, grant.grantedAbility(),
-                    permanent.getId(), com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT);
-        }
-        if (entersTapped) {
-            permanent.tap();
-        }
-        battlefieldEntryService.putLandOntoBattlefield(gameData, playerId, permanent, Zone.GRAVEYARD);
-
-        gameLogService.append(gameData,
-                GameLog.playerPlays(player.getUsername(), landFace, " from graveyard."));
-
-        log.info("Game {} - {} plays {} from graveyard", gameData.id, player.getUsername(), landFace.getName());
-
-        // Playing a land puts it onto the battlefield (CR 305.1): it is played even while its entering still asks
-        // for a choice, and a land whose entry waits on one is played as that choice completes the entry.
-        boolean landEntered = !gameData.interaction.isAwaitingInput()
-                || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
-        if (!gameData.interaction.isAwaitingInput()) {
-            battlefieldEntryService.processLandETBEffects(gameData, playerId, landFace);
-        }
-        if (landEntered) {
-            ActionEvents.landPlayed(gameData, playerId, landFace, Zone.GRAVEYARD);
-        }
-        if (!gameData.interaction.isAwaitingInput()) {
-            turnProgressionService.resolveAutoPass(gameData);
-        }
-    }
-
-    private UUID resolveGraveyardOwner(GameData gameData, List<Card> graveyard, UUID cardId) {
-        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-        if (ownerId != null) {
-            return ownerId;
-        }
-        return gameData.playerGraveyards.entrySet().stream()
-                .filter(entry -> entry.getValue() == graveyard
-                        || entry.getValue() != null && entry.getValue().stream()
-                        .anyMatch(card -> card.getId().equals(cardId)))
-                .map(Map.Entry::getKey)
-                .findFirst()
-                .orElse(null);
-    }
-
-    // --- Play from exile ---
-
-    public boolean canPlayLandForMadness(GameData gameData, UUID playerId, Card card) {
-        return canPlayLandDuringResolution(gameData, playerId, card, Zone.EXILE);
-    }
-
-    /** Whether a resolving effect that lets {@code playerId} play the land {@code card} from {@code zone} may do so. */
-    public boolean canPlayLandDuringResolution(GameData gameData, UUID playerId, Card card, Zone zone) {
-        return castingPermissionService.canPlayLandForMadness(gameData, playerId, card)
-                && !landPlayLegality.cantEnterFrom(gameData, card, zone);
-    }
-
-    /** Plays a land discarded with madness, whose alternate timing ignores normal land timing. */
-    public boolean playLandFromMadness(GameData gameData, Player player, UUID exileCardId) {
-        return playLandFromExileDuringResolution(gameData, player, exileCardId, false);
-    }
-
-    /**
-     * As {@link #playLandFromExileDuringResolution(GameData, Player, UUID, Card, boolean)}, with the card's front face
-     * up.
-     */
-    public boolean playLandFromExileDuringResolution(GameData gameData, Player player, UUID exileCardId,
-                                                     boolean payingItsCost) {
-        ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
-        return exiledEntry != null && playLandFromExileDuringResolution(gameData, player, exileCardId,
-                exiledEntry.card(), payingItsCost);
-    }
-
-    /**
-     * Plays an exiled land with its face {@code landFace} up (CR 712.9) when a resolving effect permits it, retaining
-     * land-play restrictions, and says whether it was played. {@code payingItsCost} says the effect lets it be played for its costs, so a land with a mana cost
-     * (Glade of the Pump Spells) is played only by paying it; an effect that plays it without paying its mana cost, or
-     * for another cost already paid, asks for none.
-     */
-    public boolean playLandFromExileDuringResolution(GameData gameData, Player player, UUID exileCardId,
-                                                     Card landFace, boolean payingItsCost) {
-        if (gameData.status != GameStatus.RUNNING) {
-            throw new IllegalStateException("Game is not running");
-        }
-        ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
-        if (exiledEntry == null
-                || !castingPermissionService.canPlayLandForMadness(
-                gameData, player.getId(), landFace)
-                || landPlayLegality.cantEnterFrom(gameData, exiledEntry.card(), Zone.EXILE)) {
-            return false;
-        }
-
-        Card card = exiledEntry.card();
-        if (payingItsCost) {
-            if (!landPlayLegality.canPayPlayCost(gameData, player.getId(), landFace,
-                    gameData.playerManaPools.get(player.getId()))) {
-                gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " can't pay the mana cost to play ", landFace, "."));
-                return false;
-            }
-            payLandPlayCost(gameData, player.getId(), landFace);
-        }
-        boolean entersTapped = gameData.exilePlayPermission(exileCardId).filter(ExilePlayPermissionEffect::entersTapped).isPresent();
-        commitExileCast(gameData, player.getId(), exileCardId,
-                false, false, false, false, false, card);
-
-        Permanent permanent = new Permanent(card);
-        permanent.setCard(landFace);
-        if (entersTapped) {
-            permanent.tap();
-        }
-        permanent.setEnteredFromExile(true);
-        gameLogService.append(gameData,
-                GameLog.playerPlays(player.getUsername(), landFace,
-                        " from exile."));
-        log.info("Game {} - {} plays {} from exile for its madness cost",
-                gameData.id, player.getUsername(), landFace.getName());
-        battlefieldEntryService.putLandOntoBattlefield(gameData, player.getId(), permanent, Zone.EXILE);
-
-        // Playing a land puts it onto the battlefield (CR 305.1): it is played even while its entering still asks
-        // for a choice, and a land whose entry waits on one is played as that choice completes the entry.
-        boolean landEntered = !gameData.interaction.isAwaitingInput()
-                || gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).contains(permanent);
-        if (!gameData.interaction.isAwaitingInput()) {
-            battlefieldEntryService.processLandETBEffects(gameData, player.getId(), landFace);
-        }
-        if (landEntered) {
-            ActionEvents.landPlayed(gameData, player.getId(), landFace, Zone.EXILE, exiledEntry);
-        }
-        return true;
-    }
-
-    /**
      * Casts the exiled card {@code request.cardId()}, or a card of the caster's outside the game that a permission lets
      * them play this turn, through the hand's cast pipeline ({@link #playCard(GameData, Player, CastRequest)}) from
      * exile ({@link CastSource.Exile}) or from outside the game ({@link CastSource.OutsideGame}), with every cost and
@@ -7542,7 +7288,7 @@ public class SpellCastingService {
      * it there with its permissions (CR 734.1). The cost a cast from exile names nothing else for is the one a
      * permission forces: a flashforward cast's flashforward cost, a waterbend answer's waterbend {X}, a foretold
      * card's foretell cost, life a permission takes rather than the mana cost. A land is played instead, a special
-     * action rather than a cast (CR 116.2a, {@link #playLandFromExile}).
+     * action rather than a cast (CR 116.2a, {@link LandPlayService}).
      */
     public void playCardFromExile(GameData gameData, Player player, CastRequest request) {
         if (gameData.status != GameStatus.RUNNING) {
@@ -7563,7 +7309,7 @@ public class SpellCastingService {
             throw new IllegalStateException("A face-down spell can't be cast as an Adventure");
         }
         if (exileCastFace(card, request).hasType(CardType.LAND)) {
-            playLandFromExile(gameData, player, card, entry, request.xValue());
+            landPlayService.playLandFromExile(gameData, player, card, entry, request.xValue());
             return;
         }
         if (gameData.castSourcePlayerId != null || playerId.equals(gameData.commandCastPlayerId)
@@ -7587,76 +7333,6 @@ public class SpellCastingService {
             });
         } finally {
             gameData.announcedAlternativeCostId = previousAnnouncement;
-        }
-    }
-
-    /**
-     * Plays {@code physicalCard}, a land card in exile ({@code entry}) or outside the game ({@code entry} null), as a
-     * permission to play it from there allows: a special action, not a cast (CR 116.2a, 305.1), taken only when a
-     * land may be played (CR 305.2), with the face {@code modeEncoding} selects (its land back face with X = 1,
-     * CR 712.9). The card leaves exile (it becomes a new object, CR 400.7) or the sideboard, the permission it used is
-     * used up, and it enters the battlefield, tapped when the permission says so.
-     */
-    private void playLandFromExile(GameData gameData, Player player, Card physicalCard, ExiledCardEntry entry,
-                                   int modeEncoding) {
-        UUID playerId = player.getId();
-        UUID cardId = physicalCard.getId();
-        boolean fromOutsideGame = entry == null;
-        Card landCharacteristics = modeEncoding == 1 && !gameData.foretoldCardIds.contains(cardId)
-                && CastingPermissionService.modalBackLandCharacteristics(physicalCard) != null
-                ? CastingPermissionService.modalBackLandCharacteristics(physicalCard) : physicalCard;
-        landPlayLegality.requirePlayable(gameData, new CastCandidate(playerId, landCharacteristics,
-                fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE));
-        boolean directPermission = !fromOutsideGame && castingPermissionService.exilePlayPermissionAdmits(
-                gameData, playerId, cardId, landCharacteristics, false);
-        boolean collectionCounterPermission = !fromOutsideGame && castingPermissionService
-                .hasCollectionCounterPermission(gameData, playerId, cardId, landCharacteristics);
-        boolean directFree = directPermission && gameData.exilePlayWithoutPayingManaCost(cardId);
-        boolean sourceFreeCast = !fromOutsideGame
-                && (!directPermission || !directFree && gameData.manaCostOf(landCharacteristics) != null)
-                && castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId,
-                landCharacteristics);
-        // A land with a mana cost is played for free when the permission used says so (CR 118.9).
-        if (!directFree && !sourceFreeCast) {
-            payLandPlayCost(gameData, playerId, landCharacteristics);
-        }
-        Zone sourceZone = fromOutsideGame ? Zone.OUTSIDE_GAME : gameData.exileCastZone(cardId);
-        boolean copy = !fromOutsideGame && gameData.discordCopySourcePermanents.containsKey(cardId);
-        boolean entersTapped = !fromOutsideGame && gameData.exilePlayPermission(cardId)
-                .filter(ExilePlayPermissionEffect::entersTapped).isPresent();
-        commitExileCast(gameData, playerId, cardId, sourceFreeCast, collectionCounterPermission, copy,
-                directPermission && !sourceFreeCast, fromOutsideGame, landCharacteristics);
-        Card landFace = selectedModalDoubleFacedLandFace(physicalCard, modeEncoding);
-        Permanent permanent = new Permanent(physicalCard);
-        permanent.setCard(landFace);
-        if (entersTapped) {
-            permanent.tap();
-        }
-        permanent.setEnteredFromExile(!fromOutsideGame);
-        gameLogService.append(gameData, GameLog.playerPlays(player.getUsername(), landFace,
-                fromOutsideGame ? " from outside the game." : " from exile."));
-        log.info("Game {} - {} plays {} from {}", gameData.id, player.getUsername(), landFace.getName(),
-                fromOutsideGame ? "outside the game" : "exile");
-        permanent.setEnteredFromZone(sourceZone);
-        if (cloneService.prepareCloneReplacementEffect(gameData, playerId, landFace, null, modeEncoding, true)) {
-            gameData.cloneOperation.preparedPermanent = permanent;
-            return;
-        }
-        // A sideboard card is outside the game (CR 400.11a): it enters from there, not from exile.
-        battlefieldEntryService.putLandOntoBattlefield(gameData, playerId, permanent,
-                fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE);
-        // Playing a land puts it onto the battlefield (CR 305.1): it is played even while its entering still asks
-        // for a choice, and a land whose entry waits on one is played as that choice completes the entry.
-        boolean landEntered = !gameData.interaction.isAwaitingInput()
-                || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
-        if (!gameData.interaction.isAwaitingInput()) {
-            battlefieldEntryService.processLandETBEffects(gameData, playerId, landFace);
-        }
-        if (landEntered) {
-            ActionEvents.landPlayed(gameData, playerId, landFace, sourceZone, copy ? null : entry);
-        }
-        if (!gameData.interaction.isAwaitingInput()) {
-            turnProgressionService.resolveAutoPass(gameData);
         }
     }
 
@@ -7934,6 +7610,20 @@ public class SpellCastingService {
             return option.alternateManaCost();
         }
         return card.getCastingOption(GraveyardCast.class).isEmpty() ? gameData.baseManaCostOf(card) : null;
+    }
+
+    private UUID resolveGraveyardOwner(GameData gameData, List<Card> graveyard, UUID cardId) {
+        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
+        if (ownerId != null) {
+            return ownerId;
+        }
+        return gameData.playerGraveyards.entrySet().stream()
+                .filter(entry -> entry.getValue() == graveyard
+                        || entry.getValue() != null && entry.getValue().stream()
+                        .anyMatch(card -> card.getId().equals(cardId)))
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse(null);
     }
 
     /**
@@ -8405,51 +8095,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Commits a successful cast, or a land play, of {@code face} by moving the card out of exile and consuming the
-     * permissions that let it be played as that face.
-     */
-    private void commitExileCast(GameData gameData, UUID playerId, UUID exileCardId,
-                                 boolean sourceFreeCast, boolean collectionCounterPermission,
-                                 boolean copy, boolean directExilePlayPermission, boolean fromOutsideGame, Card face) {
-        if (fromOutsideGame) {
-            List<Card> sideboard = com.github.laxika.magicalvibes.service.OutsideGameCards.view(gameData, playerId);
-            boolean removed = sideboard != null && sideboard.removeIf(card -> card.getId().equals(exileCardId));
-            if (!removed) {
-                throw new IllegalStateException("Outside-game play permission is no longer available");
-            }
-            gameData.spendPlayFromOutsideGame(exileCardId);
-            return;
-        }
-        if (directExilePlayPermission && !copy
-                && !gameData.hasExilePlayPermissionRemaining(exileCardId)) {
-            throw new IllegalStateException("Exile play limit has been reached");
-        }
-        if (collectionCounterPermission
-                && !castingPermissionService.consumeCollectionCounterPermission(
-                        gameData, playerId, exileCardId, face)) {
-            throw new IllegalStateException("Collection-counter exile cast permission is no longer available");
-        }
-        if (sourceFreeCast
-                && !castingPermissionService.consumeFreeCastFromExiledWithSource(
-                        gameData, playerId, exileCardId, face)) {
-            throw new IllegalStateException("Exile cast permission is no longer available");
-        }
-        if (!sourceFreeCast && !copy) {
-            castingPermissionService.markOncePerTurnExileCastPermissionUsed(gameData, playerId, exileCardId, face);
-            castingPermissionService.consumeTemporaryCastFromExiledWithSource(gameData, playerId, exileCardId, face);
-        }
-        if (directExilePlayPermission && !copy
-                && !gameData.consumeExileSpellTypePermission(exileCardId, face)) {
-            throw new IllegalStateException("A spell of this card type has already been cast with this permission");
-        }
-        if (directExilePlayPermission && !copy
-                && !gameData.consumeExilePlayPermission(exileCardId)) {
-            throw new IllegalStateException("Exile play limit has been reached");
-        }
-        gameData.removeFromExile(exileCardId);
-    }
-
-    /**
      * Discord, Lord of Disharmony: "If you cast a spell this way, copy this ability if Discord is on the
      * battlefield." The copy is put onto the stack under the casting player's control as part of casting,
      * so it depends only on Discord still being on the battlefield, not on who controls it or whether it
@@ -8542,7 +8187,7 @@ public class SpellCastingService {
 
     /**
      * Plays or casts the top card of {@code request.libraryOwnerId()}'s library, or of the first library open to the
-     * player when it names none (Windriddle Palaces). A land is played ({@link #playLandFromLibraryTop}), which is no
+     * player when it names none (Windriddle Palaces). A land is played ({@link LandPlayService}), which is no
      * cast; plotting the card is a special action a request names itself ({@link #plotFromLibraryTop}). A spell
      * is cast through the hand's cast pipeline ({@link #playCard(GameData, Player, CastRequest)}) from the top of that
      * library ({@link CastSource.LibraryTop}): the card leaves it as the cast begins and goes back on top when the cast
@@ -8580,7 +8225,7 @@ public class SpellCastingService {
             if (gameData.announcedCastPermissionId != null) {
                 throw new IllegalStateException("Only a cast names a cast permission");
             }
-            playLandFromLibraryTop(gameData, player, library, physicalCard, face, modeEncoding);
+            landPlayService.playLandFromLibraryTop(gameData, player, library, physicalCard, face, modeEncoding);
             return;
         }
         String permissionId = libraryTopPermissionId(gameData, playerId, face, request);
@@ -8684,56 +8329,6 @@ public class SpellCastingService {
                 .forceAlternateCost(request.forceAlternateCost() || request.castFaceDown()).build();
     }
 
-
-    /**
-     * Plays the land {@code landFace} of {@code physicalCard}, the top card of {@code library}, as a
-     * permission to play lands from there allows: a special action, not a cast (CR 116.2a). A land played from another
-     * player's library enters under its player's control and stays its owner's (CR 110.2).
-     */
-    private void playLandFromLibraryTop(GameData gameData, Player player, List<Card> library,
-                                        Card physicalCard, Card landCharacteristics, int modeEncoding) {
-        UUID playerId = player.getId();
-        Card landFace = landCharacteristics;
-        landPlayLegality.requirePlayable(gameData, new CastCandidate(playerId, landFace, Zone.LIBRARY));
-        boolean freeTopPlay = castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId,
-                landFace);
-        Optional<UUID> oncePerTurnTopLibraryPermission = !freeTopPlay
-                ? castingPermissionService.findOncePerTurnTopLibraryPermissionSource(gameData, playerId, landFace)
-                : Optional.empty();
-        payLandPlayCost(gameData, playerId, landFace);
-
-        library.removeFirst();
-        if (oncePerTurnTopLibraryPermission.isPresent()) {
-            castingPermissionService.markOncePerTurnTopLibraryLandPermissionUsed(gameData, playerId, landFace);
-        }
-        gameData.endLibraryTopPermission(playerId);
-        // The permanent takes the face it is played with, not the characteristics judged above (CR 712.9).
-        landFace = selectedModalDoubleFacedLandFace(physicalCard, modeEncoding);
-        Permanent permanent = new Permanent(physicalCard);
-        permanent.setCard(landFace);
-        gameLogService.append(gameData,
-                GameLog.playerPlays(player.getUsername(), landFace, " from the top of their library."));
-        log.info("Game {} - {} plays {} from library top", gameData.id, player.getUsername(), landFace.getName());
-        permanent.setEnteredFromZone(Zone.LIBRARY);
-        if (cloneService.prepareCloneReplacementEffect(gameData, playerId, landFace, null, modeEncoding, true)) {
-            gameData.cloneOperation.preparedPermanent = permanent;
-            return;
-        }
-        battlefieldEntryService.putLandOntoBattlefield(gameData, playerId, permanent, Zone.LIBRARY);
-        // Playing a land puts it onto the battlefield (CR 305.1): it is played even while its entering still asks
-        // for a choice, and a land whose entry waits on one is played as that choice completes the entry.
-        boolean landEntered = !gameData.interaction.isAwaitingInput()
-                || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
-        if (!gameData.interaction.isAwaitingInput()) {
-            battlefieldEntryService.processLandETBEffects(gameData, playerId, landFace);
-        }
-        if (landEntered) {
-            ActionEvents.landPlayed(gameData, playerId, landFace, Zone.LIBRARY);
-        }
-        if (!gameData.interaction.isAwaitingInput()) {
-            turnProgressionService.resolveAutoPass(gameData);
-        }
-    }
 
     /**
      * Plots the top card of {@code player}'s library, as a permission to plot nonland cards from there allows: a
@@ -9863,8 +9458,7 @@ public class SpellCastingService {
             case OutsideGameCastUse outside -> {
                 // The card leaves its sideboard and the permission that let it is used up. Its caster brought it into
                 // the game, so a card from another player's sideboard is the caster's from now on (CR 108.3).
-                commitExileCast(gameData, outside.ownerId(), outside.card().getId(), false, false, false, false, true,
-                        card);
+                playPermissionUse.leaveOutsideGame(gameData, outside.ownerId(), outside.card().getId());
                 if (spell.getPhysicalCard() == null) {
                     spell.setPhysicalCard(outside.card());
                 }
@@ -9912,7 +9506,7 @@ public class SpellCastingService {
     /**
      * Stamps {@code spell}, just put on the stack from exile, with what that cast took from there, and completes the
      * cast's move out of exile: the card leaves exile and the permissions it used are used up
-     * ({@link #commitExileCast}); its zone of origin, its owner (CR 108.3), whether it is a copy, the foretell or
+     * ({@link PlayPermissionUse}); its zone of origin, its owner (CR 108.3), whether it is a copy, the foretell or
      * flashforward cost it paid, the counter it enters with from its source, and where it goes instead of its owner's
      * graveyard. Discord's copy ability is put on the stack, and a prepared permanent whose spell copy it is unprepares.
      */
@@ -9920,8 +9514,8 @@ public class SpellCastingService {
         if (use.plotCast()) {
             gameData.removeFromExile(use.cardId());
         } else {
-            commitExileCast(gameData, playerId, use.cardId(), use.sourceFreeCast(), use.collectionCounterPermission(),
-                    use.copy(), use.directPermission(), false, use.face());
+            playPermissionUse.leaveExile(gameData, playerId, use.cardId(), use.sourceFreeCast(),
+                    use.collectionCounterPermission(), use.copy(), use.directPermission(), use.face());
         }
         if (spell.getPhysicalCard() == null) {
             spell.setPhysicalCard(use.entry().card());
@@ -10151,19 +9745,6 @@ public class SpellCastingService {
             case null, default -> "Target " + (index + 1);
         };
         return quality.charAt(0) + quality.substring(1).toLowerCase(java.util.Locale.ROOT);
-    }
-
-    private void payLandPlayCost(GameData gameData, UUID playerId, Card card) {
-        ManaCost cost = gameData.manaCostOf(card);
-        if (cost == null) {
-            return;
-        }
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        if (!landPlayLegality.canPayPlayCost(gameData, playerId, card, pool)) {
-            throw landPlayLegality.notEnoughMana(gameData, playerId, card);
-        }
-        // Playing a land is a special action (CR 116.2a).
-        cost.pay(pool, paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction()), 0);
     }
 
     /**

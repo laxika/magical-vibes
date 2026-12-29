@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.KarnRestartGameEffectHandler;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.spell.LandPlayService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -150,6 +151,7 @@ class GameLifecycleEventSequenceTest {
                 mock(TurnProgressionService.class),
                 new InteractionHandlerRegistry(() -> mock(GameMutationCoordinator.class)),
                 mock(SpellCastingService.class),
+                mock(LandPlayService.class),
                 mock(StackResolutionService.class),
                 mock(AbilityActivationService.class),
                 mock(MulliganService.class),

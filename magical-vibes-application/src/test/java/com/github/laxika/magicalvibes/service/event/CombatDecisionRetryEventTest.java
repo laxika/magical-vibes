@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.service.interaction.AttackerDeclarationInt
 import com.github.laxika.magicalvibes.service.interaction.BlockerDeclarationInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.CombatDamageAssignmentInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.spell.LandPlayService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -86,6 +87,7 @@ class CombatDecisionRetryEventTest {
                 turnProgression,
                 interactions,
                 mock(SpellCastingService.class),
+                mock(LandPlayService.class),
                 mock(StackResolutionService.class),
                 mock(AbilityActivationService.class),
                 mock(MulliganService.class),
