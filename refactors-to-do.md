@@ -291,6 +291,16 @@ letter module, and a missing one is only noticed when someone looks.
 become available automatically (promos, special treatments, sets not in `CardSet`), and how a class says which name it stands for when
 two cards share one, as tokens do. A checked-in index is needed because sets are loaded one at a time.
 
+**Comparison (2026-12-29, by script over all 366 stored sets).** A class's name gives its card's name for 31,899 of 31,951 classes; 19 are spelled
+differently, 24 are tokens, 9 have no number the data knows. 71,982 annotations equal the data, 49 are token numbers, 642 are real printed numbers the data
+doesn't have (SLD, MB1, MB2, FEM), 23 are MB1 reprints beside a playtest card's number. 9,452 printings of cards we have are not registered: 6,772 other
+treatments, and 2,680 of cards missing from a set altogether (CLB 540, J21 358, SLD 270, CMM 256).
+
+**Options.** (A) The index: one generated file per letter module, about 32,000 lines, and a hand-kept file of about 700 exceptions; every card file changes
+once. One file for all would rerun every card module's tests for each new printing. (B) A script that adds the missing annotations from the stored sets and
+reports contradictions; nothing changes at run time, and it is A's generator too. (C) Leave it. Recommended: B, for the 2,680 only. In 90 days only 5
+of 1,317 commits to card classes were pure reprint commits, so the annotations cost little besides the ones that are missing.
+
 **Prompt to start it:**
 
 ```
