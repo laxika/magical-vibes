@@ -41,7 +41,6 @@ public class SalvationColossus extends Card {
                                 .grantHaste(true)
                                 .exileAtEndStep(true)
                                 .exileIfLeavesBattlefield(true)
-                                .unearth(true)
                                 .build()
                 ),
                 "Unearth — Pay eight {E}",

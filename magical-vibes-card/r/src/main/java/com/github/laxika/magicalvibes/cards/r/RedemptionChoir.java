@@ -26,7 +26,6 @@ public class RedemptionChoir extends Card {
                         new CardMaxManaValuePredicate(3)
                 )))
                 .targetGraveyard(true)
-                .chooseAuraAttachment(true)
                 .build();
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),

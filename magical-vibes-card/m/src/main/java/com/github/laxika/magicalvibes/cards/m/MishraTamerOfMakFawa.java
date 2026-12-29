@@ -38,7 +38,6 @@ public class MishraTamerOfMakFawa extends Card {
                         .grantHaste(true)
                         .exileAtEndStep(true)
                         .exileIfLeavesBattlefield(true)
-                        .unearth(true)
                         .build()),
                 "Unearth {1}{B}{R}",
                 ActivationTimingRestriction.SORCERY_SPEED

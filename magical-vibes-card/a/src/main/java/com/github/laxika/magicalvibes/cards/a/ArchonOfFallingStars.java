@@ -20,7 +20,6 @@ public class ArchonOfFallingStars extends Card {
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .filter(new CardTypePredicate(CardType.ENCHANTMENT))
                 .targetGraveyard(true)
-                .chooseAuraAttachment(true)
                 .build(), "Return target enchantment card to the battlefield?"));
     }
 }

@@ -25,7 +25,6 @@ public class BloodlineBidding extends Card {
                         new CardTypePredicate(CardType.CREATURE),
                         new CardHasTypeChosenThisResolutionPredicate())))
                 .returnAll(true)
-                .chooseAuraAttachment(true)
                 .build());
     }
 }

@@ -20,7 +20,6 @@ public class ResurgentBelief extends Card {
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .filter(new CardTypePredicate(CardType.ENCHANTMENT))
                 .returnAll(true)
-                .chooseAuraAttachment(true)
                 .build());
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(

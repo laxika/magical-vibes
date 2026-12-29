@@ -19,7 +19,6 @@ public class SilentSentinel extends Card {
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .filter(new CardTypePredicate(CardType.ENCHANTMENT))
                 .targetGraveyard(true)
-                .chooseAuraAttachment(true)
                 .build(), "Return the targeted enchantment card to the battlefield?"));
     }
 }

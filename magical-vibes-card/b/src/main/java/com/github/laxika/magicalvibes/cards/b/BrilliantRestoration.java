@@ -17,7 +17,6 @@ public class BrilliantRestoration extends Card {
         addSpellEffect(ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .returnAll(true)
-                .chooseAuraAttachment(true)
                 .filter(new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.ARTIFACT),
                         new CardTypePredicate(CardType.ENCHANTMENT)

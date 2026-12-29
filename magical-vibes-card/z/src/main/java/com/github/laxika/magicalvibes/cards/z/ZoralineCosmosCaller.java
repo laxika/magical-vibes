@@ -35,7 +35,6 @@ public class ZoralineCosmosCaller extends Card {
                         new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
                         new CardMaxManaValuePredicate(3))))
                 .targetGraveyard(true)
-                .chooseAuraAttachment(true)
                 .enterWithCounter(CounterType.FINALITY)
                 .enterWithCounterCount(1)
                 .build();

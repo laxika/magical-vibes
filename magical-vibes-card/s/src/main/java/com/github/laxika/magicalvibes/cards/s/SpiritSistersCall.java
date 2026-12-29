@@ -30,7 +30,6 @@ public class SpiritSistersCall extends Card {
                                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                                 .filter(new CardIsPermanentPredicate())
                                 .targetGraveyard(true)
-                                .chooseAuraAttachment(true)
                                 .battlefieldEffectGrants(List.of(ExileIfLeavesBattlefieldEffect.grantedToReturned()))
                                 .build())),
                 "Sacrifice a permanent that shares a card type with the chosen card?"));

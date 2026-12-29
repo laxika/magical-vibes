@@ -700,7 +700,7 @@ public class GraveyardReturnSupport {
 
     /**
      * Applies the riders of a {@link ReturnCardFromGraveyardEffect} that act on the returned permanent once it is
-     * on the battlefield (the mannequin grant, exile-if-leaves and exile-if-dying replacements, unearth, keyword,
+     * on the battlefield (the mannequin grant, exile-if-leaves and exile-if-dying replacements, keyword,
      * subtype, cumulative upkeep, on-death and perpetual grants, and Soul Exchange's "put a +2/+2 counter on that
      * creature", a separate event after the return). The counters it returns with are instructed before it enters
      * ({@link #instructReturnCounters}); +1/+1 counters it didn't enter with ({@code plusOneCountersInstructed}
@@ -719,7 +719,6 @@ public class GraveyardReturnSupport {
         if (!effect.enterWithMannequinCounter()
                 && !effect.exileIfLeavesBattlefield()
                 && !effect.exileIfDying()
-                && !effect.unearth()
                 && !exiledCostCounter
                 && !plusOneCountersAfterEntry
                 && (effect.grantKeywords() == null || effect.grantKeywords().isEmpty())
@@ -751,9 +750,6 @@ public class GraveyardReturnSupport {
         if (effect.exileIfDying()) {
             p.setExileIfDying(true);
             p.setExileIfDyingTimestamp(gameData.nextTimestamp());
-        }
-        if (effect.unearth()) {
-            p.setEnteredViaUnearth(true);
         }
         if (effect.perpetuallySetBasePowerToSourcePower() && entry != null) {
             Permanent source = entry.getSourcePermanentId() == null

@@ -27,8 +27,7 @@ import lombok.Builder;
  * <ol>
  *   <li><b>Pre-targeted</b> — the card was targeted during casting or ability activation
  *       ({@link #targetGraveyard} is {@code true} and the stack entry has a graveyard target).
- *       Supports optional aura attachment via {@link #attachmentTarget} or
- *       {@link #chooseAuraAttachment}.</li>
+ *       Supports optional aura attachment via {@link #attachmentTarget}.</li>
  *   <li><b>Return all</b> — returns every matching card without player choice
  *       ({@link #returnAll} is {@code true}). Optionally restricted to cards that entered the
  *       graveyard from the battlefield this turn via {@link #thisTurnOnly}.</li>
@@ -105,8 +104,6 @@ import lombok.Builder;
  *                             single return, the controller chooses the permanent (e.g. Nomad Mythmaker),
  *                             while a mass return attaches each matching card when possible and leaves
  *                             cards with no legal attachment in the graveyard
- * @param chooseAuraAttachment changes nothing: a returned Aura's controller always chooses what it enchants as it
- *                             enters the battlefield, unless {@link #attachmentTarget} is set (CR 303.4f)
  * @param gainLifeEqualToManaValue {@code true} if the controller gains life equal to the returned
  *                             card's mana value after it is returned (e.g. Razor Hippogriff)
  * @param gainLifeEqualToReturnedToughness {@code true} if the controller gains life equal to the
@@ -282,9 +279,6 @@ import lombok.Builder;
  *                             Center Tree's soulshift X), and the stack entry keeps it
  *                             ({@code StackEntry.graveyardTargetMaxManaValue}); otherwise it is evaluated as
  *                             the target is chosen and again as the ability resolves
- * @param unearth              {@code true} when the battlefield return is an unearth activation,
- *                             so the returned permanent can be recognized by effects that treat
- *                             unearth returns specially
  * @param grantOnDeathEffect   when non-null, the returned permanent gains this persistent
  *                             "when this dies" ability
  * @param battlefieldEffectGrants static effects continuously granted to each returned battlefield permanent: what it
@@ -341,7 +335,6 @@ public record ReturnCardFromGraveyardEffect(
         boolean targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn,
         boolean targetNotPutIntoGraveyardThisCombat,
         PermanentPredicate attachmentTarget,
-        boolean chooseAuraAttachment,
         boolean gainLifeEqualToManaValue,
         boolean gainLifeEqualToReturnedToughness,
         boolean loseLifeEqualToManaValue,
@@ -393,7 +386,6 @@ public record ReturnCardFromGraveyardEffect(
         boolean battlefieldIfCreatureElseExile,
         boolean shuffleGraveyardBeforeRandomSelection,
         DynamicAmount dynamicMaxManaValue,
-        boolean unearth,
         boolean exileAtNextUpkeep,
         List<CardEffect> battlefieldEffectGrants,
         List<CardEffect> perpetualBattlefieldEffectGrants,

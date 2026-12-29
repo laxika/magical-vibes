@@ -40,7 +40,6 @@ public class ShepherdOfTheClouds extends Card {
                                         .destination(GraveyardChoiceDestination.BATTLEFIELD)
                                         .filter(permanentWithManaValueThreeOrLess)
                                         .targetGraveyard(true)
-                                        .chooseAuraAttachment(true)
                                         .build()),
                         new ConditionalEffect(
                                 new NotCondition(controlsMount),

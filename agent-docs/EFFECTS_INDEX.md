@@ -2413,9 +2413,8 @@ ReturnCardFromGraveyardEffect.builder()
     .targetNotPutIntoGraveyardThisCombat(boolean) // true = the TARGETED graveyard card must not have been put
                                                   //   into a graveyard during the current combat phase
                                                   //   (default: false; Storrev, Devkarin Lich)
-    .attachmentTarget(PermanentPredicate)      // non-null = aura attaches to matching permanent on ETB (default: null)
-    .chooseAuraAttachment(boolean)              // for a targeted return, needs no setting: every returned Aura's controller
-                                               //   chooses what it enchants (CR 303.4f) unless attachmentTarget is set
+    .attachmentTarget(PermanentPredicate)      // non-null = aura attaches to matching permanent on ETB; null (default) =
+                                               //   a returned Aura's controller chooses what it enchants (CR 303.4f)
     .gainLifeEqualToManaValue(boolean)         // true = controller gains life equal to returned card's mana value (default: false)
     .loseLifeEqualToManaValue(boolean)         // true = controller loses life equal to returned card's mana value (default: false);
                                                //   pre-targeted path only (Reanimate); life loss via LifeSupport, so triggers fire
@@ -2535,7 +2534,7 @@ Pass `null` as filter to allow any card.
 | `ReturnTargetCreatureAndAurasOrEquipmentEffect()` | Resolves two controller-graveyard target groups in order: returns the target creature first, then returns up to two targeted Auras or Equipment attached to it. An Aura that cannot enchant the creature remains in the graveyard; an Equipment that cannot attach enters unattached. Used by Unfinished Business (FIC 259). |
 
 **Rise to Glory:** Use `ReturnCardFromGraveyardEffect.builder().destination(BATTLEFIELD)
-.filter(new CardIsAuraPredicate()).targetGraveyard(true).chooseAuraAttachment(true).build()` for
+.filter(new CardIsAuraPredicate()).targetGraveyard(true).build()` for
 the targeted Aura mode. The returned Aura's controller chooses any legal permanent or player as
 the Aura enters; if there is no legal object, the Aura remains in the graveyard.
 
@@ -4197,7 +4196,7 @@ Spell-cast triggers that refer to the spell that triggered them carry its identi
 
 `DealDamageEffect.toAnyTarget(...).recordingDamageDealt()` stores actual damage dealt by its source in the stack entry's `eventValue`, after prevention and redirection. Follow it with `GainLifeEffect(new EventValue())` for Corrupt-style life gain.
 
-`ReturnCardFromGraveyardEffect` with `returnAll=true` and `chooseAuraAttachment=true` uses `BattlefieldEntryBatchSupport` to choose Aura attachments before the entire batch enters (Replenish). The same helper handles simultaneous hand entries (Show and Tell). Auras with no legal existing attachment remain in their original zone; creatures entering in the same batch are not attachment choices.
+`ReturnCardFromGraveyardEffect` with `returnAll=true` uses `BattlefieldEntryBatchSupport` to choose Aura attachments before the entire batch enters (Replenish). The same helper handles simultaneous hand entries (Show and Tell). Auras with no legal existing attachment remain in their original zone; creatures entering in the same batch are not attachment choices.
 
 `RegisterDelayedStepTriggerEffect.aboutCreated(Triggers.cleanup(), new ExileTargetPermanentEffect(Subjects.createdThisResolution()))` makes one delayed triggered ability (CR 514.3a) about every permanent the resolution created, giving players priority before those permanents are exiled (Waylay).
 

@@ -26,7 +26,6 @@ public class CampusRenovation extends Card {
                         new CardTypePredicate(CardType.ENCHANTMENT))))
                 .targetGraveyard(true)
                 .upTo(true)
-                .chooseAuraAttachment(true)
                 .build());
         addSpellEffect(new ExileTopCardMayPlayThisTurnEffect(2, false).until(Duration.UNTIL_END_OF_YOUR_NEXT_TURN));
     }

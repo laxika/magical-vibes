@@ -67,7 +67,6 @@ public class EstridTheMasked extends Card {
                                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                                 .filter(nonAuraEnchantment)
                                 .returnAll(true)
-                                .chooseAuraAttachment(true)
                                 .build(),
                         ReturnCardFromGraveyardEffect.builder()
                                 .destination(GraveyardChoiceDestination.BATTLEFIELD)

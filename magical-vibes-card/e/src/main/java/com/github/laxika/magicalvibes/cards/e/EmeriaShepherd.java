@@ -39,7 +39,6 @@ public class EmeriaShepherd extends Card {
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .filter(nonlandPermanent)
                 .targetGraveyard(true)
-                .chooseAuraAttachment(true)
                 .build();
         MayEffect mayReturnToHand = new MayEffect(returnToHand, "Return that card to your hand?");
 

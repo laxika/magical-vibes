@@ -52,7 +52,6 @@ public class SunTitan extends Card {
                                 new CardMaxManaValuePredicate(3)
                         )))
                         .targetGraveyard(true)
-                        .chooseAuraAttachment(true)
                         .build(),
                 "Return the targeted permanent card to the battlefield?"
         );

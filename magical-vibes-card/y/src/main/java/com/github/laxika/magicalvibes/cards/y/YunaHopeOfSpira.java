@@ -60,7 +60,6 @@ public class YunaHopeOfSpira extends Card {
                 .upTo(true)
                 .enterWithCounter(CounterType.FINALITY)
                 .enterWithCounterCount(1)
-                .chooseAuraAttachment(true)
                 .build());
     }
 }

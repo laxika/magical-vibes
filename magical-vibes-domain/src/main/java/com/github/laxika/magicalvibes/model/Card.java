@@ -2585,7 +2585,6 @@ public class Card {
                         .grantHaste(true)
                         .exileAtEndStep(true)
                         .exileIfLeavesBattlefield(true)
-                        .unearth(true)
                         .build()),
                 "Unearth " + cost,
                 ActivationTimingRestriction.SORCERY_SPEED)

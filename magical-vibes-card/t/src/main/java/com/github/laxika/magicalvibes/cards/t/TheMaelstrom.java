@@ -37,7 +37,6 @@ public class TheMaelstrom extends Card {
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .filter(permanentCard)
                 .targetGraveyard(true)
-                .chooseAuraAttachment(true)
                 .build());
     }
 }

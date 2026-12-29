@@ -315,7 +315,6 @@ public class Permanent {
     @Setter private long exileIfDyingTimestamp;
     @Setter private Integer lastKnownAuraCount;
     @Setter private Integer lastKnownEquipmentCount;
-    @Setter private boolean enteredViaUnearth;
     /** When this permanent entered the battlefield from a graveyard, the ID of the player whose graveyard
      *  it came from; {@code null} otherwise. Read during the entering creature's ETB processing to fire
      *  "whenever a creature enters from your graveyard" triggers (e.g. Flayer of the Hatebound). */

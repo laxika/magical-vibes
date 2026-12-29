@@ -35,7 +35,6 @@ public class RiseToGlory extends Card {
                                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                                 .targetGraveyard(true)
                                 .filter(aura)
-                                .chooseAuraAttachment(true)
                                 .build(),
                         new GraveyardCardPredicateTargetFilter(
                                 aura, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))

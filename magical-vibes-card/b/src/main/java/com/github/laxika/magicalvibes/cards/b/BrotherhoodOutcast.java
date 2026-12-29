@@ -42,7 +42,6 @@ public class BrotherhoodOutcast extends Card {
                                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                                 .filter(eligibleCard)
                                 .targetGraveyard(true)
-                                .chooseAuraAttachment(true)
                                 .build(),
                         new GraveyardCardPredicateTargetFilter(
                                 eligibleCard, GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),

@@ -29,7 +29,6 @@ public class StarfieldOfNyx extends Card {
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .filter(new CardTypePredicate(CardType.ENCHANTMENT))
                 .targetGraveyard(true)
-                .chooseAuraAttachment(true)
                 .build(), "Return the targeted enchantment card to the battlefield?"));
 
         // "As long as you control five or more enchantments, each other non-Aura enchantment you control is a creature

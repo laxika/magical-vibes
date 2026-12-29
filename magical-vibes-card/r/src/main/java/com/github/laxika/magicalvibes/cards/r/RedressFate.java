@@ -22,7 +22,6 @@ public class RedressFate extends Card {
         addCastingOption(new MiracleCast("{3}{W}"));
         addSpellEffect(ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .chooseAuraAttachment(true)
                 .filter(new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.ARTIFACT),
                         new CardTypePredicate(CardType.ENCHANTMENT)
