@@ -12,12 +12,15 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SerumPowder.class, DarksteelCitadel.class})
 class SerumPowderTest extends BaseCardTest {
@@ -243,6 +246,68 @@ class SerumPowderTest extends BaseCardTest {
         assertThat(game.playerKeptHand).contains(player.getId());
         assertThat(game.playerNeedsToBottom).doesNotContainKey(player.getId());
         assertThat(game.playerHands.get(player.getId())).hasSize(6).contains(powder);
+    }
+
+    @ParameterizedTest(name = "accepted: {0}")
+    @ValueSource(booleans = {true, false})
+    @DisplayName("an opponent refused while the mulligan action was pending is asked for their decision again")
+    void answeringMulliganActionAsksRefusedOpponentAgain(boolean accepted) throws Exception {
+        GameTestHarness mulliganHarness = new GameTestHarness();
+        Player player = mulliganHarness.getPlayer1();
+        Player opponent = mulliganHarness.getPlayer2();
+        GameData game = mulliganHarness.getGameData();
+        giveSerumPowderHand(mulliganHarness, player);
+        UUID opponentDecisionId = game.playerMulliganDecisionIds.get(opponent.getId());
+
+        mulliganHarness.getGameService().mulligan(game, player);
+        assertThatThrownBy(() -> mulliganHarness.getGameService().mulligan(game, opponent))
+                .isInstanceOf(IllegalStateException.class);
+        List<UUID> askedOpponent = answerRecordingDecisionsOf(mulliganHarness, player, accepted, opponent);
+
+        assertThat(askedOpponent).containsExactly(opponentDecisionId);
+        mulliganHarness.getGameService().mulligan(game, opponent);
+        assertThat(game.mulliganCounts).containsEntry(opponent.getId(), 1);
+    }
+
+    @Test
+    @DisplayName("an opponent who already kept is not asked again once the mulligan action is answered")
+    void answeringMulliganActionDoesNotAskOpponentWhoKept() throws Exception {
+        GameTestHarness mulliganHarness = new GameTestHarness();
+        Player player = mulliganHarness.getPlayer1();
+        Player opponent = mulliganHarness.getPlayer2();
+        GameData game = mulliganHarness.getGameData();
+        giveSerumPowderHand(mulliganHarness, player);
+
+        mulliganHarness.getGameService().keepHand(game, opponent);
+        mulliganHarness.getGameService().mulligan(game, player);
+
+        assertThat(answerRecordingDecisionsOf(mulliganHarness, player, true, opponent)).isEmpty();
+    }
+
+    private static void giveSerumPowderHand(GameTestHarness mulliganHarness, Player player) {
+        List<Card> library = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            library.add(new DarksteelCitadel());
+        }
+        mulliganHarness.setHand(player, List.of(new SerumPowder(), new DarksteelCitadel()));
+        mulliganHarness.setLibrary(player, library);
+    }
+
+    /** Answers {@code player}'s mulligan action and returns the mulligan decisions {@code asked} is sent for it. */
+    private static List<UUID> answerRecordingDecisionsOf(GameTestHarness mulliganHarness, Player player,
+                                                         boolean accepted, Player asked) throws Exception {
+        List<UUID> decisionIds = new ArrayList<>();
+        try (AutoCloseable ignored = mulliganHarness.subscribeToGameEvents(batch ->
+                batch.events().forEach(envelope -> {
+                    if (envelope.fact() instanceof GameEventFact.DecisionRequested decision
+                            && decision.decisionKind() == GameEventFact.DecisionKind.MULLIGAN
+                            && decision.decidingPlayerId().equals(asked.getId())) {
+                        decisionIds.add(decision.decisionId());
+                    }
+                }))) {
+            mulliganHarness.handleMayAbilityChosen(player, accepted);
+        }
+        return decisionIds;
     }
 
     @Test

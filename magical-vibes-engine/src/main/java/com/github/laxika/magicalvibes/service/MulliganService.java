@@ -176,7 +176,7 @@ public class MulliganService {
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " declines to use ", ability.sourceCard(), "."));
             if (!queueMulliganActionChoice(gameData, player, ability.sourceCard().getId())) {
-                performMulligan(gameData, player);
+                declineMulliganAction(gameData, player);
             }
             return;
         }
@@ -206,14 +206,22 @@ public class MulliganService {
                         + (drawn == 1 ? "" : "s") + " with ", ability.sourceCard(), "."));
         log.info("Game {} - {} used Serum Powder to exile {} card(s) and draw {} card(s)",
                 gameData.id, player.getUsername(), cardsToExile.size(), drawn);
-        continueMulliganDecision(gameData, player);
+        completeMulliganAction(gameData, player);
     }
 
+    /** {@code player} has declined every mulligan action offered for this declaration, so they take the mulligan. */
     public void declineMulliganAction(GameData gameData, Player player) {
         performMulligan(gameData, player);
+        reopenOtherMulliganDecisions(gameData, player);
     }
 
-    public void continueMulliganDecision(GameData gameData, Player player) {
+    /** {@code player} has performed a mulligan action and now declares whether they take a mulligan (CR 103.5b). */
+    public void completeMulliganAction(GameData gameData, Player player) {
+        continueMulliganDecision(gameData, player);
+        reopenOtherMulliganDecisions(gameData, player);
+    }
+
+    private void continueMulliganDecision(GameData gameData, Player player) {
         if (gameData.status != GameStatus.FINISHED) {
             invalidateForAllPlayers(gameData);
             requestMulliganDecision(gameData, player);
@@ -352,6 +360,29 @@ public class MulliganService {
                         player.getId(),
                         GameEventFact.DecisionKind.MULLIGAN),
                 GameEventAudience.player(player.getId()));
+    }
+
+    /**
+     * Asks every other player who has yet to keep for their open mulligan decision again, under its own identity.
+     * Until {@code player} answered their mulligan action, {@link #ensureNoPendingMulliganAction} refused the
+     * others' keeps and mulligans, and the events of a refused action are dropped, so nothing else would ask them.
+     */
+    private void reopenOtherMulliganDecisions(GameData gameData, Player player) {
+        for (UUID otherId : gameData.orderedPlayerIds) {
+            UUID decisionId = gameData.playerMulliganDecisionIds.get(otherId);
+            if (decisionId == null || otherId.equals(player.getId())
+                    || gameData.playerKeptHand.contains(otherId)
+                    || gameData.playerNeedsToBottom.containsKey(otherId)) {
+                continue;
+            }
+            mutationCoordinator.emit(gameData,
+                    new GameEventFact.DecisionRequested(
+                            decisionId,
+                            otherId,
+                            GameEventFact.DecisionKind.MULLIGAN,
+                            GameEventFact.DecisionDelivery.REPLAY_REQUESTED),
+                    GameEventAudience.player(otherId));
+        }
     }
 
     private void startGame(GameData gameData) {

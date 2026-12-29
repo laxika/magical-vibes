@@ -73,6 +73,29 @@ class NoRegretsEgretTest extends BaseCardTest {
         assertThat(gameData.interaction.isAwaitingInput()).isFalse();
     }
 
+    @ParameterizedTest(name = "accepted: {0}")
+    @ValueSource(booleans = {true, false})
+    @DisplayName("an opponent still to decide is asked again once the mulligan action is answered")
+    void answeringMulliganActionAsksUndecidedOpponentAgain(boolean accepted) throws Exception {
+        GameTestHarness mulliganHarness = new GameTestHarness();
+        Player player = mulliganHarness.getPlayer1();
+        Player opponent = mulliganHarness.getPlayer2();
+        GameData gameData = mulliganHarness.getGameData();
+        List<GameEventFact> emittedFacts = new ArrayList<>();
+        mulliganHarness.setHand(player, List.of(new NoRegretsEgret(), new DarksteelCitadel()));
+
+        mulliganHarness.getGameService().mulligan(gameData, player);
+        try (AutoCloseable ignored = mulliganHarness.subscribeToGameEvents(batch ->
+                batch.events().forEach(envelope -> emittedFacts.add(envelope.fact())))) {
+            mulliganHarness.handleMayAbilityChosen(player, accepted);
+        }
+
+        assertThat(emittedFacts).filteredOn(fact -> fact instanceof GameEventFact.DecisionRequested decision
+                        && decision.decidingPlayerId().equals(opponent.getId())
+                        && decision.decisionKind() == GameEventFact.DecisionKind.MULLIGAN)
+                .hasSize(1);
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {0, 1})
     void lookingAtShortLibraryDoesNotDrawOrMoveCards(int librarySize) {

@@ -56,6 +56,6 @@ public class NoRegretsEgretHandler implements MayEffectHandlerBean {
                 .text(" and looks at the top " + lookedAtCount + " " + cardWord
                         + " of their library.")
                 .build());
-        mulliganService.continueMulliganDecision(gameData, player);
+        mulliganService.completeMulliganAction(gameData, player);
     }
 }
