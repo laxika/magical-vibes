@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
 import java.util.List;
 
 /**
@@ -10,14 +12,9 @@ import java.util.List;
  * <p>The cost is declared on the card ({@code addCastingOption(new MiracleCast("{1}{U}"))});
  * Scryfall only supplies the {@link Keyword#MIRACLE} presence flag.
  */
-public record MiracleCast(List<CastingCost> costs) implements CastingOption {
+public record MiracleCast(ManaCastingCost mana, List<CostEffect> costs) implements CastingOption {
 
     public MiracleCast(String manaCost) {
-        this(List.of(new ManaCastingCost(manaCost)));
-    }
-
-
-    public String manaCostString() {
-        return getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);
+        this(new ManaCastingCost(manaCost), List.of());
     }
 }

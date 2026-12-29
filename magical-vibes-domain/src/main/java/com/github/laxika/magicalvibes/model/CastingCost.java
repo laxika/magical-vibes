@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
 /**
- * A single component of a casting cost. Casting options compose multiple costs
- * (e.g. mana + life, or mana + sacrifice).
+ * A cost among a casting option's {@link CastingOption#costs} that the cast pays itself and no cost handler does.
  */
-public sealed interface CastingCost permits ManaCastingCost, LifeCastingCost, DiscardCardCastingCost,
+public sealed interface CastingCost extends CostEffect permits DiscardCardCastingCost,
         DiscardXCardsCastingCost,
         SacrificePermanentsCost,
         SacrificeXPermanentsCastingCost,

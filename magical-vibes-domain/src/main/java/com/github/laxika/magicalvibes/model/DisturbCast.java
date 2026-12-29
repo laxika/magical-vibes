@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
 import java.util.List;
 
 /**
@@ -7,10 +9,9 @@ import java.util.List;
  * disturb cost. The resulting permanent enters with its back face up. Exile-if-to-graveyard
  * is printed on the back face as {@code ExileInsteadOfGraveyardReplacementEffect}.
  */
-public record DisturbCast(List<CastingCost> costs) implements CastingOption {
+public record DisturbCast(ManaCastingCost mana, List<CostEffect> costs) implements CastingOption {
 
     public DisturbCast(String manaCost) {
-        this(List.of(new ManaCastingCost(manaCost)));
+        this(new ManaCastingCost(manaCost), List.of());
     }
-
 }

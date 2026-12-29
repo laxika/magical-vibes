@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
 import java.util.List;
 
 /**
@@ -22,7 +24,12 @@ public record ExileCast(boolean onlyIfExiledByOwnHandAbility) implements Casting
 
 
     @Override
-    public List<CastingCost> costs() {
+    public ManaCastingCost mana() {
+        return null;
+    }
+
+    @Override
+    public List<CostEffect> costs() {
         return List.of();
     }
 }

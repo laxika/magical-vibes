@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
@@ -29,6 +28,6 @@ public class FlamesOfMoradin extends Card {
                 .withAbilities(List.of(new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU),
                         new SacrificeSelfEffect()))));
         addSpellEffect(PerpetuallyGrantAlternateCastEffect.ratherThanManaCost(
-                Subjects.cardsThisWay(StepKind.CONJURE), new ManaCastingCost("{R}")));
+                Subjects.cardsThisWay(StepKind.CONJURE), "{R}"));
     }
 }

@@ -20,14 +20,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -48,6 +47,7 @@ import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Takes;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -428,7 +428,7 @@ class CastCostsTest {
     @DisplayName("An alternative cost lists each of its costs that takes objects as its own part, in order")
     void alternativeCostListsItsObjectCostsInOrder() {
         HandAlternativeCost alternative = HandAlternativeCost.printed(new AlternateHandCast("{1}", List.of(
-                new SacrificePermanentsCost(2, null), new LifeCastingCost(2),
+                new SacrificePermanentsCost(2, null), new PayLifeCost(2),
                 new ExileCardsFromHandCastingCost(null, "blue", 2), new DiscardCardCastingCost(),
                 new DiscardCardCastingCost(), new ExileCardFromGraveyardCastingCost(null, null))));
 
@@ -874,7 +874,7 @@ class CastCostsTest {
                 .hasMessage("The costs KICKER 0 and SPLICE 1 can't both be paid with one object");
     }
 
-    private static Card spliceCard(CastingCost cost) {
+    private static Card spliceCard(CostEffect cost) {
         Card spliceCard = new Card();
         spliceCard.addStaticEffect(new SpliceEffect(CardSubtype.ARCANE, List.of(cost)));
         return spliceCard;

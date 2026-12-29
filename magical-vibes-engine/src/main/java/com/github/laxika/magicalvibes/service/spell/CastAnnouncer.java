@@ -1,13 +1,12 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.ManaDue;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -113,6 +112,7 @@ import java.util.LinkedHashMap;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
@@ -3456,15 +3456,18 @@ public class CastAnnouncer {
                         .text(".").build(), disabled);
     }
 
+    private static boolean paysLife(AlternateHandCast cast) {
+        return cast.costs().stream().anyMatch(PayLifeCost.class::isInstance);
+    }
+
     /**
      * What a player reads for {@code alternative}: the permanent that offers it and what it pays (its mana, or the life
      * or energy it pays), or the life a "next spell" permission lets them pay.
      */
     public GameText alternativeCostLabel(GameData gameData, HandAlternativeCost alternative) {
         String payment = alternative.energyPayment() > 0 ? "pay " + alternative.energyPayment() + " energy"
-                : alternative.cast().getCost(LifeCastingCost.class).map(life -> "pay " + life.amount() + " life")
-                .orElseGet(() -> alternative.cast().getCost(ManaCastingCost.class)
-                        .map(ManaCastingCost::manaCost).orElse(""));
+                : paysLife(alternative.cast()) ? "pay " + alternative.cast().life() + " life"
+                : Objects.requireNonNullElse(alternative.cast().manaCostString(), "");
         Permanent source = alternative.sourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, alternative.sourcePermanentId());
         if (source == null) {

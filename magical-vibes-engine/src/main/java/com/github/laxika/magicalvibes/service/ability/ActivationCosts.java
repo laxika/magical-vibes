@@ -63,6 +63,7 @@ import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.cost.OptionCosts;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
@@ -1618,7 +1619,8 @@ public class ActivationCosts {
 
     /**
      * Refuses objects that pay two of {@code costs}' sacrifices with one permanent: once sacrificed it is in a
-     * graveyard, so it can't pay the other (CR 701.21a, 118.3).
+     * graveyard, so it can't pay the other (CR 701.21a, 118.3). This is about an activation's costs only; what several
+     * of the costs a spell is cast for share is {@link OptionCosts}'s.
      */
     static void requireDistinctSacrifices(List<CostEffect> costs, List<CostObjects> objects) {
         java.util.Set<UUID> sacrificed = new HashSet<>();

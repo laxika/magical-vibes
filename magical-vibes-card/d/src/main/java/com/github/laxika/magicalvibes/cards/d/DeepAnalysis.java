@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -37,7 +37,7 @@ public class DeepAnalysis extends Card {
                 "Target must be a player"
         )).addSpellEffect(new DrawCardEffect(2, Subjects.targetPlayer()));
         addCastingOption(new FlashbackCast("{1}{U}", List.of(
-                new LifeCastingCost(3)
+                new PayLifeCost(3)
         )));
     }
 }

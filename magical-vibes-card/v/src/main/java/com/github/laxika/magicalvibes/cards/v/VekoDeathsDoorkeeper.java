@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAlternateCastEffect;
@@ -58,7 +57,7 @@ public class VekoDeathsDoorkeeper extends Card {
                         PerpetuallySetSourceBasePowerToughnessEffect.toCards(
                                 Subjects.cardsThisWay(StepKind.RETURN), 1, 1),
                         PerpetuallyGrantAlternateCastEffect.ratherThanManaCost(
-                                Subjects.cardsThisWay(StepKind.RETURN), new ManaCastingCost("{W/B}"))
+                                Subjects.cardsThisWay(StepKind.RETURN), "{W/B}")
                 ),
                 "{T}, Sacrifice a non-Spirit creature: Return target creature card from your graveyard to "
                         + "your hand. It perpetually becomes a Spirit, has base power and toughness 1/1, "

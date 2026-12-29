@@ -4,19 +4,18 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastStep;
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastCandidate;
@@ -259,7 +258,7 @@ public class CastCostChoice {
         }
         return alternatives.stream().filter(CastCostChoice::isWillingToPay)
                 .sorted(Comparator.comparing(HandAlternativeCost::paidAsManaPayment)
-                        .thenComparing(cost -> cost.cast().getCost(ManaCastingCost.class).isEmpty()))
+                        .thenComparing(cost -> cost.cast().mana() == null))
                 .filter(payable).findFirst().map(cost -> new PaidCost(cost.id()));
     }
 
@@ -274,18 +273,18 @@ public class CastCostChoice {
             return true;
         }
         AlternateHandCast cast = cost.cast();
-        List<CastingCost> parts = cast.costs();
-        boolean onlyMana = parts.stream().allMatch(ManaCastingCost.class::isInstance);
+        List<CostEffect> parts = cast.costs();
+        boolean onlyMana = parts.isEmpty();
         if (onlyMana && (cast.spectacle() || !cast.prowlDamageSubtypes().isEmpty()
                 || cost.source() == HandAlternativeCost.Source.GRANTED_PROWL
                 || cost.source() == HandAlternativeCost.Source.GRANTED_FREERUNNING)) {
             return true;
         }
-        return cost.isPrinted() && parts.stream().anyMatch(CastCostChoice::takesOneHandCard)
-                && parts.stream().allMatch(part -> takesOneHandCard(part) || part instanceof LifeCastingCost);
+        return cost.isPrinted() && cast.mana() == null && parts.stream().anyMatch(CastCostChoice::takesOneHandCard)
+                && parts.stream().allMatch(part -> takesOneHandCard(part) || part instanceof PayLifeCost);
     }
 
-    private static boolean takesOneHandCard(CastingCost part) {
+    private static boolean takesOneHandCard(CostEffect part) {
         return part instanceof ExileCardsFromHandCastingCost exile && exile.count() == 1 && !exile.manaValueEqualsX()
                 || part instanceof RevealCardsFromHandCastingCost;
     }

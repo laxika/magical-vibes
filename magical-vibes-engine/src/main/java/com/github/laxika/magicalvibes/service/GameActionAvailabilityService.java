@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.ability.ActivationCosts;
 import com.github.laxika.magicalvibes.service.ability.ActivationLegality;
 import com.github.laxika.magicalvibes.service.ability.ActivationSources;
+import com.github.laxika.magicalvibes.service.cost.OptionCosts;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -123,7 +124,8 @@ public class GameActionAvailabilityService {
                 compatibilityLandPlayLegality(gameQueryService, castingPermissionService, predicateEvaluationService),
                 new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
                 // The tests this serves set one when they judge a modal spell.
-                null, new GraveyardTargetGroups(gameQueryService, predicateEvaluationService, null));
+                null, new GraveyardTargetGroups(gameQueryService, predicateEvaluationService, null),
+                new OptionCosts(costHandlerRegistry, null));
     }
 
     /**

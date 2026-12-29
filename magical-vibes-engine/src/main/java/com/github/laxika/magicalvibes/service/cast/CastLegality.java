@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cost.OptionCosts;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -80,6 +81,7 @@ public class CastLegality {
     private final CastCosts castCosts;
     private final FreeCastChecks freeCastChecks;
     private final GraveyardTargetGroups graveyardTargetGroups;
+    private final OptionCosts optionCosts;
 
     /**
      * Why {@code candidate} can't begin to be cast now, or empty when it may: a card cast only from a graveyard
@@ -1323,7 +1325,8 @@ public class CastLegality {
                 ? gameData.graveyardCardCastPermission(graveyardCard.getId(), playerId)
                 .map(GameData.GraveyardCardCastPermission::additionalGraveyardExileCount).orElse(0) : 0;
         return otherGraveyardCards >= exiled && (filtered == null
-                || canPayFilteredGraveyardPermissionCosts(gameData, playerId, filtered.permission().additionalCosts()));
+                || canPayFilteredGraveyardPermissionCosts(gameData, playerId, graveyardCard,
+                filtered.permission().additionalCosts()));
     }
 
     /** The land faces of {@code card}, in a graveyard, that could be played: its front face, or a modal back face. */
@@ -1488,11 +1491,11 @@ public class CastLegality {
         if (manaCostStr == null && !alternativePayable) {
             // A flashback with no mana cost: Group Project's tap cost or Dread Return's sacrifice cost.
             return flashback.isPresent()
-                    && castingCostService.canPayFlashbackLifeCost(gameData, playerId, flashback.get())
+                    && optionCosts.canPayAll(gameData, playerId, card, flashback.get().costs(), 0)
                     && castingCostService.canPayFlashbackPermanentCosts(gameData, playerId, flashback.get());
         }
         if (flashback.isPresent()
-                && !castingCostService.canPayFlashbackLifeCost(gameData, playerId, flashback.get())) {
+                && !optionCosts.canPayAll(gameData, playerId, card, flashback.get().costs(), 0)) {
             return false;
         }
         if (flashback.isPresent()
@@ -1584,15 +1587,16 @@ public class CastLegality {
      * Whether {@code playerId} can pay the additional costs a filtered graveyard permission adds (Underworld Breach's
      * exile, a sneak's returned attacker): life, a discard, returning or sacrificing enough matching permanents.
      */
-    private boolean canPayFilteredGraveyardPermissionCosts(GameData gameData, UUID playerId,
-                                                           List<CastingCost> costs) {
-        for (CastingCost cost : costs) {
-            if (cost instanceof LifeCastingCost lifeCost) {
-                if (!gameQueryService.canPayLifeForCosts(gameData, playerId)
-                        || gameData.getLife(playerId) < lifeCost.amount()) {
-                    return false;
-                }
-            } else if (cost instanceof DiscardCardCastingCost) {
+    private boolean canPayFilteredGraveyardPermissionCosts(GameData gameData, UUID playerId, Card card,
+                                                           List<CostEffect> costs) {
+        if (!optionCosts.canPayAll(gameData, playerId, card, costs, 0)) {
+            return false;
+        }
+        for (CostEffect cost : costs) {
+            if (!(cost instanceof CastingCost)) {
+                continue;
+            }
+            if (cost instanceof DiscardCardCastingCost) {
                 if (gameData.playerHands.getOrDefault(playerId, List.of()).isEmpty()) {
                     return false;
                 }
@@ -2004,8 +2008,7 @@ public class CastLegality {
                     && canPayWaterbendFromExile(gameData, playerId, face, pool, context, manaValue, surcharge);
         }
         ManaCost baseCost = foretold ? foretoldCost
-                : flashforward != null ? new ManaCost(flashforward.getCost(ManaCastingCost.class)
-                .map(ManaCastingCost::manaCost).orElseThrow())
+                : flashforward != null ? new ManaCost(flashforward.manaCostString())
                 : new ManaCost(gameData.baseManaCostOf(face));
         ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, face, baseCost);
         int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, face, 0, Zone.EXILE)

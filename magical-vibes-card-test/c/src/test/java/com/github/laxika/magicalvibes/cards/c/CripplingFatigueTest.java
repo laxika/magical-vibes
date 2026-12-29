@@ -115,7 +115,7 @@ class CripplingFatigueTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyardTargeting(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot pay flashback life cost");
+                .hasMessageContaining("Not enough life to pay 3 life (have 2)");
 
         harness.assertInGraveyard(player1, "Crippling Fatigue");
         assertThat(gd.stack).isEmpty();

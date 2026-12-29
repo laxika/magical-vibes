@@ -1,19 +1,16 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
 import java.util.List;
 
 /**
  * Foretell: exile this card face down from hand by paying the special action cost, then cast it
  * from exile on a later turn for its foretell cost.
  */
-public record ForetellCast(List<CastingCost> costs) implements CastingOption {
+public record ForetellCast(ManaCastingCost mana, List<CostEffect> costs) implements CastingOption {
 
     public ForetellCast(String manaCost) {
-        this(List.of(new ManaCastingCost(manaCost)));
-    }
-
-
-    public String manaCostString() {
-        return getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);
+        this(new ManaCastingCost(manaCost), List.of());
     }
 }

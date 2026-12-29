@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.BestowCast;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
@@ -171,6 +170,7 @@ import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DamageLifeFloorEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeFloorCondition;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.ReplaceLandManaWithColorEffect;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 
@@ -5028,7 +5028,7 @@ class GameQueryServiceTest {
             gd.activePlayerId = player1Id;
             assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).singleElement().satisfies(cost -> {
                 assertThat(cost.id()).isEqualTo("permanent-" + demonPermanent.getId());
-                assertThat(cost.cast().getCost(LifeCastingCost.class)).contains(new LifeCastingCost(1));
+                assertThat(cost.cast().costs()).contains(new PayLifeCost(1));
                 assertThat(cost.label()).isEqualTo("Pay life");
             });
             gd.activePlayerId = player2Id;

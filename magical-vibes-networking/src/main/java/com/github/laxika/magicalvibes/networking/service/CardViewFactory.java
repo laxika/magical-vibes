@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.CastingOption;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.FlashforwardCast;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
@@ -210,8 +208,7 @@ public class CardViewFactory {
                 card.isToken(),
                 card.getWatermark(),
                 altCastOpt.isPresent(),
-                altCastOpt.flatMap(option -> option.getCost(ManaCastingCost.class))
-                        .map(ManaCastingCost::manaCost).orElse(null),
+                altCastOpt.map(CastingOption::manaCostString).orElse(null),
                 graveyardAbilityViews,
                 handAbilityViews,
                 exileAbilityViews,
@@ -238,8 +235,8 @@ public class CardViewFactory {
                                 .map(discard -> discard.label() != null ? discard.label() : "a card").toList())
                         : revealHandCost.map(RevealCardsFromHandCastingCost::label).orElse(null));
         return new AlternativeCostView(cost.id(), cost.label(),
-                option.getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null),
-                option.getCost(LifeCastingCost.class).map(LifeCastingCost::amount).orElse(0),
+                option.manaCostString(),
+                option.life(),
                 option.getCost(SacrificePermanentsCost.class).map(SacrificePermanentsCost::count).orElse(0),
                 option.getCost(TapUntappedPermanentsCost.class).map(TapUntappedPermanentsCost::count).orElse(0),
                 option.getCost(ReturnPermanentsCost.class).map(ReturnPermanentsCost::count).orElse(0),

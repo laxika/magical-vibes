@@ -12,13 +12,12 @@ import com.github.laxika.magicalvibes.model.ForetellCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -80,8 +79,8 @@ final class ZoneCastValuation {
         int life = priceOf(gameData, playerId, option, spell).life();
         double given = 0;
         for (Object cost : castLegality.permissionCosts(gameData, playerId, option)) {
-            if (cost instanceof LifeCastingCost paid) {
-                life += paid.amount();
+            if (cost instanceof PayLifeCost paid) {
+                life += paid.fixedAmount();
             } else {
                 given += worthOfTaken(gameData, playerId, cost, valuation);
             }
@@ -194,7 +193,7 @@ final class ZoneCastValuation {
             return manaOnly(foretellCost.getManaValue());
         }
         return spell.getCastingOption(FlashforwardCast.class)
-                .flatMap(flashforward -> flashforward.getCost(ManaCastingCost.class))
+                .map(FlashforwardCast::mana)
                 .map(cost -> manaOnly(new ManaCost(cost.manaCost()).getManaValue()))
                 .orElse(manaOnly(manaValue));
     }

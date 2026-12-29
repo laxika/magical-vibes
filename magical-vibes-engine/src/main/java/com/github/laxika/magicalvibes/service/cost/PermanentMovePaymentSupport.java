@@ -142,7 +142,8 @@ public class PermanentMovePaymentSupport {
 
     /**
      * Whether {@code permanent} matches {@code filter} as the cost reads it: from the resolving entry for a resolution
-     * cost ("another" than its source or target), from the activated ability's source or the permanent turned face up, plainly for a spell's cost.
+     * cost ("another" than its source or target), from the ability's source for an activation, from the permanent
+     * turned face up for a special action, and from no source for a spell's cost.
      */
     public boolean matches(CostContext context, Permanent permanent, PermanentPredicate filter) {
         GameData gameData = context.gameData();

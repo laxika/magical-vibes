@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 
 import java.util.List;
@@ -25,15 +24,15 @@ public record PerpetuallyGrantAlternateCastEffect(CardSubject cards, GrantedAlte
     }
 
     /** "Perpetually gain 'Evoke—[costs]'". */
-    public static PerpetuallyGrantAlternateCastEffect evoke(CardSubject cards, CastingCost... costs) {
+    public static PerpetuallyGrantAlternateCastEffect evoke(CardSubject cards, CostEffect... costs) {
         return new PerpetuallyGrantAlternateCastEffect(cards,
                 new GrantedAlternateCast(new AlternateHandCast(List.of(costs)), true));
     }
 
-    /** "Perpetually gain 'You may pay [costs] rather than pay this spell's mana cost'". */
-    public static PerpetuallyGrantAlternateCastEffect ratherThanManaCost(CardSubject cards, CastingCost... costs) {
+    /** "Perpetually gain 'You may pay [manaCost] rather than pay this spell's mana cost'". */
+    public static PerpetuallyGrantAlternateCastEffect ratherThanManaCost(CardSubject cards, String manaCost) {
         return new PerpetuallyGrantAlternateCastEffect(cards,
-                new GrantedAlternateCast(new AlternateHandCast(List.of(costs)), false));
+                new GrantedAlternateCast(new AlternateHandCast(manaCost), false));
     }
 
     @Override

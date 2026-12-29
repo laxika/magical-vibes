@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.DuringYourDeclareBlockers;
@@ -22,7 +21,7 @@ public record CastCreatureSpellsWithSneakFromGraveyardEffect(CardPredicate filte
     }
 
     @Override
-    public List<CastingCost> additionalCosts() {
+    public List<CostEffect> additionalCosts() {
         return List.of(new ReturnPermanentsCost(1, new PermanentIsUnblockedAttackingPredicate()));
     }
 

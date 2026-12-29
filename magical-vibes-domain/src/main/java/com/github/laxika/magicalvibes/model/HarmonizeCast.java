@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
 import java.util.List;
 
 /**
@@ -7,10 +9,9 @@ import java.util.List;
  * additionally tap one untapped creature controlled by the caster to reduce
  * the generic part of that cost by the creature's power.
  */
-public record HarmonizeCast(List<CastingCost> costs) implements CastingOption {
+public record HarmonizeCast(ManaCastingCost mana, List<CostEffect> costs) implements CastingOption {
 
     public HarmonizeCast(String manaCost) {
-        this(List.of(new ManaCastingCost(manaCost)));
+        this(new ManaCastingCost(manaCost), List.of());
     }
-
 }

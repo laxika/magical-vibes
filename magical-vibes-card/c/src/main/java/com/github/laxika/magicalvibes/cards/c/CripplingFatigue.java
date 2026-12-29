@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -19,7 +19,7 @@ public class CripplingFatigue extends Card {
                 .addSpellEffect(BoostEffect.target(-2, -2));
 
         addCastingOption(new FlashbackCast("{1}{B}", List.of(
-                new LifeCastingCost(3)
+                new PayLifeCost(3)
         )));
     }
 }

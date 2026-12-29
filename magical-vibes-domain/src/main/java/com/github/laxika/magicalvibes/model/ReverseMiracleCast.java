@@ -1,16 +1,13 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
 import java.util.List;
 
 /** An alternate cost that lets the card be cast from the bottom of its owner's library. */
-public record ReverseMiracleCast(List<CastingCost> costs) implements CastingOption {
+public record ReverseMiracleCast(ManaCastingCost mana, List<CostEffect> costs) implements CastingOption {
 
     public ReverseMiracleCast(String manaCost) {
-        this(List.of(new ManaCastingCost(manaCost)));
-    }
-
-
-    public String manaCostString() {
-        return getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);
+        this(new ManaCastingCost(manaCost), List.of());
     }
 }

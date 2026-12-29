@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -136,13 +136,15 @@ class CastingCostServiceTest {
         org.mockito.Mockito.lenient().when(gameQueryService.asTextChanged(org.mockito.ArgumentMatchers.any(),
                         org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.<List<CardEffect>>any()))
                 .thenAnswer(invocation -> invocation.getArgument(2));
+        com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlerRegistry =
+                com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
+                        predicateEvaluationService, gameQueryService);
         svc = new CastingCostService(
                 CostModificationTestRegistry.build(gameQueryService, predicateEvaluationService),
                 gameQueryService, predicateEvaluationService, conditionEvaluationService,
                 new com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService(
                         gameQueryService, predicateEvaluationService,
-                        com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
-                                predicateEvaluationService, gameQueryService)),
+                        costHandlerRegistry),
                 new com.github.laxika.magicalvibes.service.effect.AmountEvaluationService(
                         predicateEvaluationService, gameQueryService),
                 new com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService(
@@ -150,7 +152,7 @@ class CastingCostServiceTest {
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(
                         gameQueryService, predicateEvaluationService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class)),
-                castingPermissionService);
+                castingPermissionService, new com.github.laxika.magicalvibes.service.cost.OptionCosts(costHandlerRegistry, null));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -2641,7 +2643,7 @@ class CastingCostServiceTest {
             gd.playerBattlefields.get(player2Id).add(new Permanent(captain));
             LibraryHistoryFixtures.drewCard(gd, player1Id, card);
             lenient().when(gameQueryService.canPlayerLoseLife(gd, player1Id)).thenReturn(true);
-            AlternateHandCast payLife = new AlternateHandCast(List.of(new LifeCastingCost(2)));
+            AlternateHandCast payLife = new AlternateHandCast(List.of(new PayLifeCost(2)));
             HandAlternativeCost printedLife = HandAlternativeCost.printed(payLife);
 
             assertThat(svc.handAlternativeCostWithoutManaIncrease(gd, player1Id, card, 0, Zone.HAND, 0)).isEqualTo(1);
@@ -2872,7 +2874,7 @@ class CastingCostServiceTest {
         @DisplayName("Gives the mana the named alternative cost pays, none for life or a free cast, and nothing for a cost that doesn't apply")
         void givesTheNamedAlternativeCostsMana() {
             HandAlternativeCost life = HandAlternativeCost.nextSpellLife(
-                    new AlternateHandCast(List.of(new LifeCastingCost(6))),
+                    new AlternateHandCast(List.of(new PayLifeCost(6))),
                     new com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost());
             when(gameQueryService.manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD))
                     .thenReturn(List.of(jodahsCost, life));

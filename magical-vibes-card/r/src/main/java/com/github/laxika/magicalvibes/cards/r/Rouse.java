@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -17,7 +17,7 @@ public class Rouse extends Card {
 
     public Rouse() {
         addCastingOption(new AlternateHandCast(
-                List.of(new LifeCastingCost(2)),
+                List.of(new PayLifeCost(2)),
                 new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.SWAMP)),
                 false));
 

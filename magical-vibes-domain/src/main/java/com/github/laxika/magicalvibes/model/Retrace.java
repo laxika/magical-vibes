@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
 import java.util.List;
 
 /**
@@ -12,7 +14,12 @@ public record Retrace() implements CastingOption {
 
 
     @Override
-    public List<CastingCost> costs() {
+    public ManaCastingCost mana() {
+        return null;
+    }
+
+    @Override
+    public List<CostEffect> costs() {
         return List.of();
     }
 }

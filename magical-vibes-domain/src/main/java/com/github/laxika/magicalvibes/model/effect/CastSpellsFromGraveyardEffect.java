@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
@@ -16,7 +15,7 @@ import java.util.List;
  *                             is exiled instead ("If a spell cast this way would be put into your graveyard,
  *                             exile it instead"); see {@link #exilingSpellsCastThisWay()}
  */
-public record CastSpellsFromGraveyardEffect(CardPredicate filter, List<CastingCost> additionalCosts,
+public record CastSpellsFromGraveyardEffect(CardPredicate filter, List<CostEffect> additionalCosts,
                                             CounterType enterWithCounter, int enterWithCounterCount,
                                             boolean onlyDuringControllerTurn,
                                             boolean requiresLifeLossAbilityMana,
@@ -33,7 +32,7 @@ public record CastSpellsFromGraveyardEffect(CardPredicate filter, List<CastingCo
         }
     }
 
-    public CastSpellsFromGraveyardEffect(CardPredicate filter, List<CastingCost> additionalCosts,
+    public CastSpellsFromGraveyardEffect(CardPredicate filter, List<CostEffect> additionalCosts,
                                          CounterType enterWithCounter, int enterWithCounterCount,
                                          boolean onlyDuringControllerTurn,
                                          boolean requiresLifeLossAbilityMana) {
@@ -49,14 +48,14 @@ public record CastSpellsFromGraveyardEffect(CardPredicate filter, List<CastingCo
         this(filter, List.of(), null, 0, false, requiresLifeLossAbilityMana);
     }
 
-    public CastSpellsFromGraveyardEffect(CardPredicate filter, List<? extends CastingCost> additionalCosts,
+    public CastSpellsFromGraveyardEffect(CardPredicate filter, List<? extends CostEffect> additionalCosts,
                                          CounterType enterWithCounter) {
         this(filter, List.copyOf(additionalCosts), enterWithCounter,
                 enterWithCounter == null ? 0 : 1, false, false);
     }
 
     public CastSpellsFromGraveyardEffect(CardPredicate filter,
-                                         List<? extends CastingCost> additionalCosts,
+                                         List<? extends CostEffect> additionalCosts,
                                          boolean onlyDuringControllerTurn) {
         this(filter, List.copyOf(additionalCosts), null, 0, onlyDuringControllerTurn, false);
     }

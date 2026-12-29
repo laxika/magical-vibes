@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
 import java.util.List;
 
 /**
@@ -11,8 +13,13 @@ import java.util.List;
 public record PrototypeCast(String manaCost, CardColor color, int power, int toughness) implements CastingOption {
 
     @Override
-    public List<CastingCost> costs() {
-        return List.of(new ManaCastingCost(manaCost));
+    public ManaCastingCost mana() {
+        return new ManaCastingCost(manaCost);
+    }
+
+    @Override
+    public List<CostEffect> costs() {
+        return List.of();
     }
 
     /**

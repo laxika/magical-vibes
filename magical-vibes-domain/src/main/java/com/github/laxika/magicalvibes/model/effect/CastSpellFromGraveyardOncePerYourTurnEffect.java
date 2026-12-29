@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 import java.util.List;
@@ -11,7 +10,7 @@ import java.util.List;
  * and Kotis, Sibsig Champion.
  */
 public record CastSpellFromGraveyardOncePerYourTurnEffect(
-        CardPredicate filter, List<CastingCost> additionalCosts, boolean exileAfterResolution,
+        CardPredicate filter, List<CostEffect> additionalCosts, boolean exileAfterResolution,
         int additionalGraveyardExileCount)
         implements CastSpellsFromGraveyardPermission {
 
@@ -20,18 +19,18 @@ public record CastSpellFromGraveyardOncePerYourTurnEffect(
     }
 
     public CastSpellFromGraveyardOncePerYourTurnEffect(
-            CardPredicate filter, List<? extends CastingCost> additionalCosts) {
+            CardPredicate filter, List<? extends CostEffect> additionalCosts) {
         this(filter, List.copyOf(additionalCosts), false, 0);
     }
 
     public CastSpellFromGraveyardOncePerYourTurnEffect(
-            CardPredicate filter, List<? extends CastingCost> additionalCosts,
+            CardPredicate filter, List<? extends CostEffect> additionalCosts,
             int additionalGraveyardExileCount) {
         this(filter, List.copyOf(additionalCosts), false, additionalGraveyardExileCount);
     }
 
     public CastSpellFromGraveyardOncePerYourTurnEffect(
-            CardPredicate filter, List<? extends CastingCost> additionalCosts,
+            CardPredicate filter, List<? extends CostEffect> additionalCosts,
             boolean exileAfterResolution) {
         this(filter, List.copyOf(additionalCosts), exileAfterResolution, 0);
     }

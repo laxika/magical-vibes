@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.FlashSurchargeCast;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.CastingOption;
 import com.github.laxika.magicalvibes.model.JumpStartCast;
 import com.github.laxika.magicalvibes.model.HarmonizeCast;
@@ -84,6 +83,7 @@ import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlotNonlandCardsFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
@@ -127,6 +127,8 @@ import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.model.effect.MayCastTopInstantOrSorceryFromGraveyardUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToNextMatchingSpellEffect;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
+import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
+import com.github.laxika.magicalvibes.service.cost.OptionCosts;
 import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
@@ -162,18 +164,21 @@ public class CastingPermissionService {
     private final ConditionEvaluationService conditionEvaluationService;
     private final AmountEvaluationService amountEvaluationService;
     private final StaticEffectConditionResolver staticEffectConditionResolver;
+    private final OptionCosts optionCosts;
 
     @Autowired
     public CastingPermissionService(GameQueryService gameQueryService,
                                     PredicateEvaluationService predicateEvaluationService,
                                     ConditionEvaluationService conditionEvaluationService,
                                     AmountEvaluationService amountEvaluationService,
-                                    StaticEffectConditionResolver staticEffectConditionResolver) {
+                                    StaticEffectConditionResolver staticEffectConditionResolver,
+                                    OptionCosts optionCosts) {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.conditionEvaluationService = conditionEvaluationService;
         this.amountEvaluationService = amountEvaluationService;
         this.staticEffectConditionResolver = staticEffectConditionResolver;
+        this.optionCosts = optionCosts;
     }
 
     public CastingPermissionService(GameQueryService gameQueryService,
@@ -181,7 +186,8 @@ public class CastingPermissionService {
                                     ConditionEvaluationService conditionEvaluationService) {
         this(gameQueryService, predicateEvaluationService, conditionEvaluationService,
                 new AmountEvaluationService(predicateEvaluationService, gameQueryService),
-                new StaticEffectConditionResolver(conditionEvaluationService));
+                new StaticEffectConditionResolver(conditionEvaluationService),
+                new OptionCosts(new CostHandlerRegistry(List.of()), null));
     }
 
     /**
@@ -1144,7 +1150,7 @@ public class CastingPermissionService {
                     && allow.grantsFlash()
                     && matchesTopLibraryPermission(gameData, playerId, grant, card, allow)
                     && !isOncePerTurnCastPermissionUsed(gameData, grant, allow)
-                    && canPayTopLibraryAdditionalCosts(gameData, playerId, allow)) {
+                    && canPayTopLibraryAdditionalCosts(gameData, playerId, card, allow)) {
                 return true;
             }
         }
@@ -2496,7 +2502,7 @@ public class CastingPermissionService {
     }
 
     private String manaCostOf(CastingOption option) {
-        return option.getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);
+        return option.manaCostString();
     }
 
     /**
@@ -3139,7 +3145,7 @@ public class CastingPermissionService {
             } else if (grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow
                     && matchesTopLibraryPermission(gameData, playerId, grant, card, allow, xValue)
                     && !isOncePerTurnCastPermissionUsed(gameData, grant, allow)
-                    && canPayTopLibraryAdditionalCosts(gameData, playerId, allow)
+                    && canPayTopLibraryAdditionalCosts(gameData, playerId, card, allow)
                     && (allow.alternativeCost() == null || allow.paysLifeEqualToManaValue())) {
                 permissions.add(new TopLibraryCastPermission(grant.id(), grant.sourceId(), grant.sourceName(),
                         allow.oncePerTurn() && grant.source() != null, allow.enterWithCounterCount(), false,
@@ -3235,7 +3241,7 @@ public class CastingPermissionService {
     public record TopLibraryCastPermission(String id, UUID permanentId, String sourceName, boolean oncePerTurn,
                                            int enterWithCounterCount, boolean sharedLandAndCast,
                                            Set<Keyword> grantedKeywords, boolean paysLife, boolean grantsFlash,
-                                           boolean manaAsThoughAnyColor, List<CastingCost> additionalCosts) {
+                                           boolean manaAsThoughAnyColor, List<CostEffect> additionalCosts) {
 
         /** Whether a spell cast with it gets more than leave to be cast. */
         boolean benefitsSpell() {
@@ -3303,15 +3309,21 @@ public class CastingPermissionService {
         return permission == null ? null : permission.id();
     }
 
-    private boolean canPayTopLibraryAdditionalCosts(GameData gameData, UUID playerId,
+    private boolean canPayTopLibraryAdditionalCosts(GameData gameData, UUID playerId, Card card,
                                                      AllowCastFromTopOfLibraryEffect permission) {
         if (permission.additionalCosts().isEmpty()) return true;
         OptionalInt counterCost = permission.counterRemovalCost();
         if (counterCost.isPresent()) {
             return hasSufficientCountersAmongControlledCreatures(gameData, playerId, counterCost.getAsInt());
         }
+        if (!optionCosts.canPayAll(gameData, playerId, card, permission.additionalCosts(), 0)) {
+            return false;
+        }
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
-        for (CastingCost cost : permission.additionalCosts()) {
+        for (CostEffect cost : permission.additionalCosts()) {
+            if (!(cost instanceof CastingCost)) {
+                continue;
+            }
             if (!(cost instanceof SacrificePermanentsCost sacrificeCost)) {
                 return false;
             }
@@ -3329,7 +3341,7 @@ public class CastingPermissionService {
     }
 
     /** Returns the additional casting costs imposed by the selected top-library permission. */
-    public List<CastingCost> findTopLibraryAdditionalCosts(GameData gameData, UUID playerId, Card card) {
+    public List<CostEffect> findTopLibraryAdditionalCosts(GameData gameData, UUID playerId, Card card) {
         return findTopLibraryAdditionalCosts(gameData, playerId, card, null);
     }
 
@@ -3337,7 +3349,7 @@ public class CastingPermissionService {
      * The additional costs of the permission with the id {@code permissionId}; with {@code null}, of the one the cast
      * in progress uses, else of the one a cast that names none would use.
      */
-    public List<CastingCost> findTopLibraryAdditionalCosts(GameData gameData, UUID playerId, Card card,
+    public List<CostEffect> findTopLibraryAdditionalCosts(GameData gameData, UUID playerId, Card card,
                                                            String permissionId) {
         if (card.hasType(CardType.LAND)) {
             return List.of();
@@ -3348,7 +3360,7 @@ public class CastingPermissionService {
                     || allow.alternativeCost() != null
                     || !matchesTopLibraryPermission(gameData, playerId, grant, card, allow)
                     || isOncePerTurnCastPermissionUsed(gameData, grant, allow)
-                    || !canPayTopLibraryAdditionalCosts(gameData, playerId, allow)) {
+                    || !canPayTopLibraryAdditionalCosts(gameData, playerId, card, allow)) {
                 continue;
             }
             return allow.additionalCosts();

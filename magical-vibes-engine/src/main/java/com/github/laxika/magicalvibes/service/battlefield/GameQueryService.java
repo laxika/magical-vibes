@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.CardNames;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.effect.AlternativeSpellCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.LoseSupertypeEffect;
@@ -43,7 +42,6 @@ import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -315,6 +313,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.Comparator;
 import java.util.Optional;
@@ -2318,8 +2317,7 @@ public class GameQueryService {
                 .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING, cast))
                 .ifPresent(costs::add);
         card.getCastingOption(BestowCast.class)
-                .flatMap(bestow -> bestow.getCost(ManaCastingCost.class))
-                .map(cost -> HandAlternativeCost.bestow(cost.manaCost()))
+                .map(BestowCast::manaCostString).map(HandAlternativeCost::bestow)
                 .ifPresent(costs::add);
         if (sourceZone == Zone.HAND
                 && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
@@ -2358,7 +2356,7 @@ public class GameQueryService {
         List<HandAlternativeCost> costs = new ArrayList<>();
         if (gameData.hasNextSpellPayLifeEqualToManaValue(playerId)) {
             costs.add(HandAlternativeCost.nextSpellLife(
-                    new AlternateHandCast(List.of(new LifeCastingCost(gameData.manaValueOf(card)))),
+                    new AlternateHandCast(List.of(new PayLifeCost(gameData.manaValueOf(card)))),
                     new PayLifeEqualToSpellManaValueCost()));
         }
         costs.addAll(permanentAlternativeCosts(gameData, playerId, card, sourceZone));
@@ -2411,7 +2409,7 @@ public class GameQueryService {
             }
             if (grant.nonManaCost() instanceof AlternativeSpellCost spellCost) {
                 AlternateHandCast cast = spellCost.kind() == AlternativeSpellCost.Kind.PAY_LIFE_EQUAL_TO_SPELL_MANA_VALUE
-                        ? new AlternateHandCast(List.of(new LifeCastingCost(manaValue)))
+                        ? new AlternateHandCast(List.of(new PayLifeCost(manaValue)))
                         : new AlternateHandCast(List.of());
                 costs.add(HandAlternativeCost.byPermanent(source.getId(), cast, spellCost, grant.castsWithWarp()));
             } else if (grant.nonManaCost() == null

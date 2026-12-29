@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
@@ -40,7 +39,7 @@ import java.util.function.UnaryOperator;
  */
 public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boolean castableColorless,
                                               CardPredicate filter, boolean oncePerTurn,
-                                              List<CastingCost> additionalCosts, int enterWithCounterCount,
+                                              List<CostEffect> additionalCosts, int enterWithCounterCount,
                                               boolean grantsFlash, Set<Keyword> grantedKeywords,
                                               AlternativeSpellCost alternativeCost, PlayerSubject libraryOwners,
                                               boolean manaAsThoughAnyColor)
@@ -48,7 +47,7 @@ public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boole
 
     public AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boolean castableColorless,
                                            CardPredicate filter, boolean oncePerTurn,
-                                           List<CastingCost> additionalCosts, int enterWithCounterCount,
+                                           List<CostEffect> additionalCosts, int enterWithCounterCount,
                                            boolean grantsFlash, Set<Keyword> grantedKeywords,
                                            AlternativeSpellCost alternativeCost) {
         this(castableTypes, castableColorless, filter, oncePerTurn, additionalCosts, enterWithCounterCount,
@@ -61,7 +60,7 @@ public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boole
 
     public AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boolean castableColorless,
                                            CardPredicate filter, boolean oncePerTurn,
-                                           List<CastingCost> additionalCosts, int enterWithCounterCount,
+                                           List<CostEffect> additionalCosts, int enterWithCounterCount,
                                            boolean grantsFlash, Set<Keyword> grantedKeywords) {
         this(castableTypes, castableColorless, filter, oncePerTurn, additionalCosts, enterWithCounterCount,
                 grantsFlash, grantedKeywords, null);
@@ -109,7 +108,7 @@ public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boole
 
     public AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boolean castableColorless,
                                            CardPredicate filter, boolean oncePerTurn,
-                                           List<CastingCost> additionalCosts, int enterWithCounterCount,
+                                           List<CostEffect> additionalCosts, int enterWithCounterCount,
                                            boolean grantsFlash) {
         this(castableTypes, castableColorless, filter, oncePerTurn, additionalCosts,
                 enterWithCounterCount, grantsFlash, Set.of());
@@ -122,13 +121,13 @@ public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boole
 
     public AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boolean castableColorless,
                                            CardPredicate filter, boolean oncePerTurn,
-                                           List<CastingCost> additionalCosts) {
+                                           List<CostEffect> additionalCosts) {
         this(castableTypes, castableColorless, filter, oncePerTurn, additionalCosts, 0, false);
     }
 
     public AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boolean castableColorless,
                                            CardPredicate filter, boolean oncePerTurn,
-                                           List<CastingCost> additionalCosts, int enterWithCounterCount) {
+                                           List<CostEffect> additionalCosts, int enterWithCounterCount) {
         this(castableTypes, castableColorless, filter, oncePerTurn, additionalCosts,
                 enterWithCounterCount, false);
     }
@@ -159,7 +158,7 @@ public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boole
     }
 
     public AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes,
-                                           List<? extends CastingCost> additionalCosts) {
+                                           List<? extends CostEffect> additionalCosts) {
         this(castableTypes, false, null, false, List.copyOf(additionalCosts));
     }
 

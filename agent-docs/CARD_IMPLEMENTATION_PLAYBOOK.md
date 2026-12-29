@@ -150,7 +150,7 @@ public class ExampleCard extends Card {
 - Flashback spell (cast from graveyard for alternate cost, then exile):
   - `addCastingOption(new FlashbackCast("{cost}"))` + normal effects/targeting
   - Variable counter costs use `new RemoveXCountersFromControlledPermanentsCastingCost(counterType, predicate)` in the `FlashbackCast` cost list; pass the selected permanent IDs through the flashback additional-cost selection field
-  - For "Exile X [quality] cards from your graveyard" in the flashback cost, compose `new ManaCastingCost("{cost}")` with `new ExileXCardsFromGraveyardCastingCost(new CardColorPredicate(COLOR), "label")`; the graveyard cast path validates and pays the selected indices against the announced X
+  - For "Exile X [quality] cards from your graveyard" in the flashback cost, pass the mana `"{cost}"` and a list with `new ExileXCardsFromGraveyardCastingCost(new CardColorPredicate(COLOR), "label")`; the graveyard cast path validates and pays the selected indices against the announced X
   - Card is cast as a spell from the graveyard (counterable, triggers "whenever you cast"), then exiled whether it resolves or fizzles
   - Distinct from graveyard activated abilities (which put ABILITIES on stack, not spells)
   - Example: `magical-vibes-card/a/src/main/java/com/github/laxika/magicalvibes/cards/a/AncientGrudge.java`
@@ -167,7 +167,7 @@ public class ExampleCard extends Card {
   - Example: `magical-vibes-card/f/src/main/java/com/github/laxika/magicalvibes/cards/f/FarmMarket.java` (+ `cards/m/Market.java`)
 
 - Alternate hand cast (non-mana alternate cost from hand):
-  - `addCastingOption(new AlternateHandCast(List.of(new LifeCastingCost(N), new SacrificePermanentsCost(N, predicate))))`
+  - `addCastingOption(new AlternateHandCast(List.of(new PayLifeCost(N), new SacrificePermanentsCost(N, predicate))))`
   - `addCastingOption(new AlternateHandCast(List.of(new ExileCardsFromHandCastingCost(new CardColorPredicate(COLOR), "label"))))` — exile a matching card from hand rather than pay mana (Scars of the Veteran). Paid via cast-request `discardHandCardIndex`; multi-card costs use `discardHandCardIndices` alongside the first index (exiled, no discard triggers)
   - `addCastingOption(new AlternateHandCast(List.of(new ExileTopCardsFromGraveyardCastingCost(new CardColorPredicate(COLOR), "label", N))))` — exile the top N matching cards of **your graveyard** rather than pay mana (Spinning Darkness, `BLACK`/3). The cards are determined, not chosen: `SpellCastingService.findTopMatchingGraveyardCards` walks the graveyard from the top (the list's tail) and takes the first N matches, skipping non-matching cards. No cast-request payload, so — like evoke/prowl/overload — it must be forced explicitly via `TestCasts.playCardWithAlternateCost` (harness `castWithAlternateCost(player, cardIndex, targetId)`)
 - Chosen graveyard-card alternate cost:
@@ -175,7 +175,7 @@ public class ExampleCard extends Card {
 
 - Emerge (sacrifice a creature; pay emerge mana cost reduced by its mana value):
   - `addCastingOption(new AlternateHandCast("{cost}", List.of(new SacrificePermanentsCost(1, PermanentIsCreaturePredicate())), true))` — trailing `true` = `reduceManaBySacrificedManaValue` (generic only)
-  - Replaces normal mana cost; composed from `CastingCost` components (`LifeCastingCost`, `SacrificePermanentsCost`, `ManaCastingCost`, `TapUntappedPermanentsCost`, `ReturnPermanentsCost`, `ExileCardsFromHandCastingCost`, `ExileTopCardsFromGraveyardCastingCost`)
+  - Replaces normal mana cost; composed from an optional mana cost string and a list of further costs (`PayLifeCost`, `SacrificePermanentsCost`, `TapUntappedPermanentsCost`, `ReturnPermanentsCost`, `ExileCardsFromHandCastingCost`, `ExileTopCardsFromGraveyardCastingCost`)
   - Example (sacrifice + life): `magical-vibes-card/d/src/main/java/com/github/laxika/magicalvibes/cards/d/DemonOfDeathsGate.java`
   - Example (mana + tap artifact): `magical-vibes-card/z/src/main/java/com/github/laxika/magicalvibes/cards/z/ZahidDjinnOfTheLamp.java`
   - Example (mana + return basic land — the Alara Reborn Borderposts): `magical-vibes-card/f/src/main/java/com/github/laxika/magicalvibes/cards/f/FieldmistBorderpost.java` uses `new ReturnPermanentsCost(1, new PermanentAllOfPredicate(List.of(new PermanentIsLandPredicate(), new PermanentHasSupertypePredicate(CardSupertype.BASIC))))`

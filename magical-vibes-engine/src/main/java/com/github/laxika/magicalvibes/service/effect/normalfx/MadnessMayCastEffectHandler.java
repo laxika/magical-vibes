@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.MadnessCast;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -52,10 +51,7 @@ public class MadnessMayCastEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        int madnessLifeCost = card.getCastingOption(MadnessCast.class)
-                .flatMap(madness -> madness.getCost(LifeCastingCost.class))
-                .map(LifeCastingCost::amount)
-                .orElse(0);
+        int madnessLifeCost = card.getCastingOption(MadnessCast.class).map(MadnessCast::life).orElse(0);
         String costText = madnessLifeCost > 0 ? cost + " and " + madnessLifeCost + " life" : cost;
 
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(

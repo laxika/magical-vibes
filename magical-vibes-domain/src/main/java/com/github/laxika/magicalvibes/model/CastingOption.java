@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -9,7 +12,28 @@ import java.util.Optional;
  */
 public sealed interface CastingOption permits FlashbackCast, HarmonizeCast, DisturbCast, AlternateHandCast, BestowCast, GraveyardCast, ExileCast, FlashforwardCast, Retrace, JumpStartCast, MiracleCast, ReverseMiracleCast, MadnessCast, ForetellCast, OmenCast, AdventureCast, ScrycastCast, FlashSurchargeCast, PrototypeCast {
 
-    List<CastingCost> costs();
+    /** The mana it is cast for, or {@code null} when it names none. */
+    ManaCastingCost mana();
+
+    /** What it is cast for besides {@link #mana}, in the order it lists them. */
+    List<CostEffect> costs();
+
+    /** The mana cost it is cast for, or {@code null} when it names none. */
+    default String manaCostString() {
+        ManaCastingCost mana = mana();
+        return mana == null ? null : mana.manaCost();
+    }
+
+    /** The life its costs ask for as a player reads them, or 0. */
+    default int life() {
+        int life = 0;
+        for (CostEffect cost : costs()) {
+            if (cost instanceof PayLifeCost paid) {
+                life += paid.fixedAmount();
+            }
+        }
+        return life;
+    }
 
     default <T extends CastingCost> Optional<T> getCost(Class<T> type) {
         return costs().stream()

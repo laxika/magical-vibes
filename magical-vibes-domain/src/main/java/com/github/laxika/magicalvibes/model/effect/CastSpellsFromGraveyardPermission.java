@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -47,7 +46,7 @@ public interface CastSpellsFromGraveyardPermission extends GraveyardPlayPermissi
     }
 
     /** Additional costs required when using this permission. */
-    default List<CastingCost> additionalCosts() {
+    default List<CostEffect> additionalCosts() {
         return List.of();
     }
 

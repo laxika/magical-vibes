@@ -52,6 +52,11 @@ public interface CostHandler<C extends CostEffect> {
         return List.of();
     }
 
+    /** The life paying {@code cost} takes from the payer; 0 for a cost that takes none. */
+    default int lifePaid(CostContext context, C cost, int xValue) {
+        return 0;
+    }
+
     /**
      * Pays {@code cost} with {@code objects}, which {@link #check} accepted, and logs the payment. A cost that
      * chooses its objects itself (at random, or all of them) ignores {@code objects}.

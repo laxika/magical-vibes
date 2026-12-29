@@ -101,7 +101,7 @@ class DeepAnalysisTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFlashback(player1, 0, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Cannot pay flashback life cost");
+                .hasMessageContaining("Not enough life to pay 3 life (have 2)");
 
         harness.assertLife(player1, 2);
         harness.assertInGraveyard(player1, "Deep Analysis");

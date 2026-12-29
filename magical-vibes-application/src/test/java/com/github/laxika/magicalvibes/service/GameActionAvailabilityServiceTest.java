@@ -155,7 +155,8 @@ class GameActionAvailabilityServiceTest {
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(
                         gameQueryService, predicateEvaluationService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class)),
-                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class));
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class),
+                new com.github.laxika.magicalvibes.service.cost.OptionCosts(costHandlerRegistry, null));
         CastingPermissionService castingPermissionService =
                 new CastingPermissionService(gameQueryService, predicateEvaluationService, conditionEvaluationService);
         svc = new GameActionAvailabilityService(

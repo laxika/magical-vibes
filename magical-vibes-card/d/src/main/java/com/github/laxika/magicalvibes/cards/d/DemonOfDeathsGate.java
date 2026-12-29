@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -19,7 +19,7 @@ public class DemonOfDeathsGate extends Card {
 
     public DemonOfDeathsGate() {
         addCastingOption(new AlternateHandCast(List.of(
-                new LifeCastingCost(6),
+                new PayLifeCost(6),
                 new SacrificePermanentsCost(3,
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),

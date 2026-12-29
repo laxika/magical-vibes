@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.spell;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
@@ -707,7 +706,7 @@ public class CastCosts {
     }
 
     /** What a splice cost component does with permanents, or {@code null} when it takes none. */
-    private static CostAction splicePermanentAction(CastingCost cost) {
+    private static CostAction splicePermanentAction(CostEffect cost) {
         return switch (cost) {
             case SacrificePermanentsCost ignored -> CostAction.SACRIFICE;
             case TapUntappedPermanentsCost ignored -> CostAction.TAP;
@@ -716,7 +715,7 @@ public class CastCosts {
         };
     }
 
-    private static int splicePermanentCount(CastingCost cost) {
+    private static int splicePermanentCount(CostEffect cost) {
         return switch (cost) {
             case SacrificePermanentsCost sacrifice -> sacrifice.count();
             case TapUntappedPermanentsCost tap -> tap.count();
@@ -746,7 +745,7 @@ public class CastCosts {
         int required = 0;
         int requiredSacrifices = 0;
         for (SpliceEffect splice : spliced) {
-            for (CastingCost cost : splice.costs()) {
+            for (CostEffect cost : splice.costs()) {
                 CostAction action = splicePermanentAction(cost);
                 if (action == null) {
                     continue;
@@ -792,7 +791,7 @@ public class CastCosts {
         int next = 0;
         CostKey last = keys.values().iterator().next();
         for (SpliceEffect splice : spliced) {
-            for (CastingCost cost : splice.costs()) {
+            for (CostEffect cost : splice.costs()) {
                 CostKey key = keys.get(splicePermanentAction(cost));
                 if (key == null) {
                     continue;
@@ -830,7 +829,7 @@ public class CastCosts {
      */
     public static List<PayableCost> alternativeCostParts(HandAlternativeCost alternative) {
         List<PayableCost> parts = new ArrayList<>();
-        for (CastingCost cost : alternative.cast().costs()) {
+        for (CostEffect cost : alternative.cast().costs()) {
             CostKey key = CostKey.alternativeCost(parts.size());
             PayableCost part = switch (cost) {
                 case SacrificePermanentsCost sacrifice -> permanents(key, "Sacrifice " + count(sacrifice.count()),
@@ -1176,7 +1175,6 @@ public class CastCosts {
                     escape.count());
             case Forage ignored -> new PayableCost(key, "Sacrifice a Food or exile three cards", cost,
                     CostAction.FORAGE, 0, Takes.ONE, Takes.NONE, Takes.ANY);
-            case CastingCost ignored -> null;
             default -> null;
         };
     }

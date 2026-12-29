@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast.costmod;
 
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
+import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MinimumSpellCostEffect;
@@ -39,7 +39,7 @@ public class MinimumSpellCostEffectHandler implements CostModificationHandlerBea
         ManaCost manaCost = baseManaCost == null ? null : new ManaCost(baseManaCost);
         if (context.flashbackCost() && context.spell().effectiveFlashbackCast().isPresent()) {
             manaCost = context.spell().effectiveFlashbackCast()
-                    .flatMap(flashback -> flashback.getCost(ManaCastingCost.class))
+                    .map(FlashbackCast::mana)
                     .map(cost -> new ManaCost(cost.manaCost()))
                     .orElseGet(() -> new ManaCost(""));
         }

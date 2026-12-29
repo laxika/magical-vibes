@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.model;
 
 /**
- * A mana payment component of a casting cost (e.g. "{G}" for Ancient Grudge's flashback).
+ * The mana a casting option is cast for (e.g. "{G}" for Ancient Grudge's flashback).
  */
-public record ManaCastingCost(String manaCost, boolean treasureManaOnly) implements CastingCost {
+public record ManaCastingCost(String manaCost, boolean treasureManaOnly) {
 
     public ManaCastingCost(String manaCost) {
         this(manaCost, false);

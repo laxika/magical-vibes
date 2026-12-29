@@ -120,6 +120,11 @@ public class PayLifeCostHandler implements CostHandler<PayLifeCost> {
     }
 
     @Override
+    public int lifePaid(CostContext context, PayLifeCost cost, int xValue) {
+        return Math.max(0, amount(context, cost, xValue));
+    }
+
+    @Override
     public PaidCost pay(CostContext context, PayLifeCost cost, int xValue, CostObjects objects) {
         int amount = amount(context, cost, xValue);
         if (amount <= 0) {

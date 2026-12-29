@@ -1,14 +1,15 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
 import java.util.Set;
 
-public record BestowCast(List<CastingCost> costs) implements CastingOption {
+public record BestowCast(ManaCastingCost mana, List<CostEffect> costs) implements CastingOption {
 
     public BestowCast(String manaCost) {
-        this(List.of(new ManaCastingCost(manaCost)));
+        this(new ManaCastingCost(manaCost), List.of());
     }
 
     /**
@@ -25,5 +26,4 @@ public record BestowCast(List<CastingCost> costs) implements CastingOption {
         card.target(TargetFilters.creature());
         return card;
     }
-
 }

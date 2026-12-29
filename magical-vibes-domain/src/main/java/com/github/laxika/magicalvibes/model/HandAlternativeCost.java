@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model;
 import com.github.laxika.magicalvibes.model.effect.AlternativeSpellCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 
 import java.util.Arrays;
 import java.util.List;
@@ -191,7 +192,7 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
     /** The card's own bestow cost, {@code manaCost} (CR 702.103a). */
     public static HandAlternativeCost bestow(String manaCost) {
         return new HandAlternativeCost(Source.BESTOW.id, Source.BESTOW,
-                new AlternateHandCast(List.of(new ManaCastingCost(manaCost))), false);
+                new AlternateHandCast(manaCost), false);
     }
 
     /**
@@ -222,7 +223,7 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
      */
     public static HandAlternativeCost permissionLife(int manaValue, CostEffect nonManaCost) {
         return new HandAlternativeCost(Source.PERMISSION_LIFE.id, Source.PERMISSION_LIFE,
-                new AlternateHandCast(List.of(new LifeCastingCost(manaValue))), false, null, nonManaCost, false);
+                new AlternateHandCast(List.of(new PayLifeCost(manaValue))), false, null, nonManaCost, false);
     }
 
     /**
@@ -236,7 +237,7 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
             throw new IllegalArgumentException("Not an exile or graveyard cast's mana cost: " + source);
         }
         return new HandAlternativeCost(source.id, source,
-                new AlternateHandCast(List.of(new ManaCastingCost(manaCost))), false);
+                new AlternateHandCast(manaCost), false);
     }
 
     /**
@@ -245,7 +246,7 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
      */
     public String exileManaCost() {
         return isZoneManaSource(source)
-                ? cast.getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null) : null;
+                ? cast.manaCostString() : null;
     }
 
     /**

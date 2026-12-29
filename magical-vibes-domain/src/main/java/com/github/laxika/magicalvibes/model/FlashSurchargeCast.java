@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
 import java.util.List;
 
 /**
@@ -14,7 +16,12 @@ import java.util.List;
 public record FlashSurchargeCast(int genericAmount) implements CastingOption {
 
     @Override
-    public List<CastingCost> costs() {
+    public ManaCastingCost mana() {
+        return null;
+    }
+
+    @Override
+    public List<CostEffect> costs() {
         return List.of();
     }
 }

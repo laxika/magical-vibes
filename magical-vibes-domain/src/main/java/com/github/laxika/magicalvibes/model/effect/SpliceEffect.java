@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.ExileTopCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
@@ -12,11 +11,9 @@ import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
-import java.util.ArrayList;
 import java.util.Set;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * Static effect declaring that a card has splice, an optional additional cost paid while casting
@@ -28,13 +25,14 @@ import java.util.stream.Collectors;
  * costs and splice-only effects.
  *
  * @param host the quality the host spell must have
- * @param costs the splice cost components
+ * @param mana the mana of the splice cost, or {@code null} for none
+ * @param costs what the splice cost asks for besides its mana
  * @param splicedEffects additional effects to add only when this card is spliced; the card's
  *                      SPELL effects are included as well
  * @param splicedKeywords keywords the host spell gains while it is on the stack when this card
  *                        is spliced
  */
-public record SpliceEffect(SpliceHost host, List<CastingCost> costs,
+public record SpliceEffect(SpliceHost host, ManaCastingCost mana, List<CostEffect> costs,
                            List<CardEffect> splicedEffects, Set<Keyword> splicedKeywords) implements CardEffect {
 
     /** Splice functions while the card is in your hand (CR 702.47a). */
@@ -50,31 +48,33 @@ public record SpliceEffect(SpliceHost host, List<CastingCost> costs,
         splicedKeywords = Set.copyOf(Objects.requireNonNull(splicedKeywords));
     }
 
-    public SpliceEffect(SpliceHost host, List<CastingCost> costs, List<CardEffect> splicedEffects) {
-        this(host, costs, splicedEffects, Set.of());
+    /** A splice cost without mana. */
+    public SpliceEffect(SpliceHost host, List<CostEffect> costs, List<CardEffect> splicedEffects) {
+        this(host, null, costs, splicedEffects, Set.of());
     }
 
-    public SpliceEffect(CardSubtype ontoSubtype, List<CastingCost> costs) {
+    public SpliceEffect(CardSubtype ontoSubtype, List<CostEffect> costs) {
         this(SpliceHost.subtype(ontoSubtype), costs, List.of());
     }
 
     public SpliceEffect(CardSubtype ontoSubtype, String manaCost) {
-        this(SpliceHost.subtype(ontoSubtype), manaCosts(manaCost), List.of());
+        this(SpliceHost.subtype(ontoSubtype), manaOf(manaCost), List.of(), List.of(), Set.of());
     }
 
     /** Compatibility constructor for "tap an untapped permanent" splice costs. */
     public SpliceEffect(CardSubtype ontoSubtype, String manaCost, PermanentPredicate tapCost) {
-        this(SpliceHost.subtype(ontoSubtype), costsWithMana(manaCost, new TapUntappedPermanentsCost(1, tapCost)), List.of());
+        this(SpliceHost.subtype(ontoSubtype), manaOf(manaCost), List.of(new TapUntappedPermanentsCost(1, tapCost)),
+                List.of(), Set.of());
     }
 
     /** Splice onto any instant or sorcery spell. */
     public static SpliceEffect ontoInstantOrSorcery(String manaCost) {
-        return new SpliceEffect(SpliceHost.INSTANT_OR_SORCERY, manaCosts(manaCost), List.of());
+        return ontoInstantOrSorcery(manaCost, Set.of());
     }
 
     /** Splice onto any instant or sorcery spell and grant keywords while that spell is on the stack. */
     public static SpliceEffect ontoInstantOrSorcery(String manaCost, Set<Keyword> splicedKeywords) {
-        return new SpliceEffect(SpliceHost.INSTANT_OR_SORCERY, manaCosts(manaCost), List.of(), splicedKeywords);
+        return new SpliceEffect(SpliceHost.INSTANT_OR_SORCERY, manaOf(manaCost), List.of(), List.of(), splicedKeywords);
     }
 
     /** Splice cost whose only component is returning a matching permanent you control to hand. */
@@ -95,11 +95,7 @@ public record SpliceEffect(SpliceHost host, List<CastingCost> costs,
 
     /** The mana portion of this splice cost, or an empty string when it has no mana component. */
     public String cost() {
-        return costs.stream()
-                .filter(ManaCastingCost.class::isInstance)
-                .map(ManaCastingCost.class::cast)
-                .map(ManaCastingCost::manaCost)
-                .collect(Collectors.joining());
+        return mana == null ? "" : mana.manaCost();
     }
 
     /** The number of cards exiled from the graveyard by this splice cost. */
@@ -110,14 +106,8 @@ public record SpliceEffect(SpliceHost host, List<CastingCost> costs,
                 .sum();
     }
 
-    private static List<CastingCost> manaCosts(String manaCost) {
-        return manaCost == null || manaCost.isBlank() ? List.of() : List.of(new ManaCastingCost(manaCost));
-    }
-
-    private static List<CastingCost> costsWithMana(String manaCost, CastingCost additionalCost) {
-        List<CastingCost> costs = new ArrayList<>(manaCosts(manaCost));
-        costs.add(additionalCost);
-        return costs;
+    private static ManaCastingCost manaOf(String manaCost) {
+        return manaCost == null || manaCost.isBlank() ? null : new ManaCastingCost(manaCost);
     }
 
     public record SpliceHost(CardSubtype ontoSubtype, boolean instantOrSorcery) {

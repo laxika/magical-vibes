@@ -127,7 +127,7 @@ class AcornHarvestTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFlashback(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Cannot pay flashback life cost");
+                .hasMessageContaining("Not enough life to pay 3 life (have 2)");
         harness.assertLife(player1, 2);
         harness.assertInGraveyard(player1, "Acorn Harvest");
         assertThat(findPermanents(player1, "Squirrel")).isEmpty();
