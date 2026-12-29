@@ -91,7 +91,6 @@ class MayAbilityHandlerServiceTest {
 
         svc = new MayAbilityHandlerService(
                 inputCompletionService,
-                mock(MayCastHandlerService.class),
                 mock(MayCopyHandlerService.class),
                 mock(MayMiscHandlerService.class),
                 mock(GameLogService.class),

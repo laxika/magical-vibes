@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.m.MoxJet;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
+import com.github.laxika.magicalvibes.cards.i.ImpsMischief;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -50,10 +51,6 @@ class WordOfCommandTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLACK)).isEqualTo(3);
@@ -83,18 +80,29 @@ class WordOfCommandTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The chosen card can't be declined while its player's lands could pay for it")
-    void cannotDeclineToPlayAnAffordableChosenCard() {
-        harness.setHand(player1, List.of(new WordOfCommand()));
-        harness.setHand(player2, List.of(new DarkRitual()));
+    @CardUsed({ImpsMischief.class, Swamp.class})
+    @DisplayName("The chosen card is played without asking whether to, so its targets are asked at once")
+    void chosenCardIsPlayedWithoutBeingOffered() {
+        ImpsMischief mischief = new ImpsMischief();
+        WordOfCommand wordOfCommand = new WordOfCommand();
+        harness.setHand(player1, List.of(wordOfCommand));
+        harness.setHand(player2, List.of(mischief));
         harness.addMana(player1, ManaColor.BLACK, 2);
-        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addToBattlefield(player2, new Swamp());
+        harness.addToBattlefield(player2, new Swamp());
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
 
-        assertThatThrownBy(() -> harness.handleMayAbilityChosen(player1, false))
-                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, wordOfCommand.getId());
+        gs.tapPermanent(gd, player1, 0, null);
+        gs.tapPermanent(gd, player1, 1, null);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(mischief.getId()));
+        assertThat(gd.playerHands.get(player2.getId())).doesNotContain(mischief);
     }
 
     @Test
@@ -108,7 +116,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(elves);
@@ -129,7 +136,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -146,9 +152,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, true);
-        }
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId())).contains(forest);
@@ -167,7 +170,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(ritual.getId()));
         assertThat(gd.mindControllerPlayerId()).isNull();
@@ -176,19 +178,22 @@ class WordOfCommandTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed({Swamp.class})
     @DisplayName("A land's mana that can't be spent on the chosen card can't be made")
     void cannotActivateLandManaThatCannotBeSpentOnTheChosenCard() {
         harness.setHand(player1, List.of(new WordOfCommand()));
         harness.setHand(player2, List.of(new DarkRitual()));
         harness.addMana(player1, ManaColor.BLACK, 2);
-        harness.addMana(player2, ManaColor.BLACK, 1);
         harness.addToBattlefield(player2, new Forest());
+        harness.addToBattlefield(player2, new Swamp());
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
+        gs.tapPermanent(gd, player1, 1, null);
 
         assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 0, null))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Mana can only be produced to be spent on Dark Ritual");
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isZero();
     }
 
@@ -219,7 +224,7 @@ class WordOfCommandTest extends BaseCardTest {
 
     @Test
     @CardUsed({Swamp.class})
-    @DisplayName("Accepted with its mana untapped, the card's payment step can't leave it uncast while its lands could pay")
+    @DisplayName("With its mana untapped, the card's payment step can't leave it uncast while its lands could pay")
     void paymentStepMustPayWhileLandsCould() {
         DarkRitual ritual = new DarkRitual();
         harness.setHand(player1, List.of(new WordOfCommand()));
@@ -229,7 +234,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly(CastAnnouncer.PAY);
@@ -253,7 +257,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 1, null))
@@ -267,7 +270,7 @@ class WordOfCommandTest extends BaseCardTest {
 
     @Test
     @CardUsed({MoxJet.class})
-    @DisplayName("An artifact's mana doesn't make the card playable, so it may be declined")
+    @DisplayName("An artifact's mana doesn't make the card playable, so it is not cast and stays in hand")
     void artifactManaDoesNotForceThePlay() {
         DarkRitual ritual = new DarkRitual();
         harness.setHand(player1, List.of(new WordOfCommand()));
@@ -277,7 +280,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player2.getId())).contains(ritual);
         assertThat(gd.mindControlledPlayerId()).isNull();
@@ -297,7 +299,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue()).isEqualTo(1);
     }
@@ -312,7 +313,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == ritual);
         assertThat(gd.playerHands.get(player2.getId())).contains(ritual);
@@ -338,7 +338,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
 
         // The card is played from its owner's hand, so fuse is offered (CR 702.102a).
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
@@ -371,7 +370,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
@@ -394,7 +392,6 @@ class WordOfCommandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
         harness.handleXValueChosen(player1, 1);
         harness.handlePermanentChosen(player1, bears.getId());
 

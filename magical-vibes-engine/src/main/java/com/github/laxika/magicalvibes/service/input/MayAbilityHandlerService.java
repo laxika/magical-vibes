@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TriggeredManaAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseNewTargetsForTargetSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayCardFromHandByWordOfCommandEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedCounterTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedManaTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -51,7 +50,6 @@ import java.util.UUID;
 public class MayAbilityHandlerService {
 
     private final InputCompletionService inputCompletionService;
-    private final MayCastHandlerService mayCastHandlerService;
     private final MayCopyHandlerService mayCopyHandlerService;
     private final MayMiscHandlerService mayMiscHandlerService;
     private final GameLogService gameLogService;
@@ -70,7 +68,6 @@ public class MayAbilityHandlerService {
 
 
     public MayAbilityHandlerService(InputCompletionService inputCompletionService,
-                                    MayCastHandlerService mayCastHandlerService,
                                     MayCopyHandlerService mayCopyHandlerService,
                                     MayMiscHandlerService mayMiscHandlerService,
                                     GameLogService gameLogService,
@@ -81,7 +78,6 @@ public class MayAbilityHandlerService {
                                     MayEffectHandlerRegistry mayEffectHandlerRegistry,
                                     RagingRiverEffectHandler ragingRiverEffectHandler) {
         this.inputCompletionService = inputCompletionService;
-        this.mayCastHandlerService = mayCastHandlerService;
         this.mayCopyHandlerService = mayCopyHandlerService;
         this.mayMiscHandlerService = mayMiscHandlerService;
         this.gameLogService = gameLogService;
@@ -96,9 +92,8 @@ public class MayAbilityHandlerService {
     /**
      * Routes the answer to the first pending "you may" question. In order: a triggered mana ability's own question
      * (asked ahead of any open prompt as the ability resolved at once, CR 605.4a, so the answer is never that prompt's),
-     * Word of Command's play, Raging River's
-     * attacker choice, a pile choice, the "you may" of a resolving ability ({@link #handleResolutionTimeMayChoice}),
-     * a pending Equipment attach, then the first effect of the ability, in list order, that has a
+     * Raging River's attacker choice, a pile choice, the "you may" of a resolving ability
+     * ({@link #handleResolutionTimeMayChoice}), a pending Equipment attach, then the first effect of the ability, in list order, that has a
      * {@code MayEffectHandlerBean} in the {@code MayEffectHandlerRegistry}. An answer none of these takes is logged
      * when declined and carried out by {@link #resolveAcceptedInAskingResolution} when accepted.
      */
@@ -112,12 +107,6 @@ public class MayAbilityHandlerService {
             throw new IllegalStateException("Not your turn to choose");
         }
 
-        PendingMayAbility upcoming = gameData.pendingMayAbilities.isEmpty() ? null : gameData.pendingMayAbilities.getFirst();
-        if (!accepted && upcoming != null && upcoming.effects().stream()
-                .anyMatch(PlayCardFromHandByWordOfCommandEffect.class::isInstance)) {
-            mayCastHandlerService.requireWordOfCommandPlayIfAble(gameData, upcoming);
-        }
-
         PendingMayAbility ability = gameData.pendingMayAbilities.removeFirst();
         gameData.interaction.clearAwaitingInput();
 
@@ -128,11 +117,6 @@ public class MayAbilityHandlerService {
 
         if (gameData.parkedTokenCopyCreation != null && ability.equals(gameData.parkedTokenCopyCreation.offer())) {
             answerParkedTokenCreation(gameData, player, accepted, ability);
-            return;
-        }
-
-        if (ability.effects().stream().anyMatch(PlayCardFromHandByWordOfCommandEffect.class::isInstance)) {
-            mayCastHandlerService.handleWordOfCommandPlay(gameData, player, accepted, ability);
             return;
         }
 

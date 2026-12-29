@@ -119,7 +119,6 @@ public class MayCastHandlerService {
     private final com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces resolutionPlayFaces;
     private final ExileService exileService;
     private final ExileFreeCastSupport exileFreeCastSupport;
-    private final com.github.laxika.magicalvibes.service.cast.PotentialManaService potentialManaService;
     private final SpellCastingService spellCastingService;
     private final com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
     private final com.github.laxika.magicalvibes.service.cast.CastingPermissionService castingPermissionService;
@@ -128,48 +127,22 @@ public class MayCastHandlerService {
     private final CopySupport copySupport;
     private final ValidTargetService validTargetService;
     private final LifeSupport lifeSupport;
-    private final com.github.laxika.magicalvibes.service.GameActionAvailabilityService gameActionAvailabilityService;
 
     /**
-     * "The player plays that card if able": declining is not allowed while the chosen card can be
-     * played with the mana of lands the controlled player controls.
-     */
-    public void requireWordOfCommandPlayIfAble(GameData gameData, PendingMayAbility ability) {
-        Card card = ability.sourceCard();
-        UUID playerId = ability.controllerId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        if (hand == null || indexOfCard(hand, card.getId()) < 0 || card.isCastOnlyFromGraveyard()) {
-            return;
-        }
-        if (gameActionAvailabilityService.isCardPlayable(gameData, playerId, card,
-                potentialManaService.buildLandManaPool(gameData, playerId), 0)) {
-            throw new IllegalStateException(card.getName() + " must be played if able");
-        }
-    }
-
-    /**
-     * Plays the card Word of Command chose, as its accepted offer says: a land is played (CR 305.1), any other card is
+     * Plays {@code card}, which Word of Command chose from the hand of {@code playerId}: "the player plays that card if
+     * able", so nobody is asked whether to. A land is played, any other card is
      * cast by the controlled player from their hand through the cast session (CR 608.2g), every step asked of that
-     * player, whose choices Word of Command's controller makes (CR 724.2, 724.3). It is cast if able: its caster may
-     * leave it uncast only when the mana of the lands they control can't pay for it. Not cast, it stays in the hand
-     * and Word of Command finishes resolving.
+     * player, whose choices Word of Command's controller makes (CR 724.2, 724.3). It is cast if able: its payment step
+     * offers to leave it uncast only when the mana of the lands they control can't pay for it, or once they chose to
+     * pay and still had too little. Not cast, it stays in the hand and Word of Command finishes resolving.
      */
-    public void handleWordOfCommandPlay(GameData gameData, Player player, boolean accepted,
-                                         PendingMayAbility ability) {
-        Card card = ability.sourceCard();
-        UUID playerId = ability.controllerId();
+    public void playWordOfCommandCard(GameData gameData, UUID playerId, Card card) {
         List<Card> hand = gameData.playerHands.get(playerId);
         int cardIndex = hand == null ? -1 : indexOfCard(hand, card.getId());
 
-        if (!accepted || cardIndex < 0 || card.isCastOnlyFromGraveyard()) {
-            if (cardIndex < 0) {
-                gameLogService.append(gameData, GameLog.cardThen(card, " is no longer in hand."));
-            } else if (card.isCastOnlyFromGraveyard()) {
-                gameLogService.append(gameData, GameLog.cardThen(card, " can't be played from hand."));
-            } else {
-                gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " declines to play ", card, "."));
-            }
+        if (cardIndex < 0 || card.isCastOnlyFromGraveyard()) {
+            gameLogService.append(gameData, GameLog.cardThen(card,
+                    cardIndex < 0 ? " is no longer in hand." : " can't be played from hand."));
             gameData.wordOfCommandCastingCard = false;
             inputCompletionService.finish(gameData);
             return;

@@ -531,6 +531,27 @@ decision at least for turning face up and unlocking.
 
 ---
 
+## 136. The AI makes no mana for the player it controls, so Word of Command's card isn't cast
+
+**Status:** open · **Found:** 2026-12-29, fuzz failure of Imp's Mischief chosen with Word of Command
+
+**What the rules require.** Word of Command (`ME4` 103): "The player plays that card if able." An official ruling says
+its controller must order the play if it is possible.
+
+**What happens.** `AiDecisionEngine.answerCastPayment` answers only for the AI's own cast. For a cast by a player the AI
+controls, `ColorChoiceAiStrategy` answers "Pay" with no land tapped, then "Don't cast it" when asked again, so the
+card stays in hand even though that player's lands could pay for it.
+
+**Prompt to start it:**
+
+```
+Let the AI answer the payment step of a cast by a player it controls: plan and tap the lands of the choice's player, not
+the AI's own. Check the mana color and Phyrexian questions of that cast too. Cover Word of Command in
+EasyAiDecisionEngineTest, MediumAiDecisionEngineTest and HardAiDecisionEngineTest.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

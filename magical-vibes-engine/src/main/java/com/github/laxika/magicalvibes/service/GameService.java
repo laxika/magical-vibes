@@ -458,8 +458,8 @@ public class GameService {
     }
 
     /**
-     * Whether {@code player} is paying for the card Word of Command chose: before playing it, at its offer, or at its
-     * cast's payment step (CR 601.2g). Its mana abilities may then be only those of lands they control, for mana spent
+     * Whether {@code player} is paying for the card Word of Command chose, at its cast's payment step
+     * (CR 601.2g). Its mana abilities may then be only those of lands they control, for mana spent
      * on that card.
      */
     private boolean isWordOfCommandManaPayment(GameData gameData, Player player) {
@@ -467,8 +467,6 @@ public class GameService {
             return false;
         }
         return switch (gameData.interaction.activeInteraction()) {
-            case PendingInteraction.MayAbilityChoice choice ->
-                    choice.playerId().equals(player.getId()) && choice.manaCost() != null;
             case PendingInteraction.ColorChoice choice -> choice.playerId().equals(player.getId())
                     && choice.context() instanceof ChoiceContext.CastStepChoice step
                     && step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT;

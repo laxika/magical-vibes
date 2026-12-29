@@ -4,16 +4,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.effect.PlayCardFromHandByWordOfCommandEffect;
-import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MasterOfPredicamentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.StrongholdGambitEffectHandler;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import com.github.laxika.magicalvibes.service.planar.PlanarAbilityService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -29,18 +25,18 @@ public class HandCardChoiceContinuation implements CardChoiceContinuation<CardCh
 
     private final MasterOfPredicamentsEffectHandler masterOfPredicamentsEffectHandler;
     private final StrongholdGambitEffectHandler strongholdGambitEffectHandler;
-    private final PlayerInputService playerInputService;
+    private final MayCastHandlerService mayCastHandlerService;
     private final PlanarAbilityService planarAbilityService;
     private final GameLogService gameLogService;
 
     public HandCardChoiceContinuation(MasterOfPredicamentsEffectHandler masterOfPredicamentsEffectHandler,
                                       StrongholdGambitEffectHandler strongholdGambitEffectHandler,
-                                      PlayerInputService playerInputService,
+                                      @Lazy MayCastHandlerService mayCastHandlerService,
                                       @Lazy PlanarAbilityService planarAbilityService,
                                       GameLogService gameLogService) {
         this.masterOfPredicamentsEffectHandler = masterOfPredicamentsEffectHandler;
         this.strongholdGambitEffectHandler = strongholdGambitEffectHandler;
-        this.playerInputService = playerInputService;
+        this.mayCastHandlerService = mayCastHandlerService;
         this.planarAbilityService = planarAbilityService;
         this.gameLogService = gameLogService;
     }
@@ -113,14 +109,6 @@ public class HandCardChoiceContinuation implements CardChoiceContinuation<CardCh
 
         gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses ", chosen, " from "
                 + gameData.playerIdToName.getOrDefault(controlledPlayerId, "that player") + "'s hand."));
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                chosen, controlledPlayerId,
-                List.of(new PlayCardFromHandByWordOfCommandEffect()),
-                GameText.builder()
-                        .text("Play ")
-                        .ref(FaceDownVisibility.ref(gameData, chosen))
-                        .text(" from hand.")
-                        .build(), null, gameData.baseManaCostOf(chosen)));
-        playerInputService.processNextMayAbility(gameData);
+        mayCastHandlerService.playWordOfCommandCard(gameData, controlledPlayerId, chosen);
     }
 }
