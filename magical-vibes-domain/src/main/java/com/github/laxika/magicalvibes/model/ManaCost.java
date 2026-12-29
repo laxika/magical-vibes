@@ -958,11 +958,25 @@ public class ManaCost {
     }
 
     /**
-     * Whether the pool has enough total mana to pay the cost, including the chosen X and an
-     * additional generic cost modifier (positive taxes, negative reductions).
+     * Whether the pool pays the cost with mana of any type, including the chosen X and an additional generic cost
+     * modifier (positive taxes, negative reductions). An {S} or legendary-source symbol still takes mana from such a
+     * source: snow is neither a color nor a type of mana (CR 107.4h).
      */
     public boolean canPayAsGeneric(ManaPool pool, int xValue, int additionalGenericCost) {
-        return pool.getTotal() >= totalAsGeneric(xValue, additionalGenericCost);
+        if (snowCost == 0 && legendarySourceCost == 0) {
+            return pool.getTotal() >= totalAsGeneric(xValue, additionalGenericCost);
+        }
+        return asGenericCost(xValue, additionalGenericCost).feasible(pool, anyTypeRequest(ManaSpendContext.NONE));
+    }
+
+    /** This cost with every symbol but the {S} and legendary-source ones made generic. */
+    private ManaCost asGenericCost(int xValue, int additionalGenericCost) {
+        return new ManaCost(totalAsGeneric(xValue, additionalGenericCost) - snowCost - legendarySourceCost,
+                Map.of(), Map.of(), List.of(), snowCost, legendarySourceCost, 0, false);
+    }
+
+    private static Request anyTypeRequest(ManaSpendContext context) {
+        return new Request(context, 0, null, Map.of(), PlainSource.PLAIN_ONLY);
     }
 
     /** How much mana this cost, X and the generic change come to: a generic reduction takes off no other mana. */
@@ -973,7 +987,7 @@ public class ManaCost {
 
     /**
      * Whether the pool can pay this cost and {@code additionalGenericCost} for the payment {@code context} describes,
-     * with mana spent as {@code spending} lets it: mana of any type pays every symbol, {C} included (CR 118.14); mana
+     * with mana spent as {@code spending} lets it: mana of any type pays every colored symbol and {C} (CR 118.14); mana
      * spent as though it were mana of any color pays the colored symbols but leaves a {C} symbol to colorless mana
      * (CR 107.4c); otherwise the mana is spent as it is. The castability readers ask this, so they show what the payment
      * then accepts.
@@ -989,13 +1003,10 @@ public class ManaCost {
 
     /**
      * Pays the full mana value, X and {@code additionalGenericCost} included, for the payment {@code context} describes,
-     * with mana of any colour (mana of any type can be spent to cast the spell).
+     * with mana of any type, as {@link #canPayAsGeneric} checks it.
      */
     public void payAsGeneric(ManaPool pool, ManaSpendContext context, int xValue, int additionalGenericCost) {
-        ManaCost allGeneric = new ManaCost(totalAsGeneric(xValue, additionalGenericCost), Map.of(), Map.of(),
-                List.of(), 0, 0, 0, false);
-        allGeneric.execute(pool, new Request(context, 0, null, Map.of(), PlainSource.PLAIN_ONLY),
-                coloredCosts.keySet());
+        asGenericCost(xValue, additionalGenericCost).execute(pool, anyTypeRequest(context), coloredCosts.keySet());
     }
 
     private boolean hasColorlessCost() {

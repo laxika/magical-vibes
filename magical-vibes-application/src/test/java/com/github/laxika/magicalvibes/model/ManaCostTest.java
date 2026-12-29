@@ -16,6 +16,7 @@ import java.util.Random;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Unit tests for {@link ManaCost}, focused on correctly handling multi-{X} costs
@@ -1099,6 +1100,43 @@ class ManaCostTest {
             pool.add(ManaColor.GREEN, 3);
 
             assertThat(new ManaCost("{2}{C}").canPayWithSpending(pool, ManaSpendContext.NONE, 0, AnyManaSpending.ANY_TYPE)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Mana of any type pays an {S} symbol only when a snow source made it")
+        void anyTypeLeavesSnowSymbolToSnowMana() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.GREEN, 3);
+            ManaCost cost = new ManaCost("{1}{U}{S}");
+
+            assertThat(cost.canPayWithSpending(pool, ManaSpendContext.NONE, 0, AnyManaSpending.ANY_TYPE)).isFalse();
+            assertThatThrownBy(() -> cost.payAsGeneric(pool, ManaSpendContext.NONE, 0, 0))
+                    .isInstanceOf(IllegalStateException.class);
+            pool.add(ManaColor.GREEN, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
+            assertThat(cost.canPayWithSpending(pool, ManaSpendContext.NONE, 0, AnyManaSpending.ANY_TYPE)).isTrue();
+            assertThat(cost.canPayAsGeneric(pool, 0, 3)).isFalse();
+
+            cost.payAsGeneric(pool, ManaSpendContext.NONE, 0, 0);
+
+            assertThat(pool.getTotal()).isEqualTo(2);
+            assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.GREEN)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Mana of any type pays a legendary-source symbol only when a legendary source made it")
+        void anyTypeLeavesLegendarySymbolToLegendaryMana() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.GREEN, 2);
+            ManaCost cost = new ManaCost("{U}{L}");
+
+            assertThat(cost.canPayAsGeneric(pool, 0, 0)).isFalse();
+            pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.LEGENDARY));
+            assertThat(cost.canPayAsGeneric(pool, 0, 0)).isTrue();
+
+            cost.payAsGeneric(pool, ManaSpendContext.NONE, 0, 0);
+
+            assertThat(pool.getTotal()).isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.LEGENDARY, ManaColor.GREEN)).isZero();
         }
 
         @Test

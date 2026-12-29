@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.cards.i.IcehideGolem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DuneBeetle;
@@ -117,6 +121,44 @@ class VizierOfTheMenagerieTest extends BaseCardTest {
             harness.passBothPriorities();
 
             harness.assertOnBattlefield(player1, "Grizzly Bears");
+        }
+
+        @Test
+        @CardUsed({VizierOfTheMenagerie.class, IcehideGolem.class})
+        @DisplayName("Mana from a source that isn't snow can't pay the {S} of a creature spell")
+        void nonsnowManaDoesNotPaySnowSymbol() {
+            harness.addToBattlefield(player1, new VizierOfTheMenagerie());
+            Card golem = new IcehideGolem();
+            harness.setHand(player1, List.of(golem));
+            harness.addMana(player1, ManaColor.WHITE, 2);
+
+            assertThat(harness.getGameActionAvailabilityService()
+                    .isCardPlayable(gd, player1.getId(), golem, gd.playerManaPools.get(player1.getId()), 0))
+                    .isFalse();
+            assertThatThrownBy(() -> harness.castCreature(player1, 0))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(golem);
+            assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(2);
+        }
+
+        @Test
+        @CardUsed({VizierOfTheMenagerie.class, IcehideGolem.class})
+        @DisplayName("Snow mana pays the {S} of a creature spell and other mana is kept")
+        void snowManaPaysSnowSymbol() {
+            harness.addToBattlefield(player1, new VizierOfTheMenagerie());
+            Card golem = new IcehideGolem();
+            harness.setHand(player1, List.of(golem));
+            ManaPool pool = gd.playerManaPools.get(player1.getId());
+            pool.add(ManaColor.WHITE, 2);
+            pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+
+            assertThat(harness.getGameActionAvailabilityService()
+                    .isCardPlayable(gd, player1.getId(), golem, pool, 0)).isTrue();
+            harness.castCreature(player1, 0);
+            harness.passBothPriorities();
+
+            harness.assertOnBattlefield(player1, "Icehide Golem");
+            assertThat(pool.get(ManaColor.GREEN)).isZero();
         }
 
         @Test

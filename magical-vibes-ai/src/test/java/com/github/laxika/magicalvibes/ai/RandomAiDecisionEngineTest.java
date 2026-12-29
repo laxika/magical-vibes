@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.v.VizierOfTheMenagerie;
+import com.github.laxika.magicalvibes.cards.i.IcehideGolem;
 import com.github.laxika.magicalvibes.cards.t.TreasonousOgre;
 import com.github.laxika.magicalvibes.cards.b.BondOfAgony;
 import com.github.laxika.magicalvibes.cards.d.DargoTheShipwrecker;
@@ -4715,6 +4717,37 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.stack).anyMatch(entry -> entry.getCard() == bond && entry.getXValue() == 5);
             // Four {R} for 12 life, and 5 life for X.
             assertThat(gameData.getLife(aiPlayer.getId())).isEqualTo(2);
+        }
+    }
+
+    @Test
+    @CardUsed({IcehideGolem.class, VizierOfTheMenagerie.class, Forest.class})
+    @DisplayName("Does not try to pay {S} with nonsnow mana under Vizier of the Menagerie")
+    void doesNotCastSnowCostWithoutSnowMana() {
+        for (int seed = 0; seed < 5; seed++) {
+            GameTestHarness harness = new GameTestHarness();
+            harness.skipMulligan();
+            Player aiPlayer = harness.getPlayer1();
+            GameData gameData = harness.getGameData();
+            harness.addToBattlefield(aiPlayer, new VizierOfTheMenagerie());
+            harness.addToBattlefield(aiPlayer, new Forest());
+            harness.addToBattlefield(aiPlayer, new Forest());
+            harness.setLibrary(aiPlayer, List.of(new Forest()));
+            IcehideGolem golem = new IcehideGolem();
+            harness.setHand(aiPlayer, List.of(golem));
+            harness.forceActivePlayer(aiPlayer);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            RandomAiDecisionEngine engine = createEngine(harness, aiPlayer, new Random(seed));
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+            assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(golem);
         }
     }
 
