@@ -270,6 +270,9 @@ public class LandPlayService {
     private void play(GameData gameData, Player player, Permanent land, LandPlay play, String from,
                       boolean duringResolution) {
         Card landFace = land.getCard();
+        if (!duringResolution) {
+            gameData.priorityPassedBy.clear();
+        }
         gameLogService.append(gameData, GameLog.playerPlays(player.getUsername(), landFace, from));
         log.info("Game {} - {} plays {} from {}", gameData.id, player.getUsername(), landFace.getName(), play.zone());
         battlefieldEntryService.putLandOntoBattlefield(gameData, land, play);

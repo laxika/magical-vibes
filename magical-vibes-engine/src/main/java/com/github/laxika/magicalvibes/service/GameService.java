@@ -543,7 +543,7 @@ public class GameService {
     }
 
     /**
-     * Special action (CR 116.2c): pays {2} for each Leonin Arbiter-style restriction the player hasn't paid for this
+     * Special action (CR 116.2d): pays {2} for each Leonin Arbiter-style restriction the player hasn't paid for this
      * turn, so they may search libraries; when the pool can't cover them all, as many as it can.
      */
     public void paySearchTax(GameData gameData, Player player) {
@@ -592,6 +592,7 @@ public class GameService {
         Set<UUID> paidSet = gameData.turnRecords.paidSearchTaxPermanentIds
                 .computeIfAbsent(player.getId(), k -> ConcurrentHashMap.newKeySet());
         paidSet.addAll(unpaidArbiterIds.subList(0, payableCount));
+        gameData.priorityPassedBy.clear();
 
         String logEntry = player.getUsername() + " pays {" + totalCost + "} for Leonin Arbiter search tax.";
         gameLogService.append(gameData, GameLog.text(logEntry));

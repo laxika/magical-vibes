@@ -143,6 +143,7 @@ public class PlotService {
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return;
         }
+        gameData.priorityPassedBy.clear();
         specialActionPayments.pay(gameData, playerId, plotCost, pool, context, modifier);
         (fromLibraryTop ? gameData.playerDecks : gameData.playerHands).get(playerId).remove(card);
         gameData.addToExile(playerId, card);

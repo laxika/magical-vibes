@@ -218,6 +218,7 @@ public class TurnFaceUpService {
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return;
         }
+        gameData.priorityPassedBy.clear();
         specialActionPayments.pay(gameData, player.getId(), cost, pool, context, effectiveXValue);
         nonManaCosts.forEach(nonMana ->
                 costHandlerRegistry.handlerFor(nonMana).pay(costContext, nonMana, 0, costObjects));
