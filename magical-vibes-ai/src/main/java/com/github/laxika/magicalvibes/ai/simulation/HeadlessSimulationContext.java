@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.carddata.CardRegistry;
 import com.github.laxika.magicalvibes.carddata.DeckLegalityRegistry;
 import com.github.laxika.magicalvibes.cards.RandomDeckGenerator;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
-import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -67,7 +66,6 @@ public final class HeadlessSimulationContext {
                     ctx.getBean(BlockLegalityService.class),
                     ctx.getBean(GameActionAvailabilityService.class),
                     ctx.getBean(com.github.laxika.magicalvibes.service.cast.CastingCostService.class),
-                    ctx.getBean(GameRegistry.class),
                     ctx.getBean(CombatAttackService.class),
                     ctx.getBean(ValidTargetService.class),
                     ctx.getBean(CombatBlockService.class),

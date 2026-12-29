@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameRandom;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
-import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -190,7 +189,7 @@ class DeterminizerTest {
         TopRecordingSimulator(Set<UUID> tops) {
             super(bean(GameService.class), bean(GameQueryService.class), bean(BlockLegalityService.class),
                     bean(GameActionAvailabilityService.class), bean(CastingCostService.class),
-                    bean(GameRegistry.class), bean(CombatAttackService.class), bean(ValidTargetService.class),
+                    bean(CombatAttackService.class), bean(ValidTargetService.class),
                     bean(CombatBlockService.class), bean(CastingPermissionService.class),
                     bean(CastTargetSupport.class), bean(RulesEventPipeline.class));
             this.tops = tops;

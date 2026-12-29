@@ -220,7 +220,6 @@ import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.TargetSource;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
@@ -321,10 +320,6 @@ public class SpellCastingService {
 
     private final PermanentRemovalService permanentRemovalService;
 
-    private final TargetTriggers targetTriggers;
-
-    private final com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
-
     private final ExileService exileService;
 
     private final com.github.laxika.magicalvibes.service.effect.AmountEvaluationService amountEvaluationService;
@@ -383,10 +378,6 @@ public class SpellCastingService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private PermanentMovePaymentSupport permanentMovePaymentSupport;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
 
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy

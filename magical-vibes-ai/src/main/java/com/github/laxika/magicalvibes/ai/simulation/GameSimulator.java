@@ -65,7 +65,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.cast.CastLegality;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
@@ -147,7 +146,6 @@ public class GameSimulator {
     private final GameActionAvailabilityService actionAvailabilityService;
     private final com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
     private final AiManaManager manaManager;
-    private final GameRegistry gameRegistry;
     private final BoardEvaluator boardEvaluator;
     private final SpellEvaluator spellEvaluator;
     private final CombatSimulator combatSimulator;
@@ -166,7 +164,6 @@ public class GameSimulator {
                   BlockLegalityService blockLegalityService,
                   GameActionAvailabilityService actionAvailabilityService,
                   com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService,
-                  GameRegistry gameRegistry,
                   CombatAttackService combatAttackService,
                   ValidTargetService validTargetService,
                   CombatBlockService combatBlockService,
@@ -180,7 +177,6 @@ public class GameSimulator {
         this.predicateEvaluationService = new PredicateEvaluationService(gameQueryService);
         this.actionAvailabilityService = actionAvailabilityService;
         this.castingCostService = castingCostService;
-        this.gameRegistry = gameRegistry;
         this.combatAttackService = combatAttackService;
         this.manaManager = new AiManaManager(gameQueryService, actionAvailabilityService.potentialManaService(),
                 actionAvailabilityService.manaSpendRules());
