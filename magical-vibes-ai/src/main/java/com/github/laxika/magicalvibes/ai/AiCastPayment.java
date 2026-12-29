@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaDue;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -99,9 +98,10 @@ public final class AiCastPayment {
             named.addAll(request.damageAssignments().keySet());
         }
         Set<UUID> untappable = new HashSet<>(given);
-        untappable.removeAll(givenUpUntapped(gameData, playerId, step));
+        Set<UUID> givenUp = givenUp(gameData, playerId, step);
+        untappable.removeAll(givenUp);
         for (Set<UUID> excluded : new LinkedHashSet<>(List.of(named, given, untappable))) {
-            if (manaManager.tapSourcesPaying(gameData, playerId, due, tap, excluded)) {
+            if (manaManager.tapSourcesPaying(gameData, playerId, due, tap, excluded, givenUp)) {
                 return covers(gameData, playerId, due);
             }
         }
@@ -111,9 +111,9 @@ public final class AiCastPayment {
     /**
      * The permanents the cast {@code step} asks to pay sacrifices, exiles or returns to hand for any of its costs, its
      * own or one a permanent imposes on it (Drought): they may give their mana first, as mana abilities are activated
-     * before costs are paid (CR 601.2g, 601.2h), unless a mana ability of theirs takes them off the battlefield itself.
+     * before costs are paid (CR 601.2g, 601.2h), by any of theirs that leaves them on the battlefield.
      */
-    private Set<UUID> givenUpUntapped(GameData gameData, UUID playerId, ChoiceContext.CastStepChoice step) {
+    private Set<UUID> givenUp(GameData gameData, UUID playerId, ChoiceContext.CastStepChoice step) {
         CastRequest request = step.cast().request();
         if (step.face() == null || request.costPayments().isEmpty()) {
             return Set.of();
@@ -128,10 +128,7 @@ public final class AiCastPayment {
         return request.costPayments().stream()
                 .filter(payment -> givingUp.contains(payment.key()))
                 .flatMap(payment -> payment.permanentIds().stream())
-                .filter(id -> {
-                    Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-                    return permanent != null && !manaManager.leavesBattlefieldForMana(gameData, permanent);
-                })
+                .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
                 .collect(Collectors.toSet());
     }
 

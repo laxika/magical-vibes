@@ -44,6 +44,12 @@ public record ManaDue(String manaCost, boolean containsX, int additionalGeneric,
                 permissions);
     }
 
+    /** This with {@code more} generic mana to pay besides. */
+    public ManaDue withMoreGeneric(int more) {
+        return more == 0 ? this
+                : new ManaDue(manaCost, containsX, additionalGeneric + more, paidFor, permissions);
+    }
+
     /** {@link #manaCost()}, marked as one that contained {X} when it did. */
     public ManaCost cost() {
         ManaCost cost = new ManaCost(manaCost);

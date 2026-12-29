@@ -38,7 +38,7 @@ import java.util.UUID;
  * @param minimumCardTypes      the fewest card types the cards chosen must have among them (Nethergoyf's escape), 0 for no
  *                              bound
  * @param prompt                the question its caster is asked
- * @param reduction             how the cards chosen make the cast's mana less, {@code null} when they don't
+ * @param reduction             how the cards or permanents chosen make the cast's mana less, {@code null} when they don't
  */
 public record CostCandidates(CostKey key, CostAction action, List<UUID> permanents, List<Card> cards, Zone cardZone,
                              List<UUID> exiledCards, List<CardSubtype> creatureTypes, int minimum, int maximum,
@@ -90,7 +90,7 @@ public record CostCandidates(CostKey key, CostAction action, List<UUID> permanen
                 maximum, minimumTotalPower, minimumTotalManaValue, minimumCardTypes, prompt, reduction);
     }
 
-    /** This cost, whose cards make the cast's mana less as {@code newReduction} says. */
+    /** This cost, whose cards or permanents make the cast's mana less as {@code newReduction} says. */
     public CostCandidates withReduction(CardCostReduction newReduction) {
         return new CostCandidates(key, action, permanents, cards, cardZone, exiledCards, creatureTypes, minimum,
                 maximum, minimumTotalPower, minimumTotalManaValue, minimumCardTypes, prompt, newReduction);

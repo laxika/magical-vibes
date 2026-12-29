@@ -1071,7 +1071,8 @@ public class CastCostQuestions {
         return CostCandidates.ofPermanents(key, CostAction.SACRIFICE, candidates, least, candidates.size(),
                 (least > 0 ? "Choose at least " + least + " creatures" : "Choose any number of creatures")
                         + " to sacrifice, each reducing the cost by {" + reduction.reductionPerCreature()
-                        + "}, to cast " + cast.face().getName() + ".");
+                        + "}, to cast " + cast.face().getName() + ".")
+                .withReduction(cardReduction(gameData, playerId, cast, reduction.reductionPerCreature()));
     }
 
     /**

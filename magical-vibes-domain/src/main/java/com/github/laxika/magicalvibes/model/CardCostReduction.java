@@ -5,8 +5,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * How the cards a cost of a cast takes make the mana it pays less: those exiled for delve (CR 702.66a), or exiled from
- * a hand or graveyard for a cost that says so.
+ * How the cards or permanents a cost of a cast takes make the mana it pays less: those exiled for delve (CR 702.66a),
+ * or exiled from a hand or graveyard or sacrificed for a cost that says so.
  *
  * @param manaDue         the mana the cast takes with none of the cards named
  * @param genericPerCard  the generic mana each card named takes off it

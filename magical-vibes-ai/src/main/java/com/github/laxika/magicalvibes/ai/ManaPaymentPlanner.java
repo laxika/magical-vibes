@@ -111,16 +111,19 @@ final class ManaPaymentPlanner {
      * @param excluded     permanents that may not be used
      * @param kept         permanents that give only the mana they are tapped for at no other cost, and that no other
      *                     ability's cost takes
+     * @param givenUp      permanents that must still be on the battlefield once the mana is made, to be given up for
+     *                     another cost: they give only mana that leaves them there
      * @param besides      what is paid besides the mana
      * @param whileCasting whether a spell is being cast, so that no ability needing priority gives any mana
      */
     record Payment(GameData gameData, UUID playerId, ManaPool pool, Function<ManaPool, Judge> judge, Sources sources,
-                   Set<UUID> excluded, Set<UUID> kept, OtherCosts besides, boolean whileCasting, PaymentWorth worth) {
+                   Set<UUID> excluded, Set<UUID> kept, Set<UUID> givenUp, OtherCosts besides, boolean whileCasting,
+                   PaymentWorth worth) {
 
         /** Paying what {@code judge} judges from {@code playerId}'s pool and any of their permanents. */
         static Payment of(GameData gameData, UUID playerId, Function<ManaPool, Judge> judge, PaymentWorth worth) {
             return new Payment(gameData, playerId, gameData.playerManaPools.get(playerId), judge, Sources.ANY, Set.of(),
-                    Set.of(), OtherCosts.NONE, false, worth);
+                    Set.of(), Set.of(), OtherCosts.NONE, false, worth);
         }
 
         /** Whether the pool as it is now covers the cost. */
@@ -129,16 +132,23 @@ final class ManaPaymentPlanner {
         }
 
         Payment sparing(Set<UUID> newExcluded, Set<UUID> newKept) {
-            return new Payment(gameData, playerId, pool, judge, sources, newExcluded, newKept, besides, whileCasting,
-                    worth);
+            return new Payment(gameData, playerId, pool, judge, sources, newExcluded, newKept, givenUp, besides,
+                    whileCasting, worth);
+        }
+
+        Payment givingUp(Set<UUID> newGivenUp) {
+            return new Payment(gameData, playerId, pool, judge, sources, excluded, kept, newGivenUp, besides,
+                    whileCasting, worth);
         }
 
         Payment besides(OtherCosts costs) {
-            return new Payment(gameData, playerId, pool, judge, sources, excluded, kept, costs, whileCasting, worth);
+            return new Payment(gameData, playerId, pool, judge, sources, excluded, kept, givenUp, costs, whileCasting,
+                    worth);
         }
 
         Payment ofSpell(Sources spendableSources) {
-            return new Payment(gameData, playerId, pool, judge, spendableSources, excluded, kept, besides, true, worth);
+            return new Payment(gameData, playerId, pool, judge, spendableSources, excluded, kept, givenUp, besides, true,
+                    worth);
         }
     }
 
@@ -817,6 +827,10 @@ final class ManaPaymentPlanner {
     private List<ManaUse> usesOf(Payment payment, Permanent permanent, ActivatedAbility ability, int abilityIndex) {
         GameData gameData = payment.gameData();
         UUID playerId = payment.playerId();
+        boolean spendsSource = spendsSource(ability);
+        if (spendsSource && payment.givenUp().contains(permanent.getId())) {
+            return List.of();
+        }
         List<CardEffect> effects = ability.getEffects();
         List<Map<ManaUnit, Integer>> outputs = potentialManaService.manaOutputs(gameData, playerId, permanent, ability);
         if (outputs.isEmpty()) {
@@ -845,7 +859,6 @@ final class ManaPaymentPlanner {
             return List.of();
         }
         price += givenUp;
-        boolean spendsSource = spendsSource(ability);
         Map<Shared, Integer> takes = takenBy(effects, permanent);
         List<ManaUse> uses = new ArrayList<>();
         for (Map<ManaUnit, Integer> output : outputs) {
@@ -913,8 +926,9 @@ final class ManaPaymentPlanner {
     }
 
     /**
-     * The permanents {@code cost} takes besides {@code source} leaving, none of them among {@code sparedIds};
-     * {@code null} when it takes none or not a fixed number.
+     * The permanents {@code cost} takes besides {@code source} leaving, none of them among {@code sparedIds}, and none
+     * {@code payment} gives up for another cost unless it only taps them; {@code null} when it takes none or not
+     * a fixed number.
      */
     private Claim claimOf(Payment payment, Permanent source, CostEffect cost, Set<UUID> sparedIds) {
         GameData gameData = payment.gameData();
@@ -936,7 +950,8 @@ final class ManaPaymentPlanner {
         List<UUID> candidates = new ArrayList<>();
         int least = Integer.MAX_VALUE;
         for (Permanent candidate : gameData.playerBattlefields.getOrDefault(payment.playerId(), List.of())) {
-            if (!(taps && candidate.isTapped()) && !sparedIds.contains(candidate.getId())
+            if (!(taps ? candidate.isTapped() : payment.givenUp().contains(candidate.getId()))
+                    && !sparedIds.contains(candidate.getId())
                     && !(excludesSource && candidate.getId().equals(source.getId()))
                     && predicateEvaluationService.matchesPermanentPredicate(gameData, candidate,
                     cost.consumedPermanentFilter())) {

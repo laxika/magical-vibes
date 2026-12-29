@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.d.DargoTheShipwrecker;
+import com.github.laxika.magicalvibes.cards.g.GlitteringStockpile;
 import com.github.laxika.magicalvibes.cards.g.GlassworksShatteredYard;
 import com.github.laxika.magicalvibes.cards.c.CompositeGolem;
 import com.github.laxika.magicalvibes.cards.d.DeadlyDispute;
@@ -2759,6 +2761,76 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(dispute.getId()));
         assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Random AI taps Glittering Stockpile for mana and then sacrifices it to reduce the cost of Dargo")
+    void sacrificesTheStockpileThatGaveDargoItsMana() {
+        GameTestHarness harness = new GameTestHarness();
+        DargoTheShipwrecker dargo = new DargoTheShipwrecker();
+
+        castDargoWithFourMountainsAnd(harness, dargo, new GlitteringStockpile());
+
+        GameData gameData = harness.getGameData();
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(dargo.getId()));
+        harness.assertInGraveyard(harness.getPlayer2(), "Glittering Stockpile");
+        assertThat(gameData.playerBattlefields.get(harness.getPlayer2().getId())).hasSize(4)
+                .allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @DisplayName("Random AI does not cast Dargo when the only artifact reducing its cost must sacrifice itself for the mana")
+    void doesNotCastDargoNeedingAPetalTwice() {
+        GameTestHarness harness = new GameTestHarness();
+        DargoTheShipwrecker dargo = new DargoTheShipwrecker();
+
+        castDargoWithFourMountainsAnd(harness, dargo, new LotusPetal());
+
+        GameData gameData = harness.getGameData();
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(harness.getPlayer2().getId())).containsExactly(dargo);
+    }
+
+    @Test
+    @DisplayName("Random AI sacrifices both artifacts to Dargo rather than one it then lacks the mana of")
+    void sacrificesEnoughToCastDargoWithoutThePetalsMana() {
+        GameTestHarness harness = new GameTestHarness();
+        DargoTheShipwrecker dargo = new DargoTheShipwrecker();
+
+        castDargoWithFourMountainsAnd(harness, dargo, new LotusPetal(), new Ornithopter());
+
+        GameData gameData = harness.getGameData();
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(dargo.getId()));
+        harness.assertInGraveyard(harness.getPlayer2(), "Ornithopter");
+        harness.assertInGraveyard(harness.getPlayer2(), "Lotus Petal");
+    }
+
+    /** Has a random AI that always acts play its main phase with {@code dargo} in hand, and no cast of it fail. */
+    private void castDargoWithFourMountainsAnd(GameTestHarness harness, Card dargo, Card... artifacts) {
+        harness.skipMulligan();
+        Player aiPlayer = harness.getPlayer2();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Mountain());
+        }
+        for (Card artifact : artifacts) {
+            harness.addToBattlefield(aiPlayer, artifact);
+        }
+        harness.setHand(aiPlayer, List.of(dargo));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
     }
 
     @Test

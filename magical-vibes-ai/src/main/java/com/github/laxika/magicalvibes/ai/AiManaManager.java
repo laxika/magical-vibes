@@ -193,15 +193,22 @@ public class AiManaManager {
                 .besides(new ManaPaymentPlanner.OtherCosts(null, List.of(), null, bill.life()));
     }
 
+    /** {@link #tapSourcesPaying(GameData, UUID, ManaDue, ManaTapAction, Set, Set)} with nothing given up besides. */
+    boolean tapSourcesPaying(GameData gameData, UUID playerId, ManaDue due, ManaTapAction action,
+                             Set<UUID> excludedPermanentIds) {
+        return tapSourcesPaying(gameData, playerId, due, action, excludedPermanentIds, Set.of());
+    }
+
     /**
      * Taps {@code playerId}'s mana sources, none of them among {@code excludedPermanentIds}, when they can give their
-     * pool the mana {@code due} takes; none is tapped when they can't.
+     * pool the mana {@code due} takes and leave {@code givenUp} on the battlefield; none is tapped when they can't.
      *
      * @return whether they can
      */
     boolean tapSourcesPaying(GameData gameData, UUID playerId, ManaDue due, ManaTapAction action,
-                             Set<UUID> excludedPermanentIds) {
-        ManaPaymentPlanner.Payment payment = paymentOf(gameData, playerId, due, excludedPermanentIds);
+                             Set<UUID> excludedPermanentIds, Set<UUID> givenUp) {
+        ManaPaymentPlanner.Payment payment = paymentOf(gameData, playerId, due, excludedPermanentIds)
+                .givingUp(givenUp);
         ManaPaymentPlanner.Plan plan = planner.cheapest(payment);
         if (plan == null) {
             return false;
@@ -214,7 +221,8 @@ public class AiManaManager {
      * Whether a mana ability of {@code permanent} takes it off the battlefield as a cost, by sacrificing it (Treasure,
      * Lotus Petal), exiling it (Mirrored Lotus) or putting it into its owner's hand or library: it can't both give that
      * mana and be given up for another cost of the same cast, as mana abilities are activated before costs are paid
-     * (CR 601.2g, 601.2h).
+     * (CR 601.2g, 601.2h). It still can give that of its other mana abilities ({@link #canPay(GameData, UUID, ManaDue,
+     * Set, Set)}).
      */
     public boolean leavesBattlefieldForMana(GameData gameData, Permanent permanent) {
         return potentialManaService.activatedAbilitiesFor(gameData, permanent, permanent.getCard()).stream()
@@ -242,7 +250,16 @@ public class AiManaManager {
      * {@code due} takes.
      */
     public boolean canPay(GameData gameData, UUID playerId, ManaDue due, Set<UUID> excludedPermanentIds) {
-        return planner.canPay(paymentOf(gameData, playerId, due, excludedPermanentIds));
+        return canPay(gameData, playerId, due, excludedPermanentIds, Set.of());
+    }
+
+    /**
+     * As {@link #canPay(GameData, UUID, ManaDue, Set)}, leaving {@code givenUp} on the battlefield to be given up for
+     * another cost: they give their mana first, but not by an ability that takes them off it (CR 601.2g, 601.2h).
+     */
+    public boolean canPay(GameData gameData, UUID playerId, ManaDue due, Set<UUID> excludedPermanentIds,
+                          Set<UUID> givenUp) {
+        return planner.canPay(paymentOf(gameData, playerId, due, excludedPermanentIds).givingUp(givenUp));
     }
 
     /**

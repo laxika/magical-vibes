@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaDue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
@@ -56,10 +57,12 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -91,7 +94,8 @@ import java.util.stream.Stream;
  *       taps the fewest creatures the cast names itself (CR 702.51a), or more when its caster's own mana sources can't
  *       pay the rest ({@link #convoke}); delve exiles the fewest cards the mana needs, the
  *       lowest mana value first (CR 702.66a), counting only the mana its caster knows how to make, as any cost whose
- *       cards reduce the mana does ({@link #coveringMana}).</li>
+ *       cards reduce the mana does ({@link #coveringMana}); a sacrifice that reduces the mana takes the fewest permanents
+ *       that leave mana for the rest ({@link #sacrificesCoveringMana}).</li>
  * </ul>
  *
  * Stateless and deterministic: ties keep the order the engine offers the candidates in.
@@ -136,6 +140,12 @@ public final class AiCostPlanner {
                     leastPayment(gameData, playerId, spell, cast), 0);
             if (taps != null) {
                 return taps;
+            }
+        }
+        if (cost instanceof SacrificeCreaturesForCostReductionEffect) {
+            List<UUID> sacrifices = reducingSacrifices(gameData, playerId, spell, part, cast);
+            if (sacrifices != null) {
+                return sacrifices;
             }
         }
         part = coveringMana(gameData, playerId, part);
@@ -197,6 +207,91 @@ public final class AiCostPlanner {
             }
         }
         return part;
+    }
+
+    /**
+     * What the stopped {@code cast} of {@code spell}, or a plain cast from hand, sacrifices for {@code part} to reduce
+     * its cost ({@link #sacrificesCoveringMana}); {@code null} when nothing it may sacrifice leaves mana that pays it,
+     * or when that isn't judged: for an alternative cost, or beside convoke or improvise.
+     */
+    private List<UUID> reducingSacrifices(GameData gameData, UUID playerId, Card spell, CostCandidates part,
+                                          GameData.SpellCastReplay cast) {
+        CastCosts.PayableCost cost = payableCost(gameData, playerId, spell, part.key());
+        CastCostQuestions.LeastPayment owed = leastPayment(gameData, playerId, spell, cast);
+        if (cost == null || owed == null || !owed.keywords().isEmpty() || cast != null
+                && AiCastPayment.paidAlternativeCost(gameQueryService, gameData, playerId, cast, spell) != null) {
+            return null;
+        }
+        CostCandidates reducing = castingCostService.costCandidates(gameData, playerId, spell,
+                cast == null ? Zone.HAND : AiCastPayment.castZone(cast),
+                cast == null ? CastRequest.builder().build() : cast.request(), cost);
+        return reducing == null || reducing.reduction() == null ? null
+                : sacrificesCoveringMana(gameData, playerId, part.withReduction(reducing.reduction()), 0);
+    }
+
+    /**
+     * The fewest permanents of {@code part}, the least valuable first, whose sacrifice takes enough off the cast's mana
+     * for {@code playerId}'s sources to pay the rest and {@code additionalGeneric} more generic mana. A permanent gives
+     * its mana before it is sacrificed, but not by sacrificing itself (CR 601.2g, 601.2h). {@code null} when none do.
+     */
+    private List<UUID> sacrificesCoveringMana(GameData gameData, UUID playerId, CostCandidates part,
+                                              int additionalGeneric) {
+        CardCostReduction reduction = part.reduction();
+        List<UUID> ranked = cheapestFirst(gameData, playerId, part);
+        Set<UUID> leavingForMana = ranked.stream().filter(id -> {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+            return permanent != null && manaManager.leavesBattlefieldForMana(gameData, permanent);
+        }).collect(Collectors.toSet());
+        for (int count = part.minimum(); count <= Math.min(part.maximum(), ranked.size()); count++) {
+            ManaDue due = reduction.dueWith(count).withMoreGeneric(additionalGeneric);
+            if (!manaManager.canPay(gameData, playerId, due, reduction.namedPermanents())) {
+                continue;
+            }
+            Set<UUID> sacrificed = new LinkedHashSet<>();
+            for (UUID id : ranked) {
+                if (sacrificed.size() == count) {
+                    break;
+                }
+                sacrificed.add(id);
+                if (leavingForMana.contains(id) && !manaManager.canPay(gameData, playerId, due,
+                        reduction.namedPermanents(), sacrificed)) {
+                    sacrificed.remove(id);
+                }
+            }
+            if (sacrificed.size() == count && manaManager.canPay(gameData, playerId, due,
+                    reduction.namedPermanents(), sacrificed)) {
+                return List.copyOf(sacrificed);
+            }
+        }
+        return null;
+    }
+
+    /** Whether {@code card}, or its back face, may be cast with permanents sacrificed to reduce its cost. */
+    static boolean sacrificesToReduceCost(Card card) {
+        return card.getStaticEffects().stream().anyMatch(SacrificeCreaturesForCostReductionEffect.class::isInstance)
+                || card.getBackFaceCard() != null && sacrificesToReduceCost(card.getBackFaceCard());
+    }
+
+    /**
+     * Whether the cast {@code request} announces of the spell {@code owed} is for needs permanents sacrificed to reduce
+     * its cost, but none of those it may sacrifice leave mana that pays the rest.
+     */
+    private boolean reductionTakesNeededMana(GameData gameData, UUID playerId, Zone zone, CastRequest request,
+                                             CastCostQuestions.LeastPayment owed, int additionalGeneric) {
+        if (!owed.keywords().isEmpty()) {
+            return false;
+        }
+        for (CastCosts.PayableCost cost : castingCostService.additionalCostParts(gameData, playerId, owed.spell())) {
+            if (cost.cost() instanceof SacrificeCreaturesForCostReductionEffect && !request.names(cost.key())) {
+                CostCandidates part = castingCostService.costCandidates(gameData, playerId, owed.spell(), zone,
+                        request, cost);
+                if (part != null && part.reduction() != null
+                        && sacrificesCoveringMana(gameData, playerId, part, additionalGeneric) == null) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -1039,8 +1134,8 @@ public final class AiCostPlanner {
     /**
      * The permanents among {@code ranked}, the candidates of a cost giving up {@code count} of them in the order it
      * would take them, whose mana {@code owed} and {@code additionalGeneric} more generic mana need though giving it
-     * takes them off the battlefield ({@link AiManaManager#leavesBattlefieldForMana}). Any other permanent gives its
-     * mana before it is given up (CR 601.2g, 601.2h). Those after the first {@code count} that can be spared aren't
+     * takes them off the battlefield ({@link AiManaManager#leavesBattlefieldForMana}). Any other mana is given before
+     * its permanent is given up (CR 601.2g, 601.2h). Those after the first {@code count} that can be spared aren't
      * judged. None for a spell with convoke or improvise, whose mana other permanents may pay.
      */
     private Set<UUID> neededBesideGivenUp(GameData gameData, UUID playerId, List<UUID> ranked, int count,
@@ -1062,7 +1157,7 @@ public final class AiCostPlanner {
                     dues = dues(gameData, playerId, owed, additionalGeneric);
                 }
                 givenUp.add(id);
-                if (dues.stream().noneMatch(due -> manaManager.canPay(gameData, playerId, due, givenUp))) {
+                if (dues.stream().noneMatch(due -> manaManager.canPay(gameData, playerId, due, Set.of(), givenUp))) {
                     givenUp.remove(id);
                     needed.add(id);
                     continue;
@@ -1077,12 +1172,17 @@ public final class AiCostPlanner {
      * Whether an additional cost {@code playerId} must pay for their cast of {@code spell} from {@code zone}, as
      * {@code request} announces it, can only take permanents whose mana {@code owed} and {@code additionalGeneric}
      * more generic mana need too, tapping them or giving them up though giving that mana takes them off the
-     * battlefield: the cast then only seems payable (CR 118.3). An "[A] or [B]" cost is judged by its sides, any of
+     * battlefield: the cast then only seems payable (CR 118.3). So does one that needs permanents sacrificed to reduce
+     * its cost when all it may sacrifice are needed for the rest of its mana. An "[A] or [B]" cost is judged by its sides, any of
      * which may pay it. The cast pays {@code alternative}, or its mana cost when that is {@code null}.
      */
     boolean takesNeededMana(GameData gameData, UUID playerId, Card spell, Zone zone, CastRequest request,
                             HandAlternativeCost alternative, CastCostQuestions.LeastPayment owed,
                             int additionalGeneric) {
+        if (alternative == null
+                && reductionTakesNeededMana(gameData, playerId, zone, request, owed, additionalGeneric)) {
+            return true;
+        }
         List<CostEffect> modeCosts = chosenModeCosts(spell, request);
         if (spell.getCastingCosts().isEmpty() && modeCosts.isEmpty()) {
             return false;

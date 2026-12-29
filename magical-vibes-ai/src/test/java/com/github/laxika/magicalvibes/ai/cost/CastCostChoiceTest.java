@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.d.DargoTheShipwrecker;
+import com.github.laxika.magicalvibes.cards.g.GlitteringStockpile;
 import com.github.laxika.magicalvibes.cards.b.BoomBust;
 import com.github.laxika.magicalvibes.cards.g.GlassworksShatteredYard;
 import com.github.laxika.magicalvibes.cards.c.CompositeGolem;
@@ -322,6 +324,24 @@ class CastCostChoiceTest extends BaseCardTest {
 
         harness.addToBattlefield(player1, new Mountain());
         assertThat(choice.ofAnnounced(gd, boomBust, boom, ownCastMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Is none when the only artifact that could reduce the cost sacrifices itself for mana the rest needs")
+    @CardUsed({DargoTheShipwrecker.class, LotusPetal.class, GlitteringStockpile.class, Mountain.class})
+    void reducesNoCostWithAManaSourceItNeeds() {
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(player1, new Mountain());
+        }
+        harness.addToBattlefield(player1, new LotusPetal());
+        assertThat(costOf(new DargoTheShipwrecker(), ownCastMana())).isEmpty();
+
+        gd.playerBattlefields.get(player1.getId()).clear();
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(player1, new Mountain());
+        }
+        harness.addToBattlefield(player1, new GlitteringStockpile());
+        assertThat(costOf(new DargoTheShipwrecker(), ownCastMana())).contains(new CastCostChoice.PaidCost(null));
     }
 
     @Test

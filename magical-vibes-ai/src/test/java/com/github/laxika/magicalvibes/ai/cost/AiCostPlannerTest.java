@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.d.DargoTheShipwrecker;
+import com.github.laxika.magicalvibes.cards.g.GlitteringStockpile;
 import com.github.laxika.magicalvibes.cards.d.DeadlyDispute;
 import com.github.laxika.magicalvibes.cards.m.MirroredLotus;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -107,6 +109,38 @@ class AiCostPlannerTest {
         harness.addToBattlefield(player1, new Swamp());
         harness.addToBattlefield(player1, new Swamp());
         assertThat(choose(dispute)).containsExactly(lotus.getId());
+    }
+
+    @Test
+    @DisplayName("A cost reduction sacrifices the artifact that can be tapped for mana first")
+    void reductionSacrificesAnArtifactTappedForManaFirst() {
+        addMountains(4);
+        Permanent stockpile = harness.addToBattlefieldAndReturn(player1, new GlitteringStockpile());
+
+        assertThat(choose(castFromHand(new DargoTheShipwrecker()))).containsExactly(stockpile.getId());
+    }
+
+    @Test
+    @DisplayName("A cost reduction spares an artifact whose own sacrifice makes mana the rest of the cost needs")
+    void reductionSparesNeededMana() {
+        addMountains(4);
+        Permanent petal = harness.addToBattlefieldAndReturn(player1, new LotusPetal());
+        Permanent angel = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
+        Card dargo = castFromHand(new DargoTheShipwrecker());
+
+        assertThat(choose(dargo)).containsExactly(angel.getId());
+
+        addMountains(1);
+        assertThat(choose(dargo)).containsExactly(petal.getId());
+
+        addMountains(2);
+        assertThat(choose(dargo)).isEmpty();
+    }
+
+    private void addMountains(int count) {
+        for (int i = 0; i < count; i++) {
+            harness.addToBattlefield(player1, new Mountain());
+        }
     }
 
     @Test
