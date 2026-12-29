@@ -187,7 +187,7 @@ public class CastCostChoice {
         }
         CastCostQuestions.LeastPayment owed = castingCostService.leastPayment(gameData, playerId, card,
                 candidate.zone(), request, alternative);
-        return owed != null && (costPlanner.onlySeemsPayable(gameData, playerId, card, owed, additionalGeneric, pool,
+        return owed != null && (costPlanner.onlySeemsPayable(gameData, playerId, owed, additionalGeneric, pool,
                 hypothetical) || !hypothetical && costPlanner.takesNeededMana(gameData, playerId, card,
                 candidate.zone(), request, alternative, owed, additionalGeneric));
     }

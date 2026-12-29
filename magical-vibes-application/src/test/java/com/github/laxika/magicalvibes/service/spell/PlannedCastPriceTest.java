@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.d.DeathsDuet;
 import com.github.laxika.magicalvibes.cards.d.DrainLife;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
+import com.github.laxika.magicalvibes.cards.g.GlassworksShatteredYard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IcefallRegent;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -260,6 +261,21 @@ class PlannedCastPriceTest extends BaseCardTest {
             assertThat(generic(owed(march, CastRequest.builder().xValue(3)))).isEqualTo(3);
             assertThat(owed(march, CastRequest.builder().xValue(3)).x()).isEqualTo(3);
             assertThat(owed(inHand(new Shock()), CastRequest.builder().xValue(3)).x()).isZero();
+        }
+
+        @Test
+        @DisplayName("Is spent on the half of a split card or Room its mode chose, with only that half's mana value")
+        void spentOnTheHalfChosen() {
+            for (Card card : List.of(new FireIce(), new GlassworksShatteredYard())) {
+                inHand(card);
+                for (int mode = 0; mode < 2; mode++) {
+                    var owed = costs().leastPayment(gd, player1.getId(), card, Zone.HAND,
+                            CastRequest.builder().xValue(mode).build(), null);
+
+                    assertThat(owed.spell().getName()).isEqualTo(card.getName().split(" // ")[mode]);
+                    assertThat(gd.manaValueOf(owed.spell())).isEqualTo(owed.mana().getManaValue());
+                }
+            }
         }
 
         @Test

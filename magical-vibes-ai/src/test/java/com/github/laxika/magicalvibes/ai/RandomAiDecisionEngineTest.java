@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.g.GlassworksShatteredYard;
+import com.github.laxika.magicalvibes.cards.c.CompositeGolem;
 import com.github.laxika.magicalvibes.cards.d.DeadlyDispute;
 import com.github.laxika.magicalvibes.cards.m.MirroredLotus;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
@@ -2697,6 +2699,36 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).isEmpty();
         assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).hasSize(1);
         assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(dispute);
+    }
+
+    @Test
+    @DisplayName("Random AI doesn't begin a Room cast whose chosen half isn't worth the creature it would sacrifice for mana")
+    void doesNotBeginARoomCastItWouldNotPayFor() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        harness.addToBattlefield(aiPlayer, new CompositeGolem());
+        GlassworksShatteredYard room = new GlassworksShatteredYard();
+        harness.setHand(aiPlayer, List.of(room));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).hasSize(3);
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(room);
     }
 
     @Test

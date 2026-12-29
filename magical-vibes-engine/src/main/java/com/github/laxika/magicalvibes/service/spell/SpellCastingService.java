@@ -1405,6 +1405,28 @@ public class SpellCastingService {
         return characteristics;
     }
 
+    /**
+     * The characteristics {@code card} is cast with in the chosen mode: those that decide its timing
+     * ({@link #selectedModeTimingCharacteristics}), and for a Room the name, mana cost and colors of the door being
+     * cast, as only that half's exist on the stack (CR 709.3b, 202.3d). Returns {@code card} itself when the mode
+     * leaves its characteristics as they are, otherwise a runtime copy.
+     */
+    static Card selectedModeCharacteristics(Card card, int modeEncoding) {
+        ChooseOneEffect modal = card.getRoomDoorManaCosts().size() == 2 ? SplitCards.splitModal(card) : null;
+        if (modal == null) {
+            return selectedModeTimingCharacteristics(card, modeEncoding);
+        }
+        List<Integer> modes = modal.decodeModeIndices(modeEncoding);
+        if (modes.size() != 1 || modes.getFirst() >= modal.options().size()) {
+            return card;
+        }
+        ChooseOneEffect.ChooseOneOption door = modal.options().get(modes.getFirst());
+        Card characteristics = card.createRuntimeCopy();
+        characteristics.setName(door.label());
+        applyModeManaCost(characteristics, modes, List.of(door));
+        return characteristics;
+    }
+
     private static String selectedModalManaCost(Card card, List<CardEffect> effects, int modeEncoding) {
         for (CardEffect effect : effects) {
             if (effect instanceof ChooseOneEffect modal && modal.chosenByCaster()) {

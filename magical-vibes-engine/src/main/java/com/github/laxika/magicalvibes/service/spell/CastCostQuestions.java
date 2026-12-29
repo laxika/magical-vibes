@@ -1466,9 +1466,10 @@ public class CastCostQuestions {
      * What a cast's total cost asks for in mana: {@code mana} without an {X}, and {@code additionalGeneric} more generic
      * mana, of which permanents tapped for {@code keywords}, those of convoke and improvise the spell has, may pay a part.
      * {@code x} is the X announced for an {X} of that cost, 0 without one: its mana is among {@code additionalGeneric},
-     * but may have to be of certain colors ({@link Card#getXColorRestrictions}).
+     * but may have to be of certain colors ({@link Card#getXColorRestrictions}). {@code spell} is what the mana is spent
+     * on: the half or face the announced mode chose, or the card itself while none is.
      */
-    public record LeastPayment(Set<Keyword> keywords, ManaCost mana, int additionalGeneric, int x) {
+    public record LeastPayment(Card spell, Set<Keyword> keywords, ManaCost mana, int additionalGeneric, int x) {
     }
 
     /**
@@ -1485,7 +1486,7 @@ public class CastCostQuestions {
         ManaCost mana = total.manaWithoutX();
         int generic = total.genericWithX();
         generic -= castingCostService.maximumDelveReduction(gameData, playerId, face, mana, generic);
-        return new LeastPayment(tappingKeywords(gameData, playerId, cast),
+        return new LeastPayment(asChosen(gameData, playerId, cast), tappingKeywords(gameData, playerId, cast),
                 gameQueryService.canPayBlackManaWithLife(gameData, playerId) ? mana.withBlackManaAsPhyrexian() : mana,
                 generic, total.mana().hasX() ? total.x() : 0);
     }
@@ -1652,12 +1653,12 @@ public class CastCostQuestions {
     }
 
     /**
-     * What {@code cast} is cast as once its modes are announced: the half of a split card or the face of a modal
-     * double-faced card its mode chose (CR 709.3a, 712.8c), else its face.
+     * What {@code cast} is cast as once its modes are announced: the half of a split card, a Room among them, or the
+     * face of a modal double-faced card its mode chose (CR 709.3a, 712.8c), else its face.
      */
     private static Card asChosen(GameData gameData, UUID playerId, Cast cast) {
         return chosenModes(gameData, playerId, cast).isEmpty() ? cast.face()
-                : SpellCastingService.selectedModeTimingCharacteristics(cast.face(), cast.request().xValue());
+                : SpellCastingService.selectedModeCharacteristics(cast.face(), cast.request().xValue());
     }
 
     /** The mana cost of {@code cast}'s spell, or of its one mode with a cost of its own; {@code null} for none. */

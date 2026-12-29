@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.b.BoomBust;
+import com.github.laxika.magicalvibes.cards.g.GlassworksShatteredYard;
+import com.github.laxika.magicalvibes.cards.c.CompositeGolem;
 import com.github.laxika.magicalvibes.cards.d.DeadlyDispute;
 import com.github.laxika.magicalvibes.cards.m.MirroredLotus;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
@@ -290,6 +293,38 @@ class CastCostChoiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Weighs a creature given up for a Room's mana against the half being cast, not the whole card")
+    @CardUsed({GlassworksShatteredYard.class, CompositeGolem.class, Mountain.class})
+    void weighsManaAgainstTheRoomHalfCast() {
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player1, new CompositeGolem());
+        CastCandidate room = new CastCandidate(player1.getId(), new GlassworksShatteredYard(), Zone.HAND);
+        CastRequest firstDoor = CastRequest.builder().xValue(0).build();
+        CastRequest secondDoor = CastRequest.builder().xValue(1).build();
+        assertThat(choice.ofAnnounced(gd, room, firstDoor, ownCastMana())).isEmpty();
+        assertThat(choice.ofAnnounced(gd, room, secondDoor, ownCastMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new Mountain());
+        assertThat(choice.ofAnnounced(gd, room, firstDoor, ownCastMana())).contains(new CastCostChoice.PaidCost(null));
+        assertThat(choice.ofAnnounced(gd, room, secondDoor, ownCastMana())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Weighs a creature given up for a split card's mana against the half being cast, not the whole card")
+    @CardUsed({BoomBust.class, CompositeGolem.class, Mountain.class})
+    void weighsManaAgainstTheSplitHalfCast() {
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player1, new CompositeGolem());
+        CastCandidate boomBust = new CastCandidate(player1.getId(), new BoomBust(), Zone.HAND);
+        CastRequest boom = CastRequest.builder().xValue(0).build();
+        assertThat(choice.ofAnnounced(gd, boomBust, boom, ownCastMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new Mountain());
+        assertThat(choice.ofAnnounced(gd, boomBust, boom, ownCastMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
     @DisplayName("Is none when a mode's cost could only sacrifice a creature that sacrifices itself for needed mana")
     @CardUsed({KazuulsFury.class, BasalThrull.class, GrizzlyBears.class, Mountain.class})
     void sacrificesNoManaSourceTwiceForAModesCost() {
@@ -383,6 +418,10 @@ class CastCostChoiceTest extends BaseCardTest {
 
     private ManaPool ownMana() {
         return manaManager.buildVirtualManaPool(gd, player1.getId());
+    }
+
+    private ManaPool ownCastMana() {
+        return manaManager.buildVirtualManaPoolForCast(gd, player1.getId());
     }
 
     private static ManaPool mana(ManaColor color, int amount) {
