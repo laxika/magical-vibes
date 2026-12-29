@@ -141,7 +141,7 @@ public class TargetPredicateEvaluationService {
      */
     private static boolean inScope(GraveyardSearchScope scope, UUID graveyardOwnerId, UUID controllerId) {
         return switch (scope) {
-            case ALL_GRAVEYARDS -> true;
+            case ALL_GRAVEYARDS, THAT_PLAYERS_GRAVEYARD -> true;
             case CONTROLLERS_GRAVEYARD -> controllerId != null && controllerId.equals(graveyardOwnerId);
             case OPPONENT_GRAVEYARD -> controllerId != null && !controllerId.equals(graveyardOwnerId);
         };

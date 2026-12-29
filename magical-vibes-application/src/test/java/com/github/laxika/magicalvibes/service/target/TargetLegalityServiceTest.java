@@ -42,7 +42,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
@@ -349,7 +348,8 @@ class TargetLegalityServiceTest {
     void rejectsSingleGraveyardExileTargetsSpanningMultipleGraveyards() {
         Card ownCard = createCreature("Own card", CardColor.GREEN);
         Card opponentCard = createCreature("Opponent card", CardColor.RED);
-        ExileCardsFromGraveyardEffect effect = new ExileCardsFromGraveyardEffect(3, 0, true);
+        ExileCardsEffect effect = ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS, 3).fromASingleGraveyard());
         putInGraveyard(player1Id, ownCard);
         putInGraveyard(player2Id, opponentCard);
 
@@ -382,7 +382,8 @@ class TargetLegalityServiceTest {
     void rejectsGraveyardTargetsWhileTheyCannotBeTargeted() {
         when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(false);
         Card card = createCreature("Own card", CardColor.GREEN);
-        ExileCardsFromGraveyardEffect effect = new ExileCardsFromGraveyardEffect(3, 0, true);
+        ExileCardsEffect effect = ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS, 3).fromASingleGraveyard());
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(card.getId()), null, null, null).map(GameText::renderPublic))
                 .contains("Cards in graveyards can't be the targets of spells or abilities");
@@ -395,7 +396,8 @@ class TargetLegalityServiceTest {
         Card land = createCreature("Land card", CardColor.GREEN);
         when(gameQueryService.findCardInGraveyardById(gd, land.getId())).thenReturn(land);
         when(gameQueryService.isLandCardTargetRestricted(gd, land, player1Id)).thenReturn(true);
-        ExileCardsFromGraveyardEffect effect = new ExileCardsFromGraveyardEffect(3, 0, true);
+        ExileCardsEffect effect = ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS, 3).fromASingleGraveyard());
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(land.getId()), null, null, null).map(GameText::renderPublic))
                 .hasValueSatisfying(reason -> assertThat(reason).contains("Land cards in graveyards"));

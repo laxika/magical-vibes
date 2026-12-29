@@ -98,7 +98,7 @@ class RooftopPercherTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
 
         // Log mentions exile
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("exiles") && entry.contains("from graveyard"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("exiles") && entry.contains("'s graveyard"));
     }
 
     @Test

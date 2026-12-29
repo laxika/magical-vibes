@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -1713,7 +1714,8 @@ class SpellCastingServiceTest {
             Card modal = createSorcery("Test Modal", "{B}");
             modal.addSpellEffect(new ChooseOneEffect(List.of(
                     new ChooseOneEffect.ChooseOneOption("Exile two target cards from a single graveyard",
-                            ExileCardsFromGraveyardEffect.exactFromSingleGraveyard(2, null, false)),
+                            ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                                    GraveyardSearchScope.ALL_GRAVEYARDS, 2).exactly().fromASingleGraveyard())),
                     new ChooseOneEffect.ChooseOneOption("Draw a card", new DrawCardEffect(1)))));
             Card own = createCreature("Own", "{1}");
             Card theirs = createCreature("Theirs", "{1}");

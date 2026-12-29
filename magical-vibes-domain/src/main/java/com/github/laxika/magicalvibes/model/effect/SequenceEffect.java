@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.EffectResolution;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import java.util.List;
 
 /**
@@ -111,6 +112,16 @@ public record SequenceEffect(List<CardEffect> steps, boolean optionalTarget, boo
     @Override
     public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
         return EffectResolution.graveyardTargets(steps);
+    }
+
+    /**
+     * Its first step acts only on its targets, and each one after it does too or asks what a step before it did ("you
+     * may exile up to two target creature cards. If you do, …").
+     */
+    @Override
+    public boolean actsOnlyOnItsTargets() {
+        return steps.getFirst().actsOnlyOnItsTargets() && steps.stream().allMatch(step -> step.actsOnlyOnItsTargets()
+                || step instanceof ConditionalEffect conditional && conditional.condition() instanceof HappenedThisWay);
     }
 
     /**

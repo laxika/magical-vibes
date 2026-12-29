@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -15,10 +16,11 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -209,9 +211,11 @@ class CollectorRouteRecordTest extends BaseCardTest {
     @DisplayName("Two \"attacks and isn't blocked, exile up to two target cards from defending player's graveyard\" abilities both reach the stack")
     void twoGraveyardChoosingUnblockedAttackAbilitiesBothReachTheStack() {
         Card first = creature("First Badger");
-        first.addTrigger(Triggers.attacksUnblocked(), new ExileCardsFromGraveyardEffect(2, 0));
+        first.addTrigger(Triggers.attacksUnblocked(), ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD, 2)));
         Card second = creature("Second Badger");
-        second.addTrigger(Triggers.attacksUnblocked(), new ExileCardsFromGraveyardEffect(2, 0));
+        second.addTrigger(Triggers.attacksUnblocked(), ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD, 2)));
         attacking(first);
         attacking(second);
         Card bears = new GrizzlyBears();

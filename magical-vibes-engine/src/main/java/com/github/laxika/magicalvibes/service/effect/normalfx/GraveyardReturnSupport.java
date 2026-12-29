@@ -2320,16 +2320,6 @@ public class GraveyardReturnSupport {
      */
 
     /**
-     * Resolves an {@link ExileCardsFromGraveyardEffect} by exiling each pre-targeted card that is
-     * still in a graveyard. After exiling, the controller gains life if the effect specifies a
-     * positive life gain amount.
-     *
-     * @param gameData the current game state
-     * @param entry    the stack entry being resolved
-     * @param effect   the exile effect configuration (includes life gain amount)
-     */
-
-    /**
      * Resolves an {@link ExileCardsEffect} by exiling a targeted card from a
      * graveyard. Unlike the imprint variant, this does NOT track the exiled card on the source
      * permanent. Validates the card still matches the required type (if any). Fizzles if the target

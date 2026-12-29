@@ -355,6 +355,11 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
                 Aggregate.GREATEST);
     }
 
+    /** "The greatest mana value among cards exiled this way"; 0 when none was. */
+    public static AmountThisWay greatestExiledManaValue() {
+        return exiledManaValue().greatest();
+    }
+
     /**
      * "For each blue card exiled this way", "the number of noncreature cards exiled this way": how many cards matching
      * {@code filter} the most recent exile step exiled.

@@ -643,17 +643,17 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
         return ifNotPaid instanceof ChangeTargetOfTargetSpellWithSingleTargetEffect;
     }
 
-    /**
-     * The target of either branch: chosen as the ability is put on the stack (CR 603.3d), whichever branch the payment
-     * then picks (CR 603.5); {@code ifNotPaid}'s first. The objects of {@link #forEach} when they are targets. When neither branch targets, the payer's own player target
-     * ("unless target opponent pays 3 life"): asking a player to pay is against them, so it is harmful.
-     */
     /** The target cards of what happens, whether or not someone pays. */
     @Override
     public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
         return EffectResolution.graveyardTargets(Stream.of(ifNotPaid, ifPaid).filter(Objects::nonNull).toList());
     }
 
+    /**
+     * The target of either branch: chosen as the ability is put on the stack (CR 603.3d), whichever branch the payment
+     * then picks (CR 603.5); {@code ifNotPaid}'s first. The objects of {@link #forEach} when they are targets. When neither branch targets, the payer's own player target
+     * ("unless target opponent pays 3 life"): asking a player to pay is against them, so it is harmful.
+     */
     @Override
     public TargetSpec targetSpec() {
         if (forEach != null && forEach.declaresTarget()) {

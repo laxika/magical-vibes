@@ -6,9 +6,11 @@ import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.p.PithingNeedle;
 import com.github.laxika.magicalvibes.model.Emblem;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.cards.g.Gloom;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -26,7 +28,6 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -614,7 +615,8 @@ class ActivationAcrossZonesTest extends BaseCardTest {
             card.setPower(1);
             card.setToughness(1);
             card.addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{3}{B}",
-                    List.of(new ReduceActivationCostEffect(new Fixed(2)), new ExileCardsFromGraveyardEffect(2, 0)),
+                    List.of(new ReduceActivationCostEffect(new Fixed(2)), ExileCardsEffect.cards(
+                            Subjects.targetGraveyardCards(null, GraveyardSearchScope.ALL_GRAVEYARDS, 2))),
                     "{3}{B}, Discard this card: Exile up to two target cards from graveyards. This ability costs {2}"
                             + " less to activate."));
             Card target = sorceryCard("Test Buried Ritual");

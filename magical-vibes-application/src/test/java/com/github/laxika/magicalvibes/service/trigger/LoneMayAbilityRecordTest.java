@@ -3,13 +3,15 @@ package com.github.laxika.magicalvibes.service.trigger;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -118,9 +120,11 @@ class LoneMayAbilityRecordTest extends BaseCardTest {
     @DisplayName("Two \"exile up to two target cards from that player's graveyard\" combat damage abilities both reach the stack")
     void twoGraveyardChoosingCombatDamageAbilitiesBothReachTheStack() {
         Card first = creature("First Snatcher");
-        first.addTrigger(Triggers.dealsCombatDamageToPlayer(), new ExileCardsFromGraveyardEffect(2, 0));
+        first.addTrigger(Triggers.dealsCombatDamageToPlayer(), ExileCardsEffect.cards(
+                Subjects.targetGraveyardCards(null, GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD, 2)));
         Card second = creature("Second Snatcher");
-        second.addTrigger(Triggers.dealsCombatDamageToPlayer(), new ExileCardsFromGraveyardEffect(2, 0));
+        second.addTrigger(Triggers.dealsCombatDamageToPlayer(), ExileCardsEffect.cards(
+                Subjects.targetGraveyardCards(null, GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD, 2)));
         attacking(first);
         attacking(second);
         Card bears = new GrizzlyBears();

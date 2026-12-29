@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreaturesUntilSourceLeavesEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
@@ -364,7 +363,8 @@ class TriggerTargetLegalityTest extends BaseCardTest {
         Card second = new HillGiant();
         harness.setGraveyard(player1, List.of(mine));
         harness.setGraveyard(player2, List.of(first, second));
-        StackEntry exile = trigger(List.of(new ExileCardsFromGraveyardEffect(2, true, false)));
+        StackEntry exile = trigger(List.of(ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS, 2).fromASingleGraveyard())));
 
         assertThat(ids(exile)).containsExactlyInAnyOrder(mine.getId(), first.getId(), second.getId());
         assertThat(next(exile).minTargets()).isZero();
@@ -380,7 +380,8 @@ class TriggerTargetLegalityTest extends BaseCardTest {
         Card second = new HillGiant();
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.setGraveyard(player2, List.of(first));
-        List<CardEffect> effects = List.of(ExileCardsFromGraveyardEffect.exactFromSingleGraveyard(2, null, false));
+        List<CardEffect> effects = List.of(ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS, 2).exactly().fromASingleGraveyard()));
         StackEntry exile = trigger(effects);
         var mode = new ChooseOneEffect.ChooseOneOption("Exile two", effects);
 

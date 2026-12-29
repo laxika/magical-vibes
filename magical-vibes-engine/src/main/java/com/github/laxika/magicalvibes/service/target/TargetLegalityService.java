@@ -2879,7 +2879,7 @@ public class TargetLegalityService {
                     return Optional.of(GameText.plain("Target must be in an opponent's graveyard"));
                 }
             }
-            case ALL_GRAVEYARDS -> { }
+            case ALL_GRAVEYARDS, THAT_PLAYERS_GRAVEYARD -> { }
         }
         if (filter.minimumPoisonCounters() != null
                 && !graveyardOwnerId.equals(controllerId)
@@ -3677,7 +3677,7 @@ public class TargetLegalityService {
                             gameData, graveyardCard, entry.getControllerId()) && switch (graveyardFilter.scope()) {
                         case CONTROLLERS_GRAVEYARD -> entry.getControllerId().equals(graveyardOwnerId);
                         case OPPONENT_GRAVEYARD -> !entry.getControllerId().equals(graveyardOwnerId);
-                        case ALL_GRAVEYARDS -> true;
+                        case ALL_GRAVEYARDS, THAT_PLAYERS_GRAVEYARD -> true;
                     };
                     if (legal && graveyardFilter.predicate() != null) {
                         if (graveyardFilter.predicate() instanceof CardColorPredicate colorPredicate) {

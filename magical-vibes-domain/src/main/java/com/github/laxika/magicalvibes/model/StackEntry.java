@@ -2609,6 +2609,14 @@ public class StackEntry {
     }
 
     /**
+     * The player the event of this triggered ability was about ("that player", "defending player"); {@code null} for
+     * none.
+     */
+    public UUID eventPlayerId() {
+        return defendingPlayerId != null ? defendingPlayerId : triggeringPlayerId;
+    }
+
+    /**
      * The target cards of {@code group}, one of the target groups {@code effect} takes: where it takes several ("target
      * creature card and up to one target land card"), those chosen for that one alone, each being a legal target only as
      * its own group says (CR 608.2b).

@@ -509,6 +509,12 @@ public record ExileCardsEffect(
         return CardSubject.graveyardTargetsOf(cards);
     }
 
+    /** Whether it exiles only its target cards, so with none chosen ("up to N", CR 601.2c) it does nothing. */
+    @Override
+    public boolean actsOnlyOnItsTargets() {
+        return !graveyardTargets().isEmpty();
+    }
+
     @Override
     public TargetSpec targetSpec() {
         // Per-scope spec reproducing the old conditional booleans exactly:

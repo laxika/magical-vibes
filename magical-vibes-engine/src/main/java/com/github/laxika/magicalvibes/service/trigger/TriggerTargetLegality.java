@@ -188,6 +188,9 @@ public class TriggerTargetLegality {
             return TriggerChoices.of(trigger).allTargets().stream().filter(gameData.playerIds::contains)
                     .findFirst().orElse(null);
         }
+        if (instruction.graveyardCards().scope() == GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD) {
+            return trigger.eventPlayerId();
+        }
         UUID player = null;
         for (CardEffect effect : instruction.effects()) {
             GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElse(null);
@@ -197,8 +200,7 @@ public class TriggerTargetLegality {
                         : trigger.getTriggeringPlayerId();
                 break;
             }
-            if ((scope == GraveyardSearchScope.OPPONENT_GRAVEYARD || choice != null && scope == null)
-                    && trigger.getTriggeringPlayerId() != null) {
+            if (scope == GraveyardSearchScope.OPPONENT_GRAVEYARD && trigger.getTriggeringPlayerId() != null) {
                 player = trigger.getTriggeringPlayerId();
             }
         }

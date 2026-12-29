@@ -371,6 +371,7 @@ public class TriggerChoiceService {
                     case ALL_GRAVEYARDS -> targets.singleGraveyard() ? "a single graveyard" : "a graveyard";
                     case OPPONENT_GRAVEYARD -> "an opponent's graveyard";
                     case CONTROLLERS_GRAVEYARD -> "your graveyard";
+                    case THAT_PLAYERS_GRAVEYARD -> "that player's graveyard";
                 };
         String limit = choice.maxTotalManaValue() != null
                 ? " with total mana value " + choice.maxTotalManaValue() + " or less"

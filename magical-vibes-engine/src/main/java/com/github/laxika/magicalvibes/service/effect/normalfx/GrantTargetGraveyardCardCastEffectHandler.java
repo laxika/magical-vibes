@@ -54,7 +54,7 @@ public class GrantTargetGraveyardCardCastEffectHandler implements NormalEffectHa
         boolean validScope = graveyardOwnerId != null && switch (e.scope()) {
             case OPPONENT_GRAVEYARD -> !graveyardOwnerId.equals(entry.getControllerId());
             case CONTROLLERS_GRAVEYARD -> graveyardOwnerId.equals(entry.getControllerId());
-            case ALL_GRAVEYARDS -> true;
+            case ALL_GRAVEYARDS, THAT_PLAYERS_GRAVEYARD -> true;
         };
         if (!validScope) {
             gameLogService.append(gameData, GameLog.text(entry.getDescription()

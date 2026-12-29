@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.GraveyardTargets.TargetQuestion;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -27,6 +28,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
+import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -410,6 +412,27 @@ class GraveyardTargetGroupsTest {
         assertThat(groups.takes(gd, targets, UUID.randomUUID())).isFalse();
         assertThat(groups.takes(gd, ability(TargetGraveyardCards.upTo(CREATURE, GraveyardSearchScope.OPPONENT_GRAVEYARD,
                 new Fixed(1))), own.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("A card in \"that player's graveyard\" has to be in the graveyard of the player the event was about")
+    void takesFromTheEventPlayersGraveyardOnly() {
+        Card own = card("Bear", CardType.CREATURE);
+        Card theirs = card("Bear", CardType.CREATURE);
+        put(caster, own);
+        put(opponent, theirs);
+        StackEntry trigger = TestStackDoor.triggered(spell, caster, "Trigger", List.of());
+        trigger.setTriggeringPlayerId(caster);
+        GraveyardTargets targets = new GraveyardTargets(null, caster,
+                List.of(TargetGraveyardCards.upTo(null, GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD, new Fixed(1))),
+                0, null, false, false, null, new GraveyardTargets.Source(spell.getId(), null, trigger));
+
+        assertThat(groups.takes(gd, targets, own.getId())).isTrue();
+        assertThat(groups.takes(gd, targets, theirs.getId())).isFalse();
+
+        trigger.setDefendingPlayerId(opponent);
+        assertThat(groups.takes(gd, targets, theirs.getId())).as("defending player of an attack").isTrue();
+        assertThat(groups.takes(gd, targets, own.getId())).isFalse();
     }
 
     private Optional<String> refusal(GraveyardTargets ability, Card... cards) {

@@ -2,10 +2,12 @@ package com.github.laxika.magicalvibes.cards.q;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentDealtDamageThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -31,7 +33,9 @@ public class QutrubForayer extends Card {
                                 "Target must be a creature that was dealt damage this turn.")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile up to two target cards from a single graveyard",
-                        new ExileCardsFromGraveyardEffect(2, 0, true))
+                        ExileCardsEffect.cards(
+                                Subjects.targetGraveyardCards(null,
+                                        GraveyardSearchScope.ALL_GRAVEYARDS, 2).fromASingleGraveyard()))
         ))));
     }
 }

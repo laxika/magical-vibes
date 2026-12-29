@@ -376,6 +376,7 @@ public class GraveyardTargetGroups {
                 : switch (group.scope()) {
                     case CONTROLLERS_GRAVEYARD -> "your graveyard";
                     case OPPONENT_GRAVEYARD -> "an opponent's graveyard";
+                    case THAT_PLAYERS_GRAVEYARD -> "that player's graveyard";
                     case ALL_GRAVEYARDS -> group.singleGraveyard() ? "a single graveyard" : "graveyards";
                 };
         String together = switch (group.together()) {
@@ -442,8 +443,15 @@ public class GraveyardTargetGroups {
 
     /** The players whose graveyards {@code group} may take cards from. */
     private List<UUID> owners(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group) {
-        return group.ofTargetPlayer() && spell.targetPlayerId() != null ? List.of(spell.targetPlayerId())
-                : group.scope().graveyardOwners(gameData.orderedPlayerIds, spell.controllerId());
+        if (group.ofTargetPlayer() && spell.targetPlayerId() != null) {
+            return List.of(spell.targetPlayerId());
+        }
+        StackEntry onStack = spell.source() == null ? null : spell.source().onStack();
+        if (group.scope() == GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD && onStack != null
+                && onStack.eventPlayerId() != null) {
+            return List.of(onStack.eventPlayerId());
+        }
+        return group.scope().graveyardOwners(gameData.orderedPlayerIds, spell.controllerId());
     }
 
     /** Whether {@code card} in {@code ownerId}'s graveyard is what {@code group} takes. */

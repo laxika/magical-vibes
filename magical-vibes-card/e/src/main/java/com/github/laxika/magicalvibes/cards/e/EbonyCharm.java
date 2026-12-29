@@ -2,9 +2,10 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -30,7 +31,9 @@ public class EbonyCharm extends Card {
                                 "Target must be an opponent")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Exile up to three target cards from a single graveyard",
-                        new ExileCardsFromGraveyardEffect(3, 0, true)),
+                        ExileCardsEffect.cards(
+                                Subjects.targetGraveyardCards(null,
+                                        GraveyardSearchScope.ALL_GRAVEYARDS, 3).fromASingleGraveyard())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target creature gains fear until end of turn",
                         new GrantKeywordEffect(Keyword.FEAR, Subjects.target()),

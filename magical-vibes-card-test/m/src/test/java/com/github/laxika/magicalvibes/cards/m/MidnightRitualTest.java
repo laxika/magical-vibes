@@ -136,7 +136,7 @@ class MidnightRitualTest extends BaseCardTest {
 
         // Log mentions exile
         assertThat(gameLogContains("exiles")).isTrue();
-        assertThat(gameLogContains("from graveyard")).isTrue();
+        assertThat(gameLogContains("from Alice's graveyard")).isTrue();
     }
 
     @Test

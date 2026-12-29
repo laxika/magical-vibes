@@ -63,7 +63,7 @@ public class AllowCastTargetCardFromGraveyardThisTurnEffectHandler implements No
             boolean validScope = graveyardOwnerId != null && switch (permission.scope()) {
                 case OPPONENT_GRAVEYARD -> !graveyardOwnerId.equals(controllerId);
                 case CONTROLLERS_GRAVEYARD -> graveyardOwnerId.equals(controllerId);
-                case ALL_GRAVEYARDS -> true;
+                case ALL_GRAVEYARDS, THAT_PLAYERS_GRAVEYARD -> true;
             };
             if (!validScope || !predicateEvaluationService.matchesCardPredicate(
                     targetCard, permission.filter(), null, gameData)) {

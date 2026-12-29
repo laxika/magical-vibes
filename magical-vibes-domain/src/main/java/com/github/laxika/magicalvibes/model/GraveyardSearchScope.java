@@ -13,7 +13,12 @@ public enum GraveyardSearchScope {
 
     CONTROLLERS_GRAVEYARD,
     ALL_GRAVEYARDS,
-    OPPONENT_GRAVEYARD;
+    OPPONENT_GRAVEYARD,
+    /**
+     * "That player's graveyard", "defending player's graveyard": of the player the event of a triggered ability was
+     * about ({@code StackEntry.eventPlayerId()}). Without the ability it is any player's.
+     */
+    THAT_PLAYERS_GRAVEYARD;
 
     /**
      * The players whose graveyards this scope searches, from {@code controllerId}'s point of view,
@@ -25,7 +30,7 @@ public enum GraveyardSearchScope {
             case OPPONENT_GRAVEYARD -> orderedPlayerIds.stream()
                     .filter(id -> !id.equals(controllerId))
                     .toList();
-            case ALL_GRAVEYARDS -> orderedPlayerIds;
+            case ALL_GRAVEYARDS, THAT_PLAYERS_GRAVEYARD -> orderedPlayerIds;
         };
     }
 }

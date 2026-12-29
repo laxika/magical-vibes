@@ -4,11 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.CardsExiledWithSource;
-import com.github.laxika.magicalvibes.model.amount.GreatestManaValueAmongCardsExiledWithSource;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
@@ -31,10 +32,12 @@ public class TheKenrithsRoyalFuneral extends Card {
         var legendaryCreature = new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE),
                 new CardSupertypePredicate(CardSupertype.LEGENDARY)));
-        var greatestExiledManaValue = new GreatestManaValueAmongCardsExiledWithSource();
+        var greatestExiledManaValue = AmountThisWay.greatestExiledManaValue();
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileCardsFromGraveyardEffect(2, legendaryCreature, true, true, true),
+                ExileCardsEffect.cardsWithSource(
+                        Subjects.targetGraveyardCards(legendaryCreature,
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2)),
                 new DrawCardEffect(greatestExiledManaValue),
                 new LoseLifeEffect(greatestExiledManaValue, Subjects.you()));
         addStaticEffect(new ReduceCastCostForMatchingSpellsEffect(

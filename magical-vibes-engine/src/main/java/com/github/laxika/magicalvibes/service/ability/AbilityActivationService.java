@@ -64,7 +64,6 @@ import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.model.effect.DrawCardsCost;
 import com.github.laxika.magicalvibes.model.effect.ExileArtifactsWithTotalManaValueCost;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
@@ -1889,7 +1888,7 @@ public class AbilityActivationService {
             }
         }
 
-        // Graveyard cards chosen through a targetless effect (Jack-o'-Lantern's ExileCardsFromGraveyardEffect)
+        // Graveyard cards chosen through a targetless effect (Jack-o'-Lantern)
         // are still targets, so the ability must be checked for illegal targets on resolution (CR 608.2b).
         boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget()
                 && !EffectResolution.needsTarget(activationEffects, List.of(), false, false)

@@ -1792,7 +1792,7 @@ class AiTargetSelector {
                     gameData.playerGraveyards.getOrDefault(aiPlayerId, List.of()));
             case OPPONENT_GRAVEYARD -> candidates.addAll(
                     gameData.playerGraveyards.getOrDefault(opponentId, List.of()));
-            case ALL_GRAVEYARDS -> {
+            case ALL_GRAVEYARDS, THAT_PLAYERS_GRAVEYARD -> {
                 for (UUID playerId : gameData.orderedPlayerIds) {
                     candidates.addAll(gameData.playerGraveyards.getOrDefault(playerId, List.of()));
                 }

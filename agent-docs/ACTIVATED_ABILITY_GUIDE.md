@@ -919,7 +919,8 @@ graveyard targets are supplied at activation time as a list of card IDs.
 ```java
 // Discard this card: Exile up to two target cards from graveyards. (Faerie Macabre)
 addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, null,
-    List.of(new ExileCardsFromGraveyardEffect(2, 0)),
+    List.of(ExileCardsEffect.cards(
+            Subjects.targetGraveyardCards(null, GraveyardSearchScope.ALL_GRAVEYARDS, 2))),
     "Discard this card: Exile up to two target cards from graveyards."));
 ```
 
@@ -927,7 +928,7 @@ addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, null,
   request; `ActivationTargets.validateHandTargets` checks the graveyard targets via
   `TargetLegalityService.checkMultiTargetGraveyardAbility`, discards the
   source card, then pushes the ability with `Zone.GRAVEYARD` + `targetCardIds`). The
-  `ExileCardsFromGraveyardEffect` handler exiles the chosen cards; because targets are locked before
+  `ExileCardsEffect` handler exiles the chosen cards; because targets are locked before
   the discard, the source card itself is never a legal target.
 - Frontend sends `ACTIVATE_HAND_ABILITY` with `handCardIndex`, `abilityIndex`, `graveyardCardIds`.
 - Harness: `harness.activateHandAbilityWithGraveyardTargets(player, handCardIndex, graveyardCardIds)`
