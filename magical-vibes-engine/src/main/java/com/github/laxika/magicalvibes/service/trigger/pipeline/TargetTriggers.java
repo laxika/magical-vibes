@@ -1472,12 +1472,7 @@ public class TargetTriggers {
         if (randomizer[0] == null) {
             return;
         }
-        UUID currentTarget = entry.getTargetId() != null
-                ? entry.getTargetId()
-                : entry.getTargetIds().isEmpty() ? null : entry.getTargetIds().getFirst();
-        if (currentTarget == null) {
-            return;
-        }
+        UUID currentTarget = targetRedirectionSupport.onlyTarget(entry);
         List<UUID> legalTargets = targetRedirectionSupport.collectValidTargetsIncludingCurrent(gameData, entry);
         if (legalTargets.isEmpty()) {
             return;

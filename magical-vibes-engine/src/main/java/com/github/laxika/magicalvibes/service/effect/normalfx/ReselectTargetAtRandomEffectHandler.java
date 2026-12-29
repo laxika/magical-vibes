@@ -45,9 +45,7 @@ public class ReselectTargetAtRandomEffectHandler implements NormalEffectHandlerB
             return;
         }
 
-        UUID currentTarget = targetEntry.getTargetId() != null
-                ? targetEntry.getTargetId()
-                : targetEntry.getTargetIds().getFirst();
+        UUID currentTarget = targetRedirectionSupport.onlyTarget(targetEntry);
         UUID selectedTarget = gameData.random.pick(legalTargets);
         if (!targetRedirectionSupport.changeOnlyTarget(gameData, targetEntry, currentTarget, selectedTarget)) {
             return;

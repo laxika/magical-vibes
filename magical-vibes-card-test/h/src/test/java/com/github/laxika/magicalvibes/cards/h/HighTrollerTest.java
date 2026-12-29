@@ -2,10 +2,13 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.b.BattleOfHooverDam;
 import com.github.laxika.magicalvibes.cards.c.ChandrasPyrohelix;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plummet;
 import com.github.laxika.magicalvibes.cards.z.ZuranEnchanter;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameRandom;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,7 +22,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AirElemental.class, ChandrasPyrohelix.class, GrizzlyBears.class, HighTroller.class, Plummet.class,
+@CardUsed({AirElemental.class, BattleOfHooverDam.class, ChandrasPyrohelix.class, GrizzlyBears.class, HighTroller.class, Plummet.class,
         ZuranEnchanter.class})
 class HighTrollerTest extends BaseCardTest {
 
@@ -167,5 +170,41 @@ class HighTrollerTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Chooses the graveyard card a triggered ability targets at random")
+    void choosesGraveyardCardTargetOfTriggeredAbilityAtRandom() {
+        harness.addToBattlefield(player1, new HighTroller());
+        Card announced = new GrizzlyBears();
+        Card picked = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(announced, picked));
+        gd.random = new GameRandom(1) {
+            @Override
+            public <T> T pick(List<T> candidates) {
+                return candidates.getLast();
+            }
+        };
+
+        putBattleOfHooverDamTriggerOnStack(announced);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(picked.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(picked.getId()));
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(announced);
+    }
+
+    private void putBattleOfHooverDamTriggerOnStack(Card target) {
+        harness.setHand(player1, List.of(new BattleOfHooverDam()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castEnchantment(player1, 0);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "NCR");
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
     }
 }

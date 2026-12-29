@@ -33,6 +33,14 @@ public class TargetRedirectionSupport {
     }
 
     /**
+     * The target of {@code entry}, which has a single target ({@link StackEntry#isSingleTarget}), wherever the entry
+     * keeps it: a graveyard card may be recorded only among its target cards.
+     */
+    public UUID onlyTarget(StackEntry entry) {
+        return entry.targetAt(entry.targetSlots().getFirst());
+    }
+
+    /**
      * Makes {@code newTargetId} the target of {@code entry}, whose only target is {@code currentTargetId}.
      *
      * @return whether the target changed: a card that left its zone and came back is another target (CR 400.7)

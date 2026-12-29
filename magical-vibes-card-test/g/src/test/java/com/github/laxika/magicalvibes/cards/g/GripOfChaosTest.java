@@ -1,17 +1,20 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.b.BattleOfHooverDam;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.j.JoragaAuxiliary;
 import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.p.PeelFromReality;
 import com.github.laxika.magicalvibes.cards.r.ReturnToDust;
 import com.github.laxika.magicalvibes.cards.w.WyluliWolf;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -20,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({GripOfChaos.class, Murder.class, PeelFromReality.class, ReturnToDust.class,
-        FountainOfYouth.class, WyluliWolf.class, JoragaAuxiliary.class, GrizzlyBears.class})
+        FountainOfYouth.class, WyluliWolf.class, JoragaAuxiliary.class, GrizzlyBears.class,
+        BattleOfHooverDam.class, GiantSpider.class})
 class GripOfChaosTest extends BaseCardTest {
 
     @Test
@@ -273,5 +277,59 @@ class GripOfChaosTest extends BaseCardTest {
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
         resolveAllTriggers();
         harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Reselects the graveyard card a triggered ability targets among the cards it can target")
+    void reselectsGraveyardCardTargetOfTriggeredAbility() {
+        harness.addToBattlefield(player1, new GripOfChaos());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        Card original = new GrizzlyBears();
+        Card alternate = new GrizzlyBears();
+        Card tooExpensive = new GiantSpider();
+        Card opposing = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(original, alternate, tooExpensive));
+        harness.setGraveyard(player2, List.of(opposing));
+        putBattleOfHooverDamTriggerOnStack(original);
+        assertThat(gd.stack).hasSize(2);
+
+        harness.setGraveyard(player1, List.of(tooExpensive, alternate));
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(alternate.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(alternate.getId()));
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(tooExpensive);
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opposing);
+    }
+
+    @Test
+    @DisplayName("Keeps a targeted graveyard card that is the only legal target")
+    void keepsOnlyLegalGraveyardCardTarget() {
+        harness.addToBattlefield(player1, new GripOfChaos());
+        Card target = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(target));
+        putBattleOfHooverDamTriggerOnStack(target);
+
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(target.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    private void putBattleOfHooverDamTriggerOnStack(Card target) {
+        harness.setHand(player1, List.of(new BattleOfHooverDam()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castEnchantment(player1, 0);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "NCR");
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
     }
 }
