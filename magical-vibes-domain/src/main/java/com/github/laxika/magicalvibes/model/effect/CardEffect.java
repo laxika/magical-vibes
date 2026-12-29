@@ -23,6 +23,14 @@ public interface CardEffect {
      */
     default AbilityZones staticAbilityZones() { return AbilityZones.BATTLEFIELD; }
 
+    /**
+     * The types of static effect a static or floating effect of this kind can have a permanent have: "equipped creature
+     * has '...'", "protection from the chosen type". A supertype stands for each of its subtypes. A reader looking for a
+     * type nothing on the board grants doesn't look at what each permanent was granted, so a type missing here is an
+     * ability nobody finds. Triggered abilities and keywords aren't static effects.
+     */
+    default java.util.Set<Class<? extends CardEffect>> grantedStaticEffectTypes() { return java.util.Set.of(); }
+
     /** Whether paying for this effect is a special action that does not use the stack. */
     default boolean isSpecialAction() { return false; }
 

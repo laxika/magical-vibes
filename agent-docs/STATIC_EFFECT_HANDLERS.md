@@ -118,7 +118,10 @@ generic handlers — do NOT add per-condition handlers:
    the CR 613 layer(s) it contributes to — `LayerClassifierTest` walks every registered handler
    and fails on unclassified effect types. See `agent-docs/LAYER_SYSTEM.md` §7 for the
    classification rules.
-4. Add card tests covering the static behavior.
+4. A handler that calls `addGrantedEffect` or `addNonAbilityEffect` needs `CardEffect.grantedStaticEffectTypes()` on its
+   effect, naming the types it grants: `StaticAbilitiesInForce` doesn't look for a granted type nothing names
+   (`GrantedStaticEffectTypesTest`).
+5. Add card tests covering the static behavior.
 
 Verification after adding a handler:
 

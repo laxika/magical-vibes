@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import java.util.List;
+import java.util.Set;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.Condition;
@@ -102,5 +103,10 @@ public record ConditionalEffect(Condition condition, CardEffect wrapped)
     @Override
     public boolean hasOptionalTarget() {
         return wrapped.hasOptionalTarget();
+    }
+
+    @Override
+    public Set<Class<? extends CardEffect>> grantedStaticEffectTypes() {
+        return wrapped.grantedStaticEffectTypes();
     }
 }

@@ -85,4 +85,9 @@ public record GainKeywordsOfCreatureCardsExiledWithSourceEffect(
     public PermanentPredicate filter() {
         return null;
     }
+
+    @Override
+    public Set<Class<? extends CardEffect>> grantedStaticEffectTypes() {
+        return Set.of(ProtectionGrantingEffect.class, TargetingRestrictionEffect.class);
+    }
 }

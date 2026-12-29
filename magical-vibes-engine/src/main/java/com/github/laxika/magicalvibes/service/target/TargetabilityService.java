@@ -407,8 +407,7 @@ public class TargetabilityService {
         return gameData.floatingPlayerEffects(playerId, IgnoreOpponentHexproofEffect.class).stream()
                 .anyMatch(effect -> matches.test((IgnoreOpponentHexproofEffect) effect))
                 || gameQueryService.activeStaticEffects(gameData, playerId, IgnoreOpponentHexproofEffect.class).stream()
-                .anyMatch(active -> matches.test(active.effect()) && !gameData.removesOwnStaticAbility(
-                        active.source().getId(), IgnoreOpponentHexproofEffect.class));
+                .anyMatch(active -> matches.test(active.effect()));
     }
 
     private static boolean canTargetOnlyWalls(TargetSource source) {

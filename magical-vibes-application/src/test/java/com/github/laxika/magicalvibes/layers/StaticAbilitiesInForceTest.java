@@ -1,0 +1,121 @@
+package com.github.laxika.magicalvibes.layers;
+
+import com.github.laxika.magicalvibes.cards.f.Frogify;
+import com.github.laxika.magicalvibes.cards.g.GlitteringLion;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.n.NerdRage;
+import com.github.laxika.magicalvibes.cards.t.TheCaldaia;
+import com.github.laxika.magicalvibes.cards.w.WrennAndSix;
+import com.github.laxika.magicalvibes.model.Emblem;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.BlitzGrantingEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.NoMaximumHandSizeEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
+import com.github.laxika.magicalvibes.model.planar.PlanarObject;
+import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
+import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@CardUsed({Frogify.class, GlitteringLion.class, GrizzlyBears.class, NerdRage.class, TheCaldaia.class, WrennAndSix.class})
+class StaticAbilitiesInForceTest extends BaseCardTest {
+
+    private StaticAbilitiesInForce inForce;
+
+    @BeforeEach
+    void reader() {
+        inForce = GameTestEngineContext.get().getBean(StaticAbilitiesInForce.class);
+    }
+
+    private Permanent enchant(Permanent creature, Permanent aura) {
+        aura.setAttachedTo(creature.getId());
+        return aura;
+    }
+
+    @Test
+    @DisplayName("An ability an Aura gives a creature is in force for the creature and its controller")
+    void grantedAbility() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        enchant(bears, harness.addToBattlefieldAndReturn(player1, new NerdRage()));
+
+        assertThat(inForce.all(gd, NoMaximumHandSizeEffect.class)).singleElement().satisfies(active -> {
+            assertThat(active.permanent()).isSameAs(bears);
+            assertThat(active.controllerId()).isEqualTo(player2.getId());
+        });
+        assertThat(inForce.controlledBy(gd, player1.getId(), NoMaximumHandSizeEffect.class)).isEmpty();
+        assertThat(inForce.all(gd, CardEffect.class)).extracting(StaticAbilitiesInForce.InForce::effect)
+                .filteredOn(GrantTriggeredAbilityEffect.class::isInstance)
+                .as("the Aura's own grant, not the creature's triggered ability").hasSize(1);
+    }
+
+    @Test
+    @DisplayName("An ability granted before the creature lost all abilities isn't in force")
+    void grantedAbilityLostLater() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        enchant(bears, harness.addToBattlefieldAndReturn(player1, new NerdRage()));
+        enchant(bears, harness.addToBattlefieldAndReturn(player1, new Frogify()));
+
+        assertThat(inForce.all(gd, NoMaximumHandSizeEffect.class)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An ability granted after the creature lost all abilities is in force")
+    void abilityGrantedAfterTheLoss() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        enchant(bears, harness.addToBattlefieldAndReturn(player1, new Frogify()));
+        enchant(bears, harness.addToBattlefieldAndReturn(player1, new NerdRage()));
+
+        assertThat(inForce.all(gd, NoMaximumHandSizeEffect.class)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The one ability an effect made a creature lose isn't in force")
+    void singleAbilityLost() {
+        Permanent lion = harness.addToBattlefieldAndReturn(player1, new GlitteringLion());
+        assertThat(inForce.all(gd, PreventDamageEffect.class)).hasSize(1);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(lion), null, null);
+        harness.passBothPriorities();
+
+        assertThat(inForce.all(gd, PreventDamageEffect.class)).isEmpty();
+        assertThat(gqs.getActiveStaticEffects(gd, lion)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A face-up plane's ability is in force for the planar controller alone")
+    void planeAbility() {
+        gd.planechase = new PlanechaseState();
+        gd.planechase.controllerId = player2.getId();
+        gd.planechase.faceUp.add(new PlanarObject(new TheCaldaia(), gd.nextTimestamp()));
+
+        assertThat(inForce.controlledBy(gd, player1.getId(), BlitzGrantingEffect.class)).isEmpty();
+        assertThat(inForce.controlledBy(gd, player2.getId(), BlitzGrantingEffect.class)).singleElement()
+                .satisfies(active -> assertThat(active.permanent()).isNull());
+    }
+
+    @Test
+    @DisplayName("An emblem's ability is in force for its controller")
+    void emblemAbility() {
+        WrennAndSix planeswalker = new WrennAndSix();
+        CreateEmblemEffect create = planeswalker.getActivatedAbilities().stream()
+                .flatMap(ability -> ability.getEffects().stream())
+                .filter(CreateEmblemEffect.class::isInstance).map(CreateEmblemEffect.class::cast)
+                .findFirst().orElseThrow();
+        gd.emblems.add(new Emblem(player1.getId(), create.staticEffects(), planeswalker));
+
+        assertThat(inForce.controlledBy(gd, player1.getId(), SpellCastingAbilityGrantingEffect.class)).hasSize(1);
+        assertThat(inForce.controlledBy(gd, player2.getId(), SpellCastingAbilityGrantingEffect.class)).isEmpty();
+    }
+}

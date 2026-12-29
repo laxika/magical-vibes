@@ -286,6 +286,7 @@ class GameQueryServiceTest {
         ReflectionTestUtils.setField(layerSystemService, "staticEffectRegistry", staticEffectRegistry);
         ReflectionTestUtils.setField(layerSystemService, "gameQueryService", gqs);
         ReflectionTestUtils.setField(gqs, "layerSystemService", layerSystemService);
+        StaticAbilitiesInForceWiring.wire(gqs, layerSystemService, conditionEvaluationService);
         SubjectResolutionService subjectResolutionService = new SubjectResolutionService(gqs, evaluator, null);
         ReflectionTestUtils.setField(layerSystemService, "subjectResolutionService", subjectResolutionService);
         ReflectionTestUtils.setField(gqs, "subjectResolutionService", subjectResolutionService);

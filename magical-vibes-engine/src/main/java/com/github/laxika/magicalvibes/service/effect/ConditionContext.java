@@ -674,6 +674,12 @@ public record ConditionContext(
                 source.isWaterbendCostPaid());
     }
 
+    /** For a static ability of {@code card}, an emblem's source or a plane that functions from the command zone. */
+    public static ConditionContext forCommandZoneStaticEffect(Card card, UUID controllerId) {
+        return new ConditionContext(controllerId, null, null, card,
+                false, false, false, false, null, 0, null, null, true);
+    }
+
     public static ConditionContext forCasting(UUID castingPlayerId) {
         return forCasting(castingPlayerId, false, false);
     }

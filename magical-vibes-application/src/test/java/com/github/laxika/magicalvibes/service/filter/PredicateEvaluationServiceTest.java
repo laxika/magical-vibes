@@ -221,6 +221,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForceWiring;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
@@ -266,6 +267,7 @@ class PredicateEvaluationServiceTest {
         ReflectionTestUtils.setField(layerSystemService, "staticEffectRegistry", staticEffectRegistry);
         ReflectionTestUtils.setField(layerSystemService, "gameQueryService", gqs);
         ReflectionTestUtils.setField(gqs, "layerSystemService", layerSystemService);
+        StaticAbilitiesInForceWiring.wire(gqs, layerSystemService, null);
         SubjectResolutionService subjectResolutionService = new SubjectResolutionService(gqs, evaluator, null);
         ReflectionTestUtils.setField(layerSystemService, "subjectResolutionService", subjectResolutionService);
         ReflectionTestUtils.setField(gqs, "subjectResolutionService", subjectResolutionService);

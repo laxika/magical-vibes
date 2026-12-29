@@ -129,7 +129,6 @@ public class TokenAdditionReplacements implements ReplacementCandidateSource<Tok
             List<CardEffect> statics = gameQueryService.getActiveStaticEffects(gameData, permanent, creatorId);
             for (int i = 0; i < statics.size(); i++) {
                 if (statics.get(i) instanceof AddTokenCreationEffect addition
-                        && !gameData.removesOwnStaticAbility(permanent.getId(), AddTokenCreationEffect.class)
                         && applies(addition, event)) {
                     instances.add(new Instance(KEY_PREFIX + permanent.getId() + ":" + i,
                             GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))

@@ -1,0 +1,386 @@
+package com.github.laxika.magicalvibes.service.battlefield;
+
+import com.github.laxika.magicalvibes.model.Ability;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Emblem;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.GraveyardStaticEffect;
+import com.github.laxika.magicalvibes.model.effect.LosesStaticAbilitiesEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.StaticEffectTypes;
+import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
+import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.planar.PlanarObject;
+import com.github.laxika.magicalvibes.service.effect.ConditionContext;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Answers which static abilities are in force: those a permanent has, printed or granted to it, while it has them
+ * (CR 604.2), those of a face-up plane or phenomenon (CR 901.7) and those of an emblem (CR 114.4). Conditions are
+ * judged and sequences flattened, so a caller sees only effects that apply now, with the text as it reads now
+ * (CR 612.1). A rule another object applies to a permanent without giving it an ability is among them too; triggered
+ * abilities, and the keywords and protection colors the layers keep apart, are not. Neither are schemes, whose static
+ * abilities only the layers read.
+ *
+ * <p><b>Inside the layers the answer isn't final.</b> While a layered pass builds its board, or a permanent's static bonus
+ * is being assembled ({@link GameQueryService#isStaticEvaluationActive()}), a permanent has only the abilities granted
+ * to it so far: later effects of the pass, and grants only the assembly makes (inside a condition), are missing, and
+ * abilities that a later effect takes away are still there. Such an answer is right for the effect being applied and
+ * must not be kept or used for a question asked outside.
+ *
+ * <p>A question about a type first passes over every object that can't answer for it ({@link StaticEffectTypes}), which
+ * is most questions on most boards. Test JVMs compare each answer with one that passes over nothing.
+ */
+@Component
+public class StaticAbilitiesInForce {
+
+    /** Test JVMs run with {@code -DverifyStaticEffectTypes=true}. */
+    private static final boolean TYPES_VERIFIED = Boolean.getBoolean("verifyStaticEffectTypes");
+
+    @Autowired
+    @Lazy
+    private GameQueryService gameQueryService;
+
+    @Autowired
+    @Lazy
+    private LayerSystemService layerSystemService;
+
+    @Autowired
+    @Lazy
+    private ConditionEvaluationService conditionEvaluationService;
+
+    /**
+     * One static effect in force.
+     *
+     * @param effect       the effect, without the condition or sequence it came in
+     * @param permanent    the permanent it is in force for: the one that has it, or {@code null} for a plane's or an
+     *                     emblem's
+     * @param card         that permanent's card, the plane's, or the emblem's source, which may be {@code null}
+     * @param controllerId "you"
+     */
+    public record InForce<T extends CardEffect>(T effect, Permanent permanent, Card card, UUID controllerId) {
+    }
+
+    /**
+     * Every static effect of {@code type} in force: the permanents' in turn order and then each battlefield's order,
+     * each permanent's own before the granted ones, then the emblems', then the planes'.
+     */
+    public <T extends CardEffect> List<InForce<T>> all(GameData gameData, Class<T> type) {
+        return inForce(gameData, null, type);
+    }
+
+    /** As {@link #all}, for the permanents and emblems {@code playerId} controls and, for the planar controller, the planes. */
+    public <T extends CardEffect> List<InForce<T>> controlledBy(GameData gameData, UUID playerId, Class<T> type) {
+        return playerId == null ? List.of() : inForce(gameData, playerId, type);
+    }
+
+    private <T extends CardEffect> List<InForce<T>> inForce(GameData gameData, UUID playerId, Class<T> type) {
+        List<InForce<T>> found = new ArrayList<>();
+        List<GameQueryService.ActiveStaticEffect<T>> own = own(gameData, playerId, type);
+        List<GameQueryService.ActiveStaticEffect<T>> granted = granted(gameData, playerId, type);
+        if (!own.isEmpty() || !granted.isEmpty()) {
+            for (UUID controllerId : controllers(gameData, playerId)) {
+                List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
+                if (battlefield == null) continue;
+                for (Permanent permanent : battlefield) {
+                    addOf(permanent, own, found);
+                    addOf(permanent, granted, found);
+                }
+            }
+        }
+        for (Emblem emblem : List.copyOf(gameData.emblems)) {
+            if (playerId == null || playerId.equals(emblem.controllerId())) {
+                addOfCommandZone(gameData, emblem.sourceCard(), emblem.staticEffects(), emblem.controllerId(), type,
+                        found);
+            }
+        }
+        if (gameData.planechase != null && (playerId == null || playerId.equals(gameData.planechase.controllerId))) {
+            for (PlanarObject plane : gameData.planechase.faceUp) {
+                if (plane.getCard().getStaticEffectTypes().mayHold(type)) {
+                    addOfCommandZone(gameData, plane.getCard(), plane.getCard().getStaticEffects(),
+                            gameData.planechase.controllerId, type, found);
+                }
+            }
+        }
+        return found;
+    }
+
+    private static <T extends CardEffect> void addOf(Permanent permanent,
+                                                     List<GameQueryService.ActiveStaticEffect<T>> effects,
+                                                     List<InForce<T>> found) {
+        for (GameQueryService.ActiveStaticEffect<T> active : effects) {
+            if (active.source() == permanent) {
+                found.add(new InForce<>(active.effect(), permanent, permanent.getCard(), active.controllerId()));
+            }
+        }
+    }
+
+    private <T extends CardEffect> void addOfCommandZone(GameData gameData, Card card, List<CardEffect> effects,
+                                                         UUID controllerId, Class<T> type, List<InForce<T>> found) {
+        List<CardEffect> active = new ArrayList<>();
+        for (CardEffect effect : effects) {
+            addActive(gameData, null, card, controllerId, effect, active);
+        }
+        for (CardEffect effect : active) {
+            if (type.isInstance(effect)) {
+                found.add(new InForce<>(type.cast(effect), null, card, controllerId));
+            }
+        }
+    }
+
+    /**
+     * The static effects of {@code type} from the permanents' own abilities, on every battlefield or on that of
+     * {@code playerId}, in turn order and then each battlefield's order.
+     */
+    <T extends CardEffect> List<GameQueryService.ActiveStaticEffect<T>> own(GameData gameData, UUID playerId,
+                                                                            Class<T> type) {
+        List<GameQueryService.ActiveStaticEffect<T>> found = anyPrints(gameData, playerId, type)
+                ? collectOwn(gameData, playerId, type, true) : List.of();
+        if (TYPES_VERIFIED) {
+            verify(type, "own", found, collectOwn(gameData, playerId, type, false));
+        }
+        return found;
+    }
+
+    /** The static effects of {@code type} other objects have the permanents have, in the order of {@link #own}. */
+    <T extends CardEffect> List<GameQueryService.ActiveStaticEffect<T>> granted(GameData gameData, UUID playerId,
+                                                                                Class<T> type) {
+        List<GameQueryService.ActiveStaticEffect<T>> found = anyGrants(gameData, type)
+                ? collectGranted(gameData, playerId, type) : List.of();
+        if (TYPES_VERIFIED && found.isEmpty()) {
+            verify(type, "granted", found, collectGranted(gameData, playerId, type));
+        }
+        return found;
+    }
+
+    private static void verify(Class<?> type, String kind, List<?> found, List<?> complete) {
+        if (!found.equals(complete)) {
+            throw new IllegalStateException("The static effect types of an object leave out " + kind + " "
+                    + type.getSimpleName() + ": found " + found.size() + " of " + complete.size() + " " + complete);
+        }
+    }
+
+    private static List<UUID> controllers(GameData gameData, UUID playerId) {
+        return playerId == null ? gameData.orderedPlayerIds : List.of(playerId);
+    }
+
+    private static boolean anyPrints(GameData gameData, UUID playerId, Class<? extends CardEffect> type) {
+        for (UUID controllerId : controllers(gameData, playerId)) {
+            List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
+            if (battlefield == null) continue;
+            for (Permanent permanent : battlefield) {
+                if (LayerSystemService.currentCard(gameData, permanent).getStaticEffectTypes().mayHold(type)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private <T extends CardEffect> List<GameQueryService.ActiveStaticEffect<T>> collectOwn(
+            GameData gameData, UUID playerId, Class<T> type, boolean byTypes) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            List<GameQueryService.ActiveStaticEffect<T>> found = new ArrayList<>();
+            for (UUID controllerId : controllers(gameData, playerId)) {
+                List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
+                if (battlefield == null) continue;
+                for (Permanent permanent : battlefield) {
+                    if (byTypes && !LayerSystemService.currentCard(gameData, permanent).getStaticEffectTypes()
+                            .mayHold(type)) continue;
+                    for (CardEffect effect : own(gameData, permanent, controllerId)) {
+                        if (type.isInstance(effect)) {
+                            found.add(new GameQueryService.ActiveStaticEffect<>(
+                                    type.cast(effect), permanent, controllerId));
+                        }
+                    }
+                }
+            }
+            return found;
+        });
+    }
+
+    private <T extends CardEffect> List<GameQueryService.ActiveStaticEffect<T>> collectGranted(
+            GameData gameData, UUID playerId, Class<T> type) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            List<GameQueryService.ActiveStaticEffect<T>> found = new ArrayList<>();
+            for (UUID controllerId : controllers(gameData, playerId)) {
+                List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
+                if (battlefield == null) continue;
+                for (Permanent permanent : battlefield) {
+                    for (CardEffect effect : granted(gameData, permanent, controllerId)) {
+                        if (type.isInstance(effect)) {
+                            found.add(new GameQueryService.ActiveStaticEffect<>(
+                                    type.cast(effect), permanent, controllerId));
+                        }
+                    }
+                }
+            }
+            return found;
+        });
+    }
+
+    /**
+     * The effects of {@code permanent}'s own static abilities in force under {@code controllerId}. Judged once per pass
+     * ({@link LayerSystemService.Pass#activeStaticEffects}), except inside the layers, whose answers aren't final.
+     */
+    List<CardEffect> own(GameData gameData, Permanent permanent, UUID controllerId) {
+        LayerSystemService.Pass pass = layerSystemService.activePass(gameData);
+        if (pass == null || GameQueryService.isStaticEvaluationActive()) {
+            return judgeOwn(gameData, permanent, controllerId);
+        }
+        return pass.activeStaticEffects(permanent, controllerId, () -> judgeOwn(gameData, permanent, controllerId));
+    }
+
+    private List<CardEffect> judgeOwn(GameData gameData, Permanent permanent, UUID controllerId) {
+        if (permanent.isFaceDown()) {
+            return List.of();
+        }
+        List<CardEffect> declared = LayerSystemService.currentCard(gameData, permanent).getStaticEffects();
+        if (declared.isEmpty() || gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
+            return List.of();
+        }
+        List<CardEffect> active = new ArrayList<>();
+        for (CardEffect effect : gameQueryService.asTextChanged(gameData, permanent, declared)) {
+            addActive(gameData, permanent, permanent.getCard(), controllerId, effect, active);
+        }
+        if (active.isEmpty()) {
+            return active;
+        }
+        // "Loses 'prevent all damage that would be dealt to this creature'" (Glittering Lion, CR 613.1f).
+        for (FloatingContinuousEffect loss : gameData.floatingEffectsOnPermanent(
+                permanent.getId(), LosesStaticAbilitiesEffect.class)) {
+            Class<? extends CardEffect> lost = ((LosesStaticAbilitiesEffect) loss.effect()).effectType();
+            active.removeIf(effect -> effect.getClass() == lost);
+        }
+        return active;
+    }
+
+    private List<CardEffect> granted(GameData gameData, Permanent permanent, UUID controllerId) {
+        List<CardEffect> grants;
+        if (GameQueryService.isStaticEvaluationActive()) {
+            LayerSystemService.Pass pass = layerSystemService.activePass(gameData);
+            CharacteristicState state = pass == null || pass.board() == null ? null
+                    : pass.board().states().get(permanent.getId());
+            grants = state == null ? List.of() : state.getGrantedStaticEffects();
+        } else {
+            grants = gameQueryService.computeStaticBonus(gameData, permanent).grantedEffects();
+        }
+        if (grants.isEmpty()) {
+            return grants;
+        }
+        List<CardEffect> active = new ArrayList<>();
+        for (CardEffect effect : List.copyOf(grants)) {
+            // The mark of a triggered ability the permanent has, not a static one.
+            if (!(effect instanceof GrantTriggeredAbilityEffect)) {
+                addActive(gameData, permanent, permanent.getCard(), controllerId, effect, active);
+            }
+        }
+        return active;
+    }
+
+    /** Adds what of {@code effect} applies now; {@code permanent} is {@code null} for a plane's or an emblem's. */
+    private void addActive(GameData gameData, Permanent permanent, Card card, UUID controllerId, CardEffect effect,
+                           List<CardEffect> active) {
+        if (effect instanceof ConditionalEffect conditional) {
+            ConditionContext context = permanent != null ? ConditionContext.forStaticEffect(permanent, controllerId)
+                    : ConditionContext.forCommandZoneStaticEffect(card, controllerId);
+            if (conditionEvaluationService.isMet(gameData, conditional.condition(), context)) {
+                addActive(gameData, permanent, card, controllerId, conditional.wrapped(), active);
+            }
+        } else if (effect instanceof SequenceEffect sequence) {
+            for (CardEffect step : sequence.steps()) {
+                addActive(gameData, permanent, card, controllerId, step, active);
+            }
+        } else {
+            active.add(effect);
+        }
+    }
+
+    /**
+     * Whether anything the layers read can have a permanent have an effect of {@code type}: the sources
+     * {@link LayerSystemService} collects its effects from. An emblem's grants are triggered abilities only.
+     */
+    private boolean anyGrants(GameData gameData, Class<? extends CardEffect> type) {
+        LayerSystemService.Pass pass = layerSystemService.activePass(gameData);
+        Permanent entering = pass == null ? null : pass.enteringPermanent();
+        if (entering != null && mayBringGrant(gameData, entering, type)) {
+            return true;
+        }
+        for (UUID playerId : gameData.orderedPlayerIds) {
+            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+            if (battlefield != null) {
+                for (Permanent permanent : battlefield) {
+                    if (mayBringGrant(gameData, permanent, type)) return true;
+                }
+            }
+            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
+            if (graveyard != null) {
+                for (Card card : graveyard) {
+                    if (card.getStaticEffectTypes().mayHold(GraveyardStaticEffect.class)
+                            && card.getStaticEffectTypes().mayGrant(type)) return true;
+                }
+            }
+            for (Card scheme : gameData.faceUpSchemes(playerId)) {
+                if (scheme.getStaticEffectTypes().mayGrant(type)) return true;
+            }
+        }
+        for (StackEntry spell : LayerSystemService.stackStaticSources(gameData)) {
+            if (spell.getCard().getStaticEffectTypes().mayGrant(type)) return true;
+        }
+        if (gameData.planechase != null) {
+            for (PlanarObject plane : gameData.planechase.faceUp) {
+                if (plane.getCard().getStaticEffectTypes().mayGrant(type)) return true;
+            }
+        }
+        synchronized (gameData.floatingEffects) {
+            for (FloatingContinuousEffect floating : gameData.floatingEffects) {
+                if (StaticEffectTypes.mayGrant(floating.effect().grantedStaticEffectTypes(), type)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code permanent}'s own abilities, those its card perpetually gained, its counters or its being suspected can. */
+    private static boolean mayBringGrant(GameData gameData, Permanent permanent, Class<? extends CardEffect> type) {
+        if (LayerSystemService.currentCard(gameData, permanent).getStaticEffectTypes().mayGrant(type)
+                || permanent.isSuspected() && type.isAssignableFrom(CantBlockEffect.class)) {
+            return true;
+        }
+        if (type.isAssignableFrom(TargetingRestrictionEffect.class)) {
+            for (CounterType counter : permanent.getCounters().keySet()) {
+                if (counter.hexproofFromColor() != null) return true;
+            }
+        }
+        return mayPerpetuallyHold(gameData, permanent.getCard(), type)
+                || permanent.getOriginalCard() != null
+                && mayPerpetuallyHold(gameData, permanent.getOriginalCard(), type);
+    }
+
+    private static boolean mayPerpetuallyHold(GameData gameData, Card card, Class<? extends CardEffect> type) {
+        for (Ability ability : gameData.perpetualAbilities(card.getId())) {
+            if (ability instanceof StaticAbility statik) {
+                for (CardEffect effect : statik.effects()) {
+                    if (StaticEffectTypes.mayGrant(StaticEffectTypes.givenWith(effect), type)) return true;
+                }
+            }
+        }
+        return false;
+    }
+}

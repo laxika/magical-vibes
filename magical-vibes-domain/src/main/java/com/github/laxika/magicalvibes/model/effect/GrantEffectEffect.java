@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
+import java.util.Set;
+
 /**
  * Grants the static ability {@code effect} to the permanents {@code subject} names and {@code filter} matches.
  */
@@ -23,5 +25,10 @@ public record GrantEffectEffect(CardEffect effect, PermanentSubject subject, Per
      */
     public GrantEffectEffect partOfSameAbilityAs(CardEffect earlierPart) {
         return new GrantEffectEffect(effect, subject, filter, earlierPart);
+    }
+
+    @Override
+    public Set<Class<? extends CardEffect>> grantedStaticEffectTypes() {
+        return StaticEffectTypes.givenWith(effect);
     }
 }

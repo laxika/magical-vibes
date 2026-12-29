@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
+import java.util.Set;
+
 /**
  * A rules restriction or rules change that applies to a permanent but is not an ability of it, applied in layer 6
  * with the abilities (CR 613.1f) and, unlike {@link GrantEffectEffect}, never removed by a "loses all abilities":
@@ -30,5 +32,10 @@ public record GrantNonAbilityEffectEffect(CardEffect effect, PermanentSubject su
 
     public GrantNonAbilityEffectEffect(CardEffect effect, PermanentSubject subject) {
         this(effect, subject, null);
+    }
+
+    @Override
+    public Set<Class<? extends CardEffect>> grantedStaticEffectTypes() {
+        return StaticEffectTypes.givenWith(effect);
     }
 }

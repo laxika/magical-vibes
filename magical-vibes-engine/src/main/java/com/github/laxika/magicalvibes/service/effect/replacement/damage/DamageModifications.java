@@ -249,10 +249,7 @@ public class DamageModifications {
     private <E extends DamageModification> List<InForce<E>> inForce(GameData gameData, Class<E> type) {
         List<InForce<E>> found = new ArrayList<>();
         for (GameQueryService.ActiveStaticEffect<E> active : gameQueryService.activeStaticEffects(gameData, type)) {
-            // "Loses 'prevent all damage that would be dealt to this creature'" (Glittering Lion, CR 613.1f).
-            if (!gameData.removesOwnStaticAbility(active.source().getId(), type)) {
-                found.add(ofPermanent(gameData, active));
-            }
+            found.add(ofPermanent(gameData, active));
         }
         // A quoted ability another object grants (Caduceus's equipped creature has "Prevent all damage that would be
         // dealt to this creature") is the recipient's own: "this creature" is the permanent that has it.

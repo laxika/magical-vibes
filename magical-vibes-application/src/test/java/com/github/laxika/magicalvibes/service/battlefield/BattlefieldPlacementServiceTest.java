@@ -720,6 +720,7 @@ class BattlefieldPlacementServiceTest {
 
             ConditionEvaluationService lookaheadConditions =
                     new ConditionEvaluationService(lookaheadGqs, lookaheadEvaluator);
+            StaticAbilitiesInForceWiring.wire(lookaheadGqs, lookaheadLayerSystem, lookaheadConditions);
             ReflectionTestUtils.setField(lookaheadGqs, "conditionEvaluationService", lookaheadConditions);
             lookaheadService = createPlacementService(lookaheadGqs, lookaheadEvaluator, lookaheadConditions);
 

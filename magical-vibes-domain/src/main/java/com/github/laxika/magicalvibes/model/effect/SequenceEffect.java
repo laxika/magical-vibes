@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Resolves several {@link CardEffect} steps in order, as if they were consecutive effects on the
@@ -165,5 +167,11 @@ public record SequenceEffect(List<CardEffect> steps, boolean optionalTarget, boo
         return steps.stream().anyMatch(CardEffect::targetsChosenByReflexiveAbility)
                 && steps.stream().noneMatch(step -> !step.targetsChosenByReflexiveAbility()
                 && step.targetSpec().declaredTarget() != null);
+    }
+
+    @Override
+    public Set<Class<? extends CardEffect>> grantedStaticEffectTypes() {
+        return steps.stream().flatMap(step -> step.grantedStaticEffectTypes().stream())
+                .collect(Collectors.toUnmodifiableSet());
     }
 }

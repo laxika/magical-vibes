@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import java.util.Set;
+
 /**
  * Grants protection from the sources with a number of colors (CR 105.2): {@link ColorCount#MULTICOLORED} two or more
  * (the no-argument form; Enemy of the Guildpact), {@link ColorCount#MONOCOLORED} exactly one ({@link #monocolored()};
@@ -68,5 +70,10 @@ public record ProtectionFromMulticoloredEffect(PermanentSubject subject, ColorCo
     @Override
     public PermanentSubject protectionSubject() {
         return subject;
+    }
+
+    @Override
+    public Set<Class<? extends CardEffect>> grantedStaticEffectTypes() {
+        return Set.of(ProtectionFromMulticoloredEffect.class);
     }
 }

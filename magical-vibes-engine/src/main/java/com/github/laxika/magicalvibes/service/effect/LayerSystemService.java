@@ -477,6 +477,11 @@ public class LayerSystemService {
             return boardReady;
         }
 
+        /** The permanent this pass previews on the battlefield before it enters, or {@code null}. */
+        public Permanent enteringPermanent() {
+            return enteringSlot == null ? null : enteringSlot.permanent();
+        }
+
         /**
          * Finished bonuses keyed by the queried object, not its id: a last-known-information
          * snapshot ({@code GameData.leavingTogether}) shares its permanent's id but

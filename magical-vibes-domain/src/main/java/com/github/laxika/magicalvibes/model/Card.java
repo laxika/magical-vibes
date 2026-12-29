@@ -41,6 +41,7 @@ import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.StaticEffectTypes;
 import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
@@ -1714,6 +1715,11 @@ public class Card {
         return abilityIndex().staticEffects();
     }
 
+    /** The types of {@link #getStaticEffects()}, the effects those can grant included. */
+    public StaticEffectTypes getStaticEffectTypes() {
+        return abilityIndex().staticEffectTypes();
+    }
+
     /** The effects of the static abilities that function while the card is in {@code zone}, in order. */
     public List<CardEffect> getStaticEffects(Zone zone) {
         List<StaticAbility> statics = getStaticAbilities();
@@ -2226,7 +2232,8 @@ public class Card {
      * their copies can share it across threads; two threads that both build it build the same index.
      */
     private record AbilityIndex(List<StaticAbility> staticAbilities,
-                             List<CardEffect> staticEffects, Map<Trigger, TriggerView> byTrigger,
+                             List<CardEffect> staticEffects, StaticEffectTypes staticEffectTypes,
+                             Map<Trigger, TriggerView> byTrigger,
                              TriggerView ownEntry, List<CardEffect> ownEntrySureToTrigger,
                              Map<TriggeredAbility, List<EffectRegistration>> ownEntryByAbility) {
 
@@ -2260,7 +2267,7 @@ public class Card {
             TriggerView ownEntry = new TriggerView(List.copyOf(ownEntryRegistrations),
                     ownEntryRegistrations.stream().map(EffectRegistration::effect).toList());
             return new AbilityIndex(List.copyOf(statics), List.copyOf(staticEffects),
-                    byTrigger, ownEntry, List.copyOf(ownEntrySureToTrigger), Collections.unmodifiableMap(ownEntryByAbility));
+                    StaticEffectTypes.of(staticEffects), byTrigger, ownEntry, List.copyOf(ownEntrySureToTrigger), Collections.unmodifiableMap(ownEntryByAbility));
         }
 
         private static Map<Trigger, TriggerView> viewsByTrigger(

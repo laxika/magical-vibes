@@ -110,6 +110,13 @@ subprojects {
                 "verifyStaticSourceCache",
                 System.getProperty("verifyStaticSourceCache") ?: "true"
             )
+            // Every answer that skips objects by the types of their static effects is checked against one that skips
+            // none, except where the time taken is the result
+            systemProperty(
+                "verifyStaticEffectTypes",
+                System.getProperty("verifyStaticEffectTypes")
+                    ?: (System.getProperty("layerBench") == null && System.getProperty("mctsBench") == null).toString()
+            )
             // Every reuse of a frozen card's view is checked against a fresh one
             systemProperty(
                 "verifyCardViewCache",
