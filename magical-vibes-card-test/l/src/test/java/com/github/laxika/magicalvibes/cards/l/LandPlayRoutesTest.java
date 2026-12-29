@@ -10,11 +10,13 @@ import com.github.laxika.magicalvibes.cards.d.DjinnOfWishes;
 import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GixYawgmothPraetor;
+import com.github.laxika.magicalvibes.cards.g.GladeOfThePumpSpells;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HordeOfNotions;
 import com.github.laxika.magicalvibes.cards.h.HowltoothHollow;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.StompingGround;
+import com.github.laxika.magicalvibes.cards.t.TemporalAperture;
 import com.github.laxika.magicalvibes.cards.v.Vesuva;
 import com.github.laxika.magicalvibes.cards.v.VoltaicVisionary;
 import com.github.laxika.magicalvibes.model.Card;
@@ -43,9 +45,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** A land is played once and reported once whatever zone it is played from and whatever its entering asks first. */
 @CardUsed({BalduvianTradingPost.class, CavernOfSouls.class, ContainmentPriest.class, CourserOfKruphix.class,
         CrucibleOfWorlds.class, DirtcowlWurm.class, DjinnOfWishes.class, DryadArbor.class, Forest.class,
-        GixYawgmothPraetor.class, GrizzlyBears.class, HordeOfNotions.class, HowltoothHollow.class,
-        LandEquilibrium.class, LotusVale.class, Mountain.class, StompingGround.class, Vesuva.class,
-        VoltaicVisionary.class})
+        GixYawgmothPraetor.class, GladeOfThePumpSpells.class, GrizzlyBears.class, HordeOfNotions.class,
+        HowltoothHollow.class, LandEquilibrium.class, LotusVale.class, Mountain.class, StompingGround.class,
+        TemporalAperture.class, Vesuva.class, VoltaicVisionary.class})
 class LandPlayRoutesTest extends BaseCardTest {
 
     enum Route { HAND, GRAVEYARD, EXILE, OUTSIDE_THE_GAME, LIBRARY_TOP, RESOLVING_FROM_EXILE, RESOLVING_FROM_LIBRARY,
@@ -271,5 +273,26 @@ class LandPlayRoutesTest extends BaseCardTest {
     @DisplayName("A land exiled with a creature that asks nothing is a card exiled with it played")
     void plainLandExiledWithSource() {
         playExiledWithVoltaicVisionary(Forest::new, () -> { });
+    }
+
+    private void revealWithTemporalAperture(Card top) {
+        Permanent aperture = harness.addToBattlefieldAndReturn(player1, new TemporalAperture());
+        harness.setLibrary(player1, List.of(top));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateAbility(player1, indexOf(aperture), 0, null, null);
+        harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("A land played from the library's top without paying its mana cost costs nothing")
+    void freeLandFromTheLibrarysTop() {
+        revealWithTemporalAperture(new GladeOfThePumpSpells());
+
+        harness.castFromLibraryTop(player1);
+
+        harness.assertOnBattlefield(player1, "Glade of the Pump Spells");
     }
 }

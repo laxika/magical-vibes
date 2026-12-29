@@ -176,8 +176,8 @@ public class LandPlayService {
                                    int modeEncoding) {
         UUID playerId = player.getId();
         landPlayLegality.requirePlayable(gameData, new CastCandidate(playerId, playedFace, Zone.LIBRARY));
-        payPlayCost(gameData, playerId, playedFace);
         if (!castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, playedFace)) {
+            payPlayCost(gameData, playerId, playedFace);
             castingPermissionService.markOncePerTurnTopLibraryLandPermissionUsed(gameData, playerId, playedFace);
         }
         Card physicalCard = gameData.playerDecks.get(libraryOwnerId).removeFirst();

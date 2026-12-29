@@ -105,6 +105,20 @@ class LandPlayServiceTest {
     }
 
     @Test
+    @DisplayName("A free play from the library's top pays no mana cost and uses up no once-each-turn permission")
+    void freeLibraryPlayPaysNothing() {
+        land.setManaCost("{G}");
+        gd.playerDecks.get(alice.getId()).add(land);
+        when(castingPermissionService.hasLibraryTopCardFreePlayPermission(gd, alice.getId(), land)).thenReturn(true);
+
+        service.playFromLibraryTop(gd, alice, alice.getId(), land, 0);
+
+        verify(landPlayLegality, never()).canPayPlayCost(any(), any(), any(), any());
+        verify(castingPermissionService, never()).markOncePerTurnTopLibraryLandPermissionUsed(any(), any(), any());
+        enteredAs(LandPlay.from(alice.getId(), Zone.LIBRARY));
+    }
+
+    @Test
     @DisplayName("A resolving effect plays a land from the library without passing priority on")
     void resolvingPlayFromLibrary() {
         gd.playerDecks.get(alice.getId()).add(land);
