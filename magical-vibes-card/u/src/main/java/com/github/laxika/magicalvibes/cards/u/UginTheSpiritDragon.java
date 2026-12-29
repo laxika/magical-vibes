@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsColorlessPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
@@ -33,7 +33,7 @@ public class UginTheSpiritDragon extends Card {
         addActivatedAbility(ActivatedAbility.variableLoyaltyAbility(
                 List.of(ExileTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
                         new PermanentNotPredicate(new PermanentIsColorlessPredicate()),
-                        new PermanentMaxManaValueXPredicate()
+                        new PermanentManaValueAtMostXPredicate()
                 )))),
                 "\u2212X: Exile each permanent with mana value X or less that's one or more colors.",
                 null

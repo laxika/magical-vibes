@@ -39,8 +39,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueEqualsXPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -1369,7 +1369,7 @@ public class SpellTriggers {
     private static boolean readsManaValueX(PermanentPredicate predicate) {
         return switch (predicate) {
             case PermanentManaValueEqualsXPredicate ignored -> true;
-            case PermanentMaxManaValueXPredicate ignored -> true;
+            case PermanentManaValueAtMostXPredicate ignored -> true;
             case PermanentAllOfPredicate allOf -> allOf.predicates().stream()
                     .anyMatch(SpellTriggers::readsManaValueX);
             case PermanentAnyOfPredicate anyOf -> anyOf.predicates().stream()

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,7 +23,7 @@ public class HammerheadTyrant extends Card {
         target(new PermanentPredicateTargetFilter(new PermanentAllOfPredicate(List.of(
                         new PermanentNotPredicate(new PermanentIsLandPredicate()),
                         new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()),
-                        new PermanentMaxManaValueXPredicate())),
+                        new PermanentManaValueAtMostXPredicate())),
                         "Target must be a nonland permanent an opponent controls with mana value X or less"), 0, 1)
                 .addTrigger(Triggers.youCastSpell().anySpell(), ReturnToHandEffect.target());
     }

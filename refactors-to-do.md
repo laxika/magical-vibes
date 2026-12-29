@@ -514,13 +514,6 @@ tests of every card that targets a spell with a filter. For the last point, only
 
 ---
 
-## 156. Two predicates for "with mana value X or less"
-
-**Found:** 2026-12-28. `PermanentMaxManaValueXPredicate` and `PermanentManaValueAtMostXPredicate` say the same thing;
-readers such as `AiUtils.boundsManaValueByX` have to list both. Keep one.
-
----
-
 ## 157. Conjuring a random creature of each mana value has a card search of its own
 **Found:** 2026-12-28, sweeping for tests that replace services of the shared context.
 `ConjureRandomCreatureOfEachManaValueToBattlefieldEffectHandler.findRandomCreaturePrinting` constructs every card of every set for each mana value at

@@ -374,7 +374,7 @@ class TriggerTargetCollectorTest {
         Permanent expensive = new Permanent(expensiveCard);
         gd.playerBattlefields.get(player2Id).addAll(List.of(cheap, expensive));
         TargetFilter filter = new PermanentPredicateTargetFilter(
-                new com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate(),
+                new com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate(),
                 "Mana value must not exceed X");
         var result = collector.collect(gd, List.of(new DestroyTargetPermanentEffect()), filter,
                 player1Id, sourceCard, null, null, 3, null, null, null, null, null, null);

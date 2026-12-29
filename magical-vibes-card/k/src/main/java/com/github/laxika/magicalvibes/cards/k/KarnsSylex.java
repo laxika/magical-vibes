@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantPayLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
 import java.util.List;
@@ -33,7 +33,7 @@ public class KarnsSylex extends Card {
                         new ExileSelfCost(),
                         DestroyTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
                                 new PermanentNotPredicate(new PermanentIsLandPredicate()),
-                                new PermanentMaxManaValueXPredicate())))),
+                                new PermanentManaValueAtMostXPredicate())))),
                 "{X}, {T}, Exile Karn's Sylex: Destroy each nonland permanent with mana value X or less. "
                         + "Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

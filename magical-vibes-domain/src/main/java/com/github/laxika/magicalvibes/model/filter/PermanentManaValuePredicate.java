@@ -24,6 +24,5 @@ public sealed interface PermanentManaValuePredicate extends PermanentPredicate p
         PermanentManaValueLessThanXPredicate,
         PermanentManaValueParityPredicate,
         PermanentMaxManaValuePredicate,
-        PermanentMaxManaValueXPredicate,
         PermanentMinManaValuePredicate {
 }

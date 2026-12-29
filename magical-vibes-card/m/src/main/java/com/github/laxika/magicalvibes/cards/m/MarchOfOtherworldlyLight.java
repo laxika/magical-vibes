@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
@@ -29,7 +29,7 @@ public class MarchOfOtherworldlyLight extends Card {
                 new PermanentIsEnchantmentPredicate()));
         PermanentPredicate targetFilter = new PermanentAllOfPredicate(List.of(
                 artifactCreatureOrEnchantment,
-                new PermanentMaxManaValueXPredicate()));
+                new PermanentManaValueAtMostXPredicate()));
         target(new PermanentPredicateTargetFilter(
                 targetFilter,
                 "Target must be an artifact, creature, or enchantment with mana value X or less"))

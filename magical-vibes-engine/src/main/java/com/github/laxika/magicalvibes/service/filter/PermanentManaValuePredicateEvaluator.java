@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentManaValueLessThanXPr
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueParityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValuePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentMinManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -106,14 +105,6 @@ final class PermanentManaValuePredicateEvaluator {
                     yield true;
                 }
                 yield gameQueryService.getPermanentManaValue(gameData, permanent) < filterContext.xValue();
-            }
-            case PermanentMaxManaValueXPredicate ignored -> {
-                // Same permissive fallback as the equals-X sibling: with no X chosen yet, every
-                // permanent is potentially legal because X can be arbitrarily large.
-                if (filterContext == null || filterContext.xValue() == null) {
-                    yield true;
-                }
-                yield gameQueryService.getPermanentManaValue(gameData, permanent) <= filterContext.xValue();
             }
             case PermanentManaValueAtMostEventValuePredicate ignored ->
                     // "That amount" is the event's value; with none given the restriction can't be met.

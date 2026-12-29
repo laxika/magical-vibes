@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate;
 
 import java.util.List;
 
@@ -31,7 +31,7 @@ public class PerniciousDeed extends Card {
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentIsEnchantmentPredicate()
                                 )),
-                                new PermanentMaxManaValueXPredicate()
+                                new PermanentManaValueAtMostXPredicate()
                         )))
                 ),
                 "{X}, Sacrifice this enchantment: Destroy each artifact, creature, and enchantment with mana value X or less."

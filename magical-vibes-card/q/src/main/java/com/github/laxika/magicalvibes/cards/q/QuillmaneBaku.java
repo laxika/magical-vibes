@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -32,7 +32,7 @@ public class QuillmaneBaku extends Card {
 
         // {1}, {T}, Remove X ki counters from this creature: Return target creature with mana value
         // X or less to its owner's hand. X is announced at activation (capped by the ki counters
-        // present) and bounds the target's mana value via PermanentMaxManaValueXPredicate.
+        // present) and bounds the target's mana value via PermanentManaValueAtMostXPredicate.
         addActivatedAbility(new ActivatedAbility(true, "{1}",
                 List.of(new RemoveXCountersFromSourceCost(CounterType.KI),
                         ReturnToHandEffect.target()),
@@ -41,7 +41,7 @@ public class QuillmaneBaku extends Card {
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
-                                new PermanentMaxManaValueXPredicate())),
+                                new PermanentManaValueAtMostXPredicate())),
                         "Target must be a creature with mana value X or less.")));
     }
 }

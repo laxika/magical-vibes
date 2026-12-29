@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueEqualsXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueLessThanXPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -211,7 +210,6 @@ public final class AiUtils {
     private static boolean boundsManaValueByX(PermanentPredicate predicate) {
         return predicate instanceof PermanentManaValueEqualsXPredicate
                 || predicate instanceof PermanentManaValueAtMostXPredicate
-                || predicate instanceof PermanentMaxManaValueXPredicate
                 || predicate instanceof PermanentManaValueLessThanXPredicate;
     }
 

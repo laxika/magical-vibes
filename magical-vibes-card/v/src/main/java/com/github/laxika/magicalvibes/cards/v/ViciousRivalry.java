@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate;
 
 import java.util.List;
 
@@ -21,6 +21,6 @@ public class ViciousRivalry extends Card {
                 new PermanentIsArtifactPredicate(),
                 new PermanentIsCreaturePredicate()));
         addSpellEffect(DestroyTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
-                new PermanentMaxManaValueXPredicate(), artifactOrCreature))));
+                new PermanentManaValueAtMostXPredicate(), artifactOrCreature))));
     }
 }

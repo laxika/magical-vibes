@@ -837,7 +837,7 @@ Matchers record the event whatever the effects are; effects read it as they reso
 - Its mana value is `TargetSpellManaValue`, never `EventValue` (the event value is the kick count of a kicked-spell
   trigger, else the mana value as a fallback); cascade, Kellan, Living Breakthrough, Lady Loki, Ancient Cellarspawn, The
   Ruinous Powers, Baral and Kari Zev use it. A target restricted by it (`PermanentManaValueEqualsXPredicate`,
-  `PermanentMaxManaValueXPredicate`: Skyfire Kirin, Hammerhead Tyrant;
+  `PermanentManaValueAtMostXPredicate`: Skyfire Kirin, Hammerhead Tyrant;
   `ReturnCardFromGraveyardEffect.requiresManaValueEqualsX` / `AtMostX`) is chosen with it as X. An effect's own filter
   by it (`PermanentManaValueEqualsTriggeringSpellPredicate`, `CardManaValueEqualsTriggeringSpellPredicate`: the Kirins)
   is bound on resolution by `AmountEvaluationService.bindTriggeringSpellManaValue`. A cast trigger's X is the spell's.
