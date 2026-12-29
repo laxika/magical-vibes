@@ -489,22 +489,37 @@ class AiTargetSelector {
     /**
      * The answer to one of a triggered ability's choices of targets among {@code validIds}: those of the targets planned
      * for the whole ability that can be chosen together, then others while {@code minTargets} aren't reached, opposing
-     * permanents first. It takes as many cards in graveyards as it may, but only the permanents and players it must.
-     * {@code null} when these make no legal answer.
+     * permanents first. When those chosen so leave no legal partner for the rest ("two target permanents that share a
+     * card type", one of them the only planeswalker), it takes the best ones that do make {@code minTargets} together.
+     * It takes as many cards in graveyards as it may, but only the permanents and players it must. {@code null} when no
+     * answer is legal.
      */
     List<UUID> chooseTriggeredAbilityTargets(GameData gameData, StackEntry trigger, Collection<UUID> validIds,
                                              int minTargets, int maxTargets, UUID aiPlayerId) {
         List<UUID> plan = choosePreferredMultiTargets(
                 gameData, trigger.getCard(), aiPlayerId, trigger.getXValue(), null);
-        List<UUID> chosen = new ArrayList<>();
+        Predicate<List<UUID>> legal = ids -> triggerTargetLegality.refusal(gameData, trigger, ids).isEmpty();
+        List<UUID> planned = new ArrayList<>();
         if (plan != null) {
             TriggerChoices.of(trigger).allTargets().forEach(plan::remove);
-            addLegalTargets(gameData, trigger, plan.stream().filter(validIds::contains).toList(), maxTargets, chosen);
+            plan.stream().filter(validIds::contains).forEach(planned::add);
         }
+        List<UUID> chosen = new ArrayList<>();
+        AiUtils.addLegalTargets(planned, maxTargets, chosen, legal);
         boolean cards = validIds.stream().allMatch(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null);
-        addLegalTargets(gameData, trigger, cards ? largestGraveyardFirst(gameData, validIds)
-                : opposingFirst(gameData, validIds, aiPlayerId), cards ? maxTargets : minTargets, chosen);
-        return chosen.size() < minTargets ? null : chosen;
+        List<UUID> ranked = cards ? largestGraveyardFirst(gameData, validIds)
+                : opposingFirst(gameData, validIds, aiPlayerId);
+        int wanted = cards ? maxTargets : minTargets;
+        AiUtils.addLegalTargets(ranked, wanted, chosen, legal);
+        if (chosen.size() < minTargets) {
+            chosen.clear();
+            if (!AiUtils.completeLegalTargets(Stream.concat(planned.stream(), ranked.stream()).distinct().toList(),
+                    minTargets, chosen, legal)) {
+                return null;
+            }
+            AiUtils.addLegalTargets(ranked, wanted, chosen, legal);
+        }
+        return chosen;
     }
 
     /**
@@ -531,13 +546,6 @@ class AiTargetSelector {
                         : opposingFirst(gameData, validIds, aiPlayerId),
                 asManyAsLegal ? maxTargets : group.minTargets(), chosen, legal);
         return chosen.size() < group.minTargets() ? null : chosen;
-    }
-
-    /** Adds each of {@code targetIds} the ability may have beside {@code chosen}, up to {@code limit} in all. */
-    private void addLegalTargets(GameData gameData, StackEntry trigger, List<UUID> targetIds, int limit,
-                                 List<UUID> chosen) {
-        AiUtils.addLegalTargets(targetIds, limit, chosen,
-                ids -> triggerTargetLegality.refusal(gameData, trigger, ids).isEmpty());
     }
 
     /** {@code cardIds} by graveyard, the one with the most of them first ("from a single graveyard" then takes the most). */

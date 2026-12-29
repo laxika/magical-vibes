@@ -1072,6 +1072,36 @@ class AiDecisionEngineTest {
     }
 
     @Test
+    @DisplayName("AI passes over a planeswalker that shares a card type with no other target of The Trickster-God's Heist")
+    void tricksterGodsHeistTargetsPermanentsThatShareACardType() {
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(human,
+                new com.github.laxika.magicalvibes.cards.l.LilianaOfTheDarkRealms());
+        planeswalker.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.LOYALTY, 3);
+        Permanent enchantment = harness.addToBattlefieldAndReturn(human,
+                new com.github.laxika.magicalvibes.cards.g.GloriousAnthem());
+        Permanent saga = harness.addToBattlefieldAndReturn(aiPlayer,
+                new com.github.laxika.magicalvibes.cards.t.TheTricksterGodsHeist());
+        saga.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.LORE, 1);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DRAW);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .contains(planeswalker.getId(), enchantment.getId(), saga.getId());
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.INTERACTION);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getTargetIds())
+                .containsExactlyInAnyOrder(enchantment.getId(), saga.getId()));
+    }
+
+    @Test
     @DisplayName("AI aims a harmful attack trigger (Spider-Man, Web-Spinner's \"can't block\") at the opponent's creature")
     void aimsHarmfulAttackTriggerAtOpponent() {
         Permanent spiderMan = harness.addToBattlefieldAndReturn(aiPlayer,

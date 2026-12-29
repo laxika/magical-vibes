@@ -201,6 +201,28 @@ public final class AiUtils {
         }
     }
 
+    /**
+     * Completes {@code chosen} to {@code count} targets that are {@code legal} together, preferring the first of
+     * {@code targetIds} but passing over one that leaves too few legal ones to go with it. Returns false, leaving
+     * {@code chosen} as it was, when no targets complete it.
+     */
+    public static boolean completeLegalTargets(List<UUID> targetIds, int count, List<UUID> chosen,
+                                               Predicate<List<UUID>> legal) {
+        if (chosen.size() >= count) {
+            return true;
+        }
+        for (UUID id : targetIds) {
+            if (!chosen.contains(id)) {
+                chosen.add(id);
+                if (legal.test(chosen) && completeLegalTargets(targetIds, count, chosen, legal)) {
+                    return true;
+                }
+                chosen.removeLast();
+            }
+        }
+        return false;
+    }
+
     /** Whether {@code filter} takes only permanents X allows: by their mana value, or of power X or less. */
     static boolean isBoundedByX(TargetFilter filter) {
         return filter instanceof PermanentPredicateTargetFilter permanents && requires(permanents.predicate(),

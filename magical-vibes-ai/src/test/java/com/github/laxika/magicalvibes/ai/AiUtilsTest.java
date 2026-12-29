@@ -131,4 +131,21 @@ class AiUtilsTest {
         assertThat(AiUtils.drawOf(DrawUpToNCardsEffect.eachInTurn(3, Subjects.eachPlayer())))
                 .isEqualTo(new DrawUpToNCardsEffect(3, Subjects.eachPlayer()));
     }
+
+    @Test
+    @DisplayName("Completing targets passes over one without a legal partner, and leaves the choice alone when none fit")
+    void completeLegalTargetsPassesOverADeadEnd() {
+        UUID loner = UUID.randomUUID();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        java.util.function.Predicate<List<UUID>> legal = ids -> ids.size() < 2 || !ids.contains(loner);
+
+        List<UUID> chosen = new java.util.ArrayList<>();
+        assertThat(AiUtils.completeLegalTargets(List.of(loner, first, second), 2, chosen, legal)).isTrue();
+        assertThat(chosen).containsExactly(first, second);
+
+        List<UUID> stuck = new java.util.ArrayList<>(List.of(loner));
+        assertThat(AiUtils.completeLegalTargets(List.of(first, second), 2, stuck, legal)).isFalse();
+        assertThat(stuck).containsExactly(loner);
+    }
 }
