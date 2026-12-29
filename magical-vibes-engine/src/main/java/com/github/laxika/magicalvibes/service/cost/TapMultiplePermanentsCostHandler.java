@@ -37,6 +37,11 @@ public class TapMultiplePermanentsCostHandler implements ChosenPermanentsCostHan
     }
 
     @Override
+    public PermanentUse permanentUse() {
+        return PermanentUse.TAPS;
+    }
+
+    @Override
     public int count(CostContext context, TapMultiplePermanentsCost cost, int xValue) {
         return support.count(context, cost.count(), xValue);
     }

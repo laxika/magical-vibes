@@ -11,15 +11,10 @@ import com.github.laxika.magicalvibes.model.DiscardXCardsCastingCost;
 import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.ExilePermanentCastingCost;
 import com.github.laxika.magicalvibes.model.ExileXCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
 import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
-import com.github.laxika.magicalvibes.model.SacrificeXPermanentsCastingCost;
-import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermission;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -397,20 +392,16 @@ public class CastCostQuestions {
         CostKey key = part.key();
         int x = CastAnnouncer.announcedX(cast.physicalCard(), cast.face(), cast.request());
         return switch (part.cost()) {
-            case SacrificePermanentsCost sacrifice -> costPermanents(gameData, playerId, cast, part,
-                    sacrifice.count(), "to sacrifice", permanent -> sacrificeable(gameData, playerId, permanent,
-                            sacrifice.filter()) && payableWithSacrifice(gameData, playerId, cast, key, permanent));
-            case SacrificeXPermanentsCastingCost sacrifice -> costPermanents(gameData, playerId, cast, part, x,
-                    "to sacrifice", permanent -> sacrificeable(gameData, playerId, permanent, sacrifice.filter()));
-            case TapUntappedPermanentsCost tap -> costPermanents(gameData, playerId, cast, part, tap.count(),
-                    "to tap", permanent -> !permanent.isTapped()
-                            && matches(gameData, playerId, permanent, tap.filter()));
-            case ReturnPermanentsCost returned -> costPermanents(gameData, playerId, cast, part,
-                    returned.count(), "to return to its owner's hand", permanent -> predicateEvaluationService
-                            .matchesPermanentPredicate(gameData, permanent, returned.filter())
-                            && (!sneaks(gameData, playerId, cast) || permanent.getAttackTarget() != null));
-            case ExilePermanentCastingCost exile -> costPermanents(gameData, playerId, cast, part, 1,
-                    "to exile", permanent -> matches(gameData, playerId, permanent, exile.filter()));
+            case SacrificePermanentCost sacrifice -> costPermanents(gameData, playerId, cast, part, sacrifice,
+                    sacrifice.xForm() ? x : sacrifice.count(), "to sacrifice",
+                    permanent -> payableWithSacrifice(gameData, playerId, cast, key, permanent));
+            case TapMultiplePermanentsCost tap -> costPermanents(gameData, playerId, cast, part, tap,
+                    tap.fixedCount(), "to tap", permanent -> true);
+            case ReturnPermanentToHandCost returned -> costPermanents(gameData, playerId, cast, part, returned,
+                    returned.count(), "to return to its owner's hand",
+                    permanent -> !sneaks(gameData, playerId, cast) || permanent.getAttackTarget() != null);
+            case ExilePermanentCost exile -> costPermanents(gameData, playerId, cast, part, exile, 1, "to exile",
+                    permanent -> true);
             case RemoveXCountersFromControlledPermanentsCastingCost ignored ->
                     counterRemoval(gameData, playerId, cast, part, x);
             case RemoveCountersFromControlledCreaturesCastingCost removal ->
@@ -491,11 +482,6 @@ public class CastCostQuestions {
                 FilterContext.of(gameData).withSourceControllerId(playerId));
     }
 
-    private boolean sacrificeable(GameData gameData, UUID playerId, Permanent permanent, PermanentPredicate filter) {
-        return matches(gameData, playerId, permanent, filter)
-                && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent);
-    }
-
     /** {@code playerId}'s permanents that {@code fits} accepts and {@code cast} names for no cost but {@code key}. */
     private static List<Permanent> permanentsForNoOther(GameData gameData, UUID playerId, Cast cast, CostKey key,
                                                         Predicate<Permanent> fits) {
@@ -540,10 +526,12 @@ public class CastCostQuestions {
         return IntStream.range(0, cards.size()).filter(index -> !named.contains(index)).mapToObj(cards::get).toList();
     }
 
-    private static CostCandidates costPermanents(GameData gameData, UUID playerId, Cast cast,
-                                                 CastCosts.PayableCost part, int count, String toDo,
-                                                 Predicate<Permanent> fits) {
-        List<UUID> candidates = permanentsForNoOther(gameData, playerId, cast, part.key(), fits).stream()
+    /** {@code count} of the permanents {@code cost} may take that {@code fits} accepts, none named for another cost. */
+    private CostCandidates costPermanents(GameData gameData, UUID playerId, Cast cast, CastCosts.PayableCost part,
+                                          CostEffect cost, int count, String toDo, Predicate<Permanent> fits) {
+        Set<UUID> payable = new HashSet<>(additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost));
+        List<UUID> candidates = permanentsForNoOther(gameData, playerId, cast, part.key(),
+                permanent -> payable.contains(permanent.getId()) && fits.test(permanent)).stream()
                 .map(Permanent::getId).toList();
         return CostCandidates.ofPermanents(part.key(), part.action(), candidates, count, count, "Choose "
                 + (count == 1 ? "a permanent" : count + " permanents") + " " + toDo + " to cast "
@@ -614,7 +602,7 @@ public class CastCostQuestions {
         for (CastCosts.PayableCost part : parts) {
             int minimum = part.cost() instanceof RemoveXCountersFromControlledPermanentsCastingCost ? 1 : 0;
             int most = switch (part.cost()) {
-                case SacrificeXPermanentsCastingCost ignored ->
+                case SacrificePermanentCost sacrifice when sacrifice.xForm() ->
                         castingCostObjects(gameData, playerId, cast, part).available();
                 case DiscardXCardsCastingCost ignored -> castingCostObjects(gameData, playerId, cast, part).available();
                 case ExileXCardsFromGraveyardCastingCost ignored ->

@@ -152,7 +152,7 @@ class FirewildBorderpostTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of(mountain.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not found on your battlefield");
+                .hasMessageContaining("permanents you control");
 
         harness.assertOnBattlefield(player2, "Mountain");
         harness.assertInHand(player1, "Firewild Borderpost");

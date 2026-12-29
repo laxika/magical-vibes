@@ -4,11 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.WebSlingingReturnedCreatureManaValue;
 import com.github.laxika.magicalvibes.model.condition.CastUsingWebSlinging;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
@@ -25,7 +25,7 @@ public class ScarletSpiderBenReilly extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentIsTappedPredicate()));
         addCastingOption(new AlternateHandCast("{R}{G}", List.of(
-                new ReturnPermanentsCost(1, tappedCreature))));
+                ReturnPermanentToHandCost.youControl(tappedCreature, "tapped creature you control"))));
 
         addStaticEffect(new ConditionalEffect(
                 new CastUsingWebSlinging(),

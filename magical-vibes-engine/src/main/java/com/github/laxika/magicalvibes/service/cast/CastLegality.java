@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.model.effect.*;
-import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
@@ -1492,16 +1491,10 @@ public class CastLegality {
             // A flashback with no mana cost: Group Project's tap cost or Dread Return's sacrifice cost.
             return flashback.isPresent()
                     && optionCosts.canPayAll(gameData, playerId, card, flashback.get().costs(), 0)
-                    && castingCostService.canPayFlashbackPermanentCosts(gameData, playerId, flashback.get());
+                    && castingCostService.canPayFlashbackCardAndCounterCosts(gameData, playerId, flashback.get());
         }
         if (flashback.isPresent()
                 && !optionCosts.canPayAll(gameData, playerId, card, flashback.get().costs(), 0)) {
-            return false;
-        }
-        if (flashback.isPresent()
-                && (!flashback.get().getCosts(SacrificePermanentsCost.class).isEmpty()
-                || !flashback.get().getCosts(SacrificeXPermanentsCastingCost.class).isEmpty())
-                && !castingCostService.canPayFlashbackSacrificeCost(gameData, playerId, flashback.get())) {
             return false;
         }
         ManaCost reducedCost = castingCostService.applyColoredManaCostReductions(
@@ -1557,7 +1550,7 @@ public class CastLegality {
         }
 
         if (flashback.isPresent()
-                && !castingCostService.canPayFlashbackPermanentCosts(gameData, playerId, flashback.get())) {
+                && !castingCostService.canPayFlashbackCardAndCounterCosts(gameData, playerId, flashback.get())) {
             return false;
         }
         // An exact number of qualifying cards in the graveyard, the card being cast not among them, for an own
@@ -1598,27 +1591,6 @@ public class CastLegality {
             }
             if (cost instanceof DiscardCardCastingCost) {
                 if (gameData.playerHands.getOrDefault(playerId, List.of()).isEmpty()) {
-                    return false;
-                }
-            } else if (cost instanceof ReturnPermanentsCost returnCost) {
-                List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
-                long matchingCount = battlefield.stream()
-                        .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                                gameData, permanent, returnCost.filter()))
-                        .count();
-                if (matchingCount < returnCost.count()) {
-                    return false;
-                }
-            } else if (cost instanceof SacrificePermanentsCost sacrificeCost) {
-                long matchingPermanents = gameData.playerBattlefields
-                        .getOrDefault(playerId, List.of())
-                        .stream()
-                        .filter(permanent -> gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
-                        .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                                permanent, sacrificeCost.filter(),
-                                FilterContext.of(gameData).withSourceControllerId(playerId)))
-                        .count();
-                if (matchingPermanents < sacrificeCost.count()) {
                     return false;
                 }
             } else {

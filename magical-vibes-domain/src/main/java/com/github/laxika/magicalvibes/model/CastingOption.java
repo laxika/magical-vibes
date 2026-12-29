@@ -35,7 +35,7 @@ public sealed interface CastingOption permits FlashbackCast, HarmonizeCast, Dist
         return life;
     }
 
-    default <T extends CastingCost> Optional<T> getCost(Class<T> type) {
+    default <T extends CostEffect> Optional<T> getCost(Class<T> type) {
         return costs().stream()
                 .filter(type::isInstance)
                 .map(type::cast)
@@ -43,7 +43,7 @@ public sealed interface CastingOption permits FlashbackCast, HarmonizeCast, Dist
     }
 
     /** Returns every cost component of the requested type, preserving casting-cost order. */
-    default <T extends CastingCost> List<T> getCosts(Class<T> type) {
+    default <T extends CostEffect> List<T> getCosts(Class<T> type) {
         return costs().stream()
                 .filter(type::isInstance)
                 .map(type::cast)

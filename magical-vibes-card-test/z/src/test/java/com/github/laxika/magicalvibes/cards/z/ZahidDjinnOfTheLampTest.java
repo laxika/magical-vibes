@@ -194,7 +194,7 @@ class ZahidDjinnOfTheLampTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreatureWithAlternateCost(
                 player1, 0, List.of(first.getId(), second.getId())))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Must tap 1");
 
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();

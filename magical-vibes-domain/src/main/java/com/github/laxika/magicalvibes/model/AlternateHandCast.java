@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -32,7 +34,7 @@ import java.util.Set;
  *
  * <p>{@code reduceManaBySacrificedManaValue} models emerge (CR 702.119a): the alternate cost's mana
  * component is reduced by generic mana equal to the sacrificed creature's mana value (colored
- * components cannot be reduced). Pair the mana with a {@link SacrificePermanentsCost}.
+ * components cannot be reduced). Pair the mana with a {@link SacrificePermanentCost}.
  */
 public record AlternateHandCast(ManaCastingCost mana, List<CostEffect> costs, Set<CardSubtype> prowlDamageSubtypes,
                                 Condition availabilityCondition, boolean grantsFlash,
@@ -132,7 +134,8 @@ public record AlternateHandCast(ManaCastingCost mana, List<CostEffect> costs, Se
     public static AlternateHandCast sneak(String manaCost) {
         return new AlternateHandCast(
                 new ManaCastingCost(manaCost),
-                List.of(new ReturnPermanentsCost(1, new PermanentIsUnblockedAttackingPredicate())),
+                List.of(ReturnPermanentToHandCost.youControl(
+                        new PermanentIsUnblockedAttackingPredicate(), "unblocked creature you control")),
                 Set.of(), new DuringYourDeclareBlockers(), false,
                 false, false, false, true, null, false, false);
     }

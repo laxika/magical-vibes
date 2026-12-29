@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.BecomeCreatureOutsideBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.TriggeredAbilitiesCantCauseSacrificeOrExileCreatureTokensEffect;
 import com.github.laxika.magicalvibes.model.effect.OwnEffectsCantAffectSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardsCantBeTargetedEffect;
@@ -31,7 +32,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentP
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.CantBeEnchantedByOtherAurasEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBecomeSuspectedEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeSacrificedEffect;
@@ -4956,9 +4956,9 @@ class GameQueryServiceTest {
                     HandAlternativeCost.printed(printed),
                     HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING,
                             new AlternateHandCast("{G}{W}{U}", List.of(
-                                    new ReturnPermanentsCost(1, new PermanentAllOfPredicate(List.of(
+                                    ReturnPermanentToHandCost.youControl(new PermanentAllOfPredicate(List.of(
                                             new PermanentIsCreaturePredicate(),
-                                            new PermanentIsTappedPredicate())))))));
+                                            new PermanentIsTappedPredicate())), "tapped creature you control")))));
         }
 
         @Test

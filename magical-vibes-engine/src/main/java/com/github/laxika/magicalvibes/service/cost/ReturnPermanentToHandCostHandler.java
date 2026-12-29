@@ -31,6 +31,11 @@ public class ReturnPermanentToHandCostHandler implements ChosenPermanentsCostHan
     }
 
     @Override
+    public PermanentUse permanentUse() {
+        return PermanentUse.MOVES;
+    }
+
+    @Override
     public int count(CostContext context, ReturnPermanentToHandCost cost, int xValue) {
         return cost.count();
     }

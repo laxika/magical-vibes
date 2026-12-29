@@ -3,11 +3,10 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -25,7 +24,7 @@ public class AbundantMaw extends Card {
         // Emerge {6}{B} — sacrifice a creature and pay the emerge cost reduced by that creature's
         // mana value (generic only; colored components cannot be reduced).
         addCastingOption(new AlternateHandCast("{6}{B}", List.of(
-                new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate())
+                SacrificePermanentCost.creature()
         ), true));
 
         // When you cast this spell, target opponent loses 3 life and you gain 3 life.

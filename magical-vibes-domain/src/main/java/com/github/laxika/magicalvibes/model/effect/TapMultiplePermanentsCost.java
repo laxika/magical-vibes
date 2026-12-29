@@ -75,9 +75,14 @@ public record TapMultiplePermanentsCost(DynamicAmount count, PermanentPredicate 
         return new TapMultiplePermanentsCost(count, filter, excludeSource, tracksChosenPermanents, description, true);
     }
 
+    /** How many permanents it taps, or 0 when that is counted as the cost is paid ("tap X untapped Knights"). */
+    public int fixedCount() {
+        return count instanceof Fixed fixed ? fixed.value() : 0;
+    }
+
     /** Whether the one permanent this cost taps is the stack entry's chosen permanent ("the creature tapped this way"). */
     public boolean tracksSingleTappedPermanent() {
-        return tracksChosenPermanents && count instanceof Fixed fixed && fixed.value() == 1;
+        return tracksChosenPermanents && fixedCount() == 1;
     }
 
     @Override

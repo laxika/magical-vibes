@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.DiscardXCardsCastingCost;
 import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.ExilePermanentCastingCost;
 import com.github.laxika.magicalvibes.model.ExileXCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -21,12 +20,8 @@ import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
 import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
-import com.github.laxika.magicalvibes.model.SacrificeXPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.Takes;
-import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
@@ -65,6 +60,8 @@ import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.cost.ChosenCost;
+import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -112,10 +109,6 @@ public class CastCosts {
     /** The key of the cards revealed from hand to splice onto the spell, its first {@code SPLICE} part (CR 702.47a). */
     public static final CostKey SPLICE_REVEAL = CostKey.of(CostKey.Group.SPLICE, 0);
 
-    /** What a splice cost may do with permanents, in the order their {@code SPLICE} parts are listed. */
-    private static final List<CostAction> SPLICE_PERMANENT_ACTIONS = List.of(CostAction.SACRIFICE, CostAction.TAP,
-            CostAction.RETURN_TO_HAND);
-
     private final CastingPermissionService castingPermissionService;
     private final AdditionalSpellCostService additionalSpellCostService;
     private final CastingCostService castingCostService;
@@ -150,20 +143,22 @@ public class CastCosts {
      * The choices of a cast that decide which costs it has (CR 601.2b): the alternative cost it pays
      * ({@code alternativeCost}: the one it names, or the only one a forced cast pays; {@code null} when none), where it
      * is cast from with the permission it uses ({@code source}: {@code null} for a cast from hand or the command zone),
-     * whether it announces its kicker and its buyback, and the payments of its repeatable costs it announces, one entry
-     * per payment ({@code repeatedPayments}).
+     * whether it announces its kicker and its buyback, the payments of its repeatable costs it announces, one entry
+     * per payment ({@code repeatedPayments}), and the hand cards it reveals to splice onto it, by their index in hand
+     * ({@code splicedHandCards}).
      */
     public record CastChoices(HandAlternativeCost alternativeCost, CastSource source, boolean kicked, boolean buyback,
-                              List<String> repeatedPayments) {
+                              List<String> repeatedPayments, List<Integer> splicedHandCards) {
 
         public CastChoices {
             repeatedPayments = List.copyOf(repeatedPayments);
+            splicedHandCards = List.copyOf(splicedHandCards);
         }
 
-        /** The choices of a cast announcing no repeatable cost's payment. */
+        /** The choices of a cast announcing no repeatable cost's payment and splicing no card. */
         public CastChoices(HandAlternativeCost alternativeCost, CastSource source, boolean kicked,
                            boolean buyback) {
-            this(alternativeCost, source, kicked, buyback, List.of());
+            this(alternativeCost, source, kicked, buyback, List.of(), List.of());
         }
     }
 
@@ -179,7 +174,7 @@ public class CastCosts {
         costs.addAll(optionalCosts(gameData, face, choices.kicked(), choices.buyback(),
                 choices.repeatedPayments()));
         costs.addAll(imposedAndKeywordCosts(gameData, playerId, face, choices.source() != null
-                ? choices.source().zone() : gameData.castingSourceZone(playerId)));
+                ? choices.source().zone() : gameData.castingSourceZone(playerId), choices.splicedHandCards()));
         if (choices.alternativeCost() != null) {
             costs.addAll(alternativeCostParts(choices.alternativeCost()));
         }
@@ -271,16 +266,17 @@ public class CastCosts {
             case SacrificePermanentCost sacrifice when !sacrifice.multiple() -> permanentsPart(key,
                     label(sideLabel, "Sacrifice " + sacrifice.description()), cost, CostAction.SACRIFICE, 1,
                     Takes.ONE);
-            case SacrificePermanentCost sacrifice -> permanentsPart(key,
-                    label(sideLabel, "Sacrifice " + sacrifice.description()), cost, CostAction.SACRIFICE,
+            case SacrificePermanentCost sacrifice -> permanentsPart(key, label(sideLabel, "Sacrifice "
+                            + (sacrifice.description() == null ? "permanents" : sacrifice.description())), cost,
+                    CostAction.SACRIFICE,
                     sacrifice.exactCount() ? sacrifice.count() : 0, Takes.ANY);
             case CasualtyCost ignored -> permanentsPart(key, "Sacrifice a creature for casualty", cost,
                     CostAction.SACRIFICE, 1, Takes.ONE);
             case ExilePermanentCost exile -> permanentsPart(key, "Exile " + exile.description(), cost,
                     CostAction.EXILE_PERMANENT, 1, Takes.ONE);
             case ReturnPermanentToHandCost returned -> permanentsPart(key, "Return " + returned.description(), cost,
-                    CostAction.RETURN_TO_HAND, returned.anyNumber() ? 0 : 1,
-                    returned.anyNumber() ? Takes.ANY : Takes.ONE);
+                    CostAction.RETURN_TO_HAND, returned.anyNumber() ? 0 : returned.count(),
+                    returned.multiple() ? Takes.ANY : Takes.ONE);
             case PutCounterOnControlledCreatureCost ignored -> permanentsPart(key,
                     label(sideLabel, "Put counters on a creature you control"), cost, CostAction.PUT_COUNTERS, 1,
                     Takes.ONE);
@@ -291,8 +287,8 @@ public class CastCosts {
             case EscalateCost escalate when escalate.discards() -> new PayableCost(key,
                     "Discard for each mode beyond the first", cost, CostAction.DISCARD, 0, Takes.NONE, Takes.ANY,
                     Takes.NONE);
-            case TapMultiplePermanentsCost ignored -> permanentsPart(key, label(sideLabel, "Tap untapped permanents"),
-                    cost, CostAction.TAP, 0, Takes.ANY);
+            case TapMultiplePermanentsCost tap -> permanentsPart(key, label(sideLabel, "Tap untapped permanents"),
+                    cost, CostAction.TAP, tap.fixedCount(), Takes.ANY);
             case TapAnyNumberOfPermanentsCost ignored -> permanentsPart(key, "Tap any number of untapped permanents",
                     cost, CostAction.TAP, 0, Takes.ANY);
             case TapCreaturesForManaCost ignored -> permanentsPart(key, "Tap untapped creatures", cost,
@@ -638,13 +634,12 @@ public class CastCosts {
      *   <li>{@link CostKey.Group#CONSPIRE}: one part per conspire instance, its own or one granted to it, each
      *       tapping two untapped creatures that share a color with it, paid separately (CR 702.78a, 702.78b);</li>
      *   <li>{@link CostKey.Group#SPLICE}, when it is an instant or sorcery: the cards revealed from hand to splice
-     *       onto it ({@link #SPLICE_REVEAL}), each of which the cast checks can be spliced onto it, then one part per
-     *       thing the splice costs of the other cards in its caster's hand that can be spliced onto it do with
-     *       permanents (sacrifice, tap, return), each taking the permanents of every revealed card's cost that does
-     *       it, in the order the cards are revealed (CR 702.47a).</li>
+     *       onto it ({@link #SPLICE_REVEAL}), each of which the cast checks can be spliced onto it, then the splice
+     *       costs of {@code splicedHandCards}, the hand cards it reveals ({@link #spliceParts}, CR 702.47a).</li>
      * </ul>
      */
-    public List<PayableCost> imposedAndKeywordCosts(GameData gameData, UUID playerId, Card face, Zone zone) {
+    List<PayableCost> imposedAndKeywordCosts(GameData gameData, UUID playerId, Card face, Zone zone,
+                                             List<Integer> splicedHandCards) {
         if (face == null) {
             return List.of();
         }
@@ -672,141 +667,93 @@ public class CastCosts {
                     "Conspire: tap two untapped creatures you control that share a color with it", new ConspireTap(),
                     CostAction.TAP, 2));
         }
-        costs.addAll(spliceCosts(gameData, playerId, face));
+        costs.addAll(spliceCosts(gameData, playerId, face, splicedHandCards));
         return List.copyOf(costs);
     }
 
-    private static List<PayableCost> spliceCosts(GameData gameData, UUID playerId, Card face) {
+    private static List<PayableCost> spliceCosts(GameData gameData, UUID playerId, Card face,
+                                                 List<Integer> splicedHandCards) {
         if (!face.hasType(CardType.INSTANT) && !face.hasType(CardType.SORCERY)) {
             return List.of();
-        }
-        List<SpliceEffect> splices = new ArrayList<>();
-        for (Card handCard : gameData.playerHands.getOrDefault(playerId, List.of())) {
-            if (handCard.getId().equals(face.getId()) || handCard.getBackFaceCard() != null
-                    && handCard.getBackFaceCard().getId().equals(face.getId())) {
-                continue;
-            }
-            handCard.getStaticEffects().stream().filter(SpliceEffect.class::isInstance).map(SpliceEffect.class::cast)
-                    .filter(splice -> splice.appliesTo(face)).findFirst().ifPresent(splices::add);
         }
         List<PayableCost> parts = new ArrayList<>();
         parts.add(new PayableCost(SPLICE_REVEAL, "Reveal cards to splice onto it", new SpliceReveal(),
                 CostAction.REVEAL, 0, Takes.NONE, Takes.ANY, Takes.NONE));
-        for (CostAction action : SPLICE_PERMANENT_ACTIONS) {
-            if (splices.stream().flatMap(splice -> splice.costs().stream())
-                    .anyMatch(cost -> splicePermanentAction(cost) == action)) {
-                parts.add(permanents(CostKey.of(CostKey.Group.SPLICE, parts.size()), switch (action) {
-                    case SACRIFICE -> "Sacrifice permanents for splice costs";
-                    case TAP -> "Tap permanents for splice costs";
-                    default -> "Return permanents for splice costs";
-                }, new SpliceCostPermanents(), action, 0));
+        parts.addAll(spliceParts(splicedAbilities(gameData, playerId, face, splicedHandCards)));
+        return parts;
+    }
+
+    /**
+     * The splice abilities with which the cards at {@code handCardIndices} of {@code playerId}'s hand can be spliced
+     * onto {@code host}, in the order they are revealed; a card without one is left out, for the cast to refuse.
+     */
+    static List<SpliceEffect> splicedAbilities(GameData gameData, UUID playerId, Card host,
+                                               List<Integer> handCardIndices) {
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        return handCardIndices.stream().filter(index -> index >= 0 && index < hand.size())
+                .map(index -> spliceAbility(hand.get(index), host)).filter(Objects::nonNull).toList();
+    }
+
+    /** The splice ability with which {@code card} can be spliced onto {@code host}, or {@code null}. */
+    static SpliceEffect spliceAbility(Card card, Card host) {
+        return card.getStaticEffects().stream().filter(SpliceEffect.class::isInstance).map(SpliceEffect.class::cast)
+                .filter(splice -> splice.appliesTo(host)).findFirst().orElse(null);
+    }
+
+    /**
+     * The costs of {@code spliced}, the splice abilities of the cards revealed for a cast in the order they are
+     * revealed, that take objects: each under the {@link CostKey.Group#SPLICE} key of its position among them, after
+     * the reveal's.
+     */
+    public static List<PayableCost> spliceParts(List<SpliceEffect> spliced) {
+        List<PayableCost> parts = new ArrayList<>();
+        for (SpliceEffect splice : spliced) {
+            for (CostEffect cost : splice.costs()) {
+                PayableCost part = additionalPart(CostKey.of(CostKey.Group.SPLICE, parts.size() + 1), cost, null);
+                if (part != null) {
+                    parts.add(part);
+                }
             }
         }
         return parts;
     }
 
-    /** What a splice cost component does with permanents, or {@code null} when it takes none. */
-    private static CostAction splicePermanentAction(CostEffect cost) {
-        return switch (cost) {
-            case SacrificePermanentsCost ignored -> CostAction.SACRIFICE;
-            case TapUntappedPermanentsCost ignored -> CostAction.TAP;
-            case ReturnPermanentsCost ignored -> CostAction.RETURN_TO_HAND;
-            default -> null;
-        };
-    }
-
-    private static int splicePermanentCount(CostEffect cost) {
-        return switch (cost) {
-            case SacrificePermanentsCost sacrifice -> sacrifice.count();
-            case TapUntappedPermanentsCost tap -> tap.count();
-            case ReturnPermanentsCost returned -> returned.count();
-            default -> 0;
-        };
-    }
-
-    /**
-     * The permanents {@code payments} name for the splice costs {@code spliced}, the costs of the revealed cards in the
-     * order they are revealed, in the order those costs take them: each sacrifice, tap or return component takes its
-     * count from the {@code SPLICE} part among {@code parts} that does what it does.
-     *
-     * @throws IllegalStateException when a part names more or fewer permanents than the components doing what it does
-     *                               take, naming {@code hostName}
-     */
-    public static List<UUID> splicePermanents(List<PayableCost> parts, List<CostPayment> payments,
-                                              List<SpliceEffect> spliced, String hostName) {
-        Map<CostAction, List<UUID>> named = new LinkedHashMap<>();
-        for (PayableCost part : parts) {
-            if (part.key().group() == CostKey.Group.SPLICE && part.cost() instanceof SpliceCostPermanents) {
-                named.put(part.action(), CostPayment.findOrEmpty(payments, part.key()).permanentIds());
-            }
-        }
-        Map<CostAction, Integer> taken = new LinkedHashMap<>();
-        List<UUID> ordered = new ArrayList<>();
-        int required = 0;
-        int requiredSacrifices = 0;
-        for (SpliceEffect splice : spliced) {
-            for (CostEffect cost : splice.costs()) {
-                CostAction action = splicePermanentAction(cost);
-                if (action == null) {
-                    continue;
-                }
-                int count = splicePermanentCount(cost);
-                required += count;
-                requiredSacrifices += action == CostAction.SACRIFICE ? count : 0;
-                List<UUID> ids = named.getOrDefault(action, List.of());
-                int from = taken.getOrDefault(action, 0);
-                ordered.addAll(ids.subList(Math.min(from, ids.size()), Math.min(from + count, ids.size())));
-                taken.put(action, from + count);
-            }
-        }
-        int namedCount = named.values().stream().mapToInt(List::size).sum();
-        boolean fits = named.entrySet().stream()
-                .allMatch(entry -> entry.getValue().size() == taken.getOrDefault(entry.getKey(), 0));
-        if (namedCount != required || !fits) {
-            throw new IllegalStateException(required > 0 && required == requiredSacrifices
-                    ? "Must sacrifice " + required + " permanents for the splice cost of " + hostName
-                    : "Must choose " + required + " permanents for the splice cost of " + hostName);
-        }
-        return List.copyOf(ordered);
-    }
-
     /**
      * The payments of {@code permanents}, named for the splice costs {@code spliced} in the order those costs take
-     * them, under the {@code SPLICE} parts among {@code parts} that do what each cost does: the payments
-     * {@link #splicePermanents} reads back in that order. Permanents beyond what the costs take go to the last part
-     * that takes any, or the first listed, for the cast to refuse.
+     * them: each of the {@link #spliceParts} gets as many as it takes, and the last one those beyond that too, for the
+     * cast to refuse.
      */
-    public static List<CostPayment> splicePayments(List<PayableCost> parts, List<SpliceEffect> spliced,
-                                                   List<UUID> permanents) {
-        Map<CostAction, CostKey> keys = new LinkedHashMap<>();
-        for (PayableCost part : parts) {
-            if (part.key().group() == CostKey.Group.SPLICE && part.cost() instanceof SpliceCostPermanents) {
-                keys.put(part.action(), part.key());
-            }
-        }
-        if (permanents == null || permanents.isEmpty() || keys.isEmpty()) {
-            return List.of();
-        }
-        Map<CostKey, List<UUID>> named = new LinkedHashMap<>();
+    public static List<CostPayment> splicePayments(List<SpliceEffect> spliced, List<UUID> permanents) {
+        List<PayableCost> parts = spliceParts(spliced);
+        List<CostPayment> payments = new ArrayList<>();
         int next = 0;
-        CostKey last = keys.values().iterator().next();
-        for (SpliceEffect splice : spliced) {
-            for (CostEffect cost : splice.costs()) {
-                CostKey key = keys.get(splicePermanentAction(cost));
-                if (key == null) {
-                    continue;
-                }
-                for (int i = 0; i < splicePermanentCount(cost) && next < permanents.size(); i++) {
-                    named.computeIfAbsent(key, ignored -> new ArrayList<>()).add(permanents.get(next++));
-                }
-                last = key;
+        for (int i = 0; i < parts.size() && next < permanents.size(); i++) {
+            int end = i == parts.size() - 1 ? permanents.size()
+                    : Math.min(permanents.size(), next + parts.get(i).count());
+            payments.add(CostPayment.permanents(parts.get(i).key(), permanents.subList(next, end)));
+            next = end;
+        }
+        return payments;
+    }
+
+    /**
+     * Each of {@code costs} with the permanents {@code payments} name for it: {@code parts} lists those of them that
+     * take objects in the same order ({@link #alternativeCostParts}, {@link #permissionCosts}, {@link #spliceParts}).
+     */
+    static List<ChosenCost> chosenCosts(List<CostEffect> costs, List<PayableCost> parts,
+                                        List<CostPayment> payments) {
+        List<ChosenCost> chosen = new ArrayList<>();
+        int next = 0;
+        for (CostEffect cost : costs) {
+            CostObjects objects = CostObjects.NONE;
+            if (next < parts.size() && parts.get(next).cost().equals(cost)) {
+                objects = CostObjects.permanents(CostPayment.findOrEmpty(payments, parts.get(next).key())
+                        .permanentIds());
+                next++;
             }
+            chosen.add(new ChosenCost(cost, objects));
         }
-        if (next < permanents.size()) {
-            named.computeIfAbsent(last, ignored -> new ArrayList<>()).addAll(permanents.subList(next, permanents.size()));
-        }
-        return named.entrySet().stream().map(entry -> CostPayment.permanents(entry.getKey(), entry.getValue()))
-                .toList();
+        return List.copyOf(chosen);
     }
 
     /**
@@ -832,12 +779,6 @@ public class CastCosts {
         for (CostEffect cost : alternative.cast().costs()) {
             CostKey key = CostKey.alternativeCost(parts.size());
             PayableCost part = switch (cost) {
-                case SacrificePermanentsCost sacrifice -> permanents(key, "Sacrifice " + count(sacrifice.count()),
-                        cost, CostAction.SACRIFICE, sacrifice.count());
-                case TapUntappedPermanentsCost tap -> permanents(key, "Tap " + count(tap.count()), cost,
-                        CostAction.TAP, tap.count());
-                case ReturnPermanentsCost returned -> permanents(key, "Return " + count(returned.count()), cost,
-                        CostAction.RETURN_TO_HAND, returned.count());
                 case DiscardCardCastingCost discard -> new PayableCost(key,
                         "Discard " + (discard.label() != null ? discard.label() : "a card"), cost,
                         CostAction.DISCARD, discard.count(), Takes.NONE, discard.count() == 1 ? Takes.ONE : Takes.ANY,
@@ -852,7 +793,7 @@ public class CastCosts {
                 case ExileCardFromGraveyardCastingCost exile -> new PayableCost(key,
                         "Exile " + (exile.label() != null ? exile.label() : "a card") + " from your graveyard", cost,
                         CostAction.EXILE_FROM_GRAVEYARD, 1, Takes.NONE, Takes.NONE, Takes.ONE);
-                default -> null;
+                default -> additionalPart(key, cost, null);
             };
             if (part != null) {
                 parts.add(part);
@@ -1038,10 +979,6 @@ public class CastCosts {
     public record SpliceReveal() {
     }
 
-    /** The permanents the splice costs of the revealed cards take for one action (CR 702.47a). */
-    public record SpliceCostPermanents() {
-    }
-
     /** The creature harmonize taps, up to one (CR 702.180a). */
     public record HarmonizeTap() {
     }
@@ -1142,16 +1079,6 @@ public class CastCosts {
 
     private static PayableCost part(CostKey key, Object cost) {
         return switch (cost) {
-            case SacrificePermanentsCost sacrifice -> permanents(key, "Sacrifice " + count(sacrifice.count()), cost,
-                    CostAction.SACRIFICE, sacrifice.count());
-            case SacrificeXPermanentsCastingCost ignored ->
-                    permanents(key, "Sacrifice X permanents", cost, CostAction.SACRIFICE, 0);
-            case TapUntappedPermanentsCost tap -> permanents(key, "Tap " + count(tap.count()), cost, CostAction.TAP,
-                    tap.count());
-            case ReturnPermanentsCost returned -> permanents(key, "Return " + count(returned.count()), cost,
-                    CostAction.RETURN_TO_HAND, returned.count());
-            case ExilePermanentCastingCost exile -> permanents(key, "Exile " + exile.label(), cost,
-                    CostAction.EXILE_PERMANENT, 1);
             case RemoveXCountersFromControlledPermanentsCastingCost ignored ->
                     permanents(key, "Remove counters", cost, CostAction.REMOVE_COUNTERS, 0);
             case RemoveCountersFromControlledCreaturesCastingCost ignored ->
@@ -1175,6 +1102,7 @@ public class CastCosts {
                     escape.count());
             case Forage ignored -> new PayableCost(key, "Sacrifice a Food or exile three cards", cost,
                     CostAction.FORAGE, 0, Takes.ONE, Takes.NONE, Takes.ANY);
+            case CostEffect effect -> additionalPart(key, effect, null);
             default -> null;
         };
     }
@@ -1187,9 +1115,5 @@ public class CastCosts {
     private static PayableCost graveyardCards(CostKey key, String label, Object cost, int count) {
         return new PayableCost(key, label, cost, CostAction.EXILE_FROM_GRAVEYARD, count, Takes.NONE, Takes.NONE,
                 Takes.ANY);
-    }
-
-    private static String count(int count) {
-        return count == 1 ? "a permanent" : count + " permanents";
     }
 }

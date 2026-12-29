@@ -3,10 +3,9 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -24,7 +23,7 @@ public class ElderDeepFiend extends Card {
         // Emerge {5}{U}{U} — sacrifice a creature and pay the emerge cost reduced by that
         // creature's mana value (generic only; colored components cannot be reduced).
         addCastingOption(new AlternateHandCast("{5}{U}{U}", List.of(
-                new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate())
+                SacrificePermanentCost.creature()
         ), true));
 
         // When you cast this spell, tap up to four target permanents.

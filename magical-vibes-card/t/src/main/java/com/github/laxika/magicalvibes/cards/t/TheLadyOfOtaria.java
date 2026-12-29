@@ -5,11 +5,11 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.LandPutIntoGraveyardFromBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -24,7 +24,8 @@ public class TheLadyOfOtaria extends Card {
 
     public TheLadyOfOtaria() {
         addCastingOption(new AlternateHandCast(List.of(
-                new TapUntappedPermanentsCost(3, new PermanentHasSubtypePredicate(CardSubtype.DWARF)))));
+                new TapMultiplePermanentsCost(3, new PermanentHasSubtypePredicate(CardSubtype.DWARF))
+                        .withDescription("Dwarves"))));
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new LandPutIntoGraveyardFromBattlefieldThisTurn()),

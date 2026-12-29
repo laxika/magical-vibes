@@ -5,12 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
@@ -29,11 +28,10 @@ public class BattleScreech extends Card {
         addSpellEffect(new CreateTokenEffect(2, "Bird", 1, 1, CardColor.WHITE,
                 List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
         addCastingOption(new FlashbackCast(List.of(
-                new TapUntappedPermanentsCost(3, new PermanentAllOfPredicate(List.of(
+                new TapMultiplePermanentsCost(3, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
-                        new PermanentColorInPredicate(Set.of(CardColor.WHITE)),
-                        new PermanentControlledBySourceControllerPredicate()
-                )))
+                        new PermanentColorInPredicate(Set.of(CardColor.WHITE))
+                ))).withDescription("white creatures")
         )));
     }
 }

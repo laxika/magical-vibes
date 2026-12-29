@@ -4,11 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 
@@ -18,7 +17,7 @@ public class DarkTriumph extends Card {
     public DarkTriumph() {
         // If you control a Swamp, you may sacrifice a creature rather than pay this spell's mana cost.
         addCastingOption(new AlternateHandCast(
-                List.of(new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate())),
+                List.of(SacrificePermanentCost.creature()),
                 new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.SWAMP)),
                 false));
 

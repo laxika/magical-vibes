@@ -5,13 +5,12 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentToughness;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -27,7 +26,7 @@ public class AdiposeOffspring extends Card {
         // Emerge {5}{W} — sacrifice a creature and pay the emerge cost reduced by that creature's
         // mana value (generic only; colored components cannot be reduced).
         addCastingOption(new AlternateHandCast("{5}{W}", List.of(
-                new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate())
+                SacrificePermanentCost.creature()
         ), true));
 
         CreateTokenEffect oneAlien = new CreateTokenEffect(

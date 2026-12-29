@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.ExilePermanentCastingCost;
 import com.github.laxika.magicalvibes.model.ExileTopCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.FlashSurchargeCast;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
@@ -38,18 +37,14 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
 import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.IncreaseActivationCostEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
-import com.github.laxika.magicalvibes.model.SacrificeXPermanentsCastingCost;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilityCostIncreasingEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilityAdditionalCostEffect;
@@ -2700,6 +2695,13 @@ public class CastingCostService {
                         .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone))));
     }
 
+    /** The permanents {@code playerId} could sacrifice for the sacrifice {@code alternative} costs, none without one. */
+    private List<Permanent> sacrificeCandidates(GameData gameData, UUID playerId, AlternateHandCast alternative) {
+        return alternative.getCost(SacrificePermanentCost.class)
+                .map(cost -> additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost)).orElse(List.of())
+                .stream().map(id -> gameQueryService.findPermanentById(gameData, id)).toList();
+    }
+
     private boolean canPayAlternateHandCastFrom(GameData gameData, UUID playerId, Card card,
                                                 AlternateHandCast altCast, boolean printed, int additionalGenericCost,
                                                 ManaPool pool, Zone sourceZone, ManaSpendContext context) {
@@ -2707,7 +2709,6 @@ public class CastingCostService {
                 || !playerId.equals(gameData.activePlayerId))) {
             return false;
         }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
 
         // Prowl: the alternate cost is only available if the caster dealt combat damage to a
         // player this turn with a source of one of the spell's creature types.
@@ -2731,34 +2732,6 @@ public class CastingCostService {
                 && gameData.orderedPlayerIds.stream().anyMatch(opponentId ->
                 !opponentId.equals(playerId) && !gameQueryService.canPlayerGainLife(gameData, opponentId))) {
             return false;
-        }
-
-        // Only a permanent that can be sacrificed pays the cost, or reduces the mana by its sacrifice (CR 118.3).
-        var sacCost = altCast.getCost(SacrificePermanentsCost.class);
-        List<Permanent> sacrificeable = sacCost.isEmpty() || battlefield == null ? List.of() : battlefield.stream()
-                .filter(p -> gameQueryService.canChooseToSacrificeForCosts(gameData, p))
-                .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, sacCost.get().filter()))
-                .toList();
-        if (sacCost.isPresent() && sacrificeable.size() < sacCost.get().count()) {
-            return false;
-        }
-
-        var tapCost = altCast.getCost(TapUntappedPermanentsCost.class);
-        if (tapCost.isPresent()) {
-            if (battlefield == null) return false;
-            long matchingCount = battlefield.stream()
-                    .filter(p -> !p.isTapped() && predicateEvaluationService.matchesPermanentPredicate(gameData, p, tapCost.get().filter()))
-                    .count();
-            if (matchingCount < tapCost.get().count()) return false;
-        }
-
-        var returnCost = altCast.getCost(ReturnPermanentsCost.class);
-        if (returnCost.isPresent()) {
-            if (battlefield == null) return false;
-            long matchingCount = battlefield.stream()
-                    .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, returnCost.get().filter()))
-                    .count();
-            if (matchingCount < returnCost.get().count()) return false;
         }
 
         var exileHandCost = altCast.getCost(ExileCardsFromHandCastingCost.class);
@@ -2816,8 +2789,11 @@ public class CastingCostService {
             Card spell = faceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card;
             ManaPool payingPool = manaCost.treasureManaOnly() ? pool.treasureManaPool() : pool;
             ManaCost cost = applyColoredManaCostReductions(gameData, playerId, spell, printedAlternativeCost);
-            if (altCast.reduceManaBySacrificedManaCost() && sacCost.isPresent()
-                    && sacCost.get().count() == 1) {
+            // A sacrifice that reduces the mana does so by the permanent that can be sacrificed for it (CR 118.3).
+            List<Permanent> sacrificeable = altCast.reduceManaBySacrificedManaCost()
+                    || altCast.reduceManaBySacrificedManaValue() ? sacrificeCandidates(gameData, playerId, altCast)
+                    : List.of();
+            if (altCast.reduceManaBySacrificedManaCost()) {
                 return sacrificeable.stream()
                         .map(p -> manaCostOf(gameData, p))
                         .anyMatch(reduction -> canPayTotalMana(gameData, playerId, card, cost.reducedBy(reduction),
@@ -3132,7 +3108,7 @@ public class CastingCostService {
         return payments;
     }
 
-    public boolean canPayFlashbackCounterCosts(GameData gameData, UUID playerId, FlashbackCast flashback) {
+    private boolean canPayFlashbackCounterCosts(GameData gameData, UUID playerId, FlashbackCast flashback) {
         return flashback.costs().stream()
                 .filter(RemoveXCountersFromControlledPermanentsCastingCost.class::isInstance)
                 .map(RemoveXCountersFromControlledPermanentsCastingCost.class::cast)
@@ -3150,84 +3126,21 @@ public class CastingCostService {
                 .sum();
     }
 
-    public boolean canPayFlashbackSacrificeCost(GameData gameData, UUID playerId, FlashbackCast flashback) {
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
-        List<SacrificePermanentsCost> sacrificeCosts = flashback.getCosts(SacrificePermanentsCost.class);
-        List<SacrificeXPermanentsCastingCost> xSacrificeCosts =
-                flashback.getCosts(SacrificeXPermanentsCastingCost.class);
-        if (sacrificeCosts.isEmpty() && xSacrificeCosts.isEmpty()) {
-            return false;
-        }
-        FilterContext filterContext = FilterContext.of(gameData).withSourceControllerId(playerId);
-        return sacrificeCosts.stream().allMatch(cost -> battlefield.stream()
-                .filter(permanent -> gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
-                .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, cost.filter(), filterContext))
-                .count() >= cost.count());
-    }
-
-    /** Returns whether all supported permanent components of a flashback cost can be paid. */
-    public boolean canPayFlashbackPermanentCosts(GameData gameData, UUID playerId, FlashbackCast flashback) {
+    /**
+     * Whether {@code playerId} can discard and remove counters as {@code flashback} costs, and no other part of it is one
+     * {@link OptionCosts} doesn't judge.
+     */
+    public boolean canPayFlashbackCardAndCounterCosts(GameData gameData, UUID playerId, FlashbackCast flashback) {
         for (CostEffect cost : flashback.costs()) {
             if (cost instanceof CastingCost
-                    && !(cost instanceof TapUntappedPermanentsCost)
-                    && !(cost instanceof SacrificePermanentsCost)
-                    && !(cost instanceof SacrificeXPermanentsCastingCost)
                     && !(cost instanceof DiscardXCardsCastingCost)
                     && !(cost instanceof DiscardCardCastingCost)
                     && !(cost instanceof RemoveXCountersFromControlledPermanentsCastingCost)) {
                 return false;
             }
         }
-
-        if (!canPayFlashbackCounterCosts(gameData, playerId, flashback)) {
-            return false;
-        }
-        if (!canPayFlashbackFixedDiscardCosts(gameData, playerId, flashback)) {
-            return false;
-        }
-        if ((!flashback.getCosts(SacrificePermanentsCost.class).isEmpty()
-                || !flashback.getCosts(SacrificeXPermanentsCastingCost.class).isEmpty())
-                && !canPayFlashbackSacrificeCost(gameData, playerId, flashback)) {
-            return false;
-        }
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return flashback.costs().stream().allMatch(cost -> !(cost instanceof CastingCost)
-                    || cost instanceof DiscardXCardsCastingCost
-                    || cost instanceof DiscardCardCastingCost
-                    || cost instanceof RemoveXCountersFromControlledPermanentsCastingCost
-                    || cost instanceof SacrificeXPermanentsCastingCost);
-        }
-
-        var tapCost = flashback.getCost(TapUntappedPermanentsCost.class);
-        if (tapCost.isPresent()) {
-            long matchingUntapped = battlefield.stream()
-                    .filter(p -> !p.isTapped() && predicateEvaluationService.matchesPermanentPredicate(
-                            p, tapCost.get().filter(), FilterContext.of(gameData).withSourceControllerId(playerId)))
-                    .count();
-            if (matchingUntapped < tapCost.get().count()) {
-                return false;
-            }
-        }
-
-        int requiredSacrifices = flashback.costs().stream()
-                .filter(SacrificePermanentsCost.class::isInstance)
-                .map(SacrificePermanentsCost.class::cast)
-                .mapToInt(SacrificePermanentsCost::count)
-                .sum();
-        if (requiredSacrifices > 0) {
-            long matchingSacrifices = battlefield.stream()
-                    .filter(p -> predicateEvaluationService.matchesPermanentPredicate(
-                            p, flashback.getCost(SacrificePermanentsCost.class).orElseThrow().filter(),
-                            FilterContext.of(gameData).withSourceControllerId(playerId)))
-                    .count();
-            if (matchingSacrifices < requiredSacrifices) {
-                return false;
-            }
-        }
-        return true;
+        return canPayFlashbackCounterCosts(gameData, playerId, flashback)
+                && canPayFlashbackFixedDiscardCosts(gameData, playerId, flashback);
     }
 
     /**
@@ -3277,48 +3190,6 @@ public class CastingCostService {
         return additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card, cost, false);
     }
 
-    /** Validates permanent selections for additional costs imposed by a top-library permission. */
-    public void validateTopLibraryAdditionalCosts(GameData gameData, UUID playerId, Card card,
-                                                  List<CostEffect> costs, List<UUID> permanentIds) {
-        List<UUID> ids = permanentIds == null ? List.of() : permanentIds;
-        int required = 0;
-        for (CostEffect cost : costs) {
-            if (cost instanceof SacrificePermanentsCost sacrificeCost) {
-                required += sacrificeCost.count();
-            } else if (cost instanceof CastingCost
-                    && !(cost instanceof RemoveCountersFromControlledCreaturesCastingCost)) {
-                throw new IllegalStateException("Top-library additional cost is not supported");
-            }
-        }
-        if (ids.size() != required) {
-            throw new IllegalStateException("Must sacrifice exactly " + required
-                    + " permanents to cast " + card.getName() + " from the top of the library");
-        }
-        if (ids.stream().distinct().count() != ids.size()) {
-            throw new IllegalStateException("Cannot sacrifice the same permanent more than once");
-        }
-        int selectedIndex = 0;
-        FilterContext filterContext = FilterContext.of(gameData).withSourceControllerId(playerId);
-        for (CostEffect cost : costs) {
-            if (!(cost instanceof SacrificePermanentsCost sacrificeCost)) continue;
-            for (int i = 0; i < sacrificeCost.count(); i++) {
-                UUID permanentId = ids.get(selectedIndex++);
-                Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-                if (permanent == null
-                        || !playerId.equals(gameQueryService.findPermanentController(gameData, permanentId))) {
-                    throw new IllegalStateException("Can only sacrifice permanents you control");
-                }
-                if (!gameQueryService.canChooseToSacrificeForCosts(gameData, permanent)) {
-                    throw new IllegalStateException("Permanent cannot be sacrificed to cast " + card.getName());
-                }
-                if (!predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, sacrificeCost.filter(), filterContext)) {
-                    throw new IllegalStateException("Sacrifice target does not match the top-library cost");
-                }
-            }
-        }
-    }
-
     /** Checks the mana alternative of an "[A] or [B]" additional cast cost, with the spell's mana cost, against a pool. */
     public boolean canPayManaAlternative(GameData gameData, UUID playerId, Card card, PayManaCost alternative,
                                          ManaPool pool, Zone sourceZone) {
@@ -3359,29 +3230,9 @@ public class CastingCostService {
                 graveyardCast.get().getCosts(DiscardCardCastingCost.class))) {
             return false;
         }
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         for (CostEffect cost : graveyardCast.get().costs()) {
             if (!(cost instanceof CastingCost) || cost instanceof DiscardCardCastingCost) {
                 continue;
-            } else if (cost instanceof SacrificePermanentsCost sacrificeCost) {
-                long matchingCount = battlefield.stream()
-                        .filter(permanent -> gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
-                        .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                                permanent, sacrificeCost.filter(),
-                                FilterContext.of(gameData).withSourceControllerId(playerId)))
-                        .count();
-                if (matchingCount < sacrificeCost.count()) {
-                    return false;
-                }
-            } else if (cost instanceof ExilePermanentCastingCost exileCost) {
-                long matchingCount = battlefield.stream()
-                        .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                                permanent, exileCost.filter(),
-                                FilterContext.of(gameData).withSourceControllerId(playerId)))
-                        .count();
-                if (matchingCount < 1) {
-                    return false;
-                }
             } else if (cost instanceof ExileNCardsFromGraveyardCastingCost exileCost) {
                 List<Card> matchingCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                         .filter(graveyardCard -> !graveyardCard.getId().equals(card.getId()))

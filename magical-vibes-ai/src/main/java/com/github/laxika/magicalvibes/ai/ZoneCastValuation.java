@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.ExilePermanentCastingCost;
+import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.FlashforwardCast;
 import com.github.laxika.magicalvibes.model.ForetellCost;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -102,9 +102,10 @@ final class ZoneCastValuation {
                     discard.landCard() ? new CardTypePredicate(CardType.LAND) : null, 1, valuation);
             case DiscardCardCastingCost discard -> cheapestHandCards(gameData, playerId, discard.predicate(),
                     discard.count(), valuation);
-            case SacrificePermanentsCost sacrifice -> spellEvaluator.cheapestSacrifices(gameData, playerId,
+            case SacrificePermanentCost sacrifice when sacrifice.exactCount() ->
+                    spellEvaluator.cheapestSacrifices(gameData, playerId,
                     AiUtils.getOpponentId(gameData, playerId), sacrifice.filter(), sacrifice.count());
-            case ExilePermanentCastingCost exile -> spellEvaluator.cheapestSacrifices(gameData, playerId,
+            case ExilePermanentCost exile -> spellEvaluator.cheapestSacrifices(gameData, playerId,
                     AiUtils.getOpponentId(gameData, playerId), exile.filter(), 1);
             default -> 0;
         };

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -162,34 +161,11 @@ public class SacrificePermanentsSequenceCostHandler implements SacrificeCostHand
                 && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent, filter);
     }
 
-    /**
-     * Whether every filter of {@code slots} can be paid by a different permanent of {@code permanents}: Kuhn's
-     * bipartite matching of the (few) filters against the permanents.
-     */
+    /** Whether every filter of {@code slots} can be paid by a different permanent of {@code permanents}. */
     private boolean canMatch(CostContext context, List<PermanentPredicate> slots, List<Permanent> permanents) {
-        int[] permanentToSlot = new int[permanents.size()];
-        Arrays.fill(permanentToSlot, -1);
-        for (int slot = 0; slot < slots.size(); slot++) {
-            if (!augment(context, slot, slots, permanents, new boolean[permanents.size()], permanentToSlot)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private boolean augment(CostContext context, int slot, List<PermanentPredicate> slots, List<Permanent> permanents,
-                            boolean[] visited, int[] permanentToSlot) {
-        for (int p = 0; p < permanents.size(); p++) {
-            if (visited[p] || !matches(context, permanents.get(p), slots.get(slot))) {
-                continue;
-            }
-            visited[p] = true;
-            if (permanentToSlot[p] == -1
-                    || augment(context, permanentToSlot[p], slots, permanents, visited, permanentToSlot)) {
-                permanentToSlot[p] = slot;
-                return true;
-            }
-        }
-        return false;
+        return PermanentMatching.eachHasItsOwn(slots.stream()
+                .map(filter -> permanents.stream().filter(permanent -> matches(context, permanent, filter))
+                        .map(Permanent::getId).toList())
+                .toList());
     }
 }

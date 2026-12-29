@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
@@ -15,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CastSpellFromGraveyardOncePerYourTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -60,7 +60,7 @@ public class ExplorationBroodship extends Card {
                         new CardAllOfPredicate(List.of(
                                 new CardIsPermanentPredicate(),
                                 new CardNotPredicate(new CardTypePredicate(CardType.LAND)))),
-                        List.of(new SacrificePermanentsCost(1, new PermanentIsLandPredicate()))),
+                        List.of(SacrificePermanentCost.of(1, new PermanentIsLandPredicate(), "a land"))),
                 Subjects.source())
                 .partOfSameAbilityAs(becomesCreature)));
     }

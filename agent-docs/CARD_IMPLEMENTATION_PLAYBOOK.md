@@ -167,18 +167,18 @@ public class ExampleCard extends Card {
   - Example: `magical-vibes-card/f/src/main/java/com/github/laxika/magicalvibes/cards/f/FarmMarket.java` (+ `cards/m/Market.java`)
 
 - Alternate hand cast (non-mana alternate cost from hand):
-  - `addCastingOption(new AlternateHandCast(List.of(new PayLifeCost(N), new SacrificePermanentsCost(N, predicate))))`
+  - `addCastingOption(new AlternateHandCast(List.of(new PayLifeCost(N), SacrificePermanentCost.of(N, predicate, "description"))))`
   - `addCastingOption(new AlternateHandCast(List.of(new ExileCardsFromHandCastingCost(new CardColorPredicate(COLOR), "label"))))` — exile a matching card from hand rather than pay mana (Scars of the Veteran). Paid via cast-request `discardHandCardIndex`; multi-card costs use `discardHandCardIndices` alongside the first index (exiled, no discard triggers)
   - `addCastingOption(new AlternateHandCast(List.of(new ExileTopCardsFromGraveyardCastingCost(new CardColorPredicate(COLOR), "label", N))))` — exile the top N matching cards of **your graveyard** rather than pay mana (Spinning Darkness, `BLACK`/3). The cards are determined, not chosen: `SpellCastingService.findTopMatchingGraveyardCards` walks the graveyard from the top (the list's tail) and takes the first N matches, skipping non-matching cards. No cast-request payload, so — like evoke/prowl/overload — it must be forced explicitly via `TestCasts.playCardWithAlternateCost` (harness `castWithAlternateCost(player, cardIndex, targetId)`)
 - Chosen graveyard-card alternate cost:
   - `addCastingOption(new AlternateHandCast("{cost}", List.of(new ExileCardFromGraveyardCastingCost(new CardTypePredicate(CardType.CREATURE), "creature"))))` — pay mana and exile a chosen matching card from your graveyard rather than pay the spell's mana cost. The choice is the graveyard card the cost's `CostPayment` names (harness `castCreatureWithGraveyardExile`)
 
 - Emerge (sacrifice a creature; pay emerge mana cost reduced by its mana value):
-  - `addCastingOption(new AlternateHandCast("{cost}", List.of(new SacrificePermanentsCost(1, PermanentIsCreaturePredicate())), true))` — trailing `true` = `reduceManaBySacrificedManaValue` (generic only)
-  - Replaces normal mana cost; composed from an optional mana cost string and a list of further costs (`PayLifeCost`, `SacrificePermanentsCost`, `TapUntappedPermanentsCost`, `ReturnPermanentsCost`, `ExileCardsFromHandCastingCost`, `ExileTopCardsFromGraveyardCastingCost`)
+  - `addCastingOption(new AlternateHandCast("{cost}", List.of(SacrificePermanentCost.creature()), true))` — trailing `true` = `reduceManaBySacrificedManaValue` (generic only)
+  - Replaces normal mana cost; composed from an optional mana cost string and a list of further costs (`PayLifeCost`, `SacrificePermanentCost`, `TapMultiplePermanentsCost`, `ReturnPermanentToHandCost`, `ExileCardsFromHandCastingCost`, `ExileTopCardsFromGraveyardCastingCost`)
   - Example (sacrifice + life): `magical-vibes-card/d/src/main/java/com/github/laxika/magicalvibes/cards/d/DemonOfDeathsGate.java`
   - Example (mana + tap artifact): `magical-vibes-card/z/src/main/java/com/github/laxika/magicalvibes/cards/z/ZahidDjinnOfTheLamp.java`
-  - Example (mana + return basic land — the Alara Reborn Borderposts): `magical-vibes-card/f/src/main/java/com/github/laxika/magicalvibes/cards/f/FieldmistBorderpost.java` uses `new ReturnPermanentsCost(1, new PermanentAllOfPredicate(List.of(new PermanentIsLandPredicate(), new PermanentHasSupertypePredicate(CardSupertype.BASIC))))`
+  - Example (mana + return basic land — the Alara Reborn Borderposts): `magical-vibes-card/f/src/main/java/com/github/laxika/magicalvibes/cards/f/FieldmistBorderpost.java` uses `ReturnPermanentToHandCost.youControl(new PermanentAllOfPredicate(List.of(new PermanentIsLandPredicate(), new PermanentHasSupertypePredicate(CardSupertype.BASIC))), "basic land you control")`
 
 - Prowl ("Prowl {cost}" — an alternate hand cost gated on combat damage):
   - `addCastingOption(new AlternateHandCast("{cost}", CardSubtype.X))` — the second arg makes it prowl, gating the alternate cost on "you dealt combat damage to a player this turn with a source that had one of this spell's creature types"; pass the card's printed creature types, the engine reads the spell's current ones. For "with a Faerie or Rogue" (multiple qualifying subtypes) pass `Set.of(CardSubtype.FAERIE, CardSubtype.ROGUE)` instead. Read from the controller's `DamageHistory` combat records to players (`DamageHistory.bySubtype`), checked by `CastingCostService.prowlConditionMet`.

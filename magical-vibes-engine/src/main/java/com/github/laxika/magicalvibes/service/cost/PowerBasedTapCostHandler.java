@@ -41,6 +41,11 @@ public abstract class PowerBasedTapCostHandler<C extends PowerBasedTapCost> impl
     protected abstract PermanentTapPaymentSupport.TapStep step(CostContext context, C cost);
 
     @Override
+    public PermanentUse permanentUse() {
+        return PermanentUse.TAPS;
+    }
+
+    @Override
     public int count(CostContext context, C cost, int xValue) {
         return cost.requiredPower();
     }

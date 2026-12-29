@@ -10,11 +10,10 @@ import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -39,7 +38,7 @@ class AdditionalCostPaymentOrderTest extends BaseCardTest {
         card.addCastingCost(new PayLifeCost(1));
         card.addCastingCost(AnyOfCost.of(new PayLifeCost(5), new PayManaCost("{2}")));
         card.addCastingOption(new AlternateHandCast("{3}", List.of(
-                new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate()))));
+                SacrificePermanentCost.creature())));
         return card;
     }
 
@@ -90,7 +89,7 @@ class AdditionalCostPaymentOrderTest extends BaseCardTest {
         card.setType(CardType.ARTIFACT);
         card.setManaCost("{4}");
         card.addCastingOption(new AlternateHandCast(List.of(
-                new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate()))));
+                SacrificePermanentCost.creature())));
         harness.setHand(player1, List.of(card));
         harness.ensurePriority(player1);
 

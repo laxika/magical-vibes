@@ -7,9 +7,9 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 
@@ -22,7 +22,7 @@ public class SalvageTitan extends Card {
     public SalvageTitan() {
         // You may sacrifice three artifacts rather than pay this spell's mana cost.
         addCastingOption(new AlternateHandCast(List.of(
-                new SacrificePermanentsCost(3, new PermanentIsArtifactPredicate()))));
+                SacrificePermanentCost.of(3, new PermanentIsArtifactPredicate(), "artifacts"))));
 
         // Exile three artifact cards from your graveyard: Return this card from your graveyard to your hand.
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(

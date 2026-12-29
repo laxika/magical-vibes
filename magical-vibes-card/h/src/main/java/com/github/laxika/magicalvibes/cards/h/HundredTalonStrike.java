@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -24,9 +25,10 @@ public class HundredTalonStrike extends Card {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(1, 0))
                 .addSpellEffect(new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.target()));
-        // Splice onto Arcane—Tap an untapped white creature you control. The splice cost has no mana
-        // component, so only the tap filter is supplied.
-        addStaticEffect(new SpliceEffect(CardSubtype.ARCANE, "", new PermanentAllOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(), new PermanentColorInPredicate(Set.of(CardColor.WHITE))))));
+        // Splice onto Arcane—Tap an untapped white creature you control.
+        addStaticEffect(new SpliceEffect(CardSubtype.ARCANE, List.of(
+                new TapMultiplePermanentsCost(1, new PermanentAllOfPredicate(List.of(
+                        new PermanentIsCreaturePredicate(), new PermanentColorInPredicate(Set.of(CardColor.WHITE)))))
+                        .withDescription("white creature"))));
     }
 }

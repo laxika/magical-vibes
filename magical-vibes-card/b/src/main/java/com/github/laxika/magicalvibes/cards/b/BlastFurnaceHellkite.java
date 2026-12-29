@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingOpponentOfSourceControllerPredicate;
@@ -18,7 +18,7 @@ public class BlastFurnaceHellkite extends Card {
 
     public BlastFurnaceHellkite() {
         addCastingOption(AlternateHandCast.offering("{7}{R}{R}", List.of(
-                new SacrificePermanentsCost(1, new PermanentIsArtifactPredicate())
+                SacrificePermanentCost.of(1, new PermanentIsArtifactPredicate(), "an artifact")
         )));
 
         addStaticEffect(new GrantKeywordEffect(

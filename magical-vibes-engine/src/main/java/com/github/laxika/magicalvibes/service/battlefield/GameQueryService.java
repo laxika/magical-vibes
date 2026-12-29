@@ -42,7 +42,6 @@ import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.MiracleCost;
@@ -2450,8 +2449,7 @@ public class GameQueryService {
                     && grant.nonManaCost() instanceof ReturnPermanentToHandCost returnCost
                     && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData,
                             playerId)) {
-                return Optional.of(new AlternateHandCast(grant.manaCost(),
-                        List.of(new ReturnPermanentsCost(returnCost.count(), returnCost.filter()))));
+                return Optional.of(new AlternateHandCast(grant.manaCost(), List.of(returnCost)));
             }
         }
         return Optional.empty();

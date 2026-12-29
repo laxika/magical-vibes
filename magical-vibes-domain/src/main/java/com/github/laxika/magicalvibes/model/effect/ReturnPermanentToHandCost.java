@@ -24,8 +24,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
  * @param anyController               whether a permanent any player controls may be returned (a resolution ransom
  *                                    only)
  * @param count                       how many are returned ("return two Forests you control to their owner's hand"),
- *                                    all of them by the one instruction; more than one as an activation cost or a
- *                                    resolution ransom, not as a spell's additional cost
+ *                                    all of them by the one instruction; more than one as an activation cost, a
+ *                                    resolution ransom or a cost a casting option lists ("return two Islands you
+ *                                    control"), not as a spell's own additional cost
  * @param tracksReturnedPermanent     whether the returned permanent is kept on the ability's stack entry, so
  *                                    {@code Subjects.paidAsCost()} names it as it last existed on the battlefield
  *                                    (CR 608.2h: "unless that land had a nonbasic land type"); a single

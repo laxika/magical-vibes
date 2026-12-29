@@ -18,6 +18,22 @@ import java.util.UUID;
  */
 public interface ChosenPermanentsCostHandler<C extends CostEffect> extends CostHandler<C> {
 
+    /** What paying a cost does to the permanents chosen for it, as far as they could pay another cost too. */
+    enum PermanentUse {
+
+        /** Taps them: they can't be tapped for another cost, but may leave for one paid later. */
+        TAPS,
+
+        /** Moves them off the battlefield: they can't leave for another cost. */
+        MOVES,
+
+        /** Neither, so they may pay any other cost as well. */
+        KEEPS
+    }
+
+    /** What paying this cost does to the permanents chosen for it. */
+    PermanentUse permanentUse();
+
     /** How much paying {@code cost} with the X {@code xValue} takes, the amount its choice counts down. */
     int count(CostContext context, C cost, int xValue);
 

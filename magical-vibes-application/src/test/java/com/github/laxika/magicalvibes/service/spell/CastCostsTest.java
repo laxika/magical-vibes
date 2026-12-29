@@ -4,8 +4,12 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.service.cost.ChosenCost;
+import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
@@ -27,8 +31,6 @@ import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
-import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -40,7 +42,6 @@ import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
@@ -115,7 +116,7 @@ class CastCostsTest {
     void flashbackListsItsObjectCostsInOrder() {
         UUID ownerId = UUID.randomUUID();
         Card spell = graveyardCard(ownerId, new FlashbackCast("{1}{R}", List.of(
-                new SacrificePermanentsCost(1, null), new TapUntappedPermanentsCost(2, null),
+                SacrificePermanentCost.of(1, null, "a permanent"), new TapMultiplePermanentsCost(2, null),
                 new DiscardCardCastingCost())));
 
         List<CastCosts.PayableCost> parts = castCosts(null).payableCosts(gameData, ownerId, spell,
@@ -338,13 +339,13 @@ class CastCostsTest {
     void objectsForJoinsPartsInOrder() {
         UUID first = UUID.randomUUID();
         UUID second = UUID.randomUUID();
-        List<CastCosts.PayableCost> parts = CastCosts.parts(List.of(new SacrificePermanentsCost(1, null),
-                new TapUntappedPermanentsCost(1, null), new SacrificePermanentsCost(1, null)));
+        List<CastCosts.PayableCost> parts = CastCosts.parts(List.of(SacrificePermanentCost.of(1, null, "a permanent"),
+                new TapMultiplePermanentsCost(1, null), SacrificePermanentCost.of(1, null, "a permanent")));
 
         CastCosts.PartObjects sacrificed = CastCosts.objectsFor(parts, List.of(
                 CostPayment.permanent(CostKey.permission(2), second), CostPayment.permanent(CostKey.permission(1),
                         UUID.randomUUID()), CostPayment.permanent(CostKey.permission(0), first)),
-                SacrificePermanentsCost.class);
+                SacrificePermanentCost.class);
 
         assertThat(sacrificed.permanents()).containsExactly(first, second);
     }
@@ -428,7 +429,7 @@ class CastCostsTest {
     @DisplayName("An alternative cost lists each of its costs that takes objects as its own part, in order")
     void alternativeCostListsItsObjectCostsInOrder() {
         HandAlternativeCost alternative = HandAlternativeCost.printed(new AlternateHandCast("{1}", List.of(
-                new SacrificePermanentsCost(2, null), new PayLifeCost(2),
+                SacrificePermanentCost.of(2, null, "permanents"), new PayLifeCost(2),
                 new ExileCardsFromHandCastingCost(null, "blue", 2), new DiscardCardCastingCost(),
                 new DiscardCardCastingCost(), new ExileCardFromGraveyardCastingCost(null, null))));
 
@@ -475,7 +476,7 @@ class CastCostsTest {
     @DisplayName("A cast lists the parts of the alternative cost it pays, and none when it pays none")
     void castListsThePaidAlternativeCostsParts() {
         HandAlternativeCost alternative = HandAlternativeCost.printed(new AlternateHandCast(List.of(
-                new TapUntappedPermanentsCost(1, null))));
+                new TapMultiplePermanentsCost(1, null))));
         CastCosts castCosts = castCosts(null);
 
         assertThat(castCosts.payableCosts(gameData, UUID.randomUUID(), card,
@@ -493,7 +494,7 @@ class CastCostsTest {
         card.addStaticEffect(new KickerEffect(new PermanentIsLandPredicate(), "a land"));
         card.addCastingCost(new BeholdAndExileCost(CardSubtype.DRAGON));
         HandAlternativeCost alternative = HandAlternativeCost.printed(new AlternateHandCast(List.of(
-                new TapUntappedPermanentsCost(1, null))));
+                new TapMultiplePermanentsCost(1, null))));
         CastCosts.CastChoices choices = new CastCosts.CastChoices(alternative, null, true, false);
         CastCosts castCosts = imposingCastCosts();
         CostPayment tapped = CostPayment.permanent(CostKey.alternativeCost(0), PERMANENT);
@@ -780,23 +781,29 @@ class CastCostsTest {
     }
 
     @Test
-    @DisplayName("An instant lists the cards it may reveal to splice, then one part per thing hand splice costs do")
-    void spliceListsRevealThenPermanentActions() {
+    @DisplayName("An instant lists the cards it may reveal to splice, then the permanents each revealed card's cost takes")
+    void spliceListsRevealThenRevealedCosts() {
         UUID playerId = UUID.randomUUID();
         card.setType(CardType.INSTANT);
         card.setSubtypes(List.of(CardSubtype.ARCANE));
         gameData.playerHands.put(playerId, new ArrayList<>(List.of(card,
-                spliceCard(new ReturnPermanentsCost(1, new PermanentIsCreaturePredicate())),
-                spliceCard(new SacrificePermanentsCost(2, new PermanentIsLandPredicate())))));
+                spliceCard(ReturnPermanentToHandCost.youControl(new PermanentIsCreaturePredicate(), "creature you control")),
+                spliceCard(SacrificePermanentCost.of(2, new PermanentIsLandPredicate(), "lands")),
+                spliceCard(new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate())))));
 
         List<CastCosts.PayableCost> parts = castCosts(null).payableCosts(gameData, playerId, card,
-                offering(null, null));
+                splicing(List.of(2, 1)));
 
         assertThat(parts).extracting(CastCosts.PayableCost::key).containsExactly(CastCosts.SPLICE_REVEAL,
                 CostKey.of(CostKey.Group.SPLICE, 1), CostKey.of(CostKey.Group.SPLICE, 2));
         assertThat(parts).extracting(CastCosts.PayableCost::action)
                 .containsExactly(CostAction.REVEAL, CostAction.SACRIFICE, CostAction.RETURN_TO_HAND);
+        assertThat(parts).extracting(CastCosts.PayableCost::count).containsExactly(0, 2, 1);
         assertThat(parts.getFirst().handCards()).isEqualTo(Takes.ANY);
+    }
+
+    private static CastCosts.CastChoices splicing(List<Integer> handCards) {
+        return new CastCosts.CastChoices(null, null, false, false, List.of(), handCards);
     }
 
     @Test
@@ -815,38 +822,43 @@ class CastCostsTest {
     }
 
     @Test
-    @DisplayName("Splice permanents named per action are read back in the order the revealed cards' costs take them")
-    void splicePermanentsRoundTripInCostOrder() {
-        UUID playerId = UUID.randomUUID();
-        card.setType(CardType.INSTANT);
-        card.setSubtypes(List.of(CardSubtype.ARCANE));
-        SpliceEffect returning = SpliceEffect.returning(CardSubtype.ARCANE, new PermanentIsCreaturePredicate());
+    @DisplayName("Splice permanents are named for the costs that take them, in order, extra ones for the last cost")
+    void splicePermanentsAreNamedPerCost() {
         SpliceEffect sacrificing = new SpliceEffect(CardSubtype.ARCANE,
-                List.of(new SacrificePermanentsCost(2, new PermanentIsLandPredicate())));
-        Card returnCard = new Card();
-        returnCard.addStaticEffect(returning);
-        Card sacrificeCard = new Card();
-        sacrificeCard.addStaticEffect(sacrificing);
-        gameData.playerHands.put(playerId, new ArrayList<>(List.of(card, returnCard, sacrificeCard)));
-        List<CastCosts.PayableCost> parts = castCosts(null).payableCosts(gameData, playerId, card,
-                offering(null, null));
+                List.of(SacrificePermanentCost.of(2, new PermanentIsLandPredicate(), "lands")));
+        SpliceEffect lifePaying = new SpliceEffect(CardSubtype.ARCANE, List.of(new PayLifeCost(1)));
+        SpliceEffect returning = new SpliceEffect(CardSubtype.ARCANE, List.of(
+                ReturnPermanentToHandCost.youControl(new PermanentIsCreaturePredicate(), "creature you control")));
         UUID land = UUID.randomUUID();
         UUID otherLand = UUID.randomUUID();
-        List<SpliceEffect> revealed = List.of(sacrificing, returning);
+        UUID extra = UUID.randomUUID();
+        List<SpliceEffect> revealed = List.of(sacrificing, lifePaying, returning);
 
-        List<CostPayment> payments = CastCosts.splicePayments(parts, revealed, List.of(land, otherLand, PERMANENT));
-
-        assertThat(payments).containsExactly(
+        assertThat(CastCosts.splicePayments(revealed, List.of(land, otherLand, PERMANENT, extra))).containsExactly(
                 CostPayment.permanents(CostKey.of(CostKey.Group.SPLICE, 1), List.of(land, otherLand)),
-                CostPayment.permanents(CostKey.of(CostKey.Group.SPLICE, 2), List.of(PERMANENT)));
-        assertThat(CastCosts.splicePermanents(parts, payments, revealed, "Host"))
-                .containsExactly(land, otherLand, PERMANENT);
-        assertThatThrownBy(() -> CastCosts.splicePermanents(parts,
-                List.of(CostPayment.permanents(CostKey.of(CostKey.Group.SPLICE, 1), List.of(land)),
-                        CostPayment.permanents(CostKey.of(CostKey.Group.SPLICE, 2), List.of(PERMANENT, otherLand))),
-                revealed, "Host"))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Must choose 3 permanents for the splice cost of Host");
+                CostPayment.permanents(CostKey.of(CostKey.Group.SPLICE, 2), List.of(PERMANENT, extra)));
+        assertThat(CastCosts.splicePayments(revealed, List.of(land))).containsExactly(
+                CostPayment.permanents(CostKey.of(CostKey.Group.SPLICE, 1), List.of(land)));
+        assertThat(CastCosts.splicePayments(List.of(lifePaying), List.of(land))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each cost gets the permanents its own part's payment names, equal costs apart, the others none")
+    void chosenCostsTakeTheirOwnPayments() {
+        CostEffect sacrifice = SacrificePermanentCost.creature();
+        CostEffect sameSacrifice = SacrificePermanentCost.creature();
+        CostEffect life = new PayLifeCost(1);
+        List<CostEffect> costs = List.of(sacrifice, life, sameSacrifice);
+        UUID other = UUID.randomUUID();
+
+        assertThat(CastCosts.chosenCosts(costs, CastCosts.parts(costs), List.of(
+                CostPayment.permanent(CostKey.permission(1), other),
+                CostPayment.permanent(CostKey.permission(0), PERMANENT)))).containsExactly(
+                new ChosenCost(sacrifice, CostObjects.permanents(List.of(PERMANENT))),
+                new ChosenCost(life, CostObjects.NONE),
+                new ChosenCost(sameSacrifice, CostObjects.permanents(List.of(other))));
+        assertThat(CastCosts.chosenCosts(costs, CastCosts.parts(costs), List.of()))
+                .isEqualTo(ChosenCost.withoutObjects(costs));
     }
 
     @Test
@@ -859,15 +871,16 @@ class CastCostsTest {
         card.setType(CardType.INSTANT);
         card.setSubtypes(List.of(CardSubtype.ARCANE));
         card.addStaticEffect(KickerEffect.tap(new PermanentIsLandPredicate(), "an untapped land"));
-        Card spliceCard = spliceCard(new TapUntappedPermanentsCost(1, null));
+        Card spliceCard = spliceCard(new TapMultiplePermanentsCost(1, null));
         gameData.playerHands.put(playerId, new ArrayList<>(List.of(card, spliceCard)));
         CastCosts castCosts = new CastCosts(null, ADDITIONAL_COSTS, costs);
+        CastCosts.CastChoices choices = new CastCosts.CastChoices(null, null, true, false, List.of(), List.of(1));
 
-        assertThatCode(() -> castCosts.validate(gameData, playerId, card, CHOICES,
+        assertThatCode(() -> castCosts.validate(gameData, playerId, card, choices,
                 List.of(CostPayment.permanent(CostKey.of(CostKey.Group.CASUALTY, 0), PERMANENT),
                         CostPayment.permanent(KICKER, PERMANENT))))
                 .doesNotThrowAnyException();
-        assertThatThrownBy(() -> castCosts.validate(gameData, playerId, card, CHOICES,
+        assertThatThrownBy(() -> castCosts.validate(gameData, playerId, card, choices,
                 List.of(CostPayment.permanents(CostKey.of(CostKey.Group.SPLICE, 1), List.of(PERMANENT)),
                         CostPayment.permanent(KICKER, PERMANENT))))
                 .isInstanceOf(IllegalArgumentException.class)

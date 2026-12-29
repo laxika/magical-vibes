@@ -73,7 +73,7 @@ class DemonOfDeathsGateTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castCreatureWithAlternateCost(player1, 0, List.of(child, knight)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("sacrifice exactly 3");
+                .hasMessageContaining("Must sacrifice 3 permanents");
     }
 
     @Test
@@ -89,7 +89,7 @@ class DemonOfDeathsGateTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castCreatureWithAlternateCost(player1, 0, List.of(child, knight, bears)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("does not match");
+                .hasMessageContaining("must be a matching permanent");
     }
 
     @Test

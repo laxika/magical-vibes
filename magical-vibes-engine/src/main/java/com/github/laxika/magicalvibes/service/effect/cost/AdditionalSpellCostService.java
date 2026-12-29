@@ -2117,9 +2117,7 @@ public class AdditionalSpellCostService {
      */
     public List<UUID> costPermanentCandidates(GameData gameData, UUID playerId, CostEffect cost) {
         Predicate<Permanent> fits = switch (cost) {
-            case SacrificePermanentCost sacrifice -> permanent -> predicateEvaluationService
-                    .matchesPermanentPredicate(gameData, permanent, sacrifice.filter())
-                    && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent);
+            case SacrificePermanentCost sacrifice -> handlerCandidates(gameData, playerId, sacrifice);
             case TapMultiplePermanentsCost tap -> handlerCandidates(gameData, playerId, tap);
             case TapAnyNumberOfPermanentsCost tap -> handlerCandidates(gameData, playerId, tap);
             case TapCreaturesForManaCost tap -> handlerCandidates(gameData, playerId, tap);

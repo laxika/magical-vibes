@@ -98,7 +98,7 @@ class AmazingSpiderGirlTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreatureWithAlternateCost(
                 player1, 0, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not found on your battlefield");
+                .hasMessageContaining("permanents you control");
 
         harness.assertOnBattlefield(player2, "Amazing Spider-Girl");
         harness.assertInHand(player1, "Amazing Spider-Girl");

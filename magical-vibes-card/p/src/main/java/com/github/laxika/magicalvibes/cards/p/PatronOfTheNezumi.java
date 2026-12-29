@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -21,7 +21,7 @@ public class PatronOfTheNezumi extends Card {
 
     public PatronOfTheNezumi() {
         addCastingOption(AlternateHandCast.offering("{5}{B}{B}", List.of(
-                new SacrificePermanentsCost(1, new PermanentHasSubtypePredicate(CardSubtype.RAT))
+                SacrificePermanentCost.of(1, new PermanentHasSubtypePredicate(CardSubtype.RAT), "a Rat")
         )));
         // Whenever a permanent is put into an opponent's graveyard, that player loses 1 life.
         // The slot bakes the graveyard's owner as the entry's target, so TARGET_PLAYER is "that player".

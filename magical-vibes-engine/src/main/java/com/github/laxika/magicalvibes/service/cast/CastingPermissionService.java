@@ -82,7 +82,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayLandsFromTopOfLibraryEffe
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlotNonlandCardsFromTopOfLibraryEffect;
@@ -3316,28 +3315,8 @@ public class CastingPermissionService {
         if (counterCost.isPresent()) {
             return hasSufficientCountersAmongControlledCreatures(gameData, playerId, counterCost.getAsInt());
         }
-        if (!optionCosts.canPayAll(gameData, playerId, card, permission.additionalCosts(), 0)) {
-            return false;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
-        for (CostEffect cost : permission.additionalCosts()) {
-            if (!(cost instanceof CastingCost)) {
-                continue;
-            }
-            if (!(cost instanceof SacrificePermanentsCost sacrificeCost)) {
-                return false;
-            }
-            long matching = battlefield.stream()
-                    .filter(permanent -> gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
-                    .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                            permanent, sacrificeCost.filter(),
-                            FilterContext.of(gameData).withSourceControllerId(playerId)))
-                    .count();
-            if (matching < sacrificeCost.count()) {
-                return false;
-            }
-        }
-        return true;
+        return optionCosts.canPayAll(gameData, playerId, card, permission.additionalCosts(), 0)
+                && permission.additionalCosts().stream().noneMatch(CastingCost.class::isInstance);
     }
 
     /** Returns the additional casting costs imposed by the selected top-library permission. */

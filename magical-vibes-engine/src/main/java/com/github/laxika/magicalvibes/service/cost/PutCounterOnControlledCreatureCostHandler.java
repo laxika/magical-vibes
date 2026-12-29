@@ -43,6 +43,11 @@ public class PutCounterOnControlledCreatureCostHandler
         return PutCounterOnControlledCreatureCost.class;
     }
 
+    @Override
+    public PermanentUse permanentUse() {
+        return PermanentUse.KEEPS;
+    }
+
     /** How many counters the cost puts, with the X {@code xValue}. */
     public int amount(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue) {
         if (cost.amount() instanceof Fixed fixed) {

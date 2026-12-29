@@ -601,8 +601,8 @@ class AdditionalSpellCostServiceTest {
             SacrificePermanentCost cost = SacrificePermanentCost.of(2, new PermanentIsCreaturePredicate());
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), any(Permanent.class),
                     eq(cost.filter()))).thenReturn(true);
-            when(gameQueryService.canChooseToSacrificeForCosts(gd, permanent)).thenReturn(true);
-            when(gameQueryService.canChooseToSacrificeForCosts(gd, other)).thenReturn(false);
+            when(gameQueryService.canChooseToSacrificeForCosts(gd, permanent, cost.filter())).thenReturn(true);
+            when(gameQueryService.canChooseToSacrificeForCosts(gd, other, cost.filter())).thenReturn(false);
 
             assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(permanent.getId());
         }

@@ -68,6 +68,11 @@ public abstract class ChosenCountersCostHandler<C extends CostEffect> implements
     }
 
     @Override
+    public PermanentUse permanentUse() {
+        return PermanentUse.KEEPS;
+    }
+
+    @Override
     public int count(CostContext context, C cost, int xValue) {
         int counters = counters(cost, xValue);
         return fromOnePermanent(cost) ? (counters > 0 ? 1 : 0) : counters;

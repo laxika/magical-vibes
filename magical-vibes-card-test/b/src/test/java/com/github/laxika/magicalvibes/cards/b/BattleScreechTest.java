@@ -94,7 +94,7 @@ class BattleScreechTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFlashbackWithTapCost(player1, 0,
                 List.of(first.getId(), second.getId(), nonwhite.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("required filter");
+                .hasMessageContaining("does not match the tap cost");
 
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
@@ -116,7 +116,7 @@ class BattleScreechTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFlashbackWithTapCost(player1, 0,
                 List.of(first.getId(), second.getId(), land.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("required filter");
+                .hasMessageContaining("does not match the tap cost");
 
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
@@ -140,7 +140,7 @@ class BattleScreechTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFlashbackWithTapCost(player1, 0,
                 List.of(second.getId(), third.getId(), first.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("already tapped");
+                .hasMessageContaining("already tapped permanent");
 
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isFalse();
@@ -152,7 +152,7 @@ class BattleScreechTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFlashbackWithTapCost(player1, 0,
                 List.of(first.getId(), second.getId(), opponentCreature.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not found on your battlefield");
+                .hasMessageContaining("permanents you control");
 
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
@@ -172,7 +172,7 @@ class BattleScreechTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFlashbackWithTapCost(player1, 0,
                 List.of(first.getId(), first.getId(), second.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("already tapped");
+                .hasMessageContaining("Duplicate permanents chosen to tap");
 
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
@@ -192,7 +192,7 @@ class BattleScreechTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFlashbackWithTapCost(player1, 0,
                 List.of(blueCreature.getId(), whiteCreature.getId(), anotherWhiteCreature.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Tap target does not match the required filter");
+                .hasMessageContaining("does not match the tap cost");
 
         assertThat(blueCreature.isTapped()).isFalse();
         assertThat(whiteCreature.isTapped()).isFalse();
@@ -214,7 +214,7 @@ class BattleScreechTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFlashbackWithTapCost(player1, 0,
                 List.of(tappedWhiteCreature.getId(), whiteCreature.getId(), anotherWhiteCreature.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Permanent is already tapped");
+                .hasMessageContaining("already tapped permanent");
 
         assertThat(tappedWhiteCreature.isTapped()).isTrue();
         assertThat(whiteCreature.isTapped()).isFalse();

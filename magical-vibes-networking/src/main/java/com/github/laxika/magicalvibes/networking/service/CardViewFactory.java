@@ -10,9 +10,9 @@ import com.github.laxika.magicalvibes.model.CastingOption;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.FlashforwardCast;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
-import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -237,9 +237,9 @@ public class CardViewFactory {
         return new AlternativeCostView(cost.id(), cost.label(),
                 option.manaCostString(),
                 option.life(),
-                option.getCost(SacrificePermanentsCost.class).map(SacrificePermanentsCost::count).orElse(0),
-                option.getCost(TapUntappedPermanentsCost.class).map(TapUntappedPermanentsCost::count).orElse(0),
-                option.getCost(ReturnPermanentsCost.class).map(ReturnPermanentsCost::count).orElse(0),
+                option.getCost(SacrificePermanentCost.class).map(SacrificePermanentCost::count).orElse(0),
+                option.getCost(TapMultiplePermanentsCost.class).map(TapMultiplePermanentsCost::fixedCount).orElse(0),
+                option.getCost(ReturnPermanentToHandCost.class).map(ReturnPermanentToHandCost::count).orElse(0),
                 exileHandCount, exileHandLabel, !discardHandCosts.isEmpty(), revealHandCost.isPresent(),
                 cost.energyPayment(), cost.collectEvidenceAmount(),
                 cost.source() == HandAlternativeCost.Source.BESTOW);

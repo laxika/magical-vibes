@@ -3,10 +3,9 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetOnTopOfLibraryEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -17,7 +16,7 @@ public class LashweedLurker extends Card {
 
     public LashweedLurker() {
         addCastingOption(new AlternateHandCast("{5}{G}{U}", List.of(
-                new SacrificePermanentsCost(1, new PermanentIsCreaturePredicate())
+                SacrificePermanentCost.creature()
         ), true));
 
         target(TargetFilters.nonlandPermanent())

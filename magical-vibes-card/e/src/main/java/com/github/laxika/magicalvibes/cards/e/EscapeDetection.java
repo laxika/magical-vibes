@@ -4,9 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.condition.Freerunning;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -24,7 +24,8 @@ public class EscapeDetection extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentColorInPredicate(Set.of(CardColor.BLUE))));
         addCastingOption(new AlternateHandCast(
-                List.of(new ReturnPermanentsCost(1, blueCreature)), new Freerunning(), false));
+                List.of(ReturnPermanentToHandCost.youControl(blueCreature, "blue creature you control")),
+                new Freerunning(), false));
 
         target(TargetFilters.creature())
                 .addSpellEffect(ReturnToHandEffect.target())

@@ -36,6 +36,11 @@ public class ExilePermanentCostHandler implements ChosenPermanentsCostHandler<Ex
     }
 
     @Override
+    public PermanentUse permanentUse() {
+        return PermanentUse.MOVES;
+    }
+
+    @Override
     public int count(CostContext context, ExilePermanentCost cost, int xValue) {
         return 1;
     }

@@ -38,6 +38,11 @@ public class UnattachEquipmentFromSourceCostHandler
     }
 
     @Override
+    public PermanentUse permanentUse() {
+        return PermanentUse.KEEPS;
+    }
+
+    @Override
     public int count(CostContext context, UnattachEquipmentFromSourceCost cost, int xValue) {
         return 1;
     }

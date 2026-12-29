@@ -50,6 +50,11 @@ public class UntapMultiplePermanentsCostHandler implements ChosenPermanentsCostH
     }
 
     @Override
+    public PermanentUse permanentUse() {
+        return PermanentUse.KEEPS;
+    }
+
+    @Override
     public int count(CostContext context, UntapMultiplePermanentsCost cost, int xValue) {
         return cost.count();
     }

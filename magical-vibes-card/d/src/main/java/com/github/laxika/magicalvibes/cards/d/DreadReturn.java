@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
@@ -32,7 +32,7 @@ public class DreadReturn extends Card {
                 .build());
 
         addCastingOption(new FlashbackCast(List.of(
-                new SacrificePermanentsCost(3, new PermanentIsCreaturePredicate())
+                SacrificePermanentCost.of(3, new PermanentIsCreaturePredicate(), "creatures")
         )));
     }
 }

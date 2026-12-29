@@ -121,7 +121,8 @@ public final class AiCastPayment {
         }
         CastCosts.CastChoices choices = new CastCosts.CastChoices(paidAlternativeCost(gameQueryService, gameData, playerId,
                 step.cast(), step.face()),
-                step.cast().castSource(), request.kicked(), request.buyback(), request.repeatedAdditionalCosts());
+                step.cast().castSource(), request.kicked(), request.buyback(), request.repeatedAdditionalCosts(),
+                request.payment(CastCosts.SPLICE_REVEAL).handCardIndices());
         Set<CostKey> givingUp = castingCostService.payableCosts(gameData, playerId, step.face(), choices).stream()
                 .filter(part -> part.action() == CostAction.SACRIFICE || part.action() == CostAction.EXILE_PERMANENT
                         || part.action() == CostAction.RETURN_TO_HAND)

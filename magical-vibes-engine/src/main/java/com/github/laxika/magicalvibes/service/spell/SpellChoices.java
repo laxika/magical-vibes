@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.spell;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
+import com.github.laxika.magicalvibes.service.cost.ChosenCost;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 
 import java.util.List;
@@ -23,7 +24,7 @@ import java.util.UUID;
  * @param casualtyValues                         the casualty values the request pays, one per casualty creature
  * @param casualtyCreatureIds                    the creatures sacrificed for casualty
  * @param pendingSpliceCosts                     the splice abilities of the cards spliced onto the spell
- * @param spliceCostPermanentIds                 the permanents the splice costs name
+ * @param spliceCosts                            the splice costs of those cards with the permanents that pay them
  * @param repeatedAdditionalCosts                the repetitions of a repeatable cost still to pay, empty once
  *                                               multikicker's payments are bound to the extra targets
  * @param escalateManaSuffix                     the mana added for tiered, escalate, repeated, spree and unpaid behold
@@ -48,7 +49,7 @@ record SpellChoices(int extraTargetCount, int perTargetCost, boolean hasXCost, S
                     List<CardEffect> filteredSpellEffects, boolean hasCreatureSpellAdditionalCountersCost,
                     AdditionalSpellCostService.ExtractedCosts additionalCosts, List<Integer> casualtyValues,
                     List<UUID> casualtyCreatureIds, List<SpliceEffect> pendingSpliceCosts,
-                    List<UUID> spliceCostPermanentIds, List<String> repeatedAdditionalCosts, String escalateManaSuffix,
+                    List<ChosenCost> spliceCosts, List<String> repeatedAdditionalCosts, String escalateManaSuffix,
                     AdditionalSpellCostService.CostSelection costSelection, boolean collectEvidenceCostPaid,
                     boolean teamworkCostPaid, SpellCastingService.BeholdPowerSnapshot beholdPowerSnapshot,
                     boolean wasModal, int modeEncoding, Integer modalModeCount, boolean preservePrintedModeManaCost,

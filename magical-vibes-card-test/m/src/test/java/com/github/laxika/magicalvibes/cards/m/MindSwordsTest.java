@@ -181,7 +181,7 @@ class MindSwordsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of(swamp.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("required filter");
+                .hasMessageContaining("must be a creature");
         harness.assertOnBattlefield(player1, "Swamp");
         harness.assertInHand(player1, "Mind Swords");
     }

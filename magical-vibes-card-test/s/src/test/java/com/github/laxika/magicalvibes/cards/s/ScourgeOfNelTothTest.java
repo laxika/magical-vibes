@@ -49,7 +49,7 @@ class ScourgeOfNelTothTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromGraveyardWithSacrifices(
                 player1, 0, null, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("choose exactly 2 permanents");
+                .hasMessageContaining("Must sacrifice 2 permanents");
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
         harness.assertInGraveyard(player1, "Scourge of Nel Toth");
@@ -67,7 +67,7 @@ class ScourgeOfNelTothTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromGraveyardWithSacrifices(
                 player1, 0, null, List.of(creature.getId(), creature.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Duplicate permanents");
+                .hasMessageContaining("Duplicate sacrifice targets");
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Blood Bairn");

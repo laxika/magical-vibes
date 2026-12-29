@@ -7,12 +7,9 @@ import com.github.laxika.magicalvibes.model.effect.CostEffect;
  */
 public sealed interface CastingCost extends CostEffect permits DiscardCardCastingCost,
         DiscardXCardsCastingCost,
-        SacrificePermanentsCost,
-        SacrificeXPermanentsCastingCost,
-        TapUntappedPermanentsCost, ReturnPermanentsCost, ExileCardsFromHandCastingCost,
+        ExileCardsFromHandCastingCost,
         ExileTopCardsFromGraveyardCastingCost, ExileCardFromGraveyardCastingCost,
         ExileXCardsFromGraveyardCastingCost, ExileNCardsFromGraveyardCastingCost,
-        ExilePermanentCastingCost,
         EachOpponentGainsLifeCastingCost,
         RevealCardsFromHandCastingCost, RemoveCountersFromControlledCreaturesCastingCost,
         RemoveXCountersFromControlledPermanentsCastingCost {

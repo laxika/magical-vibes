@@ -10,4 +10,9 @@ import com.github.laxika.magicalvibes.model.effect.CostEffect;
  * @param <C> the cost record this handler pays
  */
 public interface SacrificeCostHandler<C extends CostEffect> extends ChosenPermanentsCostHandler<C> {
+
+    @Override
+    default PermanentUse permanentUse() {
+        return PermanentUse.MOVES;
+    }
 }

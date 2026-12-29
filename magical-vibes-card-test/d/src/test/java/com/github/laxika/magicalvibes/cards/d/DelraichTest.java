@@ -59,7 +59,7 @@ class DelraichTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castCreatureWithAlternateCost(player1, 0, List.of(smugglers, ghoul)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("sacrifice exactly 3");
+                .hasMessageContaining("Must sacrifice 3 permanents");
     }
 
     @Test
@@ -74,7 +74,7 @@ class DelraichTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castCreatureWithAlternateCost(player1, 0, List.of(smugglers, ghoul, volunteers)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("does not match");
+                .hasMessageContaining("must be a matching permanent");
     }
 
     @Test
@@ -89,7 +89,7 @@ class DelraichTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castCreatureWithAlternateCost(player1, 0, List.of(smugglers, ghoul, blackMarket)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("does not match");
+                .hasMessageContaining("must be a matching permanent");
     }
 
     @Test
@@ -141,7 +141,7 @@ class DelraichTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castCreatureWithAlternateCost(player1, 0, List.of(smugglers, ghoul, persuader)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not found on your battlefield");
+                .hasMessageContaining("permanents you control");
 
         harness.assertInHand(player1, "Delraich");
         harness.assertOnBattlefield(player1, "Bog Smugglers");

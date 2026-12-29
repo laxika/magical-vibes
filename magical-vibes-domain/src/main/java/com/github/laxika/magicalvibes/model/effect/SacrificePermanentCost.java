@@ -10,7 +10,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * three artifacts", "sacrifice two lands") are {@link #of(int, PermanentPredicate)}. "Sacrifice a creature" is
  * {@link #creature()} and "Sacrifice another creature" {@link #anotherCreature()}; the {@code tracking…} and
  * {@link #snapshottingPermanent()} withers add what the ability remembers about the sacrificed permanent. A spell's single
- * sacrifice is chosen through the cast's sacrifice id, a spell's multiple sacrifice through its sacrifice id list.
+ * sacrifice is chosen through the cast's sacrifice id, a spell's multiple sacrifice through its sacrifice id list, and
+ * one a casting option lists through that cost's {@code CostPayment}.
  *
  * <p>The count forms ({@link Form}) sacrifice a number of permanents that isn't fixed by the card: any number or up to
  * N ({@link #anyNumber}, {@link #upTo}), an announced X ({@link #x}), all matching ones ({@link #all}) or half of them,
@@ -70,8 +71,8 @@ public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel 
          */
         ANY_NUMBER,
         /**
-         * X permanents, X announced as the ability is activated (CR 107.3a, 601.2b via 602.2b) and bounded by the
-         * matching permanents; an activated ability's cost only.
+         * X permanents, X announced as the spell is cast or the ability is activated (CR 107.3a, 601.2b, 602.2b) and
+         * bounded by the matching permanents; as a spell's cost, one its casting option lists.
          */
         X,
         /**
@@ -183,7 +184,10 @@ public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel 
         return form(Form.ANY_NUMBER, maximum, filter, false);
     }
 
-    /** "Sacrifice X [permanents matching {@code filter}]", X announced as the ability is activated (Springjack Pasture). */
+    /**
+     * "Sacrifice X [permanents matching {@code filter}]", X announced as the ability is activated (Springjack Pasture)
+     * or the spell is cast (Firecat Blitz).
+     */
     public static SacrificePermanentCost x(PermanentPredicate filter) {
         return form(Form.X, 1, filter, false);
     }
@@ -342,7 +346,8 @@ public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel 
 
     /**
      * The permanents the payer chooses among: an exact, any-number or half sacrifice's filter; none for the X form
-     * (paid through its own activation choice, never a spell's sacrifice id) or the all form (no choice).
+     * (paid through its own activation choice or a casting option's payment, never a spell's sacrifice id) or the all
+     * form (no choice).
      */
     @Override
     public PermanentPredicate consumedPermanentFilter() {

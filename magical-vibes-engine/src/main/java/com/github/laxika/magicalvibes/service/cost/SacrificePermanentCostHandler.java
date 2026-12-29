@@ -82,7 +82,7 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
     @Override
     public Optional<GameText> check(CostContext context, SacrificePermanentCost cost, int xValue, CostObjects objects) {
         if (context.purpose() == CostPurpose.SPELL_CAST) {
-            return checkForSpell(context, cost, objects.permanentIds());
+            return checkForSpell(context, cost, xValue, objects.permanentIds());
         }
         requirePayableForm(context, cost);
         if (cost.allForm()) {
@@ -230,11 +230,9 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
      * caster reads: the count the cost takes, no permanent twice, and each one a permanent of the cost's kind the
      * caster could sacrifice to cast the spell ({@link PermanentSacrificePaymentSupport#checkChosenForSpell}).
      */
-    private Optional<GameText> checkForSpell(CostContext context, SacrificePermanentCost cost, List<UUID> ids) {
+    private Optional<GameText> checkForSpell(CostContext context, SacrificePermanentCost cost, int xValue, List<UUID> ids) {
         String spell = context.source().getName();
         switch (cost.form()) {
-            case X -> throw new IllegalStateException(
-                    "Sacrificing an announced X permanents is an activated ability's cost only");
             case ALL -> {
                 if (!canPay(context, cost, 0)) {
                     return Optional.of(GameText.plain("A permanent " + spell
@@ -242,15 +240,19 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
                 }
                 return Optional.empty();
             }
-            case EXACTLY -> {
-                if (cost.count() == 1) {
+            case EXACTLY, X -> {
+                if (cost.exactCount() && cost.count() == 1) {
                     if (cost.optional() && ids.isEmpty()) {
                         return Optional.empty();
                     }
                     return checkChosenForSpell(context, cost, ids.isEmpty() ? null : ids.getFirst(), cost.description());
                 }
-                if (ids.size() != cost.count()) {
-                    return Optional.of(GameText.plain("Must sacrifice " + cost.count() + " permanents to cast " + spell));
+                if (cost.xForm() && cost.requireAtLeastOne() && xValue <= 0) {
+                    return Optional.of(GameText.plain(cannotPayMessage(context, cost, xValue)));
+                }
+                int required = count(context, cost, xValue);
+                if (ids.size() != required) {
+                    return Optional.of(GameText.plain("Must sacrifice " + required + " permanents to cast " + spell));
                 }
                 if (new HashSet<>(ids).size() != ids.size()) {
                     return Optional.of(GameText.plain("Duplicate sacrifice targets for " + spell));

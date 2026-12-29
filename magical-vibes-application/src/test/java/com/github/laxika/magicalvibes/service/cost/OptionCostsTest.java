@@ -1,13 +1,19 @@
 package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.cards.a.AngelOfJubilation;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LichsDuelMastery;
 import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,11 +22,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What {@link OptionCosts} adds to the handlers of the costs a spell is cast for: one life total for all of them. */
-@CardUsed({AngelOfJubilation.class, GrizzlyBears.class, LichsDuelMastery.class, PlatinumEmperion.class})
+/**
+ * What {@link OptionCosts} adds to the handlers of the costs a spell is cast for: one life total and distinct permanents
+ * for all of them.
+ */
+@CardUsed({AngelOfJubilation.class, Forest.class, GrizzlyBears.class, LichsDuelMastery.class, PlatinumEmperion.class})
 @DisplayName("Costs a spell is cast for besides its mana")
 class OptionCostsTest extends BaseCardTest {
 
@@ -32,7 +42,11 @@ class OptionCostsTest extends BaseCardTest {
     }
 
     private String refusal(CostEffect... costs) {
-        return optionCosts.check(CostContext.spellCast(gd, player1, spell), List.of(costs), 0)
+        return refusal(0, ChosenCost.withoutObjects(List.of(costs)).toArray(ChosenCost[]::new));
+    }
+
+    private String refusal(int xValue, ChosenCost... costs) {
+        return optionCosts.check(CostContext.spellCast(gd, player1, spell), List.of(costs), xValue)
                 .map(GameText::renderPublic).orElse(null);
     }
 
@@ -117,10 +131,94 @@ class OptionCostsTest extends BaseCardTest {
                 new PayLifeCost(2));
         CostContext context = CostContext.spellCast(gd, player1, spell);
 
-        assertThat(optionCosts.lifePayments(context, costs, 0)).containsExactly(3, 2);
-        harness.inMutationScope(() -> optionCosts.pay(context, costs, 0));
+        assertThat(optionCosts.lifePayments(context, ChosenCost.withoutObjects(costs), 0)).containsExactly(3, 2);
+        harness.inMutationScope(() -> optionCosts.pay(context, ChosenCost.withoutObjects(costs), 0));
 
         harness.assertLife(player1, 5);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    private static ChosenCost chosen(CostEffect cost, Permanent... permanents) {
+        return new ChosenCost(cost, CostObjects.permanents(Stream.of(permanents).map(Permanent::getId).toList()));
+    }
+
+    @Test
+    @DisplayName("One creature can't be sacrificed for one cost and returned to hand for another")
+    void oneCreatureCantLeaveForTwoCosts() {
+        CostEffect sacrifice = SacrificePermanentCost.creature();
+        CostEffect returned = ReturnPermanentToHandCost.youControl(new PermanentIsCreaturePredicate(), "creature you control");
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        assertThat(canPay(sacrifice)).isTrue();
+        assertThat(canPay(returned)).isTrue();
+        assertThat(canPay(sacrifice, returned)).isFalse();
+        assertThat(refusal(0, chosen(sacrifice, bears), chosen(returned, bears)))
+                .contains("One permanent can't pay two of the costs of");
+
+        Permanent otherBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        assertThat(canPay(sacrifice, returned)).isTrue();
+        assertThat(refusal(0, chosen(sacrifice, bears), chosen(returned, otherBears))).isNull();
+    }
+
+    @Test
+    @DisplayName("Costs that overlap in what they take are payable when each can take a permanent of its own")
+    void overlappingCostsAreMatched() {
+        CostEffect anyPermanent = SacrificePermanentCost.of(1, null, "a permanent");
+        CostEffect creature = SacrificePermanentCost.creature();
+        harness.addToBattlefield(player1, new GrizzlyBears());
+
+        assertThat(canPay(anyPermanent, creature)).isFalse();
+
+        harness.addToBattlefield(player1, new Forest());
+
+        assertThat(canPay(anyPermanent, creature)).isTrue();
+        assertThat(canPay(creature, creature)).isFalse();
+    }
+
+    @Test
+    @DisplayName("One creature can't be tapped for two costs")
+    void oneCreatureCantBeTappedForTwoCosts() {
+        CostEffect tap = new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bears.setSummoningSick(false);
+
+        assertThat(canPay(tap)).isTrue();
+        assertThat(canPay(tap, tap)).isFalse();
+        assertThat(refusal(0, chosen(tap, bears), chosen(tap, bears)))
+                .contains("One permanent can't pay two of the costs of");
+    }
+
+    @Test
+    @DisplayName("One creature can be tapped for one cost and then sacrificed for another listed before it")
+    void creatureIsTappedThenSacrificed() {
+        CostEffect sacrifice = SacrificePermanentCost.creature();
+        CostEffect tap = new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bears.setSummoningSick(false);
+        List<ChosenCost> costs = List.of(chosen(sacrifice, bears), chosen(tap, bears));
+        CostContext context = CostContext.spellCast(gd, player1, spell);
+
+        assertThat(canPay(sacrifice, tap)).isTrue();
+        assertThat(optionCosts.check(context, costs, 0)).isEmpty();
+        assertThat(optionCosts.sacrificed(costs)).containsExactly(bears.getId());
+        harness.inMutationScope(() -> optionCosts.pay(context, costs, 0));
+
+        assertThat(bears.isTapped()).isTrue();
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Sacrificing X creatures takes exactly X of them, none when X is 0")
+    void sacrificingXTakesExactlyX() {
+        CostEffect sacrificeX = SacrificePermanentCost.x(new PermanentIsCreaturePredicate());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent otherBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        assertThat(refusal(0, chosen(sacrificeX))).isNull();
+        assertThat(refusal(2, chosen(sacrificeX, bears, otherBears))).isNull();
+        assertThat(refusal(2, chosen(sacrificeX, bears))).isNotNull();
+        assertThat(refusal(1, chosen(sacrificeX, bears, otherBears))).isNotNull();
+        assertThat(refusal(2, chosen(sacrificeX, bears, bears))).isNotNull();
     }
 }

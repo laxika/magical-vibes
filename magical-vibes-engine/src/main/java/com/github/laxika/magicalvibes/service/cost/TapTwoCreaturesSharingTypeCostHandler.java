@@ -36,6 +36,11 @@ public class TapTwoCreaturesSharingTypeCostHandler
     }
 
     @Override
+    public PermanentUse permanentUse() {
+        return PermanentUse.TAPS;
+    }
+
+    @Override
     public int count(CostContext context, TapTwoCreaturesSharingTypeCost cost, int xValue) {
         return 2;
     }

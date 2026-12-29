@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -24,7 +25,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -67,7 +67,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenNamePredicate;
@@ -1856,30 +1855,11 @@ class CastingCostServiceTest {
     }
 
     @Test
-    @DisplayName("Flashback sacrifice cost is payable only with enough matching permanents")
-    void flashbackSacrificeCostIsPayableWithEnoughMatchingPermanents() {
-        FlashbackCast flashback = new FlashbackCast(List.of(
-                new SacrificePermanentsCost(3, new PermanentIsCreaturePredicate())));
-        Permanent first = new Permanent(flashbackCreature("Bear 1"));
-        Permanent second = new Permanent(flashbackCreature("Bear 2"));
-        Permanent third = new Permanent(flashbackCreature("Bear 3"));
-        gd.playerBattlefields.get(player1Id).addAll(List.of(first, second, third));
-        when(predicateEvaluationService.matchesPermanentPredicate(
-                any(Permanent.class), any(PermanentPredicate.class), any(FilterContext.class)))
-                .thenReturn(true);
-
-        assertThat(svc.canPayFlashbackPermanentCosts(gd, player1Id, flashback)).isTrue();
-
-        gd.playerBattlefields.get(player1Id).remove(third);
-        assertThat(svc.canPayFlashbackPermanentCosts(gd, player1Id, flashback)).isFalse();
-    }
-
-    @Test
     @DisplayName("Flashback discard-X cost is supported")
     void flashbackDiscardXCostIsSupported() {
         FlashbackCast flashback = new FlashbackCast(List.of(new DiscardXCardsCastingCost()));
 
-        assertThat(svc.canPayFlashbackPermanentCosts(gd, player1Id, flashback)).isTrue();
+        assertThat(svc.canPayFlashbackCardAndCounterCosts(gd, player1Id, flashback)).isTrue();
     }
 
     @Test
@@ -1888,10 +1868,10 @@ class CastingCostServiceTest {
         FlashbackCast flashback = new FlashbackCast(List.of(new DiscardCardCastingCost()));
         gd.playerHands.put(player1Id, new java.util.ArrayList<>());
 
-        assertThat(svc.canPayFlashbackPermanentCosts(gd, player1Id, flashback)).isFalse();
+        assertThat(svc.canPayFlashbackCardAndCounterCosts(gd, player1Id, flashback)).isFalse();
 
         gd.playerHands.get(player1Id).add(flashbackCreature("Discard Fodder"));
-        assertThat(svc.canPayFlashbackPermanentCosts(gd, player1Id, flashback)).isTrue();
+        assertThat(svc.canPayFlashbackCardAndCounterCosts(gd, player1Id, flashback)).isTrue();
     }
 
     private Card flashbackCreature(String name) {
@@ -2357,8 +2337,10 @@ class CastingCostServiceTest {
 
         private final Card spell = new Card();
         private final PermanentPredicate tappedCreature = new PermanentIsTappedPredicate();
+        private final ReturnPermanentToHandCost webSlingingReturn =
+                ReturnPermanentToHandCost.youControl(tappedCreature, "tapped creature you control");
         private final AlternateHandCast webSlinging = new AlternateHandCast("{G}{W}{U}", List.of(
-                new ReturnPermanentsCost(1, tappedCreature)));
+                webSlingingReturn));
         private Permanent creature;
 
         @BeforeEach
