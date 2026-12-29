@@ -13,8 +13,6 @@ public class MindlessNull extends Card {
     public MindlessNull() {
         // This creature can't block unless you control a Vampire.
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                Conditions.controlsAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE)),
-                "you control a Vampire"
-        ));
+                Conditions.controlsAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE))));
     }
 }

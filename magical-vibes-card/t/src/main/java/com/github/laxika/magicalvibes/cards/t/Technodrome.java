@@ -19,8 +19,7 @@ public class Technodrome extends Card {
 
     public Technodrome() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.sourcePowerAtLeast(6),
-                "its power is 6 or greater"));
+                Conditions.sourcePowerAtLeast(6)));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

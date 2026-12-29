@@ -15,9 +15,7 @@ public class RelicGolem extends Card {
 
     public RelicGolem() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(8)),
-                "an opponent has eight or more cards in their graveyard"
-        ));
+                Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(8))));
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",

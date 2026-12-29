@@ -10,8 +10,6 @@ public class DeepSeaTerror extends Card {
 
     public DeepSeaTerror() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.cardsInGraveyardAtLeast(7),
-                "there are seven or more cards in your graveyard"
-        ));
+                Conditions.cardsInGraveyardAtLeast(7)));
     }
 }

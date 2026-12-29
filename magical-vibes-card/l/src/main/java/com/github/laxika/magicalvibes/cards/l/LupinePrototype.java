@@ -16,8 +16,6 @@ public class LupinePrototype extends Card {
 
     public LupinePrototype() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new AnyOf(List.of(Conditions.noCardsInHand(), Conditions.anOpponent(Conditions.noCardsInHand()))),
-                "a player has no cards in hand"
-        ));
+                new AnyOf(List.of(Conditions.noCardsInHand(), Conditions.anOpponent(Conditions.noCardsInHand())))));
     }
 }

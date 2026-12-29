@@ -22,12 +22,8 @@ public class BrandedBrawlers extends Card {
 
     public BrandedBrawlers() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(Conditions.controlsAtMost(0, UNTAPPED_LAND)),
-                "defending player controls no untapped land"
-        ));
+                Conditions.defendingPlayer(Conditions.controlsAtMost(0, UNTAPPED_LAND))));
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                new NotCondition(Conditions.controlsAtLeast(1, UNTAPPED_LAND)),
-                "you control no untapped land"
-        ));
+                new NotCondition(Conditions.controlsAtLeast(1, UNTAPPED_LAND))));
     }
 }

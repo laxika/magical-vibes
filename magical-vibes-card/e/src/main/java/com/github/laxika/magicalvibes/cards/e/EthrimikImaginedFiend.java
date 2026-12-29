@@ -20,7 +20,6 @@ public class EthrimikImaginedFiend extends Card {
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl()));
         // Ethrimik can't attack or block as long as you control another creature.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new NotCondition(new ControlsAnotherPermanent(new PermanentIsCreaturePredicate())),
-                "you control no other creatures"));
+                new NotCondition(new ControlsAnotherPermanent(new PermanentIsCreaturePredicate()))));
     }
 }

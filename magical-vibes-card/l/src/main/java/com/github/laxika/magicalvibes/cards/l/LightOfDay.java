@@ -15,7 +15,6 @@ public class LightOfDay extends Card {
     public LightOfDay() {
         // Black creatures can't attack or block.
         addStaticEffect(new MatchingCreaturesCantAttackOrBlockEffect(
-                new PermanentColorInPredicate(Set.of(CardColor.BLACK)),
-                "Black creatures can't attack or block"));
+                new PermanentColorInPredicate(Set.of(CardColor.BLACK))));
     }
 }

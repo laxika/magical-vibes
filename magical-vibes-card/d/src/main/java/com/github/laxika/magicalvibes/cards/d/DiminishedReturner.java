@@ -26,7 +26,7 @@ public class DiminishedReturner extends Card {
                 false,
                 "{B}{B}",
                 List.of(
-                        new PerpetuallyBoostCardEffect(this, -1, -1),
+                        PerpetuallyBoostCardEffect.toThisCard(-1, -1),
                         ReturnCardFromGraveyardEffect.builder()
                                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                                 .filter(new CardIsSelfPredicate())

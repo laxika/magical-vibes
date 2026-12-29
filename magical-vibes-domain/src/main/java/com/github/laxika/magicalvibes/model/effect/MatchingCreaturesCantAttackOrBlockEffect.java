@@ -17,10 +17,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * the block side in {@code GameQueryService} (block-legality).
  *
  * @param affectedPredicate which creatures can't attack or block (evaluated relative to the source)
- * @param description       short human-readable phrase for the restriction message
  */
-public record MatchingCreaturesCantAttackOrBlockEffect(PermanentPredicate affectedPredicate,
-                                                       String description) implements AttackOrBlockRestrictionEffect {
+public record MatchingCreaturesCantAttackOrBlockEffect(PermanentPredicate affectedPredicate)
+        implements AttackOrBlockRestrictionEffect {
 
     @Override
     public PermanentPredicate globallyCantAttackOrBlock() {

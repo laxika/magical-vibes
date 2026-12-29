@@ -29,8 +29,7 @@ public class DoomedArtisan extends Card {
         // Sculptures you control can't attack or block.
         addStaticEffect(new MatchingCreaturesCantAttackOrBlockEffect(
                 new PermanentAllOfPredicate(List.of(
-                        new PermanentControlledBySourceControllerPredicate(), sculpture)),
-                "Sculptures you control can't attack or block"));
+                        new PermanentControlledBySourceControllerPredicate(), sculpture))));
 
         // At the beginning of your end step, create a Sculpture whose P/T equal the number of
         // Sculptures you control.

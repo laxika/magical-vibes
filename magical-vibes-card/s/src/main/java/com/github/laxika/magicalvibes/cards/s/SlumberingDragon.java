@@ -14,8 +14,7 @@ public class SlumberingDragon extends Card {
     public SlumberingDragon() {
         // This creature can't attack or block unless it has five or more +1/+1 counters on it.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.countersOnSourceAtLeast(5, CounterType.PLUS_ONE_PLUS_ONE),
-                "it has five or more +1/+1 counters on it"));
+                Conditions.countersOnSourceAtLeast(5, CounterType.PLUS_ONE_PLUS_ONE)));
 
         // Whenever a creature attacks you or a planeswalker you control, put a +1/+1 counter on this creature.
         addTrigger(Triggers.creatureAttacksYouOrYourPlaneswalker(), PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));

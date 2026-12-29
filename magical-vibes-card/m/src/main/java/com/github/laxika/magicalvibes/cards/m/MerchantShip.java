@@ -20,9 +20,7 @@ public class MerchantShip extends Card {
 
     public MerchantShip() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                "an Island"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))));
 
         addTrigger(Triggers.attacksUnblocked(), new GainLifeEffect(2));
 

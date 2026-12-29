@@ -26,6 +26,6 @@ public class CantorOfTheRefrain extends Card {
                 TriggerOptions.DEFAULT,
                 SequenceEffect.of(
                         new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()),
-                        new PerpetuallyBoostCardEffect(this, 1, 0)));
+                        PerpetuallyBoostCardEffect.toThisCard(1, 0)));
     }
 }

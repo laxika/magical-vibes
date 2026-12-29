@@ -11,8 +11,6 @@ public class Wirecat extends Card {
 
     public Wirecat() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.permanentsOnBattlefieldAtMost(0, new PermanentIsEnchantmentPredicate()),
-                "there is no enchantment on the battlefield"
-        ));
+                Conditions.permanentsOnBattlefieldAtMost(0, new PermanentIsEnchantmentPredicate())));
     }
 }

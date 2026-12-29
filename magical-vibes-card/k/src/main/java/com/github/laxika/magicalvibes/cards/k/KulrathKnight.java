@@ -21,7 +21,6 @@ public class KulrathKnight extends Card {
         addStaticEffect(new MatchingCreaturesCantAttackOrBlockEffect(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()),
-                        new PermanentHasCountersPredicate(CounterType.ANY))),
-                "Creatures your opponents control with counters on them can't attack or block"));
+                        new PermanentHasCountersPredicate(CounterType.ANY)))));
     }
 }

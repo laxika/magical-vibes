@@ -1244,7 +1244,7 @@ public class DamageSupport {
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getEffectiveDamageSourceCard(), controllers.getFirst(),
                 List.of(new RedirectAllCreatureDamageToControllerEffect(
-                        controllers.subList(1, controllers.size()), false, -1, false, false, entry.getEntryType())),
+                        controllers.subList(1, controllers.size()), false, entry.getEntryType())),
                 GameText.plain("Have " + amount + " damage dealt to you instead?"), targetId, null,
                 entry.getSourcePermanentId(), 0, 0, null, null, null,
                 snapshot == null ? null : new Permanent(snapshot), sourceControllerId, null, amount));

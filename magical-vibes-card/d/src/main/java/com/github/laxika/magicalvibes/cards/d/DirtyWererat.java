@@ -31,6 +31,6 @@ public class DirtyWererat extends Card {
         addStaticEffect(new ConditionalEffect(threshold,
                 new StaticBoostEffect(2, 2, Subjects.source())));
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                new NotCondition(threshold), "there are fewer than seven cards in your graveyard"));
+                new NotCondition(threshold)));
     }
 }

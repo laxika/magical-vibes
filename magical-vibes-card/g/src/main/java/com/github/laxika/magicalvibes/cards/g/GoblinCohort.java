@@ -14,8 +14,6 @@ public class GoblinCohort extends Card {
 
     public GoblinCohort() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.castSpellThisTurn(new CardTypePredicate(CardType.CREATURE)),
-                "you've cast a creature spell this turn"
-        ));
+                Conditions.castSpellThisTurn(new CardTypePredicate(CardType.CREATURE))));
     }
 }

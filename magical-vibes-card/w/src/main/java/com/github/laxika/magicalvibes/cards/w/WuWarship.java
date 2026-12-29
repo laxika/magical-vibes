@@ -14,8 +14,6 @@ public class WuWarship extends Card {
 
     public WuWarship() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                "an Island"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))));
     }
 }

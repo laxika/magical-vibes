@@ -11,12 +11,8 @@ public class MonstrousHound extends Card {
 
     public MonstrousHound() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayerHasLess(PermanentCount.landsYouControl()),
-                "you control more lands than defending player"
-        ));
+                Conditions.defendingPlayerHasLess(PermanentCount.landsYouControl())));
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                Conditions.attackingPlayerHasLess(PermanentCount.landsYouControl()),
-                "you control more lands than attacking player"
-        ));
+                Conditions.attackingPlayerHasLess(PermanentCount.landsYouControl())));
     }
 }

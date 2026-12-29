@@ -21,8 +21,6 @@ public class MoggJailer extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentIsTappedPredicate()),
                         new PermanentPowerAtMostPredicate(2)
-                )))),
-                "defending player controls no untapped creature with power 2 or less"
-        ));
+                ))))));
     }
 }

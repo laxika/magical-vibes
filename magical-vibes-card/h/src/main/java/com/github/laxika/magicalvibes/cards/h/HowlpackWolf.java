@@ -17,8 +17,6 @@ public class HowlpackWolf extends Card {
         // This creature can't block unless you control another Wolf or Werewolf.
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
                 Conditions.controlsOtherAtLeast(1,
-                        new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.WOLF, CardSubtype.WEREWOLF))),
-                "you control another Wolf or Werewolf"
-        ));
+                        new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.WOLF, CardSubtype.WEREWOLF)))));
     }
 }

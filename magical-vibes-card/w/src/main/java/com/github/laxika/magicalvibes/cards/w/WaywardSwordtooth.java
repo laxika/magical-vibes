@@ -18,7 +18,6 @@ public class WaywardSwordtooth extends Card {
         addStaticEffect(new AscendEffect());
         addStaticEffect(new PlaysAdditionalLandEachTurnEffect(1));
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new ControllerHasCityBlessing(),
-                "you have the city's blessing"));
+                new ControllerHasCityBlessing()));
     }
 }

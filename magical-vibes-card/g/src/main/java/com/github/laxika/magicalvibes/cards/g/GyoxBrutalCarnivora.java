@@ -44,7 +44,7 @@ public class GyoxBrutalCarnivora extends Card {
                 SequenceEffect.of(
                         ConjureCardsEffect.duplicateOf(Subjects.triggering(), ConjureDestination.intoExile())
                                 .times(oilCounters),
-                        new PerpetuallyBoostCardEffect(null, oilCounters, oilCounters,
+                        new PerpetuallyBoostCardEffect(oilCounters, oilCounters,
                                 Subjects.cardsThisWay(StepKind.CONJURE)),
                         // "Shuffle those duplicates into your library" shuffles it even if none is still in exile
                         // (CR 701.24c).

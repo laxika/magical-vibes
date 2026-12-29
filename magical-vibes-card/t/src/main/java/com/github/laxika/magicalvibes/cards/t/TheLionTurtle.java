@@ -17,9 +17,7 @@ public class TheLionTurtle extends Card {
     public TheLionTurtle() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new GainLifeEffect(3));
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.cardsInGraveyardAtLeast(3, new CardSubtypePredicate(CardSubtype.LESSON)),
-                "there are three or more Lesson cards in your graveyard"
-        ));
+                Conditions.cardsInGraveyardAtLeast(3, new CardSubtypePredicate(CardSubtype.LESSON))));
         addActivatedAbility(ManaAbilities.tapForAnyColor());
     }
 }

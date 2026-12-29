@@ -31,7 +31,7 @@ public class HeirToDragonfire extends Card {
                 List.of(
                         PerpetuallyGrantCardCharacteristicsEffect.becomingCreatureTypes(
                                 Set.of(CardSubtype.DRAGON)),
-                        new PerpetuallyBoostCardEffect(this, 3, 3),
+                        PerpetuallyBoostCardEffect.toThisCard(3, 3),
                         PerpetuallyGrantKeywordsToTriggeringCardEffect.toCards(Subjects.sourceObjectCard(), Keyword.FLYING)
                 ),
                 "{2}{R}, Reveal Heir to Dragonfire from your hand: Heir to Dragonfire perpetually becomes a Dragon, "

@@ -43,7 +43,6 @@ import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.effect.StateTriggerEffect;
 import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
 import com.github.laxika.magicalvibes.model.trigger.StateTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -1891,7 +1890,7 @@ public class Card {
      */
     public void addTriggeredAbility(TriggeredAbility ability) {
         assertMutable();
-        validateStateTriggerEffects(ability);
+        validateStateTrigger(ability);
         int chapterIndex = ability.conditions().size() == 1
                 && ability.conditions().getFirst().trigger() instanceof ChapterTrigger chapter
                 ? indexOfChapterAbility(chapter) : -1;
@@ -2075,11 +2074,10 @@ public class Card {
     }
 
     /**
-     * A state trigger's game state is its {@link StateTrigger}'s components (CR 603.8), so it names one, is the only
-     * condition of its ability, and has no {@link StateTriggerEffect} among the ability's effects: the state-trigger reader
-     * builds that record from the ability.
+     * A state trigger's game state is its {@link StateTrigger}'s components (CR 603.8), so it names one and is
+     * the only condition of its ability.
      */
-    private static void validateStateTriggerEffects(TriggeredAbility ability) {
+    private static void validateStateTrigger(TriggeredAbility ability) {
         if (ability.conditions().stream().noneMatch(condition -> condition.trigger() instanceof StateTrigger)) {
             return;
         }
@@ -2090,12 +2088,6 @@ public class Card {
         if (!(ability.conditions().getFirst().trigger() instanceof StateTrigger state) || !state.hasState()) {
             throw new IllegalArgumentException("A state trigger needs its game state, as Triggers.state(predicate), "
                     + "sourceState, battlefieldHasAtMost or battlefieldHasAtLeast build it");
-        }
-        for (EffectRegistration registration : ability.effects()) {
-            if (registration.effect() instanceof StateTriggerEffect) {
-                throw new IllegalArgumentException("A state trigger's game state is its StateTrigger's, not a "
-                        + "StateTriggerEffect's");
-            }
         }
     }
 

@@ -17,8 +17,7 @@ public class BastPantherGoddess extends Card {
 
     public BastPantherGoddess() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.controlsAtLeast(3, new PermanentIsCreaturePredicate()),
-                "you control three or more creatures"));
+                Conditions.controlsAtLeast(3, new PermanentIsCreaturePredicate())));
 
         PermanentCount creaturesYouControl =
                 new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER);

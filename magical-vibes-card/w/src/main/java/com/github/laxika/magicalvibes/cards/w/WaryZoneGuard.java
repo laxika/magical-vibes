@@ -29,6 +29,6 @@ public class WaryZoneGuard extends Card {
                                 .targetGraveyard(true)
                                 .upTo(true)
                                 .build(),
-                        new PerpetuallyBoostCardEffect(this, 1, 1)));
+                        PerpetuallyBoostCardEffect.toThisCard(1, 1)));
     }
 }

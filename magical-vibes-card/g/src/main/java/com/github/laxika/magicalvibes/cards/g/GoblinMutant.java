@@ -25,9 +25,7 @@ public class GoblinMutant extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentIsTappedPredicate()),
                         new PermanentPowerAtLeastPredicate(3)
-                )))),
-                "defending player controls no untapped creature with power 3 or greater"
-        ));
+                ))))));
         addStaticEffect(new CantBlockCreaturesWithPowerAtLeastEffect(3));
     }
 }

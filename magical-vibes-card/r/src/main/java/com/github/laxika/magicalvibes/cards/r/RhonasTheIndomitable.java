@@ -32,9 +32,7 @@ public class RhonasTheIndomitable extends Card {
                 Conditions.controlsOtherAtLeast(1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentPowerAtLeastPredicate(4)
-                ))),
-                "you control another creature with power 4 or greater"
-        ));
+                )))));
 
         // {2}{G}: Another target creature gets +2/+0 and gains trample until end of turn.
         addActivatedAbility(new ActivatedAbility(

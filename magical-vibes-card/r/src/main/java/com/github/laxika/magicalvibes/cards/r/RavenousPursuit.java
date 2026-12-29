@@ -22,7 +22,7 @@ public class RavenousPursuit extends Card {
                 .addSpellEffect(ChooseCardEffect.oneOf(
                         Subjects.cardsInYourHand(new CardTypePredicate(CardType.CREATURE)),
                         "a creature card in your hand"))
-                .addSpellEffect(new PerpetuallyBoostCardEffect(null, new EventValue(), new EventValue(),
+                .addSpellEffect(new PerpetuallyBoostCardEffect(new EventValue(), new EventValue(),
                         Subjects.cardsThisWay(StepKind.CHOOSE)));
     }
 }

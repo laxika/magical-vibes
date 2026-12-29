@@ -368,7 +368,7 @@ public class DamagePreventionService {
             if (controller == null || clericPreventionAmount(gameData, controller) == 0) continue;
             gameData.pendingMayAbilities.addFirst(new com.github.laxika.magicalvibes.model.PendingMayAbility(
                     entry.getEffectiveDamageSourceCard(), controller, List.of(new PreventDamageToControllerPerClericEffect(
-                    playerId, alchemist.getId(), alchemistIds.subList(index + 1, alchemistIds.size()),
+                    playerId, alchemistIds.subList(index + 1, alchemistIds.size()),
                     combat, entry.getEntryType(), gameData.unpreventableDamageInProgress)),
                     GameText.plain("Prevent up to " + clericPreventionAmount(gameData, controller) + " damage to "
                             + gameData.playerIdToName.get(playerId) + "?"), playerId, null,

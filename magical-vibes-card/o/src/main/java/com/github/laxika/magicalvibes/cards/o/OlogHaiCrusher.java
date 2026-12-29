@@ -18,8 +18,6 @@ public class OlogHaiCrusher extends Card {
                 new AnyOf(List.of(
                         new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.GOBLIN)),
                         new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ORC))
-                )),
-                "you control a Goblin or Orc"
-        ));
+                ))));
     }
 }

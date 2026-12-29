@@ -22,7 +22,7 @@ public class LazierGoblin extends Card {
 
     public LazierGoblin() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new SourceIsMotivated(), "you have paid its motivate cost once"));
+                new SourceIsMotivated()));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

@@ -18,7 +18,7 @@ public class HazoretGodseeker extends Card {
 
     public HazoretGodseeker() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new MaxSpeed(), "you have max speed"));
+                new MaxSpeed()));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

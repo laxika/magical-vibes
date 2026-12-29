@@ -15,8 +15,6 @@ public class MedomaiTheAgeless extends Card {
     public MedomaiTheAgeless() {
         addTrigger(Triggers.dealsCombatDamageToPlayer(), new ControllerExtraTurnEffect(1));
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                new NotCondition(new ExtraTurn()),
-                "it isn't an extra turn"
-        ));
+                new NotCondition(new ExtraTurn())));
     }
 }

@@ -16,9 +16,7 @@ public class BogSerpent extends Card {
 
     public BogSerpent() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.SWAMP))),
-                "a Swamp"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.SWAMP)))));
 
         addTrigger(Triggers.sourceState(new PermanentControllerControlsPermanentCountAtMostPredicate(
                         0, new PermanentHasSubtypePredicate(CardSubtype.SWAMP))),

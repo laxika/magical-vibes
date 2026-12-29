@@ -23,9 +23,7 @@ public class KefnetTheMindful extends Card {
 
         // Kefnet the Mindful can't attack or block unless you have seven or more cards in hand.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.cardsInHandAtLeast(7),
-                "you have seven or more cards in hand"
-        ));
+                Conditions.cardsInHandAtLeast(7)));
 
         // {3}{U}: Draw a card, then you may return a land you control to its owner's hand.
         // The land is chosen at resolution, after the draw, and is optional (MayEffect).

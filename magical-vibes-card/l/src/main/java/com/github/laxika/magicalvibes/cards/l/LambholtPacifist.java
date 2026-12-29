@@ -25,9 +25,7 @@ public class LambholtPacifist extends Card {
                 new ControlsPermanent(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentPowerAtLeastPredicate(4)
-                ))),
-                "you control a creature with power 4 or greater"
-        ));
+                )))));
 
         addTrigger(Triggers.upkeep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new NoSpellsCastLastTurn()),

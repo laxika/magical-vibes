@@ -20,7 +20,7 @@ public class HookHorror extends Card {
 
     public HookHorror() {
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(
-                new PerpetuallyBoostCardEffect(this, -1, -1),
+                PerpetuallyBoostCardEffect.toThisCard(-1, -1),
                 ReturnCardFromGraveyardEffect.builder()
                         .destination(GraveyardChoiceDestination.BATTLEFIELD)
                         .source(GraveyardSearchScope.ALL_GRAVEYARDS)

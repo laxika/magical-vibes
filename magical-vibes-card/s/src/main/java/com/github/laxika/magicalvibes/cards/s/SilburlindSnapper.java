@@ -13,8 +13,6 @@ public class SilburlindSnapper extends Card {
 
     public SilburlindSnapper() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.castSpellThisTurn(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                "you've cast a noncreature spell this turn"
-        ));
+                Conditions.castSpellThisTurn(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)))));
     }
 }

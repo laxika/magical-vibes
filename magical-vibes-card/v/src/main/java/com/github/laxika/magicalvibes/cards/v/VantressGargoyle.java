@@ -16,11 +16,9 @@ public class VantressGargoyle extends Card {
 
     public VantressGargoyle() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(7)),
-                "defending player has seven or more cards in their graveyard"));
+                Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(7))));
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                Conditions.cardsInHandAtLeast(4),
-                "you have four or more cards in hand"));
+                Conditions.cardsInHandAtLeast(4)));
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,

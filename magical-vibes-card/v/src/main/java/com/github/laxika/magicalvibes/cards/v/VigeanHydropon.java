@@ -25,6 +25,6 @@ public class VigeanHydropon extends Card {
                 new MayEffect(new MoveCounterFromSourceToEnteringCreatureEffect(CounterType.PLUS_ONE_PLUS_ONE),
                         "Move a +1/+1 counter onto that creature?"));
         addStaticEffect(new MatchingCreaturesCantAttackOrBlockEffect(
-                new PermanentIsSourceCardPredicate(), "This creature can't attack or block"));
+                new PermanentIsSourceCardPredicate()));
     }
 }

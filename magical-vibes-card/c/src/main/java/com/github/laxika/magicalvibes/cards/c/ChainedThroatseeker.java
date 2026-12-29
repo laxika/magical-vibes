@@ -12,8 +12,6 @@ public class ChainedThroatseeker extends Card {
         // Infect is auto-loaded from Scryfall.
         // Can't attack unless defending player is poisoned.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(Conditions.poisonCountersAtLeast(1)),
-                "defending player is poisoned"
-        ));
+                Conditions.defendingPlayer(Conditions.poisonCountersAtLeast(1))));
     }
 }

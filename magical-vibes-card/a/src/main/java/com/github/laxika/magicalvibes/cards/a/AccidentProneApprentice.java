@@ -20,7 +20,7 @@ public class AccidentProneApprentice extends Card {
         setBackFaceCard(new AmphibianAccident());
         addCastingOption(new AdventureCast("{1}{U}"));
 
-        CardEffect noncreatureSpellTrigger = new PerpetuallyBoostCardEffect(this, 1, 1);
+        CardEffect noncreatureSpellTrigger = PerpetuallyBoostCardEffect.toThisCard(1, 1);
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                 noncreatureSpellTrigger);
         addTrigger(new TriggerCondition(Triggers.youCastSpell()

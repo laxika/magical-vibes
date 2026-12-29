@@ -21,9 +21,7 @@ public class Dreamwinder extends Card {
     public Dreamwinder() {
         // This creature can't attack unless defending player controls an Island.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                "an Island"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))));
 
         // {U}, Sacrifice an Island: Target land becomes an Island until end of turn.
         addActivatedAbility(new ActivatedAbility(

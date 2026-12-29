@@ -19,8 +19,6 @@ public class GodhunterOctopus extends Card {
                 new AnyOf(List.of(
                         Conditions.defendingPlayer(new ControlsPermanent(new PermanentIsEnchantmentPredicate())),
                         Conditions.defendingPlayer(new ControlsPermanent(new PermanentIsEnchantedPredicate()))
-                )),
-                "defending player controls an enchantment or an enchanted permanent"
-        ));
+                ))));
     }
 }

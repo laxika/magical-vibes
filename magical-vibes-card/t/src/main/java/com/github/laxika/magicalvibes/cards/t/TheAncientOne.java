@@ -23,8 +23,7 @@ public class TheAncientOne extends Card {
 
     public TheAncientOne() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.cardsInGraveyardAtLeast(8, new CardIsPermanentPredicate()),
-                "you have eight or more permanent cards in your graveyard"));
+                Conditions.cardsInGraveyardAtLeast(8, new CardIsPermanentPredicate())));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

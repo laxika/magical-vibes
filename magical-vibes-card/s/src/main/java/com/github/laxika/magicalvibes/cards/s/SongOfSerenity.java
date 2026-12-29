@@ -11,7 +11,6 @@ public class SongOfSerenity extends Card {
     public SongOfSerenity() {
         // Creatures that are enchanted can't attack or block.
         addStaticEffect(new MatchingCreaturesCantAttackOrBlockEffect(
-                new PermanentIsEnchantedPredicate(),
-                "Creatures that are enchanted can't attack or block"));
+                new PermanentIsEnchantedPredicate()));
     }
 }

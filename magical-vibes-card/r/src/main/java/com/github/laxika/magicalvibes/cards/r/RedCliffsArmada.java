@@ -14,8 +14,6 @@ public class RedCliffsArmada extends Card {
 
     public RedCliffsArmada() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                "an Island"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))));
     }
 }

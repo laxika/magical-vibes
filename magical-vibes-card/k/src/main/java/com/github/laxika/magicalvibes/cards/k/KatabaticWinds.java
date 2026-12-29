@@ -25,7 +25,7 @@ public class KatabaticWinds extends Card {
     public KatabaticWinds() {
         PermanentHasKeywordPredicate flying = new PermanentHasKeywordPredicate(Keyword.FLYING);
         addStaticEffect(new MatchingCreaturesCantAttackOrBlockEffect(
-                flying, "Creatures with flying can't attack or block"));
+                flying));
         addStaticEffect(new MatchingPermanentsCantActivateTapAbilitiesEffect(new PermanentAllOfPredicate(
                 List.of(new PermanentIsCreaturePredicate(), flying))));
     }

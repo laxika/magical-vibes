@@ -22,7 +22,6 @@ public class BloodfrayGiant extends Card {
     public BloodfrayGiant() {
         addStaticEffect(new UnleashEffect());
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.PLUS_ONE_PLUS_ONE)),
-                "it has no +1/+1 counters on it"));
+                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.PLUS_ONE_PLUS_ONE))));
     }
 }

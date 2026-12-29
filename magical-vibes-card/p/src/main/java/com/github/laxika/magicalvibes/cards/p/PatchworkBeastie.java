@@ -15,9 +15,7 @@ public class PatchworkBeastie extends Card {
 
     public PatchworkBeastie() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.delirium(),
-                "there are four or more card types among cards in your graveyard"
-        ));
+                Conditions.delirium()));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 new MayEffect(new MillEffect(1, Subjects.you()), "Mill a card?"));
     }

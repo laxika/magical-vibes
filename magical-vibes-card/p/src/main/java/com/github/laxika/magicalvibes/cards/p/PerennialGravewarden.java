@@ -26,7 +26,7 @@ public class PerennialGravewarden extends Card {
 
     public PerennialGravewarden() {
         // When this creature enters, it perpetually gets +1/+1.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new PerpetuallyBoostCardEffect(this, 1, 1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), PerpetuallyBoostCardEffect.toThisCard(1, 1));
 
         // At the beginning of your end step, if a creature entered and a creature died this turn,
         // return this card from your graveyard to the battlefield tapped.

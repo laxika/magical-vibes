@@ -23,9 +23,7 @@ public class HazoretTheFervent extends Card {
         // Hazoret the Fervent can't attack or block unless you have one or fewer cards in hand.
         // "one or fewer cards" = not (two or more cards).
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new NotCondition(Conditions.cardsInHandAtLeast(2)),
-                "you have one or fewer cards in hand"
-        ));
+                new NotCondition(Conditions.cardsInHandAtLeast(2))));
 
         // {2}{R}, Discard a card: Hazoret deals 2 damage to each opponent.
         addActivatedAbility(new ActivatedAbility(

@@ -18,8 +18,6 @@ public class WardenOfTheChained extends Card {
                 Conditions.controlsOtherAtLeast(1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentPowerAtLeastPredicate(4)
-                ))),
-                "you control another creature with power 4 or greater"
-        ));
+                )))));
     }
 }

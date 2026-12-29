@@ -22,9 +22,7 @@ public class OketraTheTrue extends Card {
     public OketraTheTrue() {
         // Oketra can't attack or block unless you control at least three other creatures.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.controlsOtherAtLeast(3, new PermanentIsCreaturePredicate()),
-                "you control at least three other creatures"
-        ));
+                Conditions.controlsOtherAtLeast(3, new PermanentIsCreaturePredicate())));
 
         // {3}{W}: Create a 1/1 white Warrior creature token with vigilance.
         addActivatedAbility(new ActivatedAbility(

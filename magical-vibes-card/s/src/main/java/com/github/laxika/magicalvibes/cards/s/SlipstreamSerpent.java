@@ -20,9 +20,7 @@ public class SlipstreamSerpent extends Card {
     public SlipstreamSerpent() {
         addMorph("{5}{U}");
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                "an Island"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))));
         addTrigger(Triggers.state((gameData, sourcePermanent, controllerId) -> {
                     List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
                     if (battlefield == null) return true;

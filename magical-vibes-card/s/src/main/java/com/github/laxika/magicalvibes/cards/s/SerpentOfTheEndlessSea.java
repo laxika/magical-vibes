@@ -19,8 +19,6 @@ public class SerpentOfTheEndlessSea extends Card {
                 new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.ISLAND), CountScope.CONTROLLER);
         addStaticEffect(new SetPowerToughnessToAmountEffect(islandsYouControl, islandsYouControl));
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                "an Island"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))));
     }
 }

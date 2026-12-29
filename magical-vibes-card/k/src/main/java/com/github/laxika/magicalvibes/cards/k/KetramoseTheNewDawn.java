@@ -22,9 +22,7 @@ public class KetramoseTheNewDawn extends Card {
 
     public KetramoseTheNewDawn() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                AmountComparison.atLeast(new CardsInExile(null, CountScope.ANY_PLAYER), 7),
-                "there are seven or more cards in exile"
-        ));
+                AmountComparison.atLeast(new CardsInExile(null, CountScope.ANY_PLAYER), 7)));
         addTrigger(new TriggerCondition(Triggers.exiledFrom(Set.of(Zone.GRAVEYARD, Zone.BATTLEFIELD),
                 Triggers.NONTOKEN, ObjectRelation.ANY).onlyDuringYourTurn()), TriggerOptions.ONE_OR_MORE,
                 SequenceEffect.of(new DrawCardEffect(1), new LoseLifeEffect(1)));

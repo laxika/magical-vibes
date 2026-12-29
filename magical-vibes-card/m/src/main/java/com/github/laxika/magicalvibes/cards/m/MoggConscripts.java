@@ -13,8 +13,6 @@ public class MoggConscripts extends Card {
 
     public MoggConscripts() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.castSpellThisTurn(new CardTypePredicate(CardType.CREATURE)),
-                "you've cast a creature spell this turn"
-        ));
+                Conditions.castSpellThisTurn(new CardTypePredicate(CardType.CREATURE))));
     }
 }

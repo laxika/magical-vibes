@@ -29,9 +29,7 @@ public class PirateShip extends Card {
     public PirateShip() {
         // "This creature can't attack unless defending player controls an Island."
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                "an Island"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))));
 
         // "{T}: This creature deals 1 damage to any target."
         addActivatedAbility(new ActivatedAbility(true, null, List.of(DealDamageEffect.toAnyTarget(1)),

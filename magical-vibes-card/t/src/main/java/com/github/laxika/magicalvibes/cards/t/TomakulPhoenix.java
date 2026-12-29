@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect
 public class TomakulPhoenix extends Card {
 
     public TomakulPhoenix() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new PerpetuallyBoostCardEffect(this, 2, 2));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), PerpetuallyBoostCardEffect.toThisCard(2, 2));
         addTrigger(new TriggerCondition(Triggers.beginningOfCombat(ActivePlayer.YOU), AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,
                 new UnlessPaysEffect(Subjects.you(), PayManaCost.withGenericIncrease("{R}", new SourceCardPower()), null,

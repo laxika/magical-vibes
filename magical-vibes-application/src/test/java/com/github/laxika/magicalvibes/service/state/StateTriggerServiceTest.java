@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import static org.mockito.Mockito.mock;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggerIndex;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -24,7 +23,6 @@ import com.github.laxika.magicalvibes.model.StateTriggerKey;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.StateTriggerEffect;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -322,7 +320,7 @@ class StateTriggerServiceTest {
         }
 
         @Test
-        @DisplayName("Rejects a state trigger without a game state, or with a StateTriggerEffect")
+        @DisplayName("Rejects a state trigger without a game state")
         void rejectsStateTriggerWithoutGameState() {
             Card card = new Card();
             card.setName("Odd Card");
@@ -331,11 +329,6 @@ class StateTriggerServiceTest {
             assertThatThrownBy(() -> card.addTrigger(Triggers.state(), new GainLifeEffect(1)))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("A state trigger needs its game state");
-            assertThatThrownBy(() -> card.addTrigger(Triggers.state((gameData, perm, controllerId) -> true),
-                    new StateTriggerEffect((gameData, perm, controllerId) -> true, List.of(new GainLifeEffect(1)),
-                            "Old form")))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("not a StateTriggerEffect");
         }
 
         @Test
@@ -565,21 +558,5 @@ class StateTriggerServiceTest {
             sut.checkStateTriggers(gd);
             assertThat(gd.stack).hasSize(1);
         }
-    }
-
-    @Test
-    @DisplayName("Reads a state-triggered ability as one StateTriggerEffect of its game state, its intervening \"if\" around each effect")
-    void readsAStateTriggerAsOneStateTriggerEffect() {
-        PermanentHasKeywordPredicate flying = new PermanentHasKeywordPredicate(Keyword.FLYING);
-        TriggeredAbility counting = new TriggeredAbility(Triggers.battlefieldHasAtMost(0, flying).referencing(flying),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerTurn()), new GainLifeEffect(1),
-                new GainLifeEffect(2));
-        TriggeredAbility sourceState = new TriggeredAbility(Triggers.sourceState(flying), new GainLifeEffect(1));
-
-        assertThat(StateTriggerService.stateTrigger(counting)).isEqualTo(new StateTriggerEffect(null, null, flying,
-                0, 0, flying, List.of(new ConditionalEffect(new ControllerTurn(), new GainLifeEffect(1)),
-                new ConditionalEffect(new ControllerTurn(), new GainLifeEffect(2))), null));
-        assertThat(StateTriggerService.stateTrigger(sourceState)).isEqualTo(new StateTriggerEffect(null, flying,
-                null, 0, 0, null, List.of(new GainLifeEffect(1)), null));
     }
 }

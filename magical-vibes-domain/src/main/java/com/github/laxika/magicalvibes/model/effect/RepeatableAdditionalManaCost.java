@@ -19,18 +19,11 @@ import java.util.function.ToIntFunction;
  *
  * @param multikicker whether the repeated payments are multikicker payments and therefore count
  *                    as kicks for kicked-spell triggers
- * @param maxPaymentsPerCost maximum number of times each declared cost may be paid
- * @param repeatedGraveyardCardCount when positive, each payment also exiles this many cards
- *                                   from the controller's graveyard; the payment option should
- *                                   use a zero-mana symbol such as {@code {0}}
- * @param repeatedHandCardCount when positive, each payment also discards this many cards from
- *                              the controller's hand
+ * @param paymentOptions the options the costs may be paid by, each with how often it may be paid and the cards a
+ *                       payment of it takes
  */
 public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multikicker,
-                                            int maxPaymentsPerCost,
-                                            List<PaymentOption> paymentOptions,
-                                            int repeatedGraveyardCardCount,
-                                            int repeatedHandCardCount) implements CostEffect {
+                                           List<PaymentOption> paymentOptions) implements CostEffect {
 
     /**
      * One mana cost that may be paid, up to {@code maxPayments} times, each payment also exiling {@code graveyardCards}
@@ -42,34 +35,23 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
 
     public RepeatableAdditionalManaCost {
         manaCosts = List.copyOf(manaCosts);
-        paymentOptions = paymentOptions == null || paymentOptions.isEmpty()
-                ? manaCosts.stream()
-                        .map(manaCost -> new PaymentOption(manaCost, multikicker, maxPaymentsPerCost,
-                                repeatedGraveyardCardCount, repeatedHandCardCount))
-                        .toList()
-                : List.copyOf(paymentOptions);
-        if (repeatedGraveyardCardCount < 0) {
-            throw new IllegalArgumentException("repeatedGraveyardCardCount cannot be negative");
-        }
-        if (repeatedHandCardCount < 0) {
-            throw new IllegalArgumentException("repeatedHandCardCount cannot be negative");
-        }
-    }
-
-    public RepeatableAdditionalManaCost(List<String> manaCosts, boolean multikicker,
-                                        int maxPaymentsPerCost, List<PaymentOption> paymentOptions,
-                                        int repeatedGraveyardCardCount) {
-        this(manaCosts, multikicker, maxPaymentsPerCost, paymentOptions,
-                repeatedGraveyardCardCount, 0);
+        paymentOptions = List.copyOf(paymentOptions);
     }
 
     public RepeatableAdditionalManaCost(List<String> manaCosts) {
-        this(manaCosts, false, Integer.MAX_VALUE, null, 0);
+        this(manaCosts, false, Integer.MAX_VALUE);
     }
 
-    public RepeatableAdditionalManaCost(List<String> manaCosts, boolean multikicker,
-                                        int maxPaymentsPerCost) {
-        this(manaCosts, multikicker, maxPaymentsPerCost, null, 0);
+    /** Each of {@code manaCosts} may be paid up to {@code maxPaymentsPerCost} times. */
+    public RepeatableAdditionalManaCost(List<String> manaCosts, boolean multikicker, int maxPaymentsPerCost) {
+        this(manaCosts, multikicker, options(manaCosts, multikicker, maxPaymentsPerCost, 0, 0));
+    }
+
+    private static List<PaymentOption> options(List<String> manaCosts, boolean multikicker, int maxPayments,
+                                               int graveyardCards, int handCards) {
+        return manaCosts.stream()
+                .map(manaCost -> new PaymentOption(manaCost, multikicker, maxPayments, graveyardCards, handCards))
+                .toList();
     }
 
     public static RepeatableAdditionalManaCost multikicker(List<String> manaCosts) {
@@ -81,12 +63,15 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
         if (cardCount < 1) {
             throw new IllegalArgumentException("cardCount must be positive");
         }
-        return new RepeatableAdditionalManaCost(List.of("{0}"), false, Integer.MAX_VALUE, null, cardCount, 0);
+        List<String> manaCosts = List.of("{0}");
+        return new RepeatableAdditionalManaCost(manaCosts, false,
+                options(manaCosts, false, Integer.MAX_VALUE, cardCount, 0));
     }
 
     /** Creates a repeatable additional mana cost that also discards one card per payment. */
     public static RepeatableAdditionalManaCost withDiscard(List<String> manaCosts) {
-        return new RepeatableAdditionalManaCost(manaCosts, false, Integer.MAX_VALUE, null, 0, 1);
+        return new RepeatableAdditionalManaCost(manaCosts, false,
+                options(manaCosts, false, Integer.MAX_VALUE, 0, 1));
     }
 
     /**
@@ -113,7 +98,7 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
 
     /**
      * The one cost {@code costs} are paid as: the payment options of each, in order, with the cards each option takes
-     * ({@link #graveyardCards}, {@link #handCards}), which the combined cost doesn't state for every payment.
+     * ({@link #graveyardCards}, {@link #handCards}).
      */
     public static RepeatableAdditionalManaCost combine(List<RepeatableAdditionalManaCost> costs) {
         List<PaymentOption> options = costs.stream()
@@ -124,11 +109,7 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
                 .distinct()
                 .toList();
         boolean multikicker = options.stream().anyMatch(PaymentOption::multikicker);
-        int maxPaymentsPerCost = options.stream()
-                .mapToInt(PaymentOption::maxPayments)
-                .min()
-                .orElse(Integer.MAX_VALUE);
-        return new RepeatableAdditionalManaCost(manaCosts, multikicker, maxPaymentsPerCost, options, 0, 0);
+        return new RepeatableAdditionalManaCost(manaCosts, multikicker, options);
     }
 
     /** The graveyard cards {@code payments}, the mana costs paid, exile together. */

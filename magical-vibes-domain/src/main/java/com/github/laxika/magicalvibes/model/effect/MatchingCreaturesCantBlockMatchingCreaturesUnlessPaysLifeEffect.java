@@ -14,13 +14,11 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param blockerPredicate which creatures pay the life tax to block (the "nonblue creatures")
  * @param attackerPredicate which attackers they can't block for free (e.g. "creatures you control")
  * @param lifePerBlocker    life paid per unique qualifying blocker
- * @param description       short human-readable phrase for logs / UI
  */
 public record MatchingCreaturesCantBlockMatchingCreaturesUnlessPaysLifeEffect(
         PermanentPredicate blockerPredicate,
         PermanentPredicate attackerPredicate,
-        int lifePerBlocker,
-        String description) implements GlobalBlockLifeCostEffect {
+        int lifePerBlocker) implements GlobalBlockLifeCostEffect {
 
     @Override
     public PermanentPredicate lifeCostBlockerMatcher() {

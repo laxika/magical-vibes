@@ -23,9 +23,7 @@ public class MantaRay extends Card {
     public MantaRay() {
         // "This creature can't attack unless defending player controls an Island."
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                "an Island"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))));
 
         // "This creature can't be blocked except by blue creatures."
         addStaticEffect(new CanBeBlockedOnlyByFilterEffect(

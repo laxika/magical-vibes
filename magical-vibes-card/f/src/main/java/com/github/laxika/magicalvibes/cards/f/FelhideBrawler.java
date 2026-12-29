@@ -12,8 +12,6 @@ public class FelhideBrawler extends Card {
 
     public FelhideBrawler() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                Conditions.controlsOtherAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.MINOTAUR)),
-                "you control another Minotaur"
-        ));
+                Conditions.controlsOtherAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.MINOTAUR))));
     }
 }

@@ -435,7 +435,7 @@ A trigger on the game state (CR 603.8), "when you control no Islands":
 - "when this creature has flying", layer-aware: `Triggers.sourceState(permanentPredicate)`
 - anything else: `Triggers.state((gameData, source, controllerId) -> …)`
 - `.withSource(…)`, `.withBattlefieldAtMost(…)` and `.referencing(…)` (a permanent the effect refers to) narrow them; "if this
-  permanent is an enchantment" is `withInterveningIf(…)`. `Triggers.state()` alone and a `StateTriggerEffect` are rejected.
+  permanent is an enchantment" is `withInterveningIf(…)`. `Triggers.state()` alone is rejected.
 
 ## Delayed abilities
 

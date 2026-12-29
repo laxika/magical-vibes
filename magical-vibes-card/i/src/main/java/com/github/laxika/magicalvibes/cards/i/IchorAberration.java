@@ -35,7 +35,7 @@ public class IchorAberration extends Card {
                         AbilityZones.of(Zone.BATTLEFIELD, Zone.GRAVEYARD)),
                 TriggerOptions.DEFAULT.withInterveningIf(inGraveyardOrOnBattlefield),
                 SequenceEffect.of(
-                        new PerpetuallyBoostCardEffect(this, 1, 1),
+                        PerpetuallyBoostCardEffect.toThisCard(1, 1),
                         AllowCastTargetCardFromGraveyardThisTurnEffect.of(Subjects.sourceObjectCard(), false)));
     }
 }

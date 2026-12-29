@@ -1563,8 +1563,8 @@ public class CombatDamageService {
         gameData.pendingMayAbilities.addFirst(new com.github.laxika.magicalvibes.model.PendingMayAbility(
                 source.getCard(), controllers.getFirst(), List.of(
                 new com.github.laxika.magicalvibes.model.effect.RedirectAllCreatureDamageToControllerEffect(
-                        controllers.subList(1, controllers.size()), true, -1, false,
-                        false, StackEntryType.ACTIVATED_ABILITY)),
+                        controllers.subList(1, controllers.size()), true,
+                        StackEntryType.ACTIVATED_ABILITY)),
                 GameText.plain("Have " + damage + " combat damage dealt to you instead?"), target.getId(), null,
                 source.getId(), 0, 0, null, null, null, new Permanent(source), sourceController, null, damage));
     }

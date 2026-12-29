@@ -25,8 +25,7 @@ public class ChaosImps extends Card {
     public ChaosImps() {
         addStaticEffect(new UnleashEffect());
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.PLUS_ONE_PLUS_ONE)),
-                "it has no +1/+1 counters on it"));
+                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.PLUS_ONE_PLUS_ONE))));
 
         // This creature has trample as long as it has a +1/+1 counter on it.
         addStaticEffect(new ConditionalEffect(

@@ -23,9 +23,7 @@ public class GiantShark extends Card {
 
     public GiantShark() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                "an Island"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))));
 
         SequenceEffect damagedCombatOpponentBonus = SequenceEffect.of(
                 BoostEffect.self(2, 0),

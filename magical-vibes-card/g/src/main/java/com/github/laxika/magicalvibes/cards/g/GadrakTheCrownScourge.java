@@ -18,9 +18,7 @@ public class GadrakTheCrownScourge extends Card {
 
     public GadrakTheCrownScourge() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.controlsAtLeast(4, new PermanentIsArtifactPredicate()),
-                "you control four or more artifacts"
-        ));
+                Conditions.controlsAtLeast(4, new PermanentIsArtifactPredicate())));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 CreateTokenEffect.ofTreasureToken(

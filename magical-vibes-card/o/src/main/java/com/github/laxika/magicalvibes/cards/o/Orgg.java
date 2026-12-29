@@ -27,9 +27,7 @@ public class Orgg extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentPowerAtLeastPredicate(3),
                         new PermanentNotPredicate(new PermanentIsTappedPredicate())
-                )))),
-                "defending player controls no untapped creature with power 3 or greater"
-        ));
+                ))))));
 
         // Can't block creatures with power 3 or greater.
         addStaticEffect(new CantBlockCreaturesWithPowerAtLeastEffect(3));

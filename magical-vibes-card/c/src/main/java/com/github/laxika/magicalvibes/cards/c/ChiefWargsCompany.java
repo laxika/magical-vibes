@@ -20,9 +20,7 @@ public class ChiefWargsCompany extends Card {
 
     public ChiefWargsCompany() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.controlsOtherAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.WOLF)),
-                "you control two or more other Wolves"
-        ));
+                Conditions.controlsOtherAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.WOLF))));
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new CreateTokenEffect(
                 "Wolf", 2, 2, CardColor.GREEN, List.of(CardSubtype.WOLF), Set.of(), Set.of()));

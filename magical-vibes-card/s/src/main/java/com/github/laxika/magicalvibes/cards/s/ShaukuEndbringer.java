@@ -23,9 +23,7 @@ public class ShaukuEndbringer extends Card {
         // Shauku can't attack if there's another creature on the battlefield. Expressed as the
         // inverse: it may attack only while at most one creature (itself) is on any battlefield.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.permanentsOnBattlefieldAtMost(1, new PermanentIsCreaturePredicate()),
-                "no other creature is on the battlefield"
-        ));
+                Conditions.permanentsOnBattlefieldAtMost(1, new PermanentIsCreaturePredicate())));
 
         // At the beginning of your upkeep, you lose 3 life.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new LoseLifeEffect(3));

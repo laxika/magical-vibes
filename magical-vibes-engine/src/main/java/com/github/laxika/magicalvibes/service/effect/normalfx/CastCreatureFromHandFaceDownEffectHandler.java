@@ -56,7 +56,7 @@ public class CastCreatureFromHandFaceDownEffectHandler implements NormalEffectHa
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     card,
                     entry.getControllerId(),
-                    List.of(new CastCreatureFromHandFaceDownEffect(manaSpent, offerGroupId)),
+                    List.of(new CastCreatureFromHandFaceDownEffect(offerGroupId)),
                     GameText.builder()
                             .text("Cast ")
                             .ref(FaceDownVisibility.ref(gameData, card))

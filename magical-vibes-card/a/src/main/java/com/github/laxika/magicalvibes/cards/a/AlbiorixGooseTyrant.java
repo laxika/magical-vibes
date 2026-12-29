@@ -22,7 +22,7 @@ public class AlbiorixGooseTyrant extends Card {
 
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(1));
 
-        PerpetuallyBoostCardEffect sacrificeBoost = new PerpetuallyBoostCardEffect(this, 1, 1);
+        PerpetuallyBoostCardEffect sacrificeBoost = PerpetuallyBoostCardEffect.toThisCard(1, 1);
         addTrigger(Triggers.sacrificed(new PermanentIsTokenPredicate(), ObjectRelation.YOU_CONTROL), sacrificeBoost);
         addTrigger(new TriggerCondition(Triggers.sacrificed(Triggers.TOKEN, ObjectRelation.YOU_CONTROL),
                 AbilityZones.EXILE), TriggerOptions.DEFAULT, sacrificeBoost);

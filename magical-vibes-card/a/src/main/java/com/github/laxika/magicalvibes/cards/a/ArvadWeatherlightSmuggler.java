@@ -19,7 +19,7 @@ public class ArvadWeatherlightSmuggler extends Card {
 
     public ArvadWeatherlightSmuggler() {
         DynamicAmount creaturesDiedThisTurn = new CreatureDeathsThisTurn(CountScope.ANY_PLAYER);
-        CardEffect boost = new PerpetuallyBoostCardEffect(this, creaturesDiedThisTurn, creaturesDiedThisTurn);
+        CardEffect boost = PerpetuallyBoostCardEffect.toThisCard(creaturesDiedThisTurn, creaturesDiedThisTurn);
 
         // At the beginning of your end step, if a creature died this turn, Arvad perpetually gets
         // +X/+X, where X is the number of creatures that died this turn.

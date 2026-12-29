@@ -39,7 +39,7 @@ public class HexKellansCompanion extends Card {
                 List.of(new TriggerCondition(adventureSpell), new TriggerCondition(adventureSpell, AbilityZones.EXILE)),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AnyOf(List.of(new SourceCardOnBattlefield(), new SourceCardInExile()))),
-                List.of(new EffectRegistration(new PerpetuallyBoostCardEffect(this, 1, 1)),
+                List.of(new EffectRegistration(PerpetuallyBoostCardEffect.toThisCard(1, 1)),
                         new EffectRegistration(new ConditionalEffect(new SourceIsOnBattlefield(),
                                 SequenceEffect.of(
                                 new ExileTargetPermanentEffect(Subjects.source()),

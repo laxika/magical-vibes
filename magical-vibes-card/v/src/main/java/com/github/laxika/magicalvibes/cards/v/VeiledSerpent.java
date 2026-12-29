@@ -29,8 +29,7 @@ public class VeiledSerpent extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceIsEnchantment()),
                 new GrantStaticEffectToSourceEffect(new GrantEffectEffect(
                         CantAttackOrBlockUnlessEffect.attack(
-                                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                                "an Island"),
+                                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))),
                         Subjects.source())),
                 AnimatePermanentsEffect.sourceBecomesCreature(4, 4, List.of(CardSubtype.SERPENT), Set.of()));
     }

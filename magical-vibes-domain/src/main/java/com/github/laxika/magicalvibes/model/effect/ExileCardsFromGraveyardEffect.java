@@ -41,8 +41,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * @param exactTargets whether a spell-cast selection must contain exactly {@code maxTargets}
  *                     cards instead of allowing any number up to that limit
  * @param xTargetMultiplier multiplier applied to the paid X value when {@code maxTargets} is zero
- * @param maxTargetsFromMultikicker whether an ETB target limit is the number of multikicker
- *                                  payments made for the entering creature
  * @param putKickCountersOnExiledCards whether successfully exiled cards receive kick counters
  */
 public record ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolean lifeGainPerExiledCard,
@@ -56,7 +54,6 @@ public record ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolea
                                             boolean ownGraveyardOnly,
                                             boolean exactTargets,
                                             int xTargetMultiplier,
-                                            boolean maxTargetsFromMultikicker,
                                             boolean putKickCountersOnExiledCards)
         implements GraveyardCardChoosingEffect {
 
@@ -81,7 +78,7 @@ public record ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain, boolea
         this(maxTargets, lifeGain, lifeGainPerExiledCard, filter, assignNoCombatDamage,
                 conditionalFilter, conditionalLifeLossEachOpponent, conditionalLifeGain,
                 singleGraveyard, conditionalLifePerMatchingCard, trackWithSource, ownGraveyardOnly,
-                exactTargets, xTargetMultiplier, false, false);
+                exactTargets, xTargetMultiplier, false);
     }
 
     public ExileCardsFromGraveyardEffect(int maxTargets, int lifeGain) {

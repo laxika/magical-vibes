@@ -14,8 +14,6 @@ public class HarborSerpent extends Card {
 
     public HarborSerpent() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.permanentsOnBattlefieldAtLeast(5, new PermanentHasSubtypePredicate(CardSubtype.ISLAND)),
-                "five or more Islands on the battlefield"
-        ));
+                Conditions.permanentsOnBattlefieldAtLeast(5, new PermanentHasSubtypePredicate(CardSubtype.ISLAND))));
     }
 }

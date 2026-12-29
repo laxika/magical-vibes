@@ -19,7 +19,7 @@ public class SteadyTortoise extends Card {
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(2));
         addCastingOption(new AdventureCast("{R}"));
 
-        PerpetuallyBoostCardEffect attackBoost = new PerpetuallyBoostCardEffect(this, 1, 1);
+        PerpetuallyBoostCardEffect attackBoost = PerpetuallyBoostCardEffect.toThisCard(1, 1);
         addTrigger(Triggers.youAttack(), attackBoost);
         addTrigger(new TriggerCondition(Triggers.youAttack(), AbilityZones.EXILE), TriggerOptions.DEFAULT, attackBoost);
     }

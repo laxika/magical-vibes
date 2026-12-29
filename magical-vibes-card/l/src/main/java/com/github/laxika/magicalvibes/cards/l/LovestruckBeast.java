@@ -29,9 +29,7 @@ public class LovestruckBeast extends Card {
                         new PermanentPowerAtMostPredicate(1),
                         new PermanentToughnessAtLeastPredicate(1),
                         new PermanentToughnessAtMostPredicate(1)
-                ))),
-                "you control a 1/1 creature"
-        ));
+                )))));
     }
 
     @Override

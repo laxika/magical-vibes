@@ -10,8 +10,6 @@ public class BloodcrazedGoblin extends Card {
 
     public BloodcrazedGoblin() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.anOpponent(Conditions.wasDealtDamageThisTurn()),
-                "an opponent was dealt damage this turn"
-        ));
+                Conditions.anOpponent(Conditions.wasDealtDamageThisTurn())));
     }
 }

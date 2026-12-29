@@ -45,8 +45,7 @@ public class Marjhan extends Card {
 
         // "This creature can't attack unless defending player controls an Island."
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                "an Island"));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))));
 
         // "{U}{U}: This creature gets -1/-0 until end of turn and deals 1 damage to target
         // attacking creature without flying."

@@ -14,8 +14,6 @@ public class MaraudingBoneslasher extends Card {
     public MaraudingBoneslasher() {
         // This creature can't block unless you control another Zombie.
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                Conditions.controlsOtherAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)),
-                "you control another Zombie"
-        ));
+                Conditions.controlsOtherAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE))));
     }
 }

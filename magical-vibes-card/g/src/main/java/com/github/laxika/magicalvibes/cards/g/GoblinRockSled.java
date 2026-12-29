@@ -22,8 +22,6 @@ public class GoblinRockSled extends Card {
 
         // This creature can't attack unless defending player controls a Mountain.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN))),
-                "a Mountain"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN)))));
     }
 }

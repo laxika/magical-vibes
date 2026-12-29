@@ -11,8 +11,6 @@ public class SteelcladSerpent extends Card {
 
     public SteelcladSerpent() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                new ControlsAnotherPermanent(new PermanentIsArtifactPredicate()),
-                "you control another artifact"
-        ));
+                new ControlsAnotherPermanent(new PermanentIsArtifactPredicate())));
     }
 }

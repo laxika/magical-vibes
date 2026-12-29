@@ -11,8 +11,6 @@ public class DesperateCastaways extends Card {
 
     public DesperateCastaways() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.controlsAtLeast(1, new PermanentIsArtifactPredicate()),
-                "you control an artifact"
-        ));
+                Conditions.controlsAtLeast(1, new PermanentIsArtifactPredicate())));
     }
 }

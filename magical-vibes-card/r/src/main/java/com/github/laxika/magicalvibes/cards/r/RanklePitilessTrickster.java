@@ -30,7 +30,7 @@ public class RanklePitilessTrickster extends Card {
                         new DiscardEffect(1, Subjects.eachPlayer()),
                         new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.eachPlayer()))).withPrompt("Pay 1 life to have each player discard a card and sacrifice a creature?"));
 
-        addTrigger(Triggers.youDiscardCard(), new PerpetuallyBoostCardEffect(this, 1, 0));
-        addTrigger(Triggers.opponentDiscardsCard(), new PerpetuallyBoostCardEffect(this, 1, 0));
+        addTrigger(Triggers.youDiscardCard(), PerpetuallyBoostCardEffect.toThisCard(1, 0));
+        addTrigger(Triggers.opponentDiscardsCard(), PerpetuallyBoostCardEffect.toThisCard(1, 0));
     }
 }

@@ -16,6 +16,6 @@ public class Frightcrawler extends Card {
     public Frightcrawler() {
         Condition threshold = Conditions.cardsInGraveyardAtLeast(7);
         addStaticEffect(new ConditionalEffect(threshold, new StaticBoostEffect(2, 2, Subjects.source())));
-        addStaticEffect(CantAttackOrBlockUnlessEffect.block(new NotCondition(threshold), "fewer than seven cards in your graveyard"));
+        addStaticEffect(CantAttackOrBlockUnlessEffect.block(new NotCondition(threshold)));
     }
 }

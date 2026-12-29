@@ -24,6 +24,6 @@ public class HeadOfTheClass extends Card {
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY))))
                         .withStackEntryFilter(new StackEntryTargetsPermanentPredicate(new PermanentIsCreaturePredicate())),
-                new PerpetuallyBoostCardEffect(this, 1, 1));
+                PerpetuallyBoostCardEffect.toThisCard(1, 1));
     }
 }

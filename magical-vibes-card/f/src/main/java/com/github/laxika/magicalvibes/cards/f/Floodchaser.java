@@ -27,9 +27,7 @@ public class Floodchaser extends Card {
 
         // This creature can't attack unless defending player controls an Island.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
-                "an Island"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND)))));
 
         // {U}, Remove a +1/+1 counter from this creature: Target land becomes an Island until end of turn.
         // No "in addition to its other types" -> type-replacing (rule 305.7).

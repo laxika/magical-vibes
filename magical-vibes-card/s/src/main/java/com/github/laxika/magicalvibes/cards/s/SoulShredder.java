@@ -29,7 +29,7 @@ public class SoulShredder extends Card {
         // triggers if Soul Shredder is in your graveyard.
         addTrigger(new TriggerCondition(Triggers.creatureDies(ObjectRelation.ANOTHER),
                         AbilityZones.of(Zone.BATTLEFIELD, Zone.GRAVEYARD)),
-                TriggerOptions.ONE_OR_MORE, new PerpetuallyBoostCardEffect(this, 1, 1));
+                TriggerOptions.ONE_OR_MORE, PerpetuallyBoostCardEffect.toThisCard(1, 1));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

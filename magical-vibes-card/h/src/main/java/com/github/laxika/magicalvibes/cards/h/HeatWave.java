@@ -32,7 +32,6 @@ public class HeatWave extends Card {
         addStaticEffect(new MatchingCreaturesCantBlockMatchingCreaturesUnlessPaysLifeEffect(
                 new PermanentNotPredicate(new PermanentColorInPredicate(Set.of(CardColor.BLUE))),
                 new PermanentControlledBySourceControllerPredicate(),
-                1,
-                "Nonblue creatures can't block creatures you control unless their controller pays 1 life"));
+                1));
     }
 }

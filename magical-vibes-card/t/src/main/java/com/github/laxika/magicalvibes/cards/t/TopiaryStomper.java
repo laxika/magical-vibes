@@ -19,8 +19,6 @@ public class TopiaryStomper extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED));
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.controlsAtLeast(7, new PermanentIsLandPredicate()),
-                "you control seven or more lands"
-        ));
+                Conditions.controlsAtLeast(7, new PermanentIsLandPredicate())));
     }
 }

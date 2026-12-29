@@ -11,8 +11,6 @@ public class GiantTurtle extends Card {
 
     public GiantTurtle() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                new NotCondition(new SourceAttackedDuringControllersLastTurn()),
-                "this creature did not attack during your last turn"
-        ));
+                new NotCondition(new SourceAttackedDuringControllersLastTurn())));
     }
 }

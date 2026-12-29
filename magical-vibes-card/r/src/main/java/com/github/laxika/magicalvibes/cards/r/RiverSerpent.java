@@ -12,9 +12,7 @@ public class RiverSerpent extends Card {
     public RiverSerpent() {
         // This creature can't attack unless there are five or more cards in your graveyard.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.cardsInGraveyardAtLeast(5),
-                "five or more cards in your graveyard"
-        ));
+                Conditions.cardsInGraveyardAtLeast(5)));
 
         // Cycling {U} ({U}, Discard this card: Draw a card.) — discard cost is intrinsic.
         addCycling("{U}");

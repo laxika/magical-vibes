@@ -15,8 +15,6 @@ public class WarFalcon extends Card {
     public WarFalcon() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
                 Conditions.controlsAtLeast(1, new PermanentHasAnySubtypePredicate(
-                        Set.of(CardSubtype.KNIGHT, CardSubtype.SOLDIER))),
-                "you control a Knight or a Soldier"
-        ));
+                        Set.of(CardSubtype.KNIGHT, CardSubtype.SOLDIER)))));
     }
 }

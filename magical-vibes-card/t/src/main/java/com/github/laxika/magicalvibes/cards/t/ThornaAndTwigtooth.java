@@ -28,7 +28,7 @@ public class ThornaAndTwigtooth extends Card {
                         RemoveAllCountersFromTargetPermanentEffect.fromTargetCreature(),
                         new LoseLifeEffect(new EventValue(), Subjects.eachOpponent()),
                         new GainLifeEffect(new EventValue()),
-                        new PerpetuallyBoostCardEffect(null, new EventValue(), new EventValue(),
+                        new PerpetuallyBoostCardEffect(new EventValue(), new EventValue(),
                                 Subjects.topmostCardInYourLibrary(new CardTypePredicate(CardType.CREATURE)))));
     }
 }

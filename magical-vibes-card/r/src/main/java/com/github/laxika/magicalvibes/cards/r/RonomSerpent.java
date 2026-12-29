@@ -26,9 +26,7 @@ public class RonomSerpent extends Card {
         ));
 
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(snowLand)),
-                "a snow land"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(snowLand))));
 
         addTrigger(Triggers.sourceState(
                         new PermanentNotPredicate(new PermanentControllerControlsPermanentPredicate(snowLand))),

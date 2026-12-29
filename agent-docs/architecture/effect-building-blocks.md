@@ -890,7 +890,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   included), `GrantSupertypeEffect` (`(T, attached())` for "enchanted permanent is"). "It perpetually loses this ability" is
   `RemovePerpetualTriggeredAbilityEffect` (a grant of the source object; `printedAbilityOf(cards, …)` a printed one, written to
   `GameData.perpetuallyRemovedTriggeredAbilities`, which `TriggerIndex` reads). "This card perpetually gets" is
-  `PerpetuallyBoostCardEffect(this, …)` or `.toCards(sourceObjectCard(), …)`, a layer-7c modifier in every zone (run PO). "This creature
+  `PerpetuallyBoostCardEffect.toThisCard(…)` or `.toCards(sourceObjectCard(), …)`, a layer-7c modifier in every zone (run PO). "This creature
   perpetually gains [keyword]" is `PerpetuallyGrantKeywordsToTriggeringCardEffect.toCards(sourceObjectCard(), …)`, "this card perpetually
   gains "[static ability]"" `PerpetuallyGrantAbilitiesEffect(sourceObjectCard(), List.of(StaticAbility.of(…)))` (the entry path
   reads a granted `EntersTappedEffect` or `EnterWithCountersEffect` off the physical card as it reads a printed one); a handler with a

@@ -18,9 +18,7 @@ public class SabSunenLuxaEmbodied extends Card {
 
     public SabSunenLuxaEmbodied() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new SourceCounterCountParity(ManaValueParity.EVEN),
-                "it has an even number of counters on it"
-        ));
+                new SourceCounterCountParity(ManaValueParity.EVEN)));
 
         addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU), SequenceEffect.of(
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),

@@ -15,8 +15,6 @@ public class Whimwader extends Card {
 
     public Whimwader() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentColorInPredicate(Set.of(CardColor.BLUE)))),
-                "a blue permanent"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentColorInPredicate(Set.of(CardColor.BLUE))))));
     }
 }

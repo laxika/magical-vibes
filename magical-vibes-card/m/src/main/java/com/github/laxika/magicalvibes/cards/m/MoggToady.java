@@ -12,12 +12,8 @@ public class MoggToady extends Card {
     public MoggToady() {
         PermanentCount creatures = PermanentCount.creaturesYouControl();
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayerHasLess(creatures),
-                "you control more creatures than defending player"
-        ));
+                Conditions.defendingPlayerHasLess(creatures)));
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                Conditions.attackingPlayerHasLess(creatures),
-                "you control more creatures than attacking player"
-        ));
+                Conditions.attackingPlayerHasLess(creatures)));
     }
 }

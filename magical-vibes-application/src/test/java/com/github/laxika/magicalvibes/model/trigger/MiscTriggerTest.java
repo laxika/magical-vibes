@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.condition.SourceMatchesPermanentPred
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.StateTriggerEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
@@ -99,16 +98,12 @@ class MiscTriggerTest {
     }
 
     @Test
-    void aStateTriggerNeedsItsGameStateAndNoStateTriggerEffect() {
+    void aStateTriggerNeedsItsGameState() {
         Card card = new Card();
 
         assertThatThrownBy(() -> card.addTrigger(Triggers.state(), DRAW))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("A state trigger needs its game state");
-        assertThatThrownBy(() -> card.addTrigger(Triggers.sourceState(FLYING),
-                new StateTriggerEffect(FLYING, List.of(DRAW), "Old form")))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("not a StateTriggerEffect");
         assertThat(card.getTriggeredAbilities()).isEmpty();
     }
 

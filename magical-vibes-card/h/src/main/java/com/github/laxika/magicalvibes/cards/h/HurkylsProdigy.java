@@ -19,7 +19,7 @@ public class HurkylsProdigy extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), powerstone);
         addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay("{2}", SequenceEffect.of(
                         MakeCreatureUnblockableEffect.self(),
-                        new PerpetuallyBoostCardEffect(this, 2, 0)
+                        PerpetuallyBoostCardEffect.toThisCard(2, 0)
                 )).withPrompt("Pay {2} to make Hurkyl's Prodigy unblockable this turn and perpetually give it +2/+0?"));
     }
 }

@@ -21,9 +21,7 @@ public class BontuTheGlorified extends Card {
     public BontuTheGlorified() {
         // Bontu can't attack or block unless a creature died under your control this turn.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                Conditions.creatureDiedUnderYourControlThisTurn(),
-                "a creature died under your control this turn"
-        ));
+                Conditions.creatureDiedUnderYourControlThisTurn()));
 
         // {1}{B}, Sacrifice another creature: Scry 1. Each opponent loses 1 life and you gain 1 life.
         addActivatedAbility(new ActivatedAbility(

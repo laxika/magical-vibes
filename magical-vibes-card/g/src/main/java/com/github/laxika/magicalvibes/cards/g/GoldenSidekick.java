@@ -20,7 +20,7 @@ public class GoldenSidekick extends Card {
                 SequenceEffect.of(
                         ChooseCardEffect.atRandom(Subjects.cardsInYourHand(new CardTypePredicate(CardType.CREATURE)),
                                 "a creature card"),
-                        new PerpetuallyBoostCardEffect(null, new EventValue(), new EventValue(),
+                        new PerpetuallyBoostCardEffect(new EventValue(), new EventValue(),
                                 Subjects.cardsThisWay(StepKind.CHOOSE))));
     }
 }

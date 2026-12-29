@@ -20,9 +20,7 @@ public class GorillaPack extends Card {
     public GorillaPack() {
         // "This creature can't attack unless defending player controls a Forest."
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.FOREST))),
-                "a Forest"
-        ));
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.FOREST)))));
 
         // "When you control no Forests, sacrifice this creature." —
         // State-triggered ability (MTG rule 603.8).

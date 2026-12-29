@@ -12,8 +12,6 @@ public class GlacialCrasher extends Card {
 
     public GlacialCrasher() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                Conditions.permanentsOnBattlefieldAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN)),
-                "a Mountain on the battlefield"
-        ));
+                Conditions.permanentsOnBattlefieldAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN))));
     }
 }

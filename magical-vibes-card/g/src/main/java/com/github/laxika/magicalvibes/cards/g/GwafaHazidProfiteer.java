@@ -40,7 +40,6 @@ public class GwafaHazidProfiteer extends Card {
 
         // Creatures with bribery counters on them can't attack or block.
         addStaticEffect(new MatchingCreaturesCantAttackOrBlockEffect(
-                new PermanentHasCountersPredicate(CounterType.BRIBERY),
-                "Creatures with bribery counters on them can't attack or block"));
+                new PermanentHasCountersPredicate(CounterType.BRIBERY)));
     }
 }

@@ -23,8 +23,7 @@ public class HedronFieldsOfAgadeem extends Card {
 
     public HedronFieldsOfAgadeem() {
         addStaticEffect(new MatchingCreaturesCantAttackOrBlockEffect(
-                new PermanentPowerAtLeastPredicate(7),
-                "Creatures with power 7 or greater can't attack or block"));
+                new PermanentPowerAtLeastPredicate(7)));
 
         addTrigger(Triggers.chaosEnsues(), new CreateTokenEffect(
                 CardType.CREATURE, 1, "Eldrazi", 7, 7, null, null,

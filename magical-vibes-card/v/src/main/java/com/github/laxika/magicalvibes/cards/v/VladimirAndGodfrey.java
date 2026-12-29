@@ -39,7 +39,7 @@ public class VladimirAndGodfrey extends Card {
                                 .returnAll(true)
                                 .enterTapped(true)
                                 .build(),
-                        new PerpetuallyBoostCardEffect(this, 1, 1)
+                        PerpetuallyBoostCardEffect.toThisCard(1, 1)
                 ),
                 "Rejuvenation — {2}{W}: Return Vladimir and Godfrey from your graveyard to the battlefield tapped. "
                         + "It perpetually gets +1/+1. Activate only if you control a 1/1 creature."

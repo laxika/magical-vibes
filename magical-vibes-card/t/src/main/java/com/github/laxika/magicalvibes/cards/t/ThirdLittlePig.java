@@ -12,8 +12,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ThirdLittlePig extends Card {
 
     public ThirdLittlePig() {
-        addTrigger(Triggers.youConjure(), new PerpetuallyBoostCardEffect(this, 1, 1));
+        addTrigger(Triggers.youConjure(), PerpetuallyBoostCardEffect.toThisCard(1, 1));
         addTrigger(new TriggerCondition(Triggers.youConjure(), AbilityZones.GRAVEYARD),
-                TriggerOptions.DEFAULT, new PerpetuallyBoostCardEffect(this, 1, 1));
+                TriggerOptions.DEFAULT, PerpetuallyBoostCardEffect.toThisCard(1, 1));
     }
 }

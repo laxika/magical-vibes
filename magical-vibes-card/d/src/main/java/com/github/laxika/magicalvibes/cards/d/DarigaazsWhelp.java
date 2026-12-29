@@ -26,7 +26,7 @@ public class DarigaazsWhelp extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
                 SequenceEffect.of(
                         new SeekLibraryEffect(1, new CardSubtypePredicate(CardSubtype.DRAGON)),
-                        new PerpetuallyBoostCardEffect(this, 1, 1),
+                        PerpetuallyBoostCardEffect.toThisCard(1, 1),
                         PerpetuallyBoostCardEffect.toCards(Subjects.cardsThisWay(StepKind.SEEK), 1, 1)));
     }
 }

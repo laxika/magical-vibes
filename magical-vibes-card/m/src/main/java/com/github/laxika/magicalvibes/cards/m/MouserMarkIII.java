@@ -11,8 +11,6 @@ public class MouserMarkIII extends Card {
 
     public MouserMarkIII() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                new ControlsAnotherPermanent(new PermanentIsArtifactPredicate()),
-                "you control another artifact"
-        ));
+                new ControlsAnotherPermanent(new PermanentIsArtifactPredicate())));
     }
 }

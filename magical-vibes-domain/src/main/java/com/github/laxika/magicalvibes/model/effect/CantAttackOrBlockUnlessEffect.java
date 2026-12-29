@@ -22,11 +22,10 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
  * </ul>
  *
  * @param condition              the condition that must be met for the creature to attack or block
- * @param requirementDescription human-readable "unless" clause (e.g. "you control another Giant")
  * @param restrictsAttacking     whether the creature can't attack unless the condition is met
  * @param restrictsBlocking      whether the creature can't block unless the condition is met
  */
-public record CantAttackOrBlockUnlessEffect(Condition condition, String requirementDescription,
+public record CantAttackOrBlockUnlessEffect(Condition condition,
                                             boolean restrictsAttacking, boolean restrictsBlocking)
         implements AttackOrBlockRestrictionEffect, BlockingRestrictionEffect {
 
@@ -40,18 +39,18 @@ public record CantAttackOrBlockUnlessEffect(Condition condition, String requirem
     }
 
     /** "This creature can't attack unless [condition]." */
-    public static CantAttackOrBlockUnlessEffect attack(Condition condition, String requirementDescription) {
-        return new CantAttackOrBlockUnlessEffect(condition, requirementDescription, true, false);
+    public static CantAttackOrBlockUnlessEffect attack(Condition condition) {
+        return new CantAttackOrBlockUnlessEffect(condition, true, false);
     }
 
     /** "This creature can't block unless [condition]." */
-    public static CantAttackOrBlockUnlessEffect block(Condition condition, String requirementDescription) {
-        return new CantAttackOrBlockUnlessEffect(condition, requirementDescription, false, true);
+    public static CantAttackOrBlockUnlessEffect block(Condition condition) {
+        return new CantAttackOrBlockUnlessEffect(condition, false, true);
     }
 
     /** "This creature can't attack or block unless [condition]." */
-    public static CantAttackOrBlockUnlessEffect attackOrBlock(Condition condition, String requirementDescription) {
-        return new CantAttackOrBlockUnlessEffect(condition, requirementDescription, true, true);
+    public static CantAttackOrBlockUnlessEffect attackOrBlock(Condition condition) {
+        return new CantAttackOrBlockUnlessEffect(condition, true, true);
     }
 
     @Override
