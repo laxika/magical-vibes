@@ -45,7 +45,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.service.effect.normalfx.OpponentsExiledCardsSupport;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -820,19 +819,13 @@ public class PreEntryChoiceSupport {
         return true;
     }
 
-    /**
-     * A land's paused entry goes on as its play or put would have: with its land entry abilities and, for a land
-     * played, the land-played event the play skipped while the entry waited.
-     */
+    /** A land's paused entry goes on as its play or put would have: with its land entry abilities. */
     private void continueLandEntry(GameData gameData, BattlefieldEntryRequest request) {
         Permanent entering = request.permanent();
         if (gameQueryService.findPermanentById(gameData, entering.getId()) == null) {
             return;
         }
         battlefieldEntryService.processLandETBEffects(gameData, request.controllerId(), entering.getCard());
-        if (request.landPlayZone() != null) {
-            ActionEvents.landPlayed(gameData, request.controllerId(), entering.getCard(), request.landPlayZone());
-        }
     }
 
     private static <T> T firstStaticEffect(Card card, Class<T> type) {
@@ -1020,7 +1013,7 @@ public class PreEntryChoiceSupport {
     void placeAndContinue(GameData gameData, BattlefieldEntryRequest request) {
         battlefieldPlacementService.place(gameData, request);
         Permanent entering = request.permanent();
-        if (request.landPlayZone() != null || entering.getCard().hasType(CardType.LAND)
+        if (request.landPlay() != null || entering.getCard().hasType(CardType.LAND)
                 && !entering.getCard().hasType(CardType.CREATURE)) {
             continueLandEntry(gameData, request);
         } else {

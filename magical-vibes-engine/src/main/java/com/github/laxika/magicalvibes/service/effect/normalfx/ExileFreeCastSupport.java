@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -187,7 +188,8 @@ public class ExileFreeCastSupport {
         Card card = exiled.card();
         boolean hidden = exiled.faceDown();
         if (suspended && card.hasType(CardType.LAND)) {
-            if (!landPlayService.playLandFromExileDuringResolution(gameData, player, card.getId(), false)) {
+            if (!landPlayService.playDuringResolution(gameData, player, card.getId(), card, Zone.EXILE,
+                    false)) {
                 gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card,
                         " cannot be played and stays exiled."));
             }

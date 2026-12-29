@@ -115,7 +115,7 @@ public class CastSessionService {
                     request.cardIndex(hand.index()).forceAlternateCost(forced).build());
             case CastStart.Source.Command ignored -> spellCastingService.playCard(gameData, player,
                     request.cardIndex(0).forceAlternateCost(forced).build());
-            case CastStart.Source.Graveyard graveyard when graveyard.land() -> landPlayService.playGraveyardLand(
+            case CastStart.Source.Graveyard graveyard when graveyard.land() -> landPlayService.playFromGraveyard(
                     gameData, player, graveyardCardId(gameData, player, graveyard.index()),
                     start.face() == CastOption.Face.BACK ? 1 : 0);
             case CastStart.Source.Graveyard graveyard -> spellCastingService.playFlashbackSpell(gameData, player,

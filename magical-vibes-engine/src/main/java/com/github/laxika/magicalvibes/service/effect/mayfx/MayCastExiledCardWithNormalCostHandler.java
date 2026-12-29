@@ -58,8 +58,8 @@ public class MayCastExiledCardWithNormalCostHandler implements MayEffectHandlerB
                 }
             }
             if (face != null && face.hasType(CardType.LAND)) {
-                landPlayService.playLandFromExileDuringResolution(
-                        gameData, player, ability.targetCardId(), face, true);
+                landPlayService.playDuringResolution(
+                        gameData, player, ability.targetCardId(), face, Zone.EXILE, true);
                 inputCompletionService.finish(gameData);
                 return;
             }

@@ -35,6 +35,8 @@ import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.Raid;
 import com.github.laxika.magicalvibes.model.effect.CantHaveCountersEffect;
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
+import com.github.laxika.magicalvibes.model.LandPlay;
 import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersEffect;
@@ -152,6 +154,24 @@ class BattlefieldPlacementServiceTest {
         ReflectionTestUtils.setField(placementService, "resolvedPermanentSpellEntrySupport",
                 resolvedPermanentSpellEntrySupport);
         return placementService;
+    }
+
+    @Test
+    @DisplayName("A played land is reported as played as it enters, with where it was played from")
+    void playedLandIsReportedAsItEnters() {
+        Card land = new Card();
+        land.setName("Test Land");
+        land.setType(CardType.LAND);
+        UUID exiledWith = UUID.randomUUID();
+        LandPlay play = new LandPlay(player1Id, Zone.EXILE, exiledWith, null, false);
+
+        service.place(gd, new BattlefieldEntryRequest(player1Id, new Permanent(land), Set.of(), List.of(), 0, false,
+                List.of(), 0, null, play, null));
+
+        assertThat(gd.rulesEvents.pending().stream().flatMap(batch -> batch.events().stream()))
+                .filteredOn(SpellEvent.LandPlayed.class::isInstance)
+                .containsExactly(new SpellEvent.LandPlayed(player1Id, land, Zone.EXILE, exiledWith));
+        assertThat(gd.landsPlayedThisTurn(player1Id)).isEqualTo(1);
     }
 
     private void putPermanentOntoBattlefield(

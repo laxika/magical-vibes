@@ -2604,10 +2604,10 @@ public class SpellCastingService {
         Card castCharacteristics = prepayment.castCharacteristics();
 
         if (card.hasType(CardType.LAND) && !castingFaceDown) {
-            landPlayService.playLand(gameData, player,
+            landPlayService.playFromHand(gameData, player,
                     prepared.playingModalBackLand() ? prepared.preparedCard() : card,
                     LandPlayService.selectedModalDoubleFacedLandFace(card, choices.effectiveXValue()),
-                    origin.castSourceZone(), choices.effectiveXValue());
+                    origin.castSourceZone());
         } else if (castingFaceDown
                 || castCharacteristics.hasType(CardType.CREATURE)
                 || castCharacteristics.hasType(CardType.ENCHANTMENT)
@@ -4615,7 +4615,7 @@ public class SpellCastingService {
             additionalSpellCostService.validatePayLifeCost(gameData, player, card, buybackEffect.lifeCost());
         }
         if (card.hasType(CardType.LAND) && !castingFaceDown) {
-            landPlayService.payLandPlayCost(gameData, playerId, card);
+            landPlayService.payPlayCost(gameData, playerId, card);
         }
         if (commandCast) {
             validateCommanderTaxLifePayment(gameData, playerId, card);
@@ -7309,7 +7309,7 @@ public class SpellCastingService {
             throw new IllegalStateException("A face-down spell can't be cast as an Adventure");
         }
         if (exileCastFace(card, request).hasType(CardType.LAND)) {
-            landPlayService.playLandFromExile(gameData, player, card, entry, request.xValue());
+            landPlayService.playFromExile(gameData, player, card, entry, request.xValue());
             return;
         }
         if (gameData.castSourcePlayerId != null || playerId.equals(gameData.commandCastPlayerId)
@@ -8225,7 +8225,7 @@ public class SpellCastingService {
             if (gameData.announcedCastPermissionId != null) {
                 throw new IllegalStateException("Only a cast names a cast permission");
             }
-            landPlayService.playLandFromLibraryTop(gameData, player, library, physicalCard, face, modeEncoding);
+            landPlayService.playFromLibraryTop(gameData, player, libraryOwnerId, face, modeEncoding);
             return;
         }
         String permissionId = libraryTopPermissionId(gameData, playerId, face, request);

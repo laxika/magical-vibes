@@ -69,8 +69,8 @@ public class CastExiledCardWithoutPayingManaCostEffectHandler implements NormalE
                 return;
             }
             gameData.resolutionPlayFace = null;
-            if (face.hasType(CardType.LAND) && landPlayService.playLandFromExileDuringResolution(
-                    gameData, player, castEffect.exiledCardId(), face, false)) {
+            if (face.hasType(CardType.LAND) && landPlayService.playDuringResolution(
+                    gameData, player, castEffect.exiledCardId(), face, Zone.EXILE, false)) {
                 return;
             }
         }

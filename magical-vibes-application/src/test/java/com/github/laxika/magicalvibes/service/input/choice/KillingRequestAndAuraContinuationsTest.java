@@ -146,7 +146,7 @@ class KillingRequestAndAuraContinuationsTest {
             when(gameQueryService.isLand(gameData, land)).thenReturn(true);
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new PermanentChoiceContext.LandEquilibriumSacrifice(alice.getId(), card("Island"), null, 1),
+                    new PermanentChoiceContext.LandEquilibriumSacrifice(alice.getId(), card("Island"), false, 1),
                     land.getId()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Chosen land no longer exists");
@@ -200,10 +200,10 @@ class KillingRequestAndAuraContinuationsTest {
             Permanent land = new Permanent(card("Forest"));
             Card entering = card("Island");
             when(gameQueryService.findPermanentById(gameData, land.getId())).thenReturn(land);
-            when(landEquilibriumSupport.beginNext(gameData, alice.getId(), entering, null, 1)).thenReturn(true);
+            when(landEquilibriumSupport.beginNext(gameData, alice.getId(), entering, false, 1)).thenReturn(true);
 
             Epilogue ending = continuation.apply(gameData, alice,
-                    new PermanentChoiceContext.LandEquilibriumSacrifice(alice.getId(), entering, null, 2),
+                    new PermanentChoiceContext.LandEquilibriumSacrifice(alice.getId(), entering, false, 2),
                     land.getId());
 
             verify(destructionSupport).sacrificeAndLog(gameData, land, alice.getId());

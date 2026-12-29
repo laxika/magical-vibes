@@ -296,7 +296,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record SacrificeCreature(UUID sacrificingPlayerId) implements PermanentChoiceContext {}
 
     record LandEquilibriumSacrifice(UUID sacrificingPlayerId, Card enteringCard,
-                                    Zone landPlayZone, int remainingReplacements)
+                                    boolean landPlay, int remainingReplacements)
             implements PermanentChoiceContext {}
 
     /**

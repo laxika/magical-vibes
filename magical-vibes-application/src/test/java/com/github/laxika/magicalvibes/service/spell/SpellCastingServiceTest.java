@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.LandPlay;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
-import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEvent;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
@@ -89,7 +89,6 @@ import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
@@ -145,9 +144,6 @@ class SpellCastingServiceTest {
 
     @Mock
     private BattlefieldEntryService battlefieldEntryService;
-
-    @Mock
-    private CloneService cloneService;
 
     @Mock
     private GameQueryService gameQueryService;
@@ -455,7 +451,7 @@ class SpellCastingServiceTest {
         PlayPermissionUse playPermissionUse = new PlayPermissionUse(castingPermissionService);
         landPlayService = new LandPlayService(gameQueryService, castingPermissionService, landPlayLegality,
                 actionAvailabilityService, manaSpendRules, playPermissionUse, permanentRemovalService,
-                battlefieldEntryService, cloneService, turnProgressionService, gameLogService);
+                battlefieldEntryService, turnProgressionService, gameLogService);
         svc = new SpellCastingService(cardRevealService, landPlayService, playPermissionUse, null,
                 new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(gameQueryService,
                         predicateEvaluationService, amountEvaluationService),
@@ -1148,7 +1144,7 @@ class SpellCastingServiceTest {
             gd.playerGraveyards.get(player1Id).add(land);
             when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(player1Id);
 
-            assertThatThrownBy(() -> landPlayService.playGraveyardLand(gd, player1, land.getId(), 0))
+            assertThatThrownBy(() -> landPlayService.playFromGraveyard(gd, player1, land.getId(), 0))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Card is not playable from graveyard");
         }
@@ -1183,26 +1179,10 @@ class SpellCastingServiceTest {
             assertThat(gd.stack).isEmpty();
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
             verify(battlefieldEntryService).putLandOntoBattlefield(
-                    eq(gd), eq(player1Id), any(Permanent.class), eq(Zone.HAND));
+                    eq(gd), any(Permanent.class), eq(LandPlay.from(player1Id, Zone.HAND)));
             verify(battlefieldEntryService).processLandETBEffects(eq(gd), eq(player1Id), eq(land));
             verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
             verify(turnProgressionService).resolveAutoPass(gd);
-        }
-
-        @Test
-        @DisplayName("Land increments landsPlayedThisTurn counter")
-        void landIncrementsCounter() {
-            Card land = createLand("Test Plains");
-            setHand(player1Id, List.of(land));
-            int beforeCount = gd.landsPlayedThisTurn(player1Id);
-
-            svc.playCard(gd, player1, CastRequest.forCard(0).build());
-
-            assertThat(gd.landsPlayedThisTurn(player1Id)).isEqualTo(beforeCount + 1);
-            // Land-play special action fires "when you play a land" triggers, not spell-cast ones
-            assertThat(rulesEvents(gd)).anySatisfy(event -> assertThat(event)
-                    .isEqualTo(new SpellEvent.LandPlayed(player1Id, land, Zone.HAND, null)));
-            verify(spellEvents, never()).cast(any(), any(), any(), any(), any(), anyBoolean());
         }
 
         @Test
@@ -1214,11 +1194,11 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.canPlayGraveyardLand(eq(gd), eq(player1Id), any(Card.class), eq(player1Id)))
                     .thenReturn(true);
 
-            landPlayService.playGraveyardLand(gd, player1, land.getId(), 0);
+            landPlayService.playFromGraveyard(gd, player1, land.getId(), 0);
 
             ArgumentCaptor<Permanent> permanentCaptor = ArgumentCaptor.forClass(Permanent.class);
             verify(battlefieldEntryService).putLandOntoBattlefield(
-                    eq(gd), eq(player1Id), permanentCaptor.capture(), eq(Zone.GRAVEYARD));
+                    eq(gd), permanentCaptor.capture(), eq(LandPlay.from(player1Id, Zone.GRAVEYARD)));
             assertThat(permanentCaptor.getValue().getEnteredFromGraveyardOwnerId()).isEqualTo(player1Id);
         }
     }
@@ -2167,13 +2147,10 @@ class SpellCastingServiceTest {
             assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
             assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(land.getId());
             verify(battlefieldEntryService).putLandOntoBattlefield(
-                    eq(gd), eq(player1Id), any(Permanent.class), eq(Zone.EXILE));
+                    eq(gd), any(Permanent.class), eq(LandPlay.from(player1Id, Zone.EXILE)));
             verify(battlefieldEntryService).processLandETBEffects(eq(gd), eq(player1Id), eq(land));
             verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
             verify(turnProgressionService).resolveAutoPass(gd);
-            // Land-play special action from exile fires land-play triggers, not spell-cast ones
-            assertThat(rulesEvents(gd)).anySatisfy(event -> assertThat(event)
-                    .isEqualTo(new SpellEvent.LandPlayed(player1Id, land, Zone.EXILE, null)));
             verify(spellEvents, never()).cast(any(), any(), any(), any(), any(), anyBoolean());
         }
 

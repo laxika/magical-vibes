@@ -41,14 +41,12 @@ import com.github.laxika.magicalvibes.model.MiracleCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -63,7 +61,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -112,11 +109,9 @@ public class MayCastHandlerService {
     private final PredicateEvaluationService predicateEvaluationService;
     private final GraveyardService graveyardService;
     private final GameLogService gameLogService;
-    private final PermanentRemovalService permanentRemovalService;
     @Autowired
     @Lazy
     private ManaSpendRules manaSpendRules;
-    private final BattlefieldEntryService battlefieldEntryService;
     private final com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces resolutionPlayFaces;
     private final ExileService exileService;
     private final ExileFreeCastSupport exileFreeCastSupport;
@@ -238,36 +233,11 @@ public class MayCastHandlerService {
                 castLibraryTopThroughSession(gameData, player, land, LookDestination.TOP_OF_LIBRARY, Integer.MAX_VALUE);
                 return;
             }
-            if (!castingPermissionService.canPlayLandDuringResolution(gameData, player.getId(), face)
-                    || gameQueryService.isCardBlockedFromEnteringFromZone(gameData, land, Zone.LIBRARY)) {
+            if (!landPlayService.playDuringResolution(gameData, player, land.getId(), face, Zone.LIBRARY, false)) {
                 gameLogService.append(gameData, GameLog.cardThen(land, " can't be played now."));
-            } else {
-                playLandFromLibrary(gameData, player, land, face, deck);
             }
         }
         inputCompletionService.finish(gameData);
-    }
-
-    /**
-     * Plays {@code card} from {@code deck} with its face {@code land} up as {@code player}'s land play, counted toward
-     * this turn's (CR 305.2a, 712.9).
-     */
-    private void playLandFromLibrary(GameData gameData, Player player, Card physicalCard, Card land, List<Card> deck) {
-        deck.removeIf(card -> card.getId().equals(physicalCard.getId()));
-        Permanent permanent = new Permanent(physicalCard, Zone.LIBRARY);
-        permanent.setCard(land);
-        battlefieldEntryService.putLandOntoBattlefield(gameData, player.getId(), permanent, Zone.LIBRARY);
-        boolean landEntered = !gameData.interaction.isAwaitingInput()
-                || gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).contains(permanent);
-
-        gameLogService.append(gameData,
-                GameLog.playerPlays(player.getUsername(), land, " without paying its mana cost."));
-        log.info("Game {} - {} plays {} (land) from library", gameData.id, player.getUsername(), land.getName());
-
-        battlefieldEntryService.processLandETBEffects(gameData, player.getId(), land);
-        if (landEntered) {
-            ActionEvents.landPlayed(gameData, player.getId(), land, Zone.LIBRARY);
-        }
     }
 
     public void handleLookAtTopCardMayPlayLandOrCastFreeChoice(GameData gameData, Player player,
@@ -319,7 +289,7 @@ public class MayCastHandlerService {
         }
 
         if (face.hasType(CardType.LAND)) {
-            playLandFromLibrary(gameData, player, cardToPlay, face, deck);
+            landPlayService.playDuringResolution(gameData, player, cardToPlay.getId(), face, Zone.LIBRARY, false);
         } else {
             castLibraryTopThroughSession(gameData, player, cardToPlay, notPlayedDestination, maxManaValue);
             return;
@@ -875,7 +845,7 @@ public class MayCastHandlerService {
 
         // Playing a land needs the player's own turn and a land play left (CR 305.2b, 305.3).
         if (allowLand && face.hasType(CardType.LAND)
-                && !landPlayService.canPlayLandDuringResolution(
+                && !landPlayService.canPlayDuringResolution(
                 gameData, player.getId(), face, Zone.GRAVEYARD)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " can't be played right now and remains in the graveyard."));
@@ -894,22 +864,7 @@ public class MayCastHandlerService {
             inputCompletionService.finish(gameData);
             return;
         }
-        permanentRemovalService.removeCardFromGraveyardById(gameData, cardToPlay.getId());
-        Permanent permanent = new Permanent(cardToPlay, Zone.GRAVEYARD);
-        permanent.setCard(face);
-        battlefieldEntryService.putLandOntoBattlefield(gameData, player.getId(), permanent, Zone.GRAVEYARD);
-        boolean landEntered = !gameData.interaction.isAwaitingInput()
-            || gameData.playerBattlefields.getOrDefault(player.getId(), List.of())
-                .contains(permanent);
-
-        gameLogService.append(gameData, GameLog.playerPlays(playerName, face,
-                " from their graveyard without paying its mana cost."));
-        log.info("Game {} - {} plays {} (land) from graveyard", gameData.id, playerName, face.getName());
-
-        battlefieldEntryService.processLandETBEffects(gameData, player.getId(), face);
-        if (landEntered) {
-            ActionEvents.landPlayed(gameData, player.getId(), face, Zone.GRAVEYARD);
-        }
+        landPlayService.playDuringResolution(gameData, player, cardToPlay.getId(), face, Zone.GRAVEYARD, false);
         inputCompletionService.finish(gameData);
     }
 
@@ -953,7 +908,7 @@ public class MayCastHandlerService {
             return;
         }
         if (face.hasType(CardType.LAND)
-                && !landPlayService.canPlayLandForMadness(gameData, player.getId(), face)) {
+                && !landPlayService.canPlayDuringResolution(gameData, player.getId(), face, Zone.EXILE)) {
             inputCompletionService.finish(gameData);
             return;
         }
@@ -962,21 +917,7 @@ public class MayCastHandlerService {
 
         if (face.hasType(CardType.LAND)) {
             clearImprintPointer(gameData, ability);
-            gameData.removeFromExile(cardToPlay.getId());
-            Permanent permanent = new Permanent(cardToPlay);
-            permanent.setCard(face);
-            permanent.setEnteredFromExile(true);
-            battlefieldEntryService.putLandOntoBattlefield(gameData, player.getId(), permanent, Zone.EXILE);
-            boolean landEntered = !gameData.interaction.isAwaitingInput()
-                || gameData.playerBattlefields.getOrDefault(player.getId(), List.of())
-                    .contains(permanent);
-            gameLogService.append(gameData,
-                    GameLog.playerPlays(playerName, face, " without paying its mana cost."));
-            battlefieldEntryService.processLandETBEffects(gameData, player.getId(), face);
-            if (landEntered) {
-                ActionEvents.landPlayed(gameData, player.getId(), face, true);
-            }
-            log.info("Game {} - {} plays imprinted land {} from exile", gameData.id, playerName, face.getName());
+            landPlayService.playDuringResolution(gameData, player, cardToPlay.getId(), face, Zone.EXILE, false);
             inputCompletionService.finish(gameData);
             return;
         }
@@ -1138,7 +1079,7 @@ public class MayCastHandlerService {
         }
 
         if (cardToCast.hasType(CardType.LAND)
-                && !landPlayService.canPlayLandForMadness(gameData, player.getId(), cardToCast)) {
+                && !landPlayService.canPlayDuringResolution(gameData, player.getId(), cardToCast, Zone.EXILE)) {
             gameData.removeFromExile(cardToCast.getId());
             graveyardService.putMadnessCardIntoGraveyard(gameData, player.getId(), cardToCast);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
@@ -1176,7 +1117,7 @@ public class MayCastHandlerService {
             lifeSupport.applyLifePayment(gameData, player.getId(), madnessLifeCost,
                     cardToCast.getName() + "'s madness cost");
         }
-        landPlayService.playLandFromMadness(gameData, player, cardToCast.getId());
+        landPlayService.playDuringResolution(gameData, player, cardToCast.getId(), cardToCast, Zone.EXILE, false);
         inputCompletionService.finish(gameData);
     }
 

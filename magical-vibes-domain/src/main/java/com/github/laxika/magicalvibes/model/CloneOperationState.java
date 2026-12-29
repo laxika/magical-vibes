@@ -65,7 +65,6 @@ public class CloneOperationState {
     public boolean addVanishingIfCopiedPermanentLacksIt;
     // Vesuva: applied only to the chosen copy entry, not retained by the resulting copy.
     public boolean entersTapped;
-    public boolean landPlay;
     public int xValue;
     public CardPredicate copyCardFilter;
     public boolean graveyardCopyChoicePending;

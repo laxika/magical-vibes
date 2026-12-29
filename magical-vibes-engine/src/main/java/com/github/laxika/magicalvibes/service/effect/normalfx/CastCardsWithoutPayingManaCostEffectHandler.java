@@ -268,8 +268,8 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements ChosenCardsE
         if (nextRound != null) {
             entry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(nextRound));
         }
-        landPlayService.playLandFromExileDuringResolution(gameData, player, cardId,
-                landFace == SpellFace.BACK_FACE ? card.getBackFaceCard() : card, false);
+        landPlayService.playDuringResolution(gameData, player, cardId,
+                landFace == SpellFace.BACK_FACE ? card.getBackFaceCard() : card, Zone.EXILE, false);
         if (!gameData.interaction.isAwaitingInput()) {
             inputCompletionService.finish(gameData);
         }

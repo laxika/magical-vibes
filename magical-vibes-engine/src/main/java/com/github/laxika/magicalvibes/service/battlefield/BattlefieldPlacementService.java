@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect;
@@ -295,6 +296,19 @@ public class BattlefieldPlacementService {
                     shuffleInsteadOfEntering(gameData, controllerId, permanent, request.sourceStackEntry());
             case STAYS_OUT -> { }
         }
+        if (request.settled().fate() != SettledEntry.Fate.ENTERS) {
+            reportLandPlay(gameData, request);
+        }
+    }
+
+    /**
+     * Reports the play {@code request}'s land enters by, if it is played, once what becomes of the land is settled: as
+     * it enters, or as it goes elsewhere instead, which still was the turn's land play (CR 305.2a).
+     */
+    private static void reportLandPlay(GameData gameData, BattlefieldEntryRequest request) {
+        if (request.landPlay() != null) {
+            ActionEvents.landPlayed(gameData, request.landPlay(), request.permanent().getCard());
+        }
     }
 
     /**
@@ -323,7 +337,7 @@ public class BattlefieldPlacementService {
         boolean kicked = request.kicked();
         List<String> repeatedAdditionalCosts = request.repeatedAdditionalCosts();
         EnterBattlefieldOnDiscardEffect discardReplacement = request.discardReplacement();
-        if (!applyRequiredGraveyardExileReplacement(gameData, controllerId, permanent, xValue)
+        if (!applyRequiredGraveyardExileReplacement(gameData, request)
                 || !applyEntryCostReplacement(gameData, request)) {
             return null;
         }
@@ -600,15 +614,16 @@ public class BattlefieldPlacementService {
             resolvedPermanentSpellEntrySupport.applyCastContext(gameData, controllerId, permanent,
                     request.sourceStackEntry());
         }
-        if (request.landPlayZone() != null && resolvedPermanentSpellEntrySupport != null) {
+        if (request.landPlay() != null && resolvedPermanentSpellEntrySupport != null) {
             resolvedPermanentSpellEntrySupport.keepPlayedLand(gameData, controllerId, permanent);
         }
+        reportLandPlay(gameData, request);
         // "As this enters, you may reveal a [subtype] card from your hand; if you don't, it enters
         // tapped", or "you may pay life". Must run after the permanent is on the battlefield so we can reference/tap it.
         askToKeepUntapped(gameData, controllerId, permanent, settled.entersTappedUnless());
         if (landEquilibriumSupport != null) {
             landEquilibriumSupport.beginNext(gameData, putterOf(permanent, controllerId), permanent.getCard(),
-                    request.landPlayZone(), settled.landEquilibriums());
+                    request.landPlay() != null, settled.landEquilibriums());
         }
     }
 
@@ -721,7 +736,7 @@ public class BattlefieldPlacementService {
         if (loseLifeAsEntersHandler != null && loseLifeAsEntersHandler.askBeforeEntering(gameData, request)) return true;
         if (beginAmplifyChoice(gameData, request) || beginUnleashChoice(gameData, request)
                 || beginRiotChoices(gameData, request)) return true;
-        if (!applyRequiredGraveyardExileReplacement(gameData, controllerId, request.permanent(), request.xValue())
+        if (!applyRequiredGraveyardExileReplacement(gameData, request)
                 || !applyEntryCostReplacement(gameData, request)) return true;
         request.permanent().setEntryCostResolved(true);
         return asksTappedEntryState(gameData, request) || beginNativeSacrificeChoices(gameData, request);
@@ -1720,7 +1735,7 @@ public class BattlefieldPlacementService {
                 .map(Permanent::getId)
                 .toList();
         if (sacrificeable.size() < effect.count()) {
-            putEnteringPermanentIntoGraveyard(gameData, controllerId, permanent, effect);
+            putEnteringPermanentIntoGraveyard(gameData, request, effect);
             return false;
         }
         if (effect.count() > 1) {
@@ -1764,8 +1779,10 @@ public class BattlefieldPlacementService {
         return false;
     }
 
-    private boolean applyRequiredGraveyardExileReplacement(GameData gameData, UUID controllerId,
-                                                           Permanent permanent, int xValue) {
+    private boolean applyRequiredGraveyardExileReplacement(GameData gameData, BattlefieldEntryRequest request) {
+        UUID controllerId = request.controllerId();
+        Permanent permanent = request.permanent();
+        int xValue = request.xValue();
         ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect effect = permanent.getCard()
                 .getStaticEffects().stream()
                 .filter(ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect.class::isInstance)
@@ -1784,7 +1801,7 @@ public class BattlefieldPlacementService {
             return true;
         }
 
-        putEnteringPermanentIntoGraveyard(gameData, controllerId, permanent, null);
+        putEnteringPermanentIntoGraveyard(gameData, request, null);
         return false;
     }
 
@@ -1801,7 +1818,7 @@ public class BattlefieldPlacementService {
             }
         }
         if (discardable.isEmpty()) {
-            putEnteringPermanentIntoGraveyard(gameData, controllerId, permanent, effect);
+            putEnteringPermanentIntoGraveyard(gameData, request, effect);
             return false;
         }
 
@@ -1821,7 +1838,7 @@ public class BattlefieldPlacementService {
     public void completeEntryCost(GameData gameData, BattlefieldEntryRequest request, boolean paid) {
         Permanent permanent = request.permanent();
         if (!paid) {
-            putEnteringPermanentIntoGraveyard(gameData, request.controllerId(), permanent, null);
+            putEnteringPermanentIntoGraveyard(gameData, request, null);
             return;
         }
         permanent.setEntryCostPaid(true);
@@ -1857,16 +1874,18 @@ public class BattlefieldPlacementService {
         effectResolutionService.resolveNestedInCurrentResolution(gameData, copyEntry);
     }
 
-    private void putEnteringPermanentIntoGraveyard(GameData gameData, UUID controllerId, Permanent permanent,
+    private void putEnteringPermanentIntoGraveyard(GameData gameData, BattlefieldEntryRequest request,
                                                     EntryCostReplacementEffect effect) {
+        Permanent permanent = request.permanent();
         battlefieldEntryBatchSupport.removeRejectedCardFromOrigin(gameData, permanent);
         Card card = permanent.getOriginalCard();
-        UUID ownerId = card.getOwnerId() != null ? card.getOwnerId() : controllerId;
+        UUID ownerId = card.getOwnerId() != null ? card.getOwnerId() : request.controllerId();
         gameData.endSpellChanges(permanent.getCard().getId());
         graveyardService.addCardToGraveyard(gameData, ownerId, card);
         gameLogService.append(gameData, GameLog.cardThen(card, " is put into its owner's graveyard instead of entering."));
         log.info("Game {} - {} put into graveyard instead of entering ({})", gameData.id, card.getName(),
                 effect == null ? "declined" : "no " + effect.description());
+        reportLandPlay(gameData, request);
         battlefieldEntryBatchSupport.completeRejectedEntry(gameData, permanent);
     }
 

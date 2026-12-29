@@ -809,11 +809,11 @@ public class GameService {
 
     /**
      * Plays the land card {@code graveyardCardId} from a graveyard as the face X = {@code xValue} selects, a special
-     * action of its own (CR 116.2a); see {@link LandPlayService#playGraveyardLand}.
+     * action of its own (CR 116.2a); see {@link LandPlayService#playFromGraveyard}.
      */
     public void playGraveyardLand(GameData gameData, Player player, UUID graveyardCardId, Integer xValue) {
         act(gameData, player, PRIORITY_DECISION,
-                actor -> landPlayService.playGraveyardLand(gameData, actor, graveyardCardId, xValue));
+                actor -> landPlayService.playFromGraveyard(gameData, actor, graveyardCardId, xValue));
     }
 
     /**

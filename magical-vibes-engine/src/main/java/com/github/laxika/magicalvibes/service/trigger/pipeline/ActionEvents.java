@@ -1,16 +1,15 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.LandPlay;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterNextSchemeSetInMotionReplacementEffect;
 import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.VotingResult;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
@@ -329,34 +328,13 @@ public final class ActionEvents {
     }
 
     /**
-     * {@code playingPlayerId} played {@code landCard} (a special action, CR 116.2a): a {@link SpellEvent.LandPlayed} the
-     * "whenever you play a land" and "whenever an opponent plays a land" abilities trigger on (Search the City,
-     * Dirtcowl Wurm). Called from the land-play sites only, so a land put onto the battlefield by an effect triggers
-     * neither.
+     * {@code landCard} was played as {@code play} says (a special action, CR 116.2a): a {@link SpellEvent.LandPlayed}
+     * the "whenever you play a land" and "whenever an opponent plays a land" abilities trigger on (Search the City,
+     * Dirtcowl Wurm). Called as a played land enters, so a land put onto the battlefield by an effect triggers neither.
      */
-    public static void landPlayed(GameData gameData, UUID playingPlayerId, Card landCard) {
-        landPlayed(gameData, playingPlayerId, landCard, false);
-    }
-
-    public static void landPlayed(GameData gameData, UUID playingPlayerId, Card landCard,
-                                                 boolean fromExile) {
-        landPlayed(gameData, playingPlayerId, landCard,
-                fromExile ? Zone.EXILE : Zone.HAND);
-    }
-
-    public static void landPlayed(GameData gameData, UUID playingPlayerId, Card landCard,
-                                                 Zone playZone) {
-        landPlayed(gameData, playingPlayerId, landCard, playZone, null);
-    }
-
-    /** As {@link #landPlayed(GameData, UUID, Card)}, from {@code playZone}; {@code exiledFrom} its exile entry, if any. */
-    public static void landPlayed(GameData gameData, UUID playingPlayerId, Card landCard,
-                                                 Zone playZone, ExiledCardEntry exiledFrom) {
-        // A land played from another player's hand (Sen Triplets) was played from somewhere other than its player's.
-        boolean fromAnotherPlayersHand = playZone == Zone.HAND && gameData.isForeignHandPlay(playingPlayerId);
-        SpellEvent.LandPlayed event = new SpellEvent.LandPlayed(playingPlayerId, landCard, playZone,
-                exiledFrom == null ? null : exiledFrom.sourcePermanentId(),
-                exiledFrom == null ? null : exiledFrom.copyScopeId(), fromAnotherPlayersHand);
+    public static void landPlayed(GameData gameData, LandPlay play, Card landCard) {
+        SpellEvent.LandPlayed event = new SpellEvent.LandPlayed(play.playerId(), landCard, play.zone(),
+                play.exiledSourcePermanentId(), play.exiledCopyScopeId(), play.fromAnotherPlayersHand());
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
     }
 }
