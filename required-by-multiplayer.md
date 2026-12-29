@@ -481,3 +481,12 @@ opponents each of them gains the life, and the cost is refused when any one of t
 (CR 119.7). With two players there is no difference. Read in the code, not run.
 
 **Likely fix:** once entry 138 has moved these to `OpponentGainsLifeCost`, give the two cards its one-opponent form and ask the caster which.
+
+## 38. Vantress Gargoyle looks at any opponent's graveyard, not the defending player's
+
+**Found:** 2026-12-29, refactors entry 158 (read in the code, not run)
+
+"This creature can't attack unless defending player has seven or more cards in their graveyard", but `VantressGargoyle` asks
+`Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(7))`. With two opponents it may attack one with an empty graveyard because of the other's.
+
+**Likely fix:** `Conditions.defendingPlayer(...)`, as the other cards that name the defending player do.

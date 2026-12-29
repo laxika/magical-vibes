@@ -640,3 +640,16 @@ picks its cost with `withinPayableLife`, which an Angel of Jubilation limits tho
 {3}{B}{B} is asked "Mana cost" or "Morph cost", and the second answer is refused. Nothing wrong is ever paid.
 
 **Likely fix:** let the morph option also need `CostHandler.canPay` of each of `Card.getMorphNonManaCosts`.
+
+---
+
+## 748. "Put up to X +1/+0 counters" of four Clockwork creatures ignores effects that change how many counters are put
+
+**Found:** 2026-12-29, refactors entry 158 (read in the code, not run)
+
+`PutCappedCountersOnSourceEffectHandler` (Clockwork Avian, Clockwork Beast, Clockwork Steed, Clockwork Swarm) sets the new number of counters itself with
+`Permanent.setCounterCount` and only announces them, so replacement effects such as Doubling Season's never apply to them (CR 614.1a). Other
+effects put counters through `PermanentCounterSupport`.
+
+**Likely fix:** put them through `PermanentCounterSupport.placeCounterOnPermanent`. "This ability can't cause the total number of +1/+0 counters on this creature
+to be greater than" the cap holds for the replaced number too, so cap it after the replacements. Failing test with Doubling Season first.
