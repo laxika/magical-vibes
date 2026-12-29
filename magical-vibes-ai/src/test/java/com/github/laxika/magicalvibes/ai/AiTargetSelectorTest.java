@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
+import com.github.laxika.magicalvibes.cards.f.FlamesOfTheFirebrand;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.cards.m.MistmeadowSkulk;
@@ -1711,6 +1714,27 @@ class AiTargetSelectorTest {
             assertThat(damageAssignments).containsExactlyEntriesOf(Map.of(human.getId(), 5));
             assertThat(otherTargets.targetId()).isEqualTo(human.getId());
             assertThat(otherTargets.targetIds()).isEmpty();
+        }
+
+        @Test
+        @CardUsed({FlamesOfTheFirebrand.class, LeylineOfSanctity.class})
+        @DisplayName("Divided damage has no target when the opponent has hexproof and no creatures")
+        void dividesNoDamageToHexproofOpponentWithoutCreatures() {
+            harness.addToBattlefield(human, new LeylineOfSanctity());
+
+            assertThat(targetSelector.buildDamageAssignments(
+                    gd, new FlamesOfTheFirebrand(), aiPlayer.getId())).isNull();
+        }
+
+        @Test
+        @CardUsed({FlamesOfTheFirebrand.class, LeylineOfSanctity.class, GrizzlyBears.class})
+        @DisplayName("Divided damage left over goes on the last creature when the opponent has hexproof")
+        void putsLeftoverDividedDamageOnCreatureWhenOpponentHasHexproof() {
+            harness.addToBattlefield(human, new LeylineOfSanctity());
+            Permanent bears = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+
+            assertThat(targetSelector.buildDamageAssignments(gd, new FlamesOfTheFirebrand(), aiPlayer.getId()))
+                    .containsExactlyEntriesOf(Map.of(bears.getId(), 3));
         }
 
         @Test

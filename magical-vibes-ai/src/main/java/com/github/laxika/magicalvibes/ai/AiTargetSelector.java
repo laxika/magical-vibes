@@ -1837,7 +1837,8 @@ class AiTargetSelector {
     /**
      * Builds a damage assignment map for divided damage spells (e.g. Ignite Disorder, Fight with Fire kicked).
      * Distributes damage to maximize creature kills on the opponent's battlefield.
-     * For "any targets" effects, dumps remaining damage on the opponent player.
+     * For "any targets" effects, dumps remaining damage on the opponent player if the spell can target them, else on
+     * the last creature chosen.
      * Returns null if no valid targets exist.
      */
     Map<UUID, Integer> buildDamageAssignments(GameData gameData, Card card, UUID aiPlayerId) {
@@ -1876,6 +1877,8 @@ class AiTargetSelector {
             maxTargets = Integer.MAX_VALUE;
         }
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayerId);
+        boolean canTargetOpponent = canTargetPlayers && validTargetService.isValidMultiTargetPlayer(
+                gameData, targetabilityService.spell(gameData, card, aiPlayerId), opponentId, null);
 
         // Find valid creature targets on opponent's battlefield
         List<Permanent> validTargets = gameData.playerBattlefields.getOrDefault(opponentId, List.of()).stream()
@@ -1883,13 +1886,9 @@ class AiTargetSelector {
                 .filter(validPermanentTargets(gameData, card, aiPlayerId))
                 .collect(Collectors.toCollection(ArrayList::new));
 
-        if (validTargets.isEmpty() && !canTargetPlayers) {
-            return null;
-        }
-
-        if (validTargets.isEmpty() && canTargetPlayers) {
+        if (validTargets.isEmpty()) {
             // No creatures to kill — send all damage to the opponent
-            return Map.of(opponentId, totalDamage);
+            return canTargetOpponent ? Map.of(opponentId, totalDamage) : null;
         }
 
         // Sort by lethal damage needed (ascending) to maximize kills
@@ -1914,7 +1913,7 @@ class AiTargetSelector {
 
         // Dump remaining damage on the opponent (if allowed) or the last assigned target
         if (remaining > 0) {
-            if (canTargetPlayers) {
+            if (canTargetOpponent) {
                 assignments.put(opponentId, remaining);
             } else if (!assignments.isEmpty()) {
                 UUID lastKey = null;

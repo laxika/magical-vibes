@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
+import com.github.laxika.magicalvibes.cards.f.FlamesOfTheFirebrand;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import com.github.laxika.magicalvibes.model.effect.GrantConvokeToNextSpellThisTurnEffect;
@@ -242,6 +244,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -900,6 +903,49 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(disruption);
             assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
                     .noneMatch(p -> p.getCard().getName().equals("Jwari Ruins"));
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @CardUsed({FlamesOfTheFirebrand.class, LeylineOfSanctity.class, GrizzlyBears.class, Mountain.class})
+    @DisplayName("Random AI divides damage among creatures only while the opponent has hexproof")
+    void dividesDamageOnlyAmongLegalTargetsAgainstHexproofOpponent() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.addToBattlefield(harness.getPlayer1(), new LeylineOfSanctity());
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Mountain());
+        }
+        FlamesOfTheFirebrand flames = new FlamesOfTheFirebrand();
+        harness.setHand(aiPlayer, List.of(flames));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).isEmpty();
+            assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(flames);
+
+            Permanent bears = harness.addToBattlefieldAndReturn(harness.getPlayer1(), new GrizzlyBears());
+            harness.forceActivePlayer(aiPlayer);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(flames);
+                assertThat(entry.getDamageAssignments()).isEqualTo(Map.of(bears.getId(), 3));
+            });
         } finally {
             watcher.uninstall();
         }
