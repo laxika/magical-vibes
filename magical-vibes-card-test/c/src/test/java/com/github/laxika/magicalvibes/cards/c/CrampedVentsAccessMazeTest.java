@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.a.AncestralVision;
+import com.github.laxika.magicalvibes.cards.a.AngelOfJubilation;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CrampedVentsAccessMaze.class, GrizzlyBears.class, GiantGrowth.class})
+@CardUsed({AncestralVision.class, AngelOfJubilation.class, PlatinumEmperion.class, Forest.class,
+        CrampedVentsAccessMaze.class, GrizzlyBears.class, GiantGrowth.class})
 class CrampedVentsAccessMazeTest extends BaseCardTest {
 
     @Test
@@ -193,5 +198,37 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
 
     private void castForMazeLife(Runnable cast) {
         harness.castNaming(harness.permanentAlternativeCostId(player1, "Cramped Vents // Access Maze"), cast);
+    }
+
+    @Test
+    @DisplayName("A spell with mana value 0 is offered and cast for 0 life while players can't pay life")
+    void zeroLifeIsPaidWhilePlayersCantPayLife() {
+        castRoom(1);
+        harness.addToBattlefield(player1, new AngelOfJubilation());
+        harness.setHand(player1, List.of(new AncestralVision()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId())).contains(0);
+        castForMazeLife(() -> harness.castSorcery(player1, 0, player1.getId()));
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("A spell with mana value 0 is offered and cast for 0 life while its caster can't lose life")
+    void zeroLifeIsPaidWhileItsCasterCantLoseLife() {
+        castRoom(1);
+        harness.addToBattlefield(player1, new PlatinumEmperion());
+        harness.setHand(player1, List.of(new AncestralVision()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId())).contains(0);
+        castForMazeLife(() -> harness.castSorcery(player1, 0, player1.getId()));
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
     }
 }

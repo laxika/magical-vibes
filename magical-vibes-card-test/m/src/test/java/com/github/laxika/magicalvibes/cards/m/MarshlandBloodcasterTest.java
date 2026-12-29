@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.cards.m;
 
-import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.a.AncestralVision;
+import com.github.laxika.magicalvibes.cards.a.AngelOfJubilation;
 import com.github.laxika.magicalvibes.cards.d.DamnablePact;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
-import com.github.laxika.magicalvibes.testutil.BaseCardTest;
-import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MarshlandBloodcaster.class, GrizzlyBears.class, DamnablePact.class, SphereOfResistance.class})
+@CardUsed({AncestralVision.class, AngelOfJubilation.class, PlatinumEmperion.class, Forest.class,
+        MarshlandBloodcaster.class, GrizzlyBears.class, DamnablePact.class, SphereOfResistance.class})
 class MarshlandBloodcasterTest extends BaseCardTest {
 
     @Test
@@ -193,5 +198,45 @@ class MarshlandBloodcasterTest extends BaseCardTest {
 
     private void castForLife(Runnable cast) {
         harness.castNaming("next-spell-life", cast);
+    }
+
+    @Test
+    @DisplayName("A spell with mana value 0 is offered and cast for 0 life while players can't pay life")
+    void zeroLifeIsPaidWhilePlayersCantPayLife() {
+        addCreatureReady(player1, new MarshlandBloodcaster());
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.addToBattlefield(player1, new AngelOfJubilation());
+        harness.setHand(player1, List.of(new AncestralVision()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId())).contains(0);
+        castForLife(() -> harness.castSorcery(player1, 0, player1.getId()));
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("A spell with mana value 0 is offered and cast for 0 life while its caster can't lose life")
+    void zeroLifeIsPaidWhileItsCasterCantLoseLife() {
+        addCreatureReady(player1, new MarshlandBloodcaster());
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.addToBattlefield(player1, new PlatinumEmperion());
+        harness.setHand(player1, List.of(new AncestralVision()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId())).contains(0);
+        castForLife(() -> harness.castSorcery(player1, 0, player1.getId()));
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
     }
 }
