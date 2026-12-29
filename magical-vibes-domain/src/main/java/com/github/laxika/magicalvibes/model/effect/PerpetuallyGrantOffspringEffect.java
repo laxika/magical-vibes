@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -24,6 +25,11 @@ public record PerpetuallyGrantOffspringEffect(CardSubject cards, String cost) im
         if (cost == null || cost.isBlank()) {
             throw new IllegalArgumentException("Offspring has a cost");
         }
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(cards);
     }
 
     @Override

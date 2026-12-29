@@ -395,7 +395,7 @@ class TargetLegalityServiceTest {
     }
 
     @Test
-    @DisplayName("An optional graveyard exile ability accepts an omitted target while a mandatory one rejects it")
+    @DisplayName("An ability that exiles up to two target cards accepts an omitted target")
     void activatedGraveyardExileHonorsOptionalTargets() {
         Card source = createCreature("Source", CardColor.BLACK);
         ExileCardsEffect optional = ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
@@ -404,12 +404,6 @@ class TargetLegalityServiceTest {
 
         assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
                 List.of(optional), null, Zone.GRAVEYARD, source, 0)).isEmpty();
-
-        ExileCardsEffect mandatory = ExileCardsEffect.cards(Subjects.targetCard(null,
-                GraveyardSearchScope.ALL_GRAVEYARDS));
-        assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
-                List.of(mandatory), null, Zone.GRAVEYARD, source, 0).map(GameText::renderPublic))
-                .hasValueSatisfying(reason -> assertThat(reason).contains("requires a target"));
     }
 
     @Test

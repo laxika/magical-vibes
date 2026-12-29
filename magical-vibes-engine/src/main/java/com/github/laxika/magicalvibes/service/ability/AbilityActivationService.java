@@ -1458,14 +1458,11 @@ public class AbilityActivationService {
      * 602.2b).
      */
     private void activateAbilityInternalImpl(GameData gameData, Player player, Permanent permanent,
-                                             ActivationRequest request) {
-        Integer abilityIndex = request.abilityIndex();
-        Integer xValue = request.xValue();
-        UUID targetId = request.targetId();
-        Zone targetZone = request.targetZone();
-        List<UUID> targetIds = request.targetIds().isEmpty() ? null : request.targetIds();
-        Map<UUID, Integer> damageAssignments = request.damageAssignments();
-        boolean opponentTargetAlreadyChosen = request.opponentTargetChosen();
+                                             ActivationRequest announced) {
+        Integer abilityIndex = announced.abilityIndex();
+        Integer xValue = announced.xValue();
+        Map<UUID, Integer> damageAssignments = announced.damageAssignments();
+        boolean opponentTargetAlreadyChosen = announced.opponentTargetChosen();
         int effectiveXValue = xValue != null ? xValue : 0;
         gameData.activationLifePaid = 0;
         gameData.trackingActivationLifePaid = true;
@@ -1480,6 +1477,10 @@ public class AbilityActivationService {
 
         int effectiveIndex = effectiveAbilityIndex(abilityIndex);
         ActivatedAbility ability = resolveAbility(gameData, permanent, abilityIndex);
+        ActivationRequest request = activationTargets.targetingCards(gameData, ability, announced);
+        UUID targetId = request.targetId();
+        Zone targetZone = request.targetZone();
+        List<UUID> targetIds = request.targetIds().isEmpty() ? null : request.targetIds();
         if (ability.getRequiredXSourceCounterType() != null
                 && effectiveXValue != permanent.getCounterCount(ability.getRequiredXSourceCounterType())) {
             throw new IllegalStateException("X must equal the number of counters on the source");

@@ -200,7 +200,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
         if (named.isEmpty() && handOffers.isEmpty()) {
             // A target the spell didn't choose ("up to one target") or that is gone (CR 608.2b) names no card: that
             // part of the spell does nothing, while its other parts may still cast a card.
-            if (!(castEffect.cards() instanceof CardSubject.TargetCard) || !locatedCards.isEmpty()) {
+            if (castEffect.graveyardTargets().isEmpty() || !locatedCards.isEmpty()) {
                 gameLogService.append(gameData, GameLog.text(entry.getDescription()
                         + " — no card can be cast this way."));
             }

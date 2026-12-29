@@ -30,7 +30,7 @@ public record RemoveCountersFromExiledCardsEffect(CardSubject cards, CounterType
     public RemoveCountersFromExiledCardsEffect {
         Objects.requireNonNull(cards, "cards");
         Objects.requireNonNull(counter, "counter");
-        if (cards.declaresTarget()) {
+        if (cards.namesTargets()) {
             throw new IllegalArgumentException("The step names cards without targeting them: " + cards);
         }
         if (count < 1) {

@@ -755,6 +755,18 @@ public class SpellCastingService {
     }
 
     /**
+     * Whether every card in a graveyard {@code card}, an instant or sorcery with {@code effects}, targets is taken for
+     * one of its target groups of cards in graveyards.
+     */
+    private static boolean takesOnlyGroupsOfGraveyardCards(Card card, List<CardEffect> effects) {
+        return (card.hasType(CardType.SORCERY) || card.hasType(CardType.INSTANT) || card.hasType(CardType.EMBLEM))
+                && !EffectResolution.graveyardTargets(effects).isEmpty()
+                && EffectResolution.expandConditionalTargetingEffects(effects).stream()
+                .noneMatch(effect -> effect.graveyardTargets().isEmpty()
+                        && effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
+    }
+
+    /**
      * Returns the card at {@code cardIndex}, swapping in an unfrozen runtime copy (replacing the
      * original in hand) first when the spell is modal — see {@link #isModalSpell}.
      */
@@ -3653,6 +3665,15 @@ public class SpellCastingService {
             targetIds = List.of(targetId);
             targetId = null;
         }
+        List<UUID> targetsInGraveyards = List.of();
+        if (takesOnlyGroupsOfGraveyardCards(card, targetingSpellEffects)) {
+            targetsInGraveyards = graveyardTargetGroups.cardsInGraveyards(gameData, targetId, targetIds);
+            if (!targetsInGraveyards.isEmpty()) {
+                targets.namedGraveyardCardIds = targetsInGraveyards;
+                targetId = targetsInGraveyards.contains(targetId) ? null : targetId;
+                targetIds = targetIds.stream().filter(Predicate.not(targetsInGraveyards::contains)).toList();
+            }
+        }
         validateCastTimeCreatureTypeChoice(gameData, playerId, targetId, targetIds,
                 targetingSpellEffects, chosenCreatureType);
         boolean splicedTextTargets = !choices.pendingSpliceCosts().isEmpty()
@@ -3685,6 +3706,10 @@ public class SpellCastingService {
         boolean unwrappedNeedsTarget = EffectResolution.needsSpellCastTarget(
                 targetingSpellEffects, card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())
                 || modalHasBattlefieldOrPlayerTarget || targetOnlyThroughTargetGroup;
+        if ((targetId != null || !targetIds.isEmpty()) && !unwrappedNeedsTarget && !unwrappedNeedsSpellTarget
+                && card.getTargetGroups().isEmpty() && takesOnlyGroupsOfGraveyardCards(card, targetingSpellEffects)) {
+            throw new IllegalStateException("The spell targets only cards in graveyards");
+        }
         boolean allSpellTargetsAlsoAllowPermanents = unwrappedNeedsSpellTarget
                 && targetingSpellEffects.stream()
                 .filter(EffectResolution::targetsSpellOnStack)
@@ -3771,6 +3796,9 @@ public class SpellCastingService {
         List<UUID> targetingCostTargetIds = targetIds.isEmpty() && targetId == null
                 && damageAssignments != null && !damageAssignments.isEmpty()
                 ? List.copyOf(damageAssignments.keySet()) : targetIds;
+        if (!targetsInGraveyards.isEmpty()) {
+            targetingCostTargetIds = Stream.concat(targetingCostTargetIds.stream(), targetsInGraveyards.stream()).toList();
+        }
         int targetingTax = castingCostService.getTargetingSpellCostModifier(
                 gameData, playerId, card, targetId, targetingCostTargetIds)
                 + castingCostService.getTargetingStackEntryTax(gameData, targetId, targetingCostTargetIds);
@@ -4208,9 +4236,8 @@ public class SpellCastingService {
             targets.graveyardSpell = GraveyardTargets.of(card, playerId, filteredSpellEffects, effectiveXValue,
                     targetPlayerId, kicked && findKickerEffect(gameData, card) != null, giftPromised,
                     chosenCreatureType);
-            refuseOtherGraveyardCards(gameData, targets.graveyardSpell, ctx.request(), filteredSpellEffects, targetId,
-                    targetIds);
-            targets.graveyardCardIds = chosenGraveyardTargets(gameData, targets.graveyardSpell, ctx.request(), targetIds);
+            targets.graveyardCardIds = chosenGraveyardTargets(gameData, targets.graveyardSpell, ctx.request(),
+                    targets.namedGraveyardCardIds);
         }
         targets.targetIds = targetIds;
         targets.hasBoundGraveyardTargetGroup = hasBoundGraveyardTargetGroup;
@@ -6128,15 +6155,15 @@ public class SpellCastingService {
 
     /**
      * The cards in graveyards {@code spell} takes for each of its target groups there: those {@code request} announces,
-     * those a bound target group's {@code targetIds} name, or, when there is something to choose, the ones its caster is
-     * asked for as the cast stops (CR 601.2c).
+     * those {@code named} among its targets, or, when there is something to choose, the ones its caster is asked for as
+     * the cast stops (CR 601.2c).
      *
      * @throws CastStepStop          when its caster is asked
      * @throws IllegalStateException when it needs a target player it lacks, can't choose as many cards as it needs, or
      *                               can't have the cards announced as its targets
      */
     List<List<UUID>> chosenGraveyardTargets(GameData gameData, GraveyardTargets spell, CastRequest request,
-                                            List<UUID> targetIds) {
+                                            List<UUID> named) {
         if (spell.groups().isEmpty()) {
             return List.of();
         }
@@ -6150,11 +6177,13 @@ public class SpellCastingService {
         }
         GameActionException.throwIfPresent(graveyardTargetGroups.refusal(gameData, spell));
         List<GraveyardTargets.TargetQuestion> questions = graveyardTargetGroups.questions(gameData, spell);
+        if (chosen != null && !chosen.stream().flatMap(List::stream).toList().containsAll(named)) {
+            throw new IllegalStateException("The spell doesn't target that card in a graveyard");
+        }
         if (chosen == null) {
-            List<UUID> named = spell.boundGroup() == null ? List.of() : targetIds.stream()
-                    .filter(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null).toList();
             if (!named.isEmpty()) {
-                chosen = List.of(named);
+                chosen = graveyardTargetGroups.byGroup(questions, named).orElseThrow(() ->
+                        new IllegalStateException("The spell doesn't target that card in a graveyard"));
             } else if (questions.stream().anyMatch(question -> question.max() > 0 && !question.cards().isEmpty())) {
                 throw new CastStepStop(request, cast -> spellGraveyardTargetChoices.askNext(gameData,
                         new MultiGraveyardChoiceContext.SpellTargets(spell, questions, cast, List.of())));
@@ -6170,27 +6199,6 @@ public class SpellCastingService {
                     chosen.subList(0, i), chosen.get(i)));
         }
         return chosen;
-    }
-
-    /**
-     * Refuses a card in a graveyard named as a target of {@code spell} beside those of its target groups there, when none
-     * of its {@code effects} targets one apart from them: the spell has no such target (CR 601.2c).
-     */
-    private void refuseOtherGraveyardCards(GameData gameData, GraveyardTargets spell, CastRequest request,
-                                           List<CardEffect> effects, UUID targetId, List<UUID> targetIds) {
-        if (spell.groups().isEmpty() || targetId == null && targetIds.isEmpty()
-                || EffectResolution.expandConditionalTargetingEffects(effects).stream()
-                .anyMatch(effect -> effect.graveyardTargets().isEmpty()
-                        && effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))) {
-            return;
-        }
-        // A cast may name the cards of a bound target group among its targets: they are judged as that group's choice.
-        List<List<UUID>> chosen = request.graveyardTargets();
-        if (Stream.concat(Stream.ofNullable(targetId), targetIds.stream().filter(id -> spell.boundGroup() == null
-                        || chosen != null && chosen.stream().noneMatch(ids -> ids.contains(id))))
-                .anyMatch(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null)) {
-            throw new IllegalStateException("The spell doesn't target that card in a graveyard");
-        }
     }
 
     /**

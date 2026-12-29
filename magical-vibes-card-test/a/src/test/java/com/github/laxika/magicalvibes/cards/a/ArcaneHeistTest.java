@@ -76,7 +76,7 @@ class ArcaneHeistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, secondShock.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(secondShock.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, secondTarget.getId());

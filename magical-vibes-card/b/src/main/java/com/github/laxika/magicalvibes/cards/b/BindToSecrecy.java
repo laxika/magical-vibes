@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
@@ -64,10 +63,7 @@ public class BindToSecrecy extends Card {
                                         ConjureDestination.intoHand()),
                                 // "It perpetually gains prismatic": mana spent as though of any color.
                                 new PerpetuallyGrantAnyColorManaToCastEffect(
-                                        Subjects.cardsThisWay(StepKind.CONJURE))),
-                        new GraveyardCardPredicateTargetFilter(
-                                new CardTypePredicate(CardType.CREATURE),
-                                GraveyardSearchScope.OPPONENT_GRAVEYARD)))));
+                                        Subjects.cardsThisWay(StepKind.CONJURE)))))));
         addSpellEffect(new ConditionalEffect(
                 Conditions.manaValuesInGraveyardAtLeast(5),
                 new DraftCardFromSpellbookEffect(SPELLBOOK)));

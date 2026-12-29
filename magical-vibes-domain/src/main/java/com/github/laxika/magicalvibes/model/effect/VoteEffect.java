@@ -76,7 +76,7 @@ public record VoteEffect(Candidates candidates, PlayerSubject firstVoter, boolea
 
         public Cards {
             Objects.requireNonNull(cards, "cards");
-            if (cards.declaresTarget() || cards.inHiddenZone()) {
+            if (cards.namesTargets() || cards.inHiddenZone()) {
                 throw new IllegalArgumentException("The candidates of a vote are untargeted cards in a public zone: "
                         + cards);
             }

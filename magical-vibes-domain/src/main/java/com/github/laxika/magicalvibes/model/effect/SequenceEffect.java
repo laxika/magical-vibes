@@ -146,6 +146,13 @@ public record SequenceEffect(List<CardEffect> steps, boolean optionalTarget, boo
         return implicitSourceSpec;
     }
 
+    /** As its first step that targets says. */
+    @Override
+    public boolean targetChosenAtRandom() {
+        return steps.stream().filter(EffectResolution::declaresTarget).findFirst()
+                .map(CardEffect::targetChosenAtRandom).orElse(false);
+    }
+
     @Override
     public boolean hasOptionalTarget() {
         if (optionalTarget) return true;
@@ -166,7 +173,7 @@ public record SequenceEffect(List<CardEffect> steps, boolean optionalTarget, boo
     public boolean targetsChosenByReflexiveAbility() {
         return steps.stream().anyMatch(CardEffect::targetsChosenByReflexiveAbility)
                 && steps.stream().noneMatch(step -> !step.targetsChosenByReflexiveAbility()
-                && step.targetSpec().declaredTarget() != null);
+                && EffectResolution.declaresTarget(step));
     }
 
     @Override

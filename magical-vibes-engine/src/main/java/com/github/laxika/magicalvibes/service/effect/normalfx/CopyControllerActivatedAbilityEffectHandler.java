@@ -81,7 +81,7 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
 
     /**
      * The "choose new targets" prompt for {@code copyEntry}: the first per-target prompt of a copy with several targets
-     * (or declared target groups), else the single-target prompt; {@code null} for a copy without targets or whose
+     * (or target groups), else the single-target prompt; {@code null} for a copy without targets or whose
      * targets can't change.
      */
     private PendingMayAbility retargetPrompt(GameData gameData, StackEntry entry, StackEntry original,
@@ -92,8 +92,8 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
         boolean singleTarget = original.getTargetId() != null
                 && (original.getTargetIds() == null || original.getTargetIds().size() <= 1)
                 && (ability == null || !ability.isMultiTarget());
-        if (psychicBattleSupport.targetIds(copyEntry).size() > 1
-                || !singleTarget && !copyEntry.getDeclaredTargetIds().isEmpty()) {
+        int targets = psychicBattleSupport.targetIds(copyEntry).size();
+        if (targets > 1 || !singleTarget && targets == 1) {
             return psychicBattleSupport.nextChoicePrompt(gameData, entry.getCard(), copyControllerId, copyEntry);
         }
         if (!singleTarget) {

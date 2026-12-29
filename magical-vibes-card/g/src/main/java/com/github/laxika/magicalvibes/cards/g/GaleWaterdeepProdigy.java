@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "SLD", collectorNumber = "2488")
@@ -28,13 +27,10 @@ public class GaleWaterdeepProdigy extends Card {
     private void addCastOtherTypeTrigger(CardType castType, CardType graveyardType) {
         CardTypePredicate graveyardFilter = new CardTypePredicate(graveyardType);
         CastCardEffect castFromGraveyard =
-                CastCardEffect.of(Subjects.targetCard(
+                CastCardEffect.of(Subjects.upToOneTargetCard(
                                 new CardAllOfPredicate(List.of(CardPredicateUtils.instantOrSorcery(), graveyardFilter)),
                                 GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
                         .exilingInsteadOfGraveyard();
-        target(new GraveyardCardPredicateTargetFilter(graveyardFilter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD),
-                0, 1)
-                .bindEffect(castFromGraveyard);
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(castType)).castFrom(Zone.HAND),
                 castFromGraveyard);
     }

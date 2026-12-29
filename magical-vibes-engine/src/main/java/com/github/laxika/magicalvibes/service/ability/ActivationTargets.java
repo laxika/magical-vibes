@@ -231,6 +231,26 @@ public class ActivationTargets {
     }
 
     /**
+     * {@code request} with the one target it names for {@code ability} among its target cards, where an ability has the
+     * cards of its target groups in graveyards, one card or several. An ability that targets nothing but them has every
+     * target there, and none named is none of them.
+     */
+    ActivationRequest targetingCards(GameData gameData, ActivatedAbility ability, ActivationRequest request) {
+        if (!AbilityStackEntryFactory.hasGraveyardTargetGroups(ability)) {
+            return request;
+        }
+        UUID targetId = request.targetId();
+        boolean onlyCards = ability.getTargetFilter() == null && ability.getMultiTargetFilters().isEmpty()
+                && ability.getEffects().stream().allMatch(effect -> effect.targetSpec().declaredTarget() == null);
+        if (!onlyCards && (targetId == null || gameQueryService.findGraveyardOwnerById(gameData, targetId) == null)) {
+            return request;
+        }
+        ActivationRequest.Builder cards = request.toBuilder().targetZone(Zone.GRAVEYARD);
+        return (targetId == null || !request.targetIds().isEmpty() ? cards
+                : cards.targetId(null).targetIds(List.of(targetId))).build();
+    }
+
+    /**
      * Checks the targets a permanent's ability announces before any cost is paid (CR 601.2c via 602.2b): an Equipment
      * can't equip itself, cards in graveyards (exactly X when it says so), X targets, a group of targets, or its one target.
      *

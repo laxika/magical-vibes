@@ -219,6 +219,14 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
+        // Neither has one whose target cards all left or became illegal, beside a target that is still legal
+        // (CR 608.2b, Dead Reckoning).
+        if (e.elseEffect() == null && e.wrapped().actsOnlyOnItsTargets() && !e.wrapped().graveyardTargets().isEmpty()
+                && e.wrapped().graveyardTargets().stream().allMatch(group ->
+                subjectResolutionService.cards(gameData, entry, e.wrapped(), group).isEmpty())) {
+            return;
+        }
+
         // Optional hand-ability targets can be omitted (e.g. Decree of Silence cycling).
         // Skip that optional effect while continuing the ability's remaining effects.
         if (targetId == null && entry.isCyclingAbility()

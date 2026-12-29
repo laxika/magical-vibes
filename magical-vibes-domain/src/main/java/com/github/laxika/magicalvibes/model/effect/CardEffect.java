@@ -59,9 +59,9 @@ public interface CardEffect {
     default TargetSpec targetSpec() { return TargetSpec.NONE; }
 
     /**
-     * The target groups of cards in graveyards this effect takes where more than one card may be chosen, or how many is
-     * counted ("up to two target creature cards from your graveyard", "X target cards from a single graveyard"), in the
-     * order they are announced; empty for an effect that has none. It is all the engine reads to say whether the spell
+     * The target groups of cards in graveyards this effect takes ("target creature card from your graveyard", "up to
+     * two target creature cards from your graveyard", "X target cards from a single graveyard"), in the order they are
+     * announced; empty for an effect that has none. It is all the engine reads to say whether the spell
      * can be cast, to ask for the cards as it is cast and to check them. Effects with an equal list read the same targets.
      */
     default java.util.List<CardSubject.TargetGraveyardCards> graveyardTargets() { return java.util.List.of(); }

@@ -3115,7 +3115,7 @@ public abstract class AiDecisionEngine {
             if (isModalModeValid(gameData, card, i, option)
                     && !modeAdmitsTarget(option, TargetPredicate.Kind.PERMANENT)
                     && !modeAdmitsTarget(option, TargetPredicate.Kind.PLAYER)
-                    && !modeAdmitsTarget(option, TargetPredicate.Kind.GRAVEYARD_CARD)) {
+                    && option.effects().stream().noneMatch(EffectResolution::targetsGraveyardCard)) {
                 modes.add(i);
             }
         }

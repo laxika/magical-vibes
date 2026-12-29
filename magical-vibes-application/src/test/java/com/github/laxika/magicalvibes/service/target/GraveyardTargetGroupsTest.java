@@ -373,7 +373,7 @@ class GraveyardTargetGroupsTest {
         GraveyardTargets ability = ability(TargetGraveyardCards.upTo(CREATURE, OWN, new Fixed(1)).exactly());
 
         assertThat(groups.refusal(gd, ability, List.of(creature.getId()))).isEmpty();
-        assertThat(refusal(ability)).hasValue("Must choose exactly 1 targets, but chose 0");
+        assertThat(refusal(ability)).hasValue("Must choose exactly 1 target, but chose 0");
         assertThat(refusal(ability, creature, theirs)).hasValue("Too many cards selected: 2 > 1");
         assertThat(refusal(ability, sorcery)).hasValue("Target card must be a creature card");
         assertThat(refusal(ability, theirs)).hasValue("Target must be in your graveyard");

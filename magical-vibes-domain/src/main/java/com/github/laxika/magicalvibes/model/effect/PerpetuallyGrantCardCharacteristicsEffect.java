@@ -76,6 +76,11 @@ public record PerpetuallyGrantCardCharacteristicsEffect(
      * {@code to(Subjects.cardsOf(Subjects.target()))} (The Grand Goatnapper); nothing otherwise.
      */
     @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(cards);
+    }
+
+    @Override
     public TargetSpec targetSpec() {
         return cards == null ? TargetSpec.NONE : cards.targetSpec();
     }

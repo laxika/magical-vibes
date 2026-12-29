@@ -1273,7 +1273,9 @@ public class CastAnnouncer {
                 targetX(gameData, playerId, prepared, spell, request), targetPlayerId, request.kicked(),
                 request.giftPromised(), request.chosenCreatureType());
         return targets.groups().isEmpty() ? request : request.toBuilder().graveyardTargets(
-                spellCastingService.chosenGraveyardTargets(gameData, targets, request, request.targetIds())).build();
+                spellCastingService.chosenGraveyardTargets(gameData, targets, request,
+                        graveyardTargetGroups.cardsInGraveyards(gameData, request.targetId(), request.targetIds())))
+                .build();
     }
 
     /**

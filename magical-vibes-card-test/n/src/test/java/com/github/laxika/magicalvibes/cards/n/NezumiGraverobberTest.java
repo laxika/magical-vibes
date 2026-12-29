@@ -142,7 +142,7 @@ class NezumiGraverobberTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, index, 0,
                 List.of(targetCard.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not in an allowed graveyard");
+                .hasMessageContaining("Target must be in an opponent's graveyard");
     }
 
     @Test

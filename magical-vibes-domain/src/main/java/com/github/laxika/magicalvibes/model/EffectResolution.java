@@ -135,6 +135,16 @@ public final class EffectResolution {
         return groups;
     }
 
+    /** Whether {@code effect} targets anything: an object or player its spec declares, or a target group's cards. */
+    public static boolean declaresTarget(CardEffect effect) {
+        return effect.targetSpec().declaredTarget() != null || !effect.graveyardTargets().isEmpty();
+    }
+
+    /** Whether {@code effect} targets a card in a graveyard, as a target group's or as one of the kinds its target may be. */
+    public static boolean targetsGraveyardCard(CardEffect effect) {
+        return effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD) || !effect.graveyardTargets().isEmpty();
+    }
+
     /**
      * The cards each of {@code effects} reads, {@code chosen} being those chosen for each of {@code groups}, their target
      * groups ({@link #graveyardTargets}): by the effect and by the effects it is made of, which the engine resolves.

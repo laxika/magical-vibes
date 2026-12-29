@@ -72,7 +72,7 @@ class CryptCreeperTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, index, 0, null, Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must select graveyard targets");
+                .hasMessageContaining("Must choose exactly 1 target, but chose 0");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creeper);
         harness.assertNotInGraveyard(player1, "Crypt Creeper");

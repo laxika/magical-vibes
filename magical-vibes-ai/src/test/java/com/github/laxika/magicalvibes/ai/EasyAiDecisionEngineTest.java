@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.m.MizzixsMastery;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.cards.m.MistmeadowSkulk;
@@ -2305,6 +2306,36 @@ class EasyAiDecisionEngineTest {
         }
 
         @Test
+        @DisplayName("Casts a spell with one target card and gives it the most expensive one it may take")
+        void targetsTheMostExpensiveCard() {
+            giveAiPriority();
+            giveManaSources(Mountain::new, 4);
+            Shock shock = new Shock();
+            Opportunity opportunity = new Opportunity();
+            testHarness.setGraveyard(aiTestPlayer, List.of(shock, opportunity, new ColossalDreadmaw()));
+            testHarness.setHand(aiTestPlayer, List.of(new MizzixsMastery()));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getTargetCardIds()).containsExactly(opportunity.getId());
+        }
+
+        @Test
+        @DisplayName("Doesn't cast a spell with one target card while no graveyard has one it may take")
+        void keepsASpellWithoutATargetCard() {
+            giveAiPriority();
+            giveManaSources(Mountain::new, 4);
+            MizzixsMastery mastery = new MizzixsMastery();
+            testHarness.setGraveyard(aiTestPlayer, List.of(new ColossalDreadmaw()));
+            testHarness.setHand(aiTestPlayer, List.of(mastery));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(mastery);
+        }
+
+        @Test
         @DisplayName("Easy AI limits Finale of Promise graveyard targets to the announced X")
         void castsFinaleOfPromiseWithAffordableGraveyardTargets() {
             giveAiPriority();
@@ -2321,7 +2352,7 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack.getFirst().getCard()).isSameAs(finale);
             assertThat(testGd.stack.getFirst().getXValue()).isEqualTo(2);
             assertThat(testGd.stack.getFirst().getTargetId()).isNull();
-            assertThat(testGd.stack.getFirst().getTargetIds()).containsExactly(affordable.getId());
+            assertThat(testGd.stack.getFirst().getTargetCardIds()).containsExactly(affordable.getId());
         }
 
         @Test

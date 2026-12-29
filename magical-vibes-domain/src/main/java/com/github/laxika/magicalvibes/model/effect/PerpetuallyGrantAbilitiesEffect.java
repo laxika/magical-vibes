@@ -37,6 +37,11 @@ public record PerpetuallyGrantAbilitiesEffect(CardSubject cards, List<Ability> a
     }
 
     @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(cards);
+    }
+
+    @Override
     public TargetSpec targetSpec() {
         return cards.targetSpec();
     }

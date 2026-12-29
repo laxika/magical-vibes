@@ -1110,7 +1110,9 @@ class TriggeredAbilityStackServiceTest {
     @DisplayName("An opponent's graveyard of an ability about one player is that player's")
     void opponentGraveyardOfAnAbilityAboutOnePlayerIsThatPlayers() {
         Card card = createCreature("Raider", 2, 2);
-        var effect = ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.OPPONENT_GRAVEYARD));
+        var effect = ReturnCardFromGraveyardEffect.builder().targetGraveyard(true)
+                .destination(GraveyardChoiceDestination.BATTLEFIELD).source(GraveyardSearchScope.OPPONENT_GRAVEYARD)
+                .build();
 
         stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), effect), card,
                 new Permanent(card)));

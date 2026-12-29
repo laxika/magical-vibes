@@ -291,7 +291,7 @@ public record CastCardEffect(
      */
     public static CastCardEffect of(CardSubject cards) {
         Objects.requireNonNull(cards, "cards");
-        GraveyardSearchScope scope = cards instanceof CardSubject.TargetCard target
+        GraveyardSearchScope scope = cards instanceof CardSubject.TargetGraveyardCards target
                 ? target.scope() : GraveyardSearchScope.ALL_GRAVEYARDS;
         return new CastCardEffect(new CardNotPredicate(new CardTypePredicate(CardType.LAND)), scope,
                 new CardAnyOfPredicate(List.of()), false, false, null, false, cards, null, null, null, null);
@@ -494,6 +494,11 @@ public record CastCardEffect(
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, offers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,
                 lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(cards);
     }
 
     @Override

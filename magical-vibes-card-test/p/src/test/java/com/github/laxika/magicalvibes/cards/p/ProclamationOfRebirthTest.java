@@ -191,7 +191,7 @@ class ProclamationOfRebirthTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateHandAbilityWithGraveyardTargets(player1, 0, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must choose exactly 1 targets, but chose 0");
+                .hasMessageContaining("Must choose exactly 1 target, but chose 0");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(proclamation);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(ineligible);
     }

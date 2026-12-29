@@ -213,19 +213,20 @@ public class AbilityActivationPipeline {
                 manaCost != null ? manaCost : "{0}", xValue, costChange, pool != null ? pool : new ManaPool()).isEmpty();
     }
 
-    private void activateFromZone(GameData gameData, Player player, ActivationRequest request) {
+    private void activateFromZone(GameData gameData, Player player, ActivationRequest announced) {
         UUID playerId = player.getId();
-        ActivationSources.ResolvedSource source = activationSources.resolve(gameData, request.source());
-        int abilityIndex = request.abilityIndex();
+        ActivationSources.ResolvedSource source = activationSources.resolve(gameData, announced.source());
+        int abilityIndex = announced.abilityIndex();
         ActivatedAbility listed = source.ability(abilityIndex);
         boolean fromHand = source.zone() == Zone.HAND;
         if (fromHand && HandAbilitySteps.isSpecialAction(listed)) {
-            handAbilitySteps.takeSpecialAction(gameData, player, source.card(), listed, request);
+            handAbilitySteps.takeSpecialAction(gameData, player, source.card(), listed, announced);
             return;
         }
         GameActionException.throwIfPresent(
-                activationLegality.check(gameData, playerId, source, listed, abilityIndex, request.x()));
-        ActivatedAbility ability = asActivated(gameData, source, listed, request.x());
+                activationLegality.check(gameData, playerId, source, listed, abilityIndex, announced.x()));
+        ActivatedAbility ability = asActivated(gameData, source, listed, announced.x());
+        ActivationRequest request = activationTargets.targetingCards(gameData, ability, announced);
         if (activatedFromCardZone(source)) {
             GameActionException.throwIfPresent(PaymentTaps.check(gameData, playerId,
                     () -> activationTargets.checkCardTargets(gameData, playerId, source.card(), ability, request)));

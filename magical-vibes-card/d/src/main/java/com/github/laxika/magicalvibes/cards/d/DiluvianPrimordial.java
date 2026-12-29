@@ -31,7 +31,7 @@ public class DiluvianPrimordial extends Card {
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
         target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, GraveyardSearchScope.OPPONENT_GRAVEYARD), 0, 99)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        CastCardEffect.of(Subjects.targetCard(
+                        CastCardEffect.of(Subjects.anyNumberOfTargetGraveyardCards(
                                         instantOrSorcery, GraveyardSearchScope.OPPONENT_GRAVEYARD))
                                 .withoutPayingItsManaCost()
                                 .exilingInsteadOfGraveyard()

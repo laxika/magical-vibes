@@ -26,7 +26,7 @@ public record PutCounterOnExiledCardsEffect(CardSubject cards, CounterType count
     public PutCounterOnExiledCardsEffect {
         Objects.requireNonNull(cards, "cards");
         Objects.requireNonNull(counter, "counter");
-        if (cards.declaresTarget() && !(cards instanceof CardSubject.TargetExiledCard)) {
+        if (cards.namesTargets() && !(cards instanceof CardSubject.TargetExiledCard)) {
             throw new IllegalArgumentException("A target card has to be a target card in exile: " + cards);
         }
         if (count < 1) {

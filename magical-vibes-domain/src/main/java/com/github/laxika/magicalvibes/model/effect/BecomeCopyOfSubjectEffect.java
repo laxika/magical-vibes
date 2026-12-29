@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -13,9 +17,8 @@ import java.util.Set;
  * {@code cardsOf(triggeringSpell())}, copied by the characteristics it has on the stack (a copy of a spell by the
  * copiable values it copied, CR 707.10), as it last existed there once it has left (CR 707.1, 608.2h: The Myriad
  * Pools), not at all when it can't be copied. A target card is copied while it is still a legal target (CR 608.2b);
- * with both a target card and a target creature ({@link #ofCreatureOrCard}), the one target is copied, whichever it
- * is. A face-down permanent
- * is copied by its face-down values (CR 708.2a); a permanent that is itself a copy is copied as that copy (CR 707.3).
+ * with "or creature card in a graveyard" ({@link #ofCreatureOrCard}) the one target is copied, whichever it is. A
+ * face-down permanent is copied by its face-down values (CR 708.2a); a permanent that is itself a copy is copied as that copy (CR 707.3).
  * "The sacrificed creature" or "the exiled creature" of the ability's cost is {@link Subjects#paidAsCost()}, copied as
  * it last existed (The Ever-Changing 'Dane, Curie).
  *
@@ -25,8 +28,9 @@ import java.util.Set;
  * battlefield is not affected. It declares a target only for a target subject: a permanent's, a card's, or either.
  *
  * @param card             the card copied; {@code null} when {@code permanent} names what is copied
- * @param permanent        the permanent copied; {@code null} when {@code card} names what is copied (both only when
- *                         both are targets)
+ * @param permanent        the permanent copied; {@code null} when {@code card} names what is copied
+ * @param orTargetCard     the cards in graveyards the one target may be instead of a creature on the battlefield;
+ *                         {@code null} when it has to be a permanent
  * @param copier           which permanents become copies
  * @param duration         {@link Duration#PERMANENT} for no stated duration, {@link Duration#UNTIL_END_OF_TURN},
  *                         {@link Duration#UNTIL_YOUR_NEXT_TURN}, or {@link Duration#WHILE_REMAINS_ATTACHED} ("for as
@@ -43,7 +47,8 @@ import java.util.Set;
  *                         the copied values already have it (CR 707.9a, 113.2c); only for the source as copier
  * @param exceptions       the copy's other exceptions, part of its copiable values (CR 707.9b)
  */
-public record BecomeCopyOfSubjectEffect(CardSubject card, PermanentSubject permanent, PermanentSubject copier,
+public record BecomeCopyOfSubjectEffect(CardSubject card, PermanentSubject permanent,
+                                        TargetPredicate.GraveyardCards orTargetCard, PermanentSubject copier,
                                         Duration duration, boolean keepsThisAbility,
                                         CopyExceptions exceptions) implements CardEffect {
 
@@ -58,9 +63,11 @@ public record BecomeCopyOfSubjectEffect(CardSubject card, PermanentSubject perma
         if (card == null && permanent == null) {
             throw new IllegalArgumentException("A card or a permanent is copied");
         }
-        if (card != null && permanent != null && !(card.declaresTarget() && permanent.declaresTarget())) {
-            throw new IllegalArgumentException("Only one target is either a card or a permanent: " + card + ", "
-                    + permanent);
+        if (card != null && permanent != null) {
+            throw new IllegalArgumentException("Either a card or a permanent is copied: " + card + ", " + permanent);
+        }
+        if (orTargetCard != null && !(permanent instanceof PermanentSubject.Target)) {
+            throw new IllegalArgumentException("A target card stands in for a target permanent: " + permanent);
         }
         if (!DURATIONS.contains(duration.unanchored())) {
             throw new IllegalArgumentException("No copy of a subject lasts " + duration);
@@ -72,20 +79,24 @@ public record BecomeCopyOfSubjectEffect(CardSubject card, PermanentSubject perma
 
     public BecomeCopyOfSubjectEffect(CardSubject card, PermanentSubject permanent, Duration duration,
                                      boolean keepsThisAbility) {
-        this(card, permanent, Subjects.source(), duration, keepsThisAbility, CopyExceptions.NONE);
+        this(card, permanent, null, Subjects.source(), duration, keepsThisAbility, CopyExceptions.NONE);
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(card);
     }
 
     @Override
     public TargetSpec targetSpec() {
+        if (orTargetCard != null) {
+            return TargetSpec.benign(TargetPredicates.anyOf(TargetPredicates.creature(), orTargetCard));
+        }
         boolean permanentTarget = permanent != null && permanent.declaresTarget() || copier.declaresTarget();
         if (card == null || !card.declaresTarget()) {
             return permanentTarget ? TargetSpec.benign(TargetPredicates.permanent()) : TargetSpec.NONE;
         }
-        // With both, the one target is "target creature on the battlefield or [card]" (ofCreatureOrCard).
-        return permanent != null
-                ? TargetSpec.benign(TargetPredicates.anyOf(TargetPredicates.creature(),
-                card.targetSpec().targetPredicate()))
-                : permanentTarget
+        return permanentTarget
                 ? TargetSpec.benign(TargetPredicates.anyOf(TargetPredicates.permanent(),
                 card.targetSpec().targetPredicate()))
                 : card.targetSpec();
@@ -99,10 +110,12 @@ public record BecomeCopyOfSubjectEffect(CardSubject card, PermanentSubject perma
 
     /**
      * "Becomes a copy of target creature on the battlefield or creature card in a graveyard": one target, a creature or
-     * the target card {@code card} names, copied whichever it is.
+     * a card matching {@code filter} in a graveyard of {@code scope}, copied whichever it is.
      */
-    public static BecomeCopyOfSubjectEffect ofCreatureOrCard(CardSubject card) {
-        return new BecomeCopyOfSubjectEffect(card, Subjects.target(), Duration.PERMANENT, false);
+    public static BecomeCopyOfSubjectEffect ofCreatureOrCard(CardPredicate filter, GraveyardSearchScope scope) {
+        return new BecomeCopyOfSubjectEffect(null, Subjects.target(),
+                new TargetPredicate.GraveyardCards(filter, scope), Subjects.source(), Duration.PERMANENT, false,
+                CopyExceptions.NONE);
     }
 
     /** "Becomes a copy of that card." */
@@ -117,7 +130,7 @@ public record BecomeCopyOfSubjectEffect(CardSubject card, PermanentSubject perma
 
     /** This copy made by {@code copier} instead of the source ("that creature becomes a copy of this creature"). */
     public BecomeCopyOfSubjectEffect by(PermanentSubject copier) {
-        return new BecomeCopyOfSubjectEffect(card, permanent, copier, duration, keepsThisAbility, exceptions);
+        return new BecomeCopyOfSubjectEffect(card, permanent, orTargetCard, copier, duration, keepsThisAbility, exceptions);
     }
 
     /** This copy "until end of turn". */
@@ -127,7 +140,7 @@ public record BecomeCopyOfSubjectEffect(CardSubject card, PermanentSubject perma
 
     /** This copy for {@code duration}. */
     public BecomeCopyOfSubjectEffect lasting(Duration duration) {
-        return new BecomeCopyOfSubjectEffect(card, permanent, copier, duration, keepsThisAbility, exceptions);
+        return new BecomeCopyOfSubjectEffect(card, permanent, orTargetCard, copier, duration, keepsThisAbility, exceptions);
     }
 
     /** This copy "except it has this ability". */
@@ -138,17 +151,17 @@ public record BecomeCopyOfSubjectEffect(CardSubject card, PermanentSubject perma
      */
     public BecomeCopyOfSubjectEffect keptFrom(LinkedCopyScope scope) {
         return card instanceof CardSubject.TargetExiledCard target
-                ? new BecomeCopyOfSubjectEffect(target.keptFrom(scope), permanent, copier, duration, keepsThisAbility,
+                ? new BecomeCopyOfSubjectEffect(target.keptFrom(scope), permanent, orTargetCard, copier, duration, keepsThisAbility,
                 exceptions)
                 : this;
     }
 
     public BecomeCopyOfSubjectEffect keepingThisAbility() {
-        return new BecomeCopyOfSubjectEffect(card, permanent, copier, duration, true, exceptions);
+        return new BecomeCopyOfSubjectEffect(card, permanent, orTargetCard, copier, duration, true, exceptions);
     }
 
     /** This copy "except ..." ({@link CopyExceptions}). */
     public BecomeCopyOfSubjectEffect except(CopyExceptions exceptions) {
-        return new BecomeCopyOfSubjectEffect(card, permanent, copier, duration, keepsThisAbility, exceptions);
+        return new BecomeCopyOfSubjectEffect(card, permanent, orTargetCard, copier, duration, keepsThisAbility, exceptions);
     }
 }

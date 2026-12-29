@@ -66,7 +66,7 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
     public AllowPlayCardsFromExileEffect {
         Objects.requireNonNull(cards, "cards");
         Objects.requireNonNull(duration, "duration");
-        if (cards.declaresTarget()) {
+        if (cards.namesTargets()) {
             throw new IllegalArgumentException("The permission names the cards an earlier step moved: " + cards);
         }
         if (ownerPlays && sourceBound(duration)) {

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import java.util.ArrayList;
+import java.util.UUID;
 import com.github.laxika.magicalvibes.cards.i.IcefallRegent;
 import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
@@ -20,7 +22,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -36,34 +37,49 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FinaleOfPromiseTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Asks for an instant card, then a sorcery card, each with mana value X or less")
     void graveyardTargetsAreLimitedByXAndByCardType() {
-        FinaleOfPromise finale = new FinaleOfPromise();
         Shock shock = new Shock();
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
-        harness.setGraveyard(player1, List.of(shock, counsel));
 
-        ValidTargetsResponse instantTargets = harness.getValidTargetService()
-                .computeValidTargetsForSpell(gd, finale, player1.getId(), null, 1);
-        ValidTargetsResponse sorceryTargetsAtOne = harness.getValidTargetService()
-                .computeValidTargetsForSpell(gd, finale, player1.getId(), List.of(shock.getId()), 1);
-        ValidTargetsResponse sorceryTargetsAtThree = harness.getValidTargetService()
-                .computeValidTargetsForSpell(gd, finale, player1.getId(), List.of(shock.getId()), 3);
-
-        assertThat(instantTargets.validGraveyardCardIds()).containsExactly(shock.getId());
-        assertThat(sorceryTargetsAtOne.validGraveyardCardIds()).isEmpty();
-        assertThat(sorceryTargetsAtThree.validGraveyardCardIds()).containsExactly(counsel.getId());
+        assertThat(cardsAskedFor(1, shock, counsel)).containsExactly(List.of(shock.getId()));
     }
 
     @Test
+    @DisplayName("At X 3 a sorcery card with mana value 3 is offered beside the instant card")
+    void aGreaterXOffersTheSorceryToo() {
+        Shock shock = new Shock();
+        CounselOfTheSoratami counsel = new CounselOfTheSoratami();
+
+        assertThat(cardsAskedFor(3, shock, counsel))
+                .containsExactly(List.of(shock.getId()), List.of(counsel.getId()));
+    }
+
+    @Test
+    @DisplayName("A split card that is an instant and a sorcery can be the target of both")
     void splitInstantSorceryMayFillBothTargetSlots() {
-        FinaleOfPromise finale = new FinaleOfPromise();
         DiscoveryDispersal splitCard = new DiscoveryDispersal();
-        harness.setGraveyard(player1, List.of(splitCard));
 
-        ValidTargetsResponse sorceryTargets = harness.getValidTargetService()
-                .computeValidTargetsForSpell(gd, finale, player1.getId(), List.of(splitCard.getId()), 7);
+        assertThat(cardsAskedFor(7, splitCard)).containsExactly(List.of(splitCard.getId()), List.of(splitCard.getId()));
+    }
 
-        assertThat(sorceryTargets.validGraveyardCardIds()).containsExactly(splitCard.getId());
+    /** The cards offered for each target as a Finale of Promise with {@code x} is cast, the first of them being chosen. */
+    private List<List<UUID>> cardsAskedFor(int x, Card... graveyard) {
+        harness.setHand(player1, List.of(new FinaleOfPromise()));
+        harness.setGraveyard(player1, List.of(graveyard));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, x + 2);
+
+        harness.castSorcery(player1, 0, x);
+        List<List<UUID>> asked = new ArrayList<>();
+        while (gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class) != null) {
+            List<UUID> offered = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)
+                    .validCardIds();
+            asked.add(offered);
+            harness.handleMultipleCardsChosen(player1, List.of(offered.getFirst()));
+        }
+        return asked;
     }
 
     @Test

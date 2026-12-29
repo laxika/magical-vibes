@@ -84,18 +84,8 @@ public final class GraveyardTargetingSupport {
         if (effect instanceof ExileGraveyardCardWithConditionalBonusEffect exile) {
             return new Target(exile.filter(), exile.graveyardScope(), 1, 1, null);
         }
-        if (effect instanceof CastCardEffect cast
-                && cast.cards() instanceof CardSubject.TargetCard castTarget
-                && castTarget.declaresTarget()) {
-            return new Target(castTarget.filter(), castTarget.scope(), 1, 1, null);
-        }
         if (effect instanceof GrantTargetGraveyardCardCastEffect grantCast) {
             return new Target(grantCast.filter(), grantCast.scope(), 1, 1, null);
-        }
-        if (effect instanceof GrantAbilityToGraveyardCardsEffect grant
-                && grant.cards() instanceof CardSubject.TargetCard grantTarget
-                && grantTarget.declaresTarget()) {
-            return new Target(grantTarget.filter(), grantTarget.scope(), 1, 1, null);
         }
         if (effect instanceof PerpetuallyGrantUnearthToTargetCreatureCardEffect) {
             return new Target(PerpetuallyGrantUnearthToTargetCreatureCardEffect.targetFilter(),

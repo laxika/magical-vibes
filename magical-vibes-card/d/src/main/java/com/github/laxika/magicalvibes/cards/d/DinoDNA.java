@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPerman
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 
 import java.util.List;
 import java.util.Map;
@@ -36,9 +35,6 @@ public class DinoDNA extends Card {
                         ExileCardsEffect.cards(Subjects.targetCard(creatureCard, GraveyardSearchScope.ALL_GRAVEYARDS))
                                 .imprintingOnSource()),
                 "{1}, {T}: Exile target creature card from a graveyard. Activate only as a sorcery.",
-                new GraveyardCardPredicateTargetFilter(creatureCard, allGraveyards),
-                null,
-                null,
                 ActivationTimingRestriction.SORCERY_SPEED));
 
         CreateTokenCopyOfTargetPermanentEffect tokenCopy = new CreateTokenCopyOfTargetPermanentEffect(

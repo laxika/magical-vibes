@@ -3694,7 +3694,7 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(finale);
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(2);
         assertThat(gd.stack.getFirst().getTargetId()).isNull();
-        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(affordable.getId());
+        assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(affordable.getId());
     }
 
     @Test

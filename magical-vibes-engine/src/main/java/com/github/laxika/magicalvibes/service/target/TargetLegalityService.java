@@ -3935,15 +3935,8 @@ public class TargetLegalityService {
                 return true;
             }
 
-            // "Target card with the same name as that spell" (Harness the Storm) is checked against the entry's
-            // triggering spell, the live spell or as it last existed on the stack (CR 608.2h).
             List<CardEffect> declarativeGraveyardEffects = effects.stream()
                     .filter(TargetLegalityService::targetsGraveyardCardAlone)
-                    .map(effect -> effect instanceof CastCardEffect cast
-                            && cast.cards() instanceof CardSubject.TargetCard target && target.filter() != null
-                            ? CastCardEffect.of(Subjects.targetCard(AmountEvaluationService.bindTriggeringSpellName(
-                                    gameData, target.filter(), entry), target.scope()))
-                            : effect)
                     .toList();
             return declarativeGraveyardEffects.isEmpty() ? groups.groups().isEmpty()
                     : declarativeGraveyardEffects.stream().anyMatch(effect ->

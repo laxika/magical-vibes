@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -37,7 +36,6 @@ public class SapphireCollector extends Card {
                 List.of(GrantAbilityToGraveyardCardsEffect.flashback(Subjects.targetCard(
                         instantOrSorcery, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))),
                 "{2}{U}: Target instant or sorcery card in your graveyard gains flashback until end of turn. "
-                        + "The flashback cost is equal to its mana cost.",
-                new GraveyardCardPredicateTargetFilter(instantOrSorcery, GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));
+                        + "The flashback cost is equal to its mana cost."));
     }
 }

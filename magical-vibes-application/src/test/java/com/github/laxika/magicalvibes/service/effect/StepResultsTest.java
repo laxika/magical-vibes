@@ -144,7 +144,8 @@ class StepResultsTest extends BaseCardTest {
     /** Resolves {@code effects} as a triggered ability of player 1 that targets the graveyard card {@code cardId}. */
     private StackEntry resolveTargetingGraveyardCard(UUID cardId, CardEffect... effects) {
         StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Step results",
-                List.of(effects), cardId, Zone.GRAVEYARD);
+                List.of(effects), null, (UUID) null);
+        entry.setTargetCardIds(List.of(cardId));
         gd.stack.add(entry);
         harness.passBothPriorities();
         return entry;

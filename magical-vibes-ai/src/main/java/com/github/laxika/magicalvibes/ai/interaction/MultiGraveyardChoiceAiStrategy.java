@@ -77,6 +77,12 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         if (allowsAtMostOnePerGraveyard(spellTargets)) {
             validIds = firstCardOfEachGraveyard(validIds, ctx);
         }
+        if (spellTargets != null && interaction.maxCount() == 1) {
+            // The one target card of a spell: the most expensive.
+            validIds = validIds.stream().sorted(Comparator.comparingInt((UUID id) ->
+                    ctx.gameData().manaValueOf(ctx.gameQueryService().findCardInGraveyardById(ctx.gameData(), id)))
+                    .reversed()).toList();
+        }
         return chooseCards(validIds, interaction, ctx);
     }
 

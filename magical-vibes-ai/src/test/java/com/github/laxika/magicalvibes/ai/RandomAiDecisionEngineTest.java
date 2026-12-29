@@ -799,7 +799,7 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.stack.getFirst().getCard()).isSameAs(finale);
             assertThat(gameData.stack.getFirst().getXValue()).isBetween(1, 2);
             assertThat(gameData.stack.getFirst().getTargetId()).isNull();
-            assertThat(gameData.stack.getFirst().getTargetIds()).containsExactly(affordable.getId());
+            assertThat(gameData.stack.getFirst().getTargetCardIds()).containsExactly(affordable.getId());
         } finally {
             watcher.uninstall();
         }

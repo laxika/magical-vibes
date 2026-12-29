@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.r.RingsOfBrighthearth;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.t.TormodsCrypt;
 import com.github.laxika.magicalvibes.model.Card;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({WitheredWretch.class, FugitiveWizard.class, TormodsCrypt.class})
+@CardUsed({RingsOfBrighthearth.class, WitheredWretch.class, FugitiveWizard.class, TormodsCrypt.class})
 class WitheredWretchTest extends BaseCardTest {
 
     @Test
@@ -193,5 +194,25 @@ class WitheredWretchTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Fugitive Wizard");
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A copy of its ability can be given another target card")
+    void aCopyOfItsAbilityCanTargetAnotherCard() {
+        Card first = new FugitiveWizard();
+        Card second = new FugitiveWizard();
+        harness.addToBattlefield(player1, new WitheredWretch());
+        harness.addToBattlefield(player1, new RingsOfBrighthearth());
+        harness.setGraveyard(player2, List.of(first, second));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbility(player1, 0, 0, null, first.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, second.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactlyInAnyOrder(first, second);
     }
 }

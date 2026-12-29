@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -24,9 +23,6 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 public class VenomDeadlyDevourer extends Card {
 
     public VenomDeadlyDevourer() {
-        var creatureCard = new GraveyardCardPredicateTargetFilter(
-                new CardTypePredicate(CardType.CREATURE),
-                GraveyardSearchScope.ALL_GRAVEYARDS);
         var symbiote = new PermanentHasSubtypePredicate(CardSubtype.SYMBIOTE);
         var counterEffect = new PutCountersEffect(
                 CounterType.PLUS_ONE_PLUS_ONE, AmountThisWay.exiledToughness(), null, symbiote, false, null);
@@ -38,7 +34,6 @@ public class VenomDeadlyDevourer extends Card {
                         GraveyardSearchScope.ALL_GRAVEYARDS)),
                         new ConditionalEffect(HappenedThisWay.exiled(),
                                 new QueueReflexiveAbilityEffect(counterEffect))),
-                "{3}: Exile target creature card from a graveyard. When you do, put X +1/+1 counters on target Symbiote, where X is the exiled card's toughness.",
-                creatureCard));
+                "{3}: Exile target creature card from a graveyard. When you do, put X +1/+1 counters on target Symbiote, where X is the exiled card's toughness."));
     }
 }

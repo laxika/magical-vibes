@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -29,15 +28,11 @@ public class SurgeToVictory extends Card {
                 new CardTypePredicate(CardType.INSTANT),
                 new CardTypePredicate(CardType.SORCERY)));
 
-        target(new GraveyardCardPredicateTargetFilter(
-                instantOrSorcery, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
-                .addSpellEffect(
-                        ExileCardsEffect.cards(Subjects.targetCard(instantOrSorcery,
-                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
-                                .imprintingOnSource())
-                .addSpellEffect(BoostEffect.creaturesYouControl(new TargetCardsManaValueSum(), new Fixed(0)))
-                .addSpellEffect(new RegisterGlobalTriggeredAbilityEffect(
-                                new TriggeredAbility(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                                new CopyImprintedCardAndMayCastCopyEffect(false))));
+        addSpellEffect(ExileCardsEffect.cards(Subjects.targetCard(instantOrSorcery,
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).imprintingOnSource());
+        addSpellEffect(BoostEffect.creaturesYouControl(new TargetCardsManaValueSum(), new Fixed(0)));
+        addSpellEffect(new RegisterGlobalTriggeredAbilityEffect(
+                new TriggeredAbility(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
+                        new CopyImprintedCardAndMayCastCopyEffect(false))));
     }
 }

@@ -23,7 +23,7 @@ public record RevealCardsFromHandEffect(PlayerSubject player, CardSubject cards,
 
     public RevealCardsFromHandEffect {
         Objects.requireNonNull(player, "player");
-        if (cards != null && cards.declaresTarget() && !player.declaresTarget()) {
+        if (cards != null && cards.namesTargets() && !player.declaresTarget()) {
             throw new IllegalArgumentException("The player whose hand is shown declares the target: " + cards);
         }
         if (seenBy != null && seenBy.declaresTarget()) {

@@ -15,7 +15,7 @@ public record PerpetuallyBecomeOnlyCardTypeEffect(CardSubject cards, CardType ca
 
     public PerpetuallyBecomeOnlyCardTypeEffect {
         Objects.requireNonNull(cardType, "cardType");
-        if (cards.declaresTarget()) {
+        if (cards.namesTargets()) {
             throw new IllegalArgumentException("The step names the cards an earlier step moved: " + cards);
         }
     }

@@ -265,10 +265,15 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
             // The copy needs only information about the card: one a trigger's event put into a zone and that has
             // left it since is copied as it last existed there (CR 608.2h).
             List<LocatedCard> cards = subjectResolutionService.cardsToDuplicate(gameData, entry, become, become.card());
-            if (!cards.isEmpty() || become.permanent() == null) {
-                // "That spell" (CR 707.1) is not copied when it can't be.
-                return cards.isEmpty() || cards.getFirst().zone() == Zone.STACK && cards.getFirst().card()
-                        .isCantBeCopied() ? null : cards.getFirst().card();
+            // "That spell" (CR 707.1) is not copied when it can't be.
+            return cards.isEmpty() || cards.getFirst().zone() == Zone.STACK && cards.getFirst().card()
+                    .isCantBeCopied() ? null : cards.getFirst().card();
+        }
+        if (become.orTargetCard() != null) {
+            LocatedCard target = subjectResolutionService.targetedGraveyardCard(gameData, entry, entry.getTargetId(),
+                    become.orTargetCard().inner(), become.orTargetCard().scope());
+            if (target != null) {
+                return target.card();
             }
         }
         for (UUID id : subjectResolutionService.permanentIds(gameData, entry, become, become.permanent())) {

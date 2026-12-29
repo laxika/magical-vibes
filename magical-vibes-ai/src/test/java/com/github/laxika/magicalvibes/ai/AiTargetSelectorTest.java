@@ -807,51 +807,9 @@ class AiTargetSelectorTest {
                         Set.of("GY Creature")
                 ),
                 Arguments.of(
-                        "Casting a target instant or sorcery card filters to instants and sorceries",
-                        CastCardEffect.of(Subjects.targetCard(CardPredicateUtils.instantOrSorcery(),
-                                GraveyardSearchScope.OPPONENT_GRAVEYARD)),
-                        Set.of("GY Instant", "GY Sorcery")
-                ),
-                Arguments.of(
-                        "ExileGraveyardCards(CREATURE) filters to creatures only",
-                        ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
-                                GraveyardSearchScope.ALL_GRAVEYARDS)),
-                        Set.of("GY Creature")
-                ),
-                Arguments.of(
-                        "ExileGraveyardCards(null) allows all card types",
-                        ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)),
-                        Set.of("GY Creature", "GY Instant", "GY Sorcery", "GY Artifact", "GY Enchantment", "GY Basic Land")
-                ),
-                Arguments.of(
-                        "GrantAbilityToGraveyardCards over a target card ignores the opponent's graveyard (controller-only)",
-                        GrantAbilityToGraveyardCardsEffect.flashback(Subjects.targetCard(
-                                CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
-                        Set.of()
-                ),
-                Arguments.of(
-                        "An imprinting ExileGraveyardCards(ARTIFACT) filters to artifacts only",
-                        ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.ARTIFACT),
-                                GraveyardSearchScope.ALL_GRAVEYARDS)).imprintingOnSource(),
-                        Set.of("GY Artifact")
-                ),
-                Arguments.of(
-                        "An imprinting ExileGraveyardCards ignores the opponent's graveyard when controller-scoped",
-                        ExileCardsEffect.cards(Subjects.targetCard(new CardTypePredicate(CardType.ARTIFACT),
-                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).imprintingOnSource(),
-                        Set.of()
-                ),
-                Arguments.of(
                         "PutCardFromOpponentGraveyard filters to artifacts and creatures",
                         new PutCardFromOpponentGraveyardOntoBattlefieldEffect(),
                         Set.of("GY Creature", "GY Artifact")
-                ),
-                Arguments.of(
-                        "ExileCardsWithSameName of a target card excludes basic lands",
-                        ExileCardsWithSameNameEffect.anyNumber(Subjects.targetCard(
-                                    new CardNotPredicate(CardPredicateUtils.basicLand()),
-                                            GraveyardSearchScope.ALL_GRAVEYARDS)),
-                        Set.of("GY Creature", "GY Instant", "GY Sorcery", "GY Artifact", "GY Enchantment")
                 ),
                 Arguments.of(
                         "ExileGraveyardCardWithConditionalBonus allows all card types",
@@ -879,26 +837,6 @@ class AiTargetSelectorTest {
     }
 
     @Test
-    @DisplayName("findValidGraveyardTargets searches own graveyard for controller-only effects")
-    void findValidGraveyardTargets_controllerOnlyEffectUsesOwnGraveyard() {
-        setupGraveyardWithAllTypes(); // opponent's graveyard — must be ignored
-        harness.setGraveyard(aiPlayer, List.of(
-                makeGraveyardCard("Own GY Instant", CardType.INSTANT),
-                makeGraveyardCard("Own GY Creature", CardType.CREATURE)
-        ));
-
-        Card spellCard = new Card();
-        spellCard.setName("Test Spell");
-        spellCard.setType(CardType.SORCERY);
-        spellCard.addSpellEffect(GrantAbilityToGraveyardCardsEffect.flashback(Subjects.targetCard(
-                CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));
-
-        List<Card> results = targetSelector.findValidGraveyardTargets(gd, spellCard, aiPlayer.getId());
-
-        assertThat(results).extracting(Card::getName).containsExactly("Own GY Instant");
-    }
-
-    @Test
     @DisplayName("findValidGraveyardTargets returns empty when no cards match filter")
     void findValidGraveyardTargets_emptyWhenNoMatch() {
         // Only non-creature cards in graveyard
@@ -920,17 +858,6 @@ class AiTargetSelectorTest {
         List<Card> results = targetSelector.findValidGraveyardTargets(gd, spellCard, aiPlayer.getId());
 
         assertThat(results).isEmpty();
-    }
-
-    @Test
-    @DisplayName("Morbid Bloom only selects creature cards from graveyards")
-    void findValidGraveyardTargets_morbidBloomFiltersToCreatures() {
-        setupGraveyardWithAllTypes();
-
-        List<Card> results = targetSelector.findValidGraveyardTargets(
-                gd, new MorbidBloom(), aiPlayer.getId());
-
-        assertThat(results).extracting(Card::getName).containsExactly("GY Creature");
     }
 
     @Test

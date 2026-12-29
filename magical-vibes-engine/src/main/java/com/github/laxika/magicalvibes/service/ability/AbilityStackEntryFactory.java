@@ -200,11 +200,15 @@ public class AbilityStackEntryFactory {
                 && (ability.isMultiTarget() || ability.isXScaledTargets() || ability.getMaxTargets() > 1);
     }
 
+    /** Whether {@code ability} has target groups of cards in graveyards, none of them in a target player's. */
+    static boolean hasGraveyardTargetGroups(ActivatedAbility ability) {
+        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(ability.getEffects());
+        return !groups.isEmpty() && groups.stream().noneMatch(CardSubject.TargetGraveyardCards::ofTargetPlayer);
+    }
+
     /** Whether {@code ability} targets cards in graveyards rather than a player's whole graveyard. */
     static boolean targetsGraveyardCards(ActivatedAbility ability) {
-        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(ability.getEffects());
-        return !groups.isEmpty() && groups.stream().noneMatch(CardSubject.TargetGraveyardCards::ofTargetPlayer)
-                || ability.getEffects().stream()
+        return hasGraveyardTargetGroups(ability) || ability.getEffects().stream()
                         .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
     }
 

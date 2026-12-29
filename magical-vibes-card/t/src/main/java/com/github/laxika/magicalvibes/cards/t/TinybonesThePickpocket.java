@@ -23,6 +23,6 @@ public class TinybonesThePickpocket extends Card {
                 new CardNotPredicate(new CardTypePredicate(CardType.LAND))));
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 CastCardEffect.of(Subjects.targetCard(
-                        nonlandPermanent, GraveyardSearchScope.OPPONENT_GRAVEYARD)).spendingManaOfAnyType());
+                        nonlandPermanent, GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD)).spendingManaOfAnyType());
     }
 }

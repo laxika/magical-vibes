@@ -344,7 +344,6 @@ public class SubjectResolutionService {
                                 located.ownerId(), filter))
                         .toList();
             }
-            case CardSubject.TargetCard target -> targetCard(gameData, entry, effect, target);
             case CardSubject.TargetGraveyardCards targets -> targetGraveyardCards(gameData, entry, effect, targets);
             case CardSubject.TriggeringCards triggering -> triggering.asLastKnown()
                     ? triggeringCardsAsLastKnown(gameData, entry, triggering)
@@ -1780,126 +1779,6 @@ public class SubjectResolutionService {
         return card == null ? List.of() : List.of(card);
     }
 
-    /**
-     * {@link CardSubject.TargetCard}: the cards the entry targets in a graveyard of the subject's scope that match its
-     * filter, judged as the target was chosen (CR 608.2b): an effect's one target card, or each of the targets of a
-     * group of them ("for each opponent, up to one target card from that player's graveyard", Diluvian Primordial).
-     * When the entry reads several target-card subjects of different qualities ("up to one target instant card
-     * and/or up to one target sorcery card", Finale of Promise), each target is that of one subject only
-     * ({@link #targetCardSlots}), so a card chosen for one is never read through another. A subject read from a target
-     * group names only that group's legal targets (the graveyard card of a fused Flesh // Blood, whose other targets
-     * are permanents and players), and one declared by an effect its card binds to a target group only that group's.
-     */
-    private List<LocatedCard> targetCard(GameData gameData, StackEntry entry, CardEffect effect,
-                                         CardSubject.TargetCard target) {
-        if (target.group() != null) {
-            List<LocatedCard> named = new ArrayList<>();
-            for (UUID cardId : new LinkedHashSet<>(entry.targetsForGroup(target.group()))) {
-                LocatedCard found = targetCardFits(gameData, entry, target, cardId);
-                if (found != null) {
-                    named.add(found);
-                }
-            }
-            return named;
-        }
-        List<UUID> candidates = new ArrayList<>();
-        if (entry.getTargetId() != null) {
-            candidates.add(entry.getTargetId());
-        }
-        candidates.addAll(entry.getTargetCardIdsForEffect(effect));
-        candidates.addAll(entry.targetsForEffect(effect));
-        List<CardSubject.TargetCard> slots = new ArrayList<>();
-        for (CardEffect listed : entry.getEffectsToResolve()) {
-            collectTargetCardSubjects(listed, slots);
-        }
-        if (slots.size() > 1 && slots.contains(target) && entry.getTargetCardIds() != null
-                && !entry.getTargetCardIds().isEmpty()) {
-            candidates = targetCardSlots(gameData, entry, slots, entry.getTargetCardIds()).get(target);
-        }
-        List<LocatedCard> named = new ArrayList<>();
-        for (UUID cardId : new LinkedHashSet<>(candidates)) {
-            LocatedCard found = targetCardFits(gameData, entry, target, cardId);
-            if (found != null) {
-                named.add(found);
-            }
-        }
-        return named;
-    }
-
-    /**
-     * Each target card of a spell with several target-card subjects ({@code slots}), in the order chosen, given to one
-     * of them: a card that fits only one subject is that subject's; a card that fits several (a split instant and
-     * sorcery card, CR 709.4) the first of them that has none yet, so each subject reads only its own target. A card
-     * no longer in its graveyard is no subject's.
-     */
-    private Map<CardSubject.TargetCard, List<UUID>> targetCardSlots(GameData gameData, StackEntry entry,
-                                                                    List<CardSubject.TargetCard> slots,
-                                                                    List<UUID> targetCardIds) {
-        Map<CardSubject.TargetCard, List<UUID>> assigned = new LinkedHashMap<>();
-        slots.forEach(slot -> assigned.put(slot, new ArrayList<>()));
-        List<List<CardSubject.TargetCard>> fits = new ArrayList<>();
-        for (UUID cardId : targetCardIds) {
-            fits.add(slots.stream().filter(slot -> targetCardFits(gameData, entry, slot, cardId) != null).toList());
-        }
-        for (int i = 0; i < targetCardIds.size(); i++) {
-            if (fits.get(i).size() == 1) {
-                assigned.get(fits.get(i).getFirst()).add(targetCardIds.get(i));
-            }
-        }
-        for (int i = 0; i < targetCardIds.size(); i++) {
-            List<CardSubject.TargetCard> fitting = fits.get(i);
-            if (fitting.size() > 1) {
-                CardSubject.TargetCard slot = fitting.stream().filter(candidate -> assigned.get(candidate).isEmpty())
-                        .findFirst().orElse(fitting.getFirst());
-                assigned.get(slot).add(targetCardIds.get(i));
-            }
-        }
-        return assigned;
-    }
-
-    /** The target-card subjects {@code effect} reads, through its wrappers. */
-    private static void collectTargetCardSubjects(CardEffect effect, List<CardSubject.TargetCard> slots) {
-        switch (effect) {
-            case CastCardEffect cast when cast.cards() instanceof CardSubject.TargetCard target -> {
-                if (!slots.contains(target)) {
-                    slots.add(target);
-                }
-            }
-            case ExileCardsEffect exile when exile.cards() instanceof CardSubject.TargetCard target
-                    && target.declaresTarget() -> {
-                if (!slots.contains(target)) {
-                    slots.add(target);
-                }
-            }
-            case ConditionalEffect conditional -> collectTargetCardSubjects(conditional.wrapped(), slots);
-            case ConditionalReplacementEffect replacement -> {
-                collectTargetCardSubjects(replacement.baseEffect(), slots);
-                collectTargetCardSubjects(replacement.upgradedEffect(), slots);
-            }
-            case SequenceEffect sequence -> sequence.steps().forEach(step -> collectTargetCardSubjects(step, slots));
-            default -> {
-            }
-        }
-    }
-
-    /**
-     * The card {@code cardId} where {@code target} may name it: still the graveyard object that was targeted (CR 400.7),
-     * in a graveyard of its scope and matching its filter, "with the same name as that spell" reading the triggering
-     * spell as the target is checked again (CR 608.2b, 608.2h); {@code null} otherwise, and while cards in graveyards
-     * can't be the targets of spells or abilities (Ground Seal).
-     */
-    private LocatedCard targetCardFits(GameData gameData, StackEntry entry, CardSubject.TargetCard target,
-                                       UUID cardId) {
-        LocatedCard found = locate(gameData, cardId, Zone.GRAVEYARD);
-        if (found == null || !gameQueryService.canGraveyardCardsBeTargeted(gameData)
-                || !entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId))
-                || !targetScopeOwners(gameData, entry, target.scope()).contains(found.ownerId())) {
-            return null;
-        }
-        return matchesTargetFilter(gameData, entry,
-                AmountEvaluationService.bindTriggeringSpellName(gameData, target.filter(), entry), found) ? found : null;
-    }
-
     /** The players whose graveyards {@code scope} means for {@code entry}: "that player's" is the one its event was about. */
     private static List<UUID> targetScopeOwners(GameData gameData, StackEntry entry, GraveyardSearchScope scope) {
         return scope == GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD && entry.eventPlayerId() != null
@@ -1917,10 +1796,6 @@ public class SubjectResolutionService {
      */
     private List<LocatedCard> targetGraveyardCards(GameData gameData, StackEntry entry, CardEffect effect,
                                                    CardSubject.TargetGraveyardCards targets) {
-        if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-            return List.of();
-        }
-        List<UUID> owners = targetScopeOwners(gameData, entry, targets.scope());
         CardPredicate chosenType = null;
         if (targets.together() instanceof CardSubject.TargetGraveyardCards.Together.OfACreatureTypeOfYourChoice) {
             if (entry.getChosenSubtype() == null) {
@@ -1930,18 +1805,31 @@ public class SubjectResolutionService {
         }
         List<LocatedCard> named = new ArrayList<>();
         for (UUID cardId : new LinkedHashSet<>(entry.getTargetCardIdsOf(targets, effect))) {
-            LocatedCard found = locate(gameData, cardId, Zone.GRAVEYARD);
-            // One that left the graveyard and came back is a new object, no target any more (CR 400.7).
-            if (found == null || !owners.contains(found.ownerId())
-                    || !entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId))) {
-                continue;
-            }
-            if (matchesTargetFilter(gameData, entry, targets.filter(), found)
-                    && matchesTargetFilter(gameData, entry, chosenType, found)) {
+            LocatedCard found = targetedGraveyardCard(gameData, entry, cardId, targets.filter(), targets.scope());
+            if (found != null && matchesTargetFilter(gameData, entry, chosenType, found)) {
                 named.add(found);
             }
         }
         return named;
+    }
+
+    /**
+     * The card {@code cardId} {@code entry} targets, while it is a legal target: still the graveyard object that was
+     * targeted (one that left and came back is a new object, CR 400.7), in a graveyard of {@code scope} and matching
+     * {@code filter}, "with the same name as that spell" reading the triggering spell as the target is checked again
+     * (CR 608.2b, 608.2h). {@code null} otherwise, and while cards in graveyards can't be the targets of spells or
+     * abilities (Ground Seal).
+     */
+    public LocatedCard targetedGraveyardCard(GameData gameData, StackEntry entry, UUID cardId, CardPredicate filter,
+                                             GraveyardSearchScope scope) {
+        LocatedCard found = cardId == null ? null : locate(gameData, cardId, Zone.GRAVEYARD);
+        if (found == null || !gameQueryService.canGraveyardCardsBeTargeted(gameData)
+                || !entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId))
+                || !targetScopeOwners(gameData, entry, scope).contains(found.ownerId())) {
+            return null;
+        }
+        return matchesTargetFilter(gameData, entry,
+                AmountEvaluationService.bindTriggeringSpellName(gameData, filter, entry), found) ? found : null;
     }
 
     /**

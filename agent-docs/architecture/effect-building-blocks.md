@@ -29,9 +29,9 @@ targets, whether a static ability may use it.
   only its `target(filter)` group declares, read by its steps through `targetPlayerDeclaredElsewhere()` /
   `targetDeclaredElsewhere()` (Intuition, Early Harvest), still requires that target to be cast
   (`EffectResolution.requiresTargetOnlyThroughTargetGroup`, CR 601.2c): no `DeclareTargetEffect` is needed for it.
-- `CardSubject`: cards outside the battlefield. `cardsThisWay(kind[, filter])`, `targetCard(filter, scope)`,
-  `targetCardDeclaredElsewhere(group, filter, scope)` (the graveyard card of one target group of a multi-target or fused spell,
-  declared by that group's filter, so `ExileCardsEffect.cards(...)` can exile it: Flesh // Blood's Flesh is that step +
+- `CardSubject`: cards outside the battlefield. `cardsThisWay(kind[, filter])`, `targetCard(filter, scope)` and
+  `upToOneTargetCard(filter, scope)` (a target group of one graveyard card, which the effect naming it declares, also in a multi-target
+  or fused spell: Flesh // Blood's Flesh is `ExileCardsEffect.cards(targetCard(...))` +
   `PutCountersEffect(target(creatureGroup), +1/+1, AmountThisWay.exiledPower())`; a `PutCountersEffect` over `target(group)`
   reads only that group), `triggeringCards(filter)`, `sourceCard()`, `exiledWithSource()`, `exiledCards(...)`, `cardsInYourHand(filter)` and the other zone
   sets, `revealedThisWay()`, `cardsThisWay(LOOK)` / `cardsThisWay(PUT_INTO_LIBRARY)` (a card still in the library a step looked at it

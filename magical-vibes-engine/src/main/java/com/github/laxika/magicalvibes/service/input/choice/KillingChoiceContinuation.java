@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
@@ -368,7 +369,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
                         ctx.sourceCard().getName() + "'s effect", recordEffects, 0, sourcePermanentId);
         if (originalEntry != null && originalEntry.getTargetCardIds() != null
                 && !originalEntry.getTargetCardIds().isEmpty()
-                && ctx.thenEffect().targetSpec().declaredTarget() == null
+                && !EffectResolution.declaresTarget(ctx.thenEffect())
                 && ctx.sourceCard().getEffectTargetIndex(ctx.thenEffect()) < 0) {
             // "Those cards": the cards the resolving entry targeted, which an ability that chooses no target of its
             // own acts on.

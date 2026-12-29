@@ -75,7 +75,7 @@ class PeerlessRecyclingTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorceryWithGift(
                 player1, 0, List.of(permanent.getId()), true))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must target between 2 and 2 targets");
+                .hasMessageContaining("Must choose exactly 2 targets, but chose 1");
     }
 
     @Test

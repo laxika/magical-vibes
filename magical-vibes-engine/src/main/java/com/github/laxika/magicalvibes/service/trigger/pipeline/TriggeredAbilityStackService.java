@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
@@ -743,7 +744,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                 null, null, null);
         record.stamp(entry);
         // The player it acts on is the record's, named without targeting ("its controller becomes the monarch").
-        if (!entry.isNonTargeting() && effects.stream().anyMatch(effect -> effect.targetSpec().declaredTarget() != null)) {
+        if (!entry.isNonTargeting() && effects.stream().anyMatch(EffectResolution::declaresTarget)) {
             throw new IllegalArgumentException("An inherent ability of a rule targets nothing: " + description);
         }
         int previousCopies = gameData.beginTriggeredAbilityCopies(1);

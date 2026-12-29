@@ -244,6 +244,11 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
     }
 
     @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return cards instanceof DuplicatesOfCards of ? of.of().targetGraveyardCards() : List.of();
+    }
+
+    @Override
     public TargetSpec targetSpec() {
         return switch (cards) {
             // "Conjure a duplicate of target spell": the spell target is this step's own (CR 115.1).

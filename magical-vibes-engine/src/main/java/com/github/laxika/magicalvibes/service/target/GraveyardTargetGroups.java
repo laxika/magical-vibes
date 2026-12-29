@@ -38,6 +38,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Which cards in graveyards the target groups of a spell or ability may take and how many (CR 601.2c, 602.2b), read from
@@ -70,8 +71,10 @@ public class GraveyardTargetGroups {
             List<Card> candidates = candidates(gameData, spell, group);
             int most = mostTogether(gameData, spell, group, candidates);
             if (most < needed) {
-                return Optional.of(GameText.plain("Not enough matching cards in " + (group.singleGraveyard()
-                        && !group.ofTargetPlayer() ? "a single graveyard" : "graveyard") + " (need " + needed + ", have " + most + ")"));
+                return Optional.of(GameText.plain("Not enough matching cards in " + (group.ofTargetPlayer() ? "graveyard"
+                        : group.singleGraveyard() ? "a single graveyard"
+                        : group.scope() == GraveyardSearchScope.OPPONENT_GRAVEYARD ? "an opponent's graveyard"
+                        : "graveyard") + " (need " + needed + ", have " + most + ")"));
             }
             if (group.together() instanceof Together.CoveringEach(var types)) {
                 for (var type : types) {
@@ -127,7 +130,7 @@ public class GraveyardTargetGroups {
         }
         if (cardIds.size() < asked.min()) {
             return refused("Must choose " + (asked.min() == asked.max() ? "exactly " : "at least ") + asked.min()
-                    + " targets, but chose " + cardIds.size());
+                    + (asked.min() == 1 ? " target" : " targets") + ", but chose " + cardIds.size());
         }
         // Cards named one for each of several descriptions are targets of their own, so one card can be two (CR 115.3).
         boolean apart = asked.group().together() instanceof Together.OneForEach
@@ -167,6 +170,43 @@ public class GraveyardTargetGroups {
             from = to;
         }
         return Optional.empty();
+    }
+
+    /** Those of {@code targetId} and {@code targetIds}, the targets a spell is cast with, that are cards in graveyards. */
+    public List<UUID> cardsInGraveyards(GameData gameData, UUID targetId, List<UUID> targetIds) {
+        return Stream.concat(Stream.ofNullable(targetId), targetIds.stream())
+                .filter(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null).toList();
+    }
+
+    /**
+     * {@code cardIds}, target cards named without saying for which group, given to the groups {@code questions} ask for:
+     * all of them to the only one, else each to a group that may take it. Empty when they can't be.
+     */
+    public Optional<List<List<UUID>>> byGroup(List<TargetQuestion> questions, List<UUID> cardIds) {
+        if (questions.size() == 1) {
+            return Optional.of(List.of(cardIds));
+        }
+        List<List<UUID>> given = new ArrayList<>();
+        questions.forEach(question -> given.add(new ArrayList<>()));
+        return give(questions, cardIds, given) ? Optional.of(given) : Optional.empty();
+    }
+
+    private static boolean give(List<TargetQuestion> questions, List<UUID> cardIds, List<List<UUID>> given) {
+        if (cardIds.isEmpty()) {
+            return true;
+        }
+        UUID cardId = cardIds.getFirst();
+        for (int i = 0; i < questions.size(); i++) {
+            if (given.get(i).size() < questions.get(i).max()
+                    && questions.get(i).cards().stream().anyMatch(card -> card.getId().equals(cardId))) {
+                given.get(i).add(cardId);
+                if (give(questions, cardIds.subList(1, cardIds.size()), given)) {
+                    return true;
+                }
+                given.get(i).removeLast();
+            }
+        }
+        return false;
     }
 
     /** What keeps {@code cardId} out of the cards {@code group} may take. */
@@ -469,9 +509,17 @@ public class GraveyardTargetGroups {
                     null, null, spell.xValue());
         }
         StackEntry entry = source.onStack();
-        return predicateEvaluationService.matchesCardPredicate(card, filter, source.cardId(), gameData, ownerId, null,
-                null, spell.xValue(), entry == null ? null : entry.getSourcePermanentSnapshot(),
-                entry != null && entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,
+        if (entry == null) {
+            return predicateEvaluationService.matchesCardPredicate(card, filter, source.cardId(), gameData, ownerId, null,
+                    null, spell.xValue(), null, null, source.gainLink());
+        }
+        // "Target card with the same name as that spell" (Harness the Storm) is judged by the triggering spell, the live
+        // one or as it last existed on the stack (CR 608.2h).
+        return predicateEvaluationService.matchesCardPredicate(card,
+                AmountEvaluationService.bindTriggeringSpellName(gameData, filter, entry), source.cardId(), gameData,
+                ownerId, entry.getSourcePermanentId(), entry.getTriggeringPermanentPowerAtTrigger(), spell.xValue(),
+                entry.getSourcePermanentSnapshot(),
+                entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,
                 source.gainLink());
     }
 

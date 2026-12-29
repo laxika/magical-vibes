@@ -23,7 +23,7 @@ public record PerpetuallySetSourceBasePowerToughnessEffect(int power, int toughn
         if ((subject == null) == (cards == null)) {
             throw new IllegalArgumentException("Exactly one of a permanent subject and a card subject is named");
         }
-        if (subject != null && subject.declaresTarget() || cards != null && cards.declaresTarget()) {
+        if (subject != null && subject.declaresTarget() || cards != null && cards.namesTargets()) {
             throw new IllegalArgumentException("The permanent or card is named, not targeted: "
                     + Objects.requireNonNullElse(subject, cards));
         }

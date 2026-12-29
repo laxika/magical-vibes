@@ -21,7 +21,7 @@ public record PerpetuallyBecomeCreatureEffect(int power, int toughness, CardSubt
 
     public PerpetuallyBecomeCreatureEffect {
         Objects.requireNonNull(subtype, "subtype");
-        if (cards != null && cards.declaresTarget()) {
+        if (cards != null && cards.namesTargets()) {
             throw new IllegalArgumentException("The cards are named, not targeted: " + cards);
         }
     }

@@ -212,7 +212,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         Objects.requireNonNull(label, "label");
         Objects.requireNonNull(count, "count");
         each = List.copyOf(each);
-        if (cards instanceof CardSubject.TargetCard || cards instanceof CardSubject.TargetExiledCard) {
+        if (cards instanceof CardSubject.TargetExiledCard) {
             throw new IllegalArgumentException("A resolution-time choice targets no card: " + cards);
         }
         if (chooser != null && chooser.declaresTarget()) {

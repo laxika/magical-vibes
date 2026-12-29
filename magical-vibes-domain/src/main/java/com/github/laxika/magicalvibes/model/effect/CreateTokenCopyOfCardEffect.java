@@ -65,8 +65,13 @@ public record CreateTokenCopyOfCardEffect(
     }
 
     @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(cards);
+    }
+
+    @Override
     public TargetSpec targetSpec() {
-        return cards instanceof CardSubject.TargetCard || cards instanceof CardSubject.TargetExiledCard
+        return cards instanceof CardSubject.TargetExiledCard
                 ? cards.targetSpec() : TargetSpec.NONE;
     }
 }

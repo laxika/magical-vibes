@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAbilitiesEffe
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 
 import java.util.List;
 import java.util.Map;
@@ -25,9 +24,6 @@ import java.util.Set;
 public class AssembleFromParts extends Card {
 
     public AssembleFromParts() {
-        target(new GraveyardCardPredicateTargetFilter(
-                new CardTypePredicate(CardType.CREATURE),
-                GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
         addSpellEffect(new PerpetuallyGrantAbilitiesEffect(
                 Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD),

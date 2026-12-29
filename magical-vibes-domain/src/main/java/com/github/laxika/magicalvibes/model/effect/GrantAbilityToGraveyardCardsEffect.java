@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -65,6 +66,11 @@ public record GrantAbilityToGraveyardCardsEffect(CardSubject cards, GrantedCardA
             case UNEARTH -> "unearth";
             case WARP -> "warp";
         };
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return cards.targetGraveyardCards();
     }
 
     @Override

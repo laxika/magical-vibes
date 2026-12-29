@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 
 import java.util.List;
 
@@ -31,9 +30,7 @@ public class IzzetChemister extends Card {
                 "{R}",
                 List.of(ExileCardsEffect.cardsWithSource(Subjects.targetCard(instantOrSorcery,
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD))),
-                "{R}, {T}: Exile target instant or sorcery card from your graveyard.",
-                new GraveyardCardPredicateTargetFilter(
-                        instantOrSorcery, GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));
+                "{R}, {T}: Exile target instant or sorcery card from your graveyard."));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

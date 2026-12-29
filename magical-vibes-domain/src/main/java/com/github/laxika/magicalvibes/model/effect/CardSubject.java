@@ -37,7 +37,7 @@ import java.util.Objects;
  *
  * <p>The variants and the wording each stands for are listed in {@code agent-docs/SUBJECTS_REFERENCE.md}.
  */
-public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubject.TargetCard,
+public sealed interface CardSubject permits CardSubject.CardsThisWay,
         CardSubject.TriggeringCards, CardSubject.TriggeringCardsInHand, CardSubject.SourceCard, CardSubject.InYourGraveyard,
         CardSubject.InAGraveyard, CardSubject.OwnedBy,
         CardSubject.InGraveyards, CardSubject.InExile, CardSubject.ExiledWithSource, CardSubject.TopOf, CardSubject.LastOf,
@@ -66,6 +66,11 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      */
     default List<TargetGraveyardCards> targetGraveyardCards() {
         return List.of();
+    }
+
+    /** Whether it names targets: one its effect declares, or a target group's cards. */
+    default boolean namesTargets() {
+        return declaresTarget() || !targetGraveyardCards().isEmpty();
     }
 
     /** {@link #targetGraveyardCards()} of {@code cards}; none for {@code null}. */
@@ -308,7 +313,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         public InYourGraveyard {
             Objects.requireNonNull(cards, "cards");
-            if (cards.declaresTarget()) {
+            if (cards.namesTargets()) {
                 throw new IllegalArgumentException("A target card's graveyard is the target's scope: " + cards);
             }
         }
@@ -325,7 +330,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         public InAGraveyard {
             Objects.requireNonNull(cards, "cards");
-            if (cards.declaresTarget()) {
+            if (cards.namesTargets()) {
                 throw new IllegalArgumentException("A target card's graveyard is the target's scope: " + cards);
             }
         }
@@ -344,7 +349,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         public OwnedBy {
             Objects.requireNonNull(cards, "cards");
             Objects.requireNonNull(owners, "owners");
-            if (cards.declaresTarget() || owners.declaresTarget()) {
+            if (cards.namesTargets() || owners.declaresTarget()) {
                 throw new IllegalArgumentException("Cards narrowed by owner declare no target: " + cards + ", "
                         + owners);
             }
@@ -475,7 +480,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         public LinkedChosen {
             Objects.requireNonNull(cards, "cards");
             Objects.requireNonNull(choice, "choice");
-            if (cards.declaresTarget()) {
+            if (cards.namesTargets()) {
                 throw new IllegalArgumentException("The chosen card is no target: " + cards);
             }
         }
@@ -497,7 +502,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
             if (count < 1) {
                 throw new IllegalArgumentException("The top of several cards is at least one: " + count);
             }
-            if (cards.declaresTarget()) {
+            if (cards.namesTargets()) {
                 throw new IllegalArgumentException("The top card of a pile is no target: " + cards);
             }
         }
@@ -518,7 +523,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         public LastOf {
             Objects.requireNonNull(cards, "cards");
-            if (cards.declaresTarget()) {
+            if (cards.namesTargets()) {
                 throw new IllegalArgumentException("The last of several cards is no target: " + cards);
             }
         }
@@ -588,49 +593,6 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         @Override
         public boolean inHiddenZone() {
             return subjects.stream().anyMatch(CardSubject::inHiddenZone);
-        }
-    }
-
-    /**
-     * "Target [filter] card in a graveyard": the card the effect targets in a graveyard of {@code scope}, while it is
-     * still there and still matches {@code filter} (CR 608.2b). The effect reading it declares the target.
-     *
-     * <p>With a {@code group} it is the card chosen for that target group of a spell with several targets, read
-     * without this effect declaring it: the card's {@code target(...)} declaration or the mode's target filter for that
-     * group declares it ("exile target creature card from a graveyard. Put X +1/+1 counters on target creature", the
-     * graveyard card of Flesh // Blood's Flesh, fused or not). A card that has left its graveyard, or that the spell's
-     * target check found illegal, is not named.
-     *
-     * @param filter which cards; {@code null} for every card
-     * @param scope  whose graveyards
-     * @param group  the target group it is read from, declared elsewhere; {@code null} for the target this effect
-     *               declares
-     */
-    record TargetCard(CardPredicate filter, GraveyardSearchScope scope, Integer group) implements CardSubject {
-
-        public TargetCard {
-            Objects.requireNonNull(scope, "scope");
-            if (group != null && group < 0) {
-                throw new IllegalArgumentException("A target group is not negative: " + group);
-            }
-        }
-
-        public TargetCard(CardPredicate filter, GraveyardSearchScope scope) {
-            this(filter, scope, null);
-        }
-
-        @Override
-        public boolean declaresTarget() {
-            return group == null;
-        }
-
-        @Override
-        public TargetSpec targetSpec() {
-            if (group != null) {
-                return TargetSpec.NONE;
-            }
-            return TargetSpec.benign(filter == null ? TargetPredicates.graveyardCard(scope)
-                    : TargetPredicates.graveyardCards(filter, scope));
         }
     }
 

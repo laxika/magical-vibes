@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 @CardRegistration(set = "WWK", collectorNumber = "56")
@@ -22,10 +21,9 @@ public class DeadReckoning extends Card {
     public DeadReckoning() {
         CardTypePredicate creature = new CardTypePredicate(CardType.CREATURE);
         // You may put target creature card from your graveyard on top of your library.
-        target(new GraveyardCardPredicateTargetFilter(creature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
-                .addSpellEffect(new MayEffect(PutCardsIntoLibraryEffect.onTop(
-                                Subjects.targetCard(creature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
-                        "Put the targeted creature card on top of your library?"));
+        addSpellEffect(new MayEffect(PutCardsIntoLibraryEffect.onTop(
+                        Subjects.targetCard(creature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
+                "Put the targeted creature card on top of your library?"));
         // If you do, Dead Reckoning deals damage equal to that card's power (as it was in the graveyard) to target
         // creature.
         target(TargetFilters.creature())

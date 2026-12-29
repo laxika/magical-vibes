@@ -100,6 +100,9 @@ final class CastTargets {
      */
     GraveyardTargets graveyardSpell;
 
+    /** The cards in graveyards the cast names as targets for those groups. */
+    List<UUID> namedGraveyardCardIds = List.of();
+
     /** The cards chosen for each of those groups. */
     List<List<UUID>> graveyardCardIds = List.of();
 
