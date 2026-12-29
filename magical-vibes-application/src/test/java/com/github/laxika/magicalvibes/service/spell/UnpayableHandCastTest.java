@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.cards.u.UrnOfGodfire;
 import com.github.laxika.magicalvibes.cards.a.AngelOfJubilation;
 import com.github.laxika.magicalvibes.cards.a.AbhorrentOculus;
 import com.github.laxika.magicalvibes.cards.b.BenevolentRiverSpirit;
@@ -452,5 +453,40 @@ class UnpayableHandCastTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A cast stops at its payment step for an ability that only turns the mana its caster has into another color")
+    void castPaidByConvertingFloatingManaAsksForPayment() {
+        harness.addToBattlefield(player1, new UrnOfGodfire());
+        Card bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).openSteps(EnumSet.of(CastStep.PAYMENT)).build());
+
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "GREEN");
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(bears));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("A cast is refused when its caster hasn't the mana to activate their only mana ability")
+    void castWithUnpayableManaConversionIsRefused() {
+        harness.addToBattlefield(player1, new UrnOfGodfire());
+        Card bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1,
+                CastRequest.forCard(0).openSteps(EnumSet.of(CastStep.PAYMENT)).build()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertNothingHappened(bears);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
     }
 }

@@ -3170,11 +3170,13 @@ public class CastAnnouncer {
 
     /**
      * Whether {@code playerId}'s mana abilities could add mana to what they have now (CR 605.3a): only then is a cast
-     * their mana can't pay stopped to let them activate those abilities before paying (CR 601.2g).
+     * their mana can't pay stopped to let them activate those abilities before paying (CR 601.2g). Every mana such an
+     * ability adds counts, whatever it costs: one paid with mana ("{2}: Add one mana of any color") may leave them with
+     * no more mana than before, but with the color the cast needs.
      */
     boolean manaAbilitiesCouldAddMana(GameData gameData, UUID playerId) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        return potentialManaService.buildManaWindowPool(gameData, playerId).getMostMana()
+        return potentialManaService.buildManaWindowPool(gameData, playerId).getTotalAllMana()
                 > (pool == null ? 0 : pool.getTotalAllMana());
     }
 

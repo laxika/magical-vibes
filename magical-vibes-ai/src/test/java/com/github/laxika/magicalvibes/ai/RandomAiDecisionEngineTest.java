@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.u.UrnOfGodfire;
+import com.github.laxika.magicalvibes.cards.u.UnstableMutation;
 import com.github.laxika.magicalvibes.cards.t.TalismanOfConviction;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.h.HullbreakerHorror;
@@ -5606,5 +5608,36 @@ class RandomAiDecisionEngineTest {
         harness.castArtifact(caster, 0);
         assertThat(harness.getGameData().interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.ColorChoice.class);
+    }
+
+    @Test
+    @CardUsed({UrnOfGodfire.class, UnstableMutation.class, GrizzlyBears.class})
+    @DisplayName("Random AI pays {U} by turning its floating {R}{R} into blue mana with Urn of Godfire")
+    void castsByConvertingItsFloatingMana() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.addToBattlefield(aiPlayer, new UrnOfGodfire());
+        harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+        Card mutation = new UnstableMutation();
+        harness.setHand(aiPlayer, List.of(mutation));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(aiPlayer, ManaColor.RED, 2);
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard()).isSameAs(mutation));
+            assertThat(gameData.playerManaPools.get(aiPlayer.getId()).getTotalAllMana()).isZero();
+        } finally {
+            watcher.uninstall();
+        }
     }
 }
