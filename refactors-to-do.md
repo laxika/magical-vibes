@@ -276,46 +276,6 @@ record to do next. Don't commit.
 
 ---
 
-## 146. Printings are 72,696 hand-kept annotations that the card data already knows
-
-**Status:** open, waits for the owner's decision · **Found:** 2026-12-28, architecture survey
-
-**Problem.** Every printing is a `@CardRegistration(set, collectorNumber)` line on its class, and a reprint is a commit that adds one. The
-card data has each printing's name, set and collector number, so the list could be derived from the classes' names.
-
-**Why it matters.** The annotations are about 7% of the card modules' lines and an own step of `implement-card`. Each reprint recompiles a
-letter module, and a missing one is only noticed when someone looks.
-
-**Proposed direction.** A generated, checked-in index (class, set, collector number), written by a script from MTGJSON by card name, that
-`CardScanner` reads in place of the annotations. New sets then need no work for reprints. Open questions: whether every printing should
-become available automatically (promos, special treatments, sets not in `CardSet`), and how a class says which name it stands for when
-two cards share one, as tokens do. A checked-in index is needed because sets are loaded one at a time.
-
-**Comparison (2026-12-29, by script over all 366 stored sets).** A class's name gives its card's name for 31,899 of 31,951 classes; 19 are spelled
-differently, 24 are tokens, 9 have no number the data knows. 71,982 annotations equal the data, 49 are token numbers, 642 are real printed numbers the data
-doesn't have (SLD, MB1, MB2, FEM), 23 are MB1 reprints beside a playtest card's number. 9,452 printings of cards we have are not registered: 6,772 other
-treatments, and 2,680 of cards missing from a set altogether (CLB 540, J21 358, SLD 270, CMM 256).
-
-**The gaps look deliberate, so the data can't replace the annotations.** In CMM, NCC, MOC, DMC, M3C, TDC and OTC the registered numbers stop exactly
-where a run of further printings starts. CLB, J21, CN2 and MH3 have one or two registered cards each: these sets were never taken on. The other
-treatments are alternate frames and art. According to the owner (2026-12-29) printings are left out on purpose, foreign-language ones among them; the
-stored data has no language field, so it can't show those. Nothing is to be added from this comparison.
-
-**Options.** (A) An index generated from the data would need a list of about 9,450 printings to leave out beside the 700 it lacks, all kept by hand. (B) A
-script that adds missing annotations has nothing to add. (C) Leave the annotations as they are, as the record of what is offered. Recommended: C, and
-close this entry.
-
-**Prompt to start it:**
-
-```
-Prepare refactors-to-do.md entry 146: derive printings from the card data. Read AGENTS.md and architecture/oracle-data.md first. Don't change
-code yet. Write a script that derives the printings of every card class from the stored sets by name and compares them with today's
-annotations: report the missing, the extra and the ambiguous ones with examples. Then propose the index's format, how it is
-regenerated, and what changes in CardScanner, the harness and the implement-card skill.
-```
-
----
-
 ## 147. The effect catalogues in `agent-docs` are 6 MB kept by hand
 
 **Status:** open · **Found:** 2026-12-28, architecture survey
