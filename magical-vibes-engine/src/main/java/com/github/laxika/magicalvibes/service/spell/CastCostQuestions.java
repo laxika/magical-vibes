@@ -34,7 +34,6 @@ import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaDue;
@@ -1536,7 +1535,7 @@ public class CastCostQuestions {
         }
         HandAlternativeCost alternative = cast.alternative();
         if (alternative != null && alternative.cast() != null) {
-            life += alternative.cast().getCost(LifeCastingCost.class).map(LifeCastingCost::amount).orElse(0);
+            life += alternative.cast().life();
         }
         if (alternative != null && alternative.nonManaCost() instanceof PayLifeEqualToSpellManaValueCost) {
             life += gameData.manaValueOf(face);

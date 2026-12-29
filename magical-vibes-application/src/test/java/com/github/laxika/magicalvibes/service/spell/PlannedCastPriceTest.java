@@ -24,9 +24,11 @@ import com.github.laxika.magicalvibes.cards.m.MarchOfTheMultitudes;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.r.RatsFeast;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SnuffOut;
 import com.github.laxika.magicalvibes.cards.s.SorinsThirst;
 import com.github.laxika.magicalvibes.cards.s.StokeTheFlames;
 import com.github.laxika.magicalvibes.cards.s.SufferThePast;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.ThreeStepsAhead;
 import com.github.laxika.magicalvibes.cards.t.TreasureCruise;
 import com.github.laxika.magicalvibes.model.Card;
@@ -297,6 +299,19 @@ class PlannedCastPriceTest extends BaseCardTest {
             Card triumph = inHand(new BitterTriumph(), new Shock());
             assertThat(owed(triumph, CastRequest.builder()).life()).isZero();
             assertThat(owed(inHand(triumph), CastRequest.builder()).life()).isEqualTo(3);
+        }
+
+        @Test
+        @CardUsed({SnuffOut.class, Swamp.class})
+        @DisplayName("The life of the alternative cost named instead of the mana cost")
+        void lifeOfAlternativeCost() {
+            harness.addToBattlefield(player1, new Swamp());
+            Card snuffOut = inHand(new SnuffOut());
+            HandAlternativeCost payLife = gqs.handAlternativeCosts(gd, player1.getId(), snuffOut, null).getFirst();
+
+            assertThat(costs().leastPayment(gd, player1.getId(), snuffOut, Zone.HAND, CastRequest.builder().build(),
+                    payLife).life()).isEqualTo(4);
+            assertThat(owed(snuffOut, CastRequest.builder()).life()).isZero();
         }
 
         @Test
