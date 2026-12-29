@@ -2086,11 +2086,13 @@ public class GameData {
 
 
     /**
-     * Plotting a card from hand (a special action) stopped before it paid its plot cost, so that the Lich's Duel
-     * Mastery its Phyrexian mana paid with life would sacrifice could have its death replacement chosen first
-     * (CR 616.1): the card, by id, to plot again once every answer is in.
+     * Plotting a card (a special action) from hand, or from the top of its owner's library when
+     * {@code fromLibraryTop}, stopped before it paid its plot cost, so that the Lich's Duel Mastery its Phyrexian mana
+     * paid with life would sacrifice could have its death replacement chosen first (CR 616.1): the card, by id, to plot
+     * again once every answer is in.
      */
-    public record PlotReplay(Player player, UUID cardId) implements DeathReplacementChoiceReplay {
+    public record PlotReplay(Player player, UUID cardId, boolean fromLibraryTop)
+            implements DeathReplacementChoiceReplay {
     }
 
     /**

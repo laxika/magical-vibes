@@ -1730,11 +1730,19 @@ public class SpellCastingService {
     }
 
     /**
-     * Plots again the card {@link #plotCardFromHand} stopped before paying its plot cost (a special action,
-     * CR 116.2k), once every death replacement asked about the Lich's Duel Mastery its Phyrexian mana paid with life
-     * would sacrifice is chosen, while the card is still in its owner's hand.
+     * Plots again the card {@code replay} names, stopped before its plot cost was paid (a special action, CR 116.2k),
+     * once every death replacement asked about the Lich's Duel Mastery its Phyrexian mana paid with life would
+     * sacrifice is chosen, while the card is still where it was.
      */
     public void plotAfterLifeCostAnswers(GameData gameData, GameData.PlotReplay replay) {
+        if (replay.fromLibraryTop()) {
+            List<Card> library = gameData.playerDecks.getOrDefault(replay.player().getId(), List.of());
+            if (library.isEmpty() || !library.getFirst().getId().equals(replay.cardId())) {
+                throw new IllegalStateException("The card to plot left the top of its owner's library");
+            }
+            plotFromLibraryTop(gameData, replay.player());
+            return;
+        }
         List<Card> hand = gameData.playerHands.getOrDefault(replay.player().getId(), List.of());
         for (int i = 0; i < hand.size(); i++) {
             if (hand.get(i).getId().equals(replay.cardId())) {
@@ -1761,34 +1769,39 @@ public class SpellCastingService {
         ManaCost plotCost = castingCostService.handPlotCost(gameData, playerId, card)
                 .orElseThrow(() -> new IllegalStateException("Card does not have plot"));
         int modifier = castingCostService.getPlotCostModifier(gameData, playerId, card);
+        plot(gameData, player, card, plotCost, modifier, false);
+    }
+
+    /**
+     * Pays {@code plotCost}, its generic mana changed by {@code modifier}, and exiles {@code card} plotted from its
+     * player's hand, or from the top of their library when {@code fromLibraryTop}. When the life its Phyrexian mana
+     * takes would sacrifice a Lich's Duel Mastery with death replacements to choose among, it stops before paying to
+     * ask them and is made again once they are answered.
+     */
+    private void plot(GameData gameData, Player player, Card card, ManaCost plotCost, int modifier,
+                      boolean fromLibraryTop) {
+        UUID playerId = player.getId();
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        if (pool == null) {
-            throw new NotEnoughManaException("Not enough mana to pay plot cost");
-        }
         // Plotting is a special action (CR 116.2k).
         ManaSpendContext context = paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction());
-        if (!plotCost.canPay(pool, context, modifier)) {
+        if (pool == null || !plotCost.canPay(pool, context, modifier)) {
             throw new NotEnoughManaException("Not enough mana to pay plot cost");
         }
         if (plotCost.hasPhyrexianMana() && plotCost.payPhyrexianManaAuto(pool.copy(), context, modifier) > 0
                 && askCostSacrificesFirst(gameData, player,
                 withLifePaymentSacrifice(gameData, player, Set.of(), 1))) {
-            gameData.pendingDeathReplacementChoiceReplay = new GameData.PlotReplay(player, card.getId());
+            gameData.pendingDeathReplacementChoiceReplay = new GameData.PlotReplay(player, card.getId(), fromLibraryTop);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return;
         }
         payManaCostWithPhyrexianAlternatives(gameData, playerId, plotCost, pool, context, modifier);
-
-        hand.remove(cardIndex);
-        markCardPlotted(gameData, playerId, card);
-        gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " plots ", card, "."));
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
-    }
-
-    private void markCardPlotted(GameData gameData, UUID playerId, Card card) {
+        (fromLibraryTop ? gameData.playerDecks : gameData.playerHands).get(playerId).remove(card);
         gameData.addToExile(playerId, card);
         gameData.plottedCardIds.add(card.getId());
         ActionEvents.plotted(gameData, playerId, card);
+        gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " plots ", card,
+                fromLibraryTop ? " from the top of their library." : "."));
+        mutationCoordinator.invalidateAllPlayerViews(gameData);
     }
 
     /**
@@ -8350,25 +8363,9 @@ public class SpellCastingService {
         if (!CastLegality.isPlotTiming(gameData, playerId)) {
             throw new IllegalStateException("A card can be plotted only at sorcery speed");
         }
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        // Plotting is a special action (CR 116.2k).
-        ManaSpendContext context = paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction());
-        ManaCost plotCost = castingCostService.libraryTopPlotCost(gameData, playerId, card, pool, context);
-        if (pool == null) {
-            throw new NotEnoughManaException("Not enough mana to pay plot cost");
-        }
-        if (!plotCost.canPay(pool, context, 0)) {
-            throw new NotEnoughManaException("Not enough mana to pay plot cost");
-        }
-        askCastCostSacrificesFirst(gameData, player, CastStartState.of(gameData, playerId), Set.of(),
-                plotCost.hasPhyrexianMana() && plotCost.payPhyrexianManaAuto(pool.copy(), context, 0) > 0
-                        ? 1 : 0);
-        payManaCostWithPhyrexianAlternatives(gameData, playerId, plotCost, pool, context, 0);
-        library.removeFirst();
-        markCardPlotted(gameData, playerId, card);
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " plots ", card, " from the top of their library."));
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
+        plot(gameData, player, card, castingCostService.libraryTopPlotCost(gameData, playerId, card,
+                gameData.playerManaPools.get(playerId),
+                paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction())), 0, true);
     }
 
     /**
