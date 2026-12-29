@@ -61,6 +61,12 @@ public interface CardEffect {
      */
     default java.util.List<CardSubject.TargetGraveyardCards> graveyardTargets() { return java.util.List.of(); }
 
+    /** Whether a creature type is chosen as the spell is cast, which its targets must have (CR 601.2b). */
+    default boolean choosesTargetsCreatureType() {
+        return graveyardTargets().stream().anyMatch(group -> group.together()
+                instanceof CardSubject.TargetGraveyardCards.Together.OfACreatureTypeOfYourChoice);
+    }
+
     /**
      * Returns whether an upkeep trigger using this effect has its permanent target chosen by the
      * active player rather than by the ability's controller.

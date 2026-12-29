@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model;
 
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
@@ -95,7 +94,7 @@ public record GraveyardTargets(Card card, UUID controllerId, List<CardSubject.Ta
                 || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY;
         return new GraveyardTargets(ability ? null : entry.getTargetingCard(), entry.getControllerId(), groups,
                 entry.getXValue(), null, entry.isKicked(), entry.isGiftPromised(),
-                effects.stream().anyMatch(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::isInstance)
+                effects.stream().anyMatch(CardEffect::choosesTargetsCreatureType)
                         ? entry.getChosenSubtype() : null,
                 new Source(entry.getSourceObjectCardId(), entry.getGainLink(), entry));
     }

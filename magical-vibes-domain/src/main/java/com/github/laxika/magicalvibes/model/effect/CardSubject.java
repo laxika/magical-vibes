@@ -708,6 +708,13 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
                 }
             }
 
+            /**
+             * "Target creature cards of the creature type of your choice": all of one creature type, chosen as the spell
+             * is cast, before the cards (CR 601.2b). It holds for them as the spell resolves too.
+             */
+            record OfACreatureTypeOfYourChoice() implements Together {
+            }
+
             /** "With total power {@code most} or less". */
             record TotalPowerAtMost(int most) implements Together {
                 public TotalPowerAtMost {

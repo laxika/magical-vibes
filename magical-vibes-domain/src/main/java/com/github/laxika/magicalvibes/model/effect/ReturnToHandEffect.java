@@ -64,7 +64,7 @@ public record ReturnToHandEffect(PermanentSubject subject, PermanentPredicate ta
                                  boolean ofChosenCreatureType, int lifeLoss, int drawCount,
                                  DynamicAmount castTimeXValue, CardEffect thenEffect,
                                  int minimumControlledNontokenCount, StackEntryPredicate spellFilter)
-        implements RemovalEffect, BoardWipeEffect, CastTimeXValueEffect, CastTimeCreatureTypeChoiceEffect {
+        implements RemovalEffect, BoardWipeEffect, CastTimeXValueEffect {
 
     private static final PermanentPredicate AURA = new PermanentHasSubtypePredicate(CardSubtype.AURA);
 
@@ -330,7 +330,7 @@ public record ReturnToHandEffect(PermanentSubject subject, PermanentPredicate ta
     }
 
     @Override
-    public boolean requiresCastTimeCreatureTypeChoice() {
+    public boolean choosesTargetsCreatureType() {
         return ofChosenCreatureType;
     }
 }

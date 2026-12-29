@@ -46,7 +46,6 @@ import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -2710,10 +2709,7 @@ public abstract class AiDecisionEngine {
 
     /** The creature type a cast of {@code card} at {@code targets} names to choose them by; {@code null} for none. */
     private CardSubtype chooseCastTimeCreatureType(GameData gameData, Card card, List<UUID> targets) {
-        boolean requiresChoice = card.getSpellEffects().stream()
-                .filter(CastTimeCreatureTypeChoiceEffect.class::isInstance)
-                .map(CastTimeCreatureTypeChoiceEffect.class::cast)
-                .anyMatch(CastTimeCreatureTypeChoiceEffect::requiresCastTimeCreatureTypeChoice);
+        boolean requiresChoice = card.getSpellEffects().stream().anyMatch(CardEffect::choosesTargetsCreatureType);
         if (!requiresChoice) {
             return null;
         }

@@ -1911,6 +1911,13 @@ public class SubjectResolutionService {
             return List.of();
         }
         List<UUID> owners = targets.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId());
+        CardPredicate chosenType = null;
+        if (targets.together() instanceof CardSubject.TargetGraveyardCards.Together.OfACreatureTypeOfYourChoice) {
+            if (entry.getChosenSubtype() == null) {
+                return List.of();
+            }
+            chosenType = new CardSubtypePredicate(entry.getChosenSubtype());
+        }
         List<LocatedCard> named = new ArrayList<>();
         for (UUID cardId : new LinkedHashSet<>(entry.getTargetCardIdsForEffect(effect))) {
             LocatedCard found = locate(gameData, cardId, Zone.GRAVEYARD);
@@ -1919,13 +1926,18 @@ public class SubjectResolutionService {
                     || !entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId))) {
                 continue;
             }
-            if (targets.filter() == null || predicateEvaluationService.matchesCardPredicate(found.card(),
-                    targets.filter(), entry.getSourceObjectCardId(), gameData, found.ownerId(), null, null,
-                    entry.getXValue(), entry.getSourcePermanentSnapshot())) {
+            if (matchesTargetFilter(gameData, entry, targets.filter(), found)
+                    && matchesTargetFilter(gameData, entry, chosenType, found)) {
                 named.add(found);
             }
         }
         return named;
+    }
+
+    private boolean matchesTargetFilter(GameData gameData, StackEntry entry, CardPredicate filter, LocatedCard card) {
+        return filter == null || predicateEvaluationService.matchesCardPredicate(card.card(), filter,
+                entry.getSourceObjectCardId(), gameData, card.ownerId(), null, null, entry.getXValue(),
+                entry.getSourcePermanentSnapshot());
     }
 
     private LocatedCard locate(GameData gameData, UUID cardId, Zone zone) {

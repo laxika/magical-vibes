@@ -115,7 +115,6 @@ import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
 import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeXValueEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeXValueModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
@@ -5864,10 +5863,7 @@ public class SpellCastingService {
     private void validateCastTimeCreatureTypeChoice(GameData gameData, UUID playerId, UUID targetId,
                                                     List<UUID> targetIds, List<CardEffect> effects,
                                                     CardSubtype chosenCreatureType) {
-        boolean requiresChoice = effects.stream()
-                .filter(CastTimeCreatureTypeChoiceEffect.class::isInstance)
-                .map(CastTimeCreatureTypeChoiceEffect.class::cast)
-                .anyMatch(CastTimeCreatureTypeChoiceEffect::requiresCastTimeCreatureTypeChoice);
+        boolean requiresChoice = effects.stream().anyMatch(CardEffect::choosesTargetsCreatureType);
         if (!requiresChoice) {
             return;
         }

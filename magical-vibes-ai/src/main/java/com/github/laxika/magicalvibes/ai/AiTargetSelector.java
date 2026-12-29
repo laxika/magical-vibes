@@ -49,7 +49,6 @@ import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -1607,10 +1606,7 @@ class AiTargetSelector {
 
     /** Whether one of {@code effects} has its spell's caster choose a creature type its targets must have. */
     private static boolean choosesCreatureType(List<CardEffect> effects) {
-        return effects.stream()
-                .filter(CastTimeCreatureTypeChoiceEffect.class::isInstance)
-                .map(CastTimeCreatureTypeChoiceEffect.class::cast)
-                .anyMatch(CastTimeCreatureTypeChoiceEffect::requiresCastTimeCreatureTypeChoice);
+        return effects.stream().anyMatch(CardEffect::choosesTargetsCreatureType);
     }
 
     boolean isValidModalTarget(GameData gameData, Card card, List<CardEffect> modeEffects,

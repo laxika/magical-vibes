@@ -308,6 +308,8 @@ public class GraveyardTargetGroups {
             case Together.TotalManaValueAtMost ignored -> chosen.stream().mapToInt(gameData::manaValueOf).sum()
                     <= mostManaValue ? Optional.empty()
                     : refused("Selected cards exceed the total mana value " + mostManaValue + " limit");
+            // The type was chosen before the cards, so each of them was offered as one of it.
+            case Together.OfACreatureTypeOfYourChoice ignored -> Optional.empty();
             case null -> Optional.empty();
         };
     }
@@ -378,6 +380,7 @@ public class GraveyardTargetGroups {
                 };
         String together = switch (group.together()) {
             case Together.SharingACreatureType ignored -> " that share a creature type";
+            case Together.OfACreatureTypeOfYourChoice ignored -> " of the chosen creature type";
             case Together.TotalPowerAtMost(int most) -> " with total power " + most + " or less";
             case Together.TotalManaValueAtMost ignored -> " with total mana value " + asked.mostManaValue() + " or less";
             case null, default -> "";

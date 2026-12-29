@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetF
 import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.ManaDue;
@@ -1315,8 +1314,7 @@ public class CastAnnouncer {
 
     /** Whether one of {@code effects} chooses a creature type as its spell is cast, which its targets must have. */
     private static boolean choosesCreatureType(List<CardEffect> effects) {
-        return effects.stream().anyMatch(effect -> effect instanceof CastTimeCreatureTypeChoiceEffect choice
-                && choice.requiresCastTimeCreatureTypeChoice());
+        return effects.stream().anyMatch(CardEffect::choosesTargetsCreatureType);
     }
 
     /**
@@ -1367,8 +1365,7 @@ public class CastAnnouncer {
     /** Limits the targets of {@code prepared} that a chosen creature type restricts to creatures of {@code type}. */
     private static void restrictToCreatureType(Card prepared, List<CardEffect> effects, CardSubtype type) {
         for (CardEffect effect : effects) {
-            if (effect instanceof CastTimeCreatureTypeChoiceEffect choice
-                    && choice.requiresCastTimeCreatureTypeChoice() && prepared.getEffectTargetIndex(effect) >= 0) {
+            if (effect.choosesTargetsCreatureType() && prepared.getEffectTargetIndex(effect) >= 0) {
                 prepared.restrictTargetGroup(prepared.getEffectTargetIndex(effect),
                         new PermanentHasSubtypePredicate(type), "Targets must have the chosen creature type");
             }
