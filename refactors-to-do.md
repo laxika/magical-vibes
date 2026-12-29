@@ -296,10 +296,14 @@ differently, 24 are tokens, 9 have no number the data knows. 71,982 annotations 
 doesn't have (SLD, MB1, MB2, FEM), 23 are MB1 reprints beside a playtest card's number. 9,452 printings of cards we have are not registered: 6,772 other
 treatments, and 2,680 of cards missing from a set altogether (CLB 540, J21 358, SLD 270, CMM 256).
 
-**Options.** (A) The index: one generated file per letter module, about 32,000 lines, and a hand-kept file of about 700 exceptions; every card file changes
-once. One file for all would rerun every card module's tests for each new printing. (B) A script that adds the missing annotations from the stored sets and
-reports contradictions; nothing changes at run time, and it is A's generator too. (C) Leave it. Recommended: B, for the 2,680 only. In 90 days only 5
-of 1,317 commits to card classes were pure reprint commits, so the annotations cost little besides the ones that are missing.
+**The gaps look deliberate, so the data can't replace the annotations.** In CMM, NCC, MOC, DMC, M3C, TDC and OTC the registered numbers stop exactly
+where a run of further printings starts. CLB, J21, CN2 and MH3 have one or two registered cards each: these sets were never taken on. The other
+treatments are alternate frames and art. According to the owner (2026-12-29) printings are left out on purpose, foreign-language ones among them; the
+stored data has no language field, so it can't show those. Nothing is to be added from this comparison.
+
+**Options.** (A) An index generated from the data would need a list of about 9,450 printings to leave out beside the 700 it lacks, all kept by hand. (B) A
+script that adds missing annotations has nothing to add. (C) Leave the annotations as they are, as the record of what is offered. Recommended: C, and
+close this entry.
 
 **Prompt to start it:**
 
