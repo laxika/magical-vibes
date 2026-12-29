@@ -1205,8 +1205,7 @@ public non-sealed class ActivatedAbility implements Ability {
     private boolean isSpellOnlyTarget() {
         return effects.stream()
                 .filter(EffectResolution::targetsSpellOnStack)
-                .allMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.SPELL)
-                        && !e.targetSpec().admits(TargetPredicate.Kind.PERMANENT));
+                .noneMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.PERMANENT));
     }
 
     /**

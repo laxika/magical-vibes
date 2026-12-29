@@ -1476,12 +1476,12 @@ public class GameQueryService {
      */
     public boolean cardHasSubtype(Card card, CardSubtype subtype, GameData gameData, UUID cardOwnerId) {
         UUID grantPlayerId = creatureTypeGrantPlayer(gameData, card, cardOwnerId);
-        if (gameData != null && cardOwnerId != null && isCreatureSubtype(subtype)
+        if (gameData != null && cardOwnerId != null && subtype.isCreatureType()
                 && hasAllZoneCreatureTypeOverride(gameData, grantPlayerId)
                 && cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) {
             return getCardSubtypes(card, gameData, cardOwnerId).contains(subtype);
         }
-        boolean printedCreatureTypeReplaced = gameData != null && isCreatureSubtype(subtype)
+        boolean printedCreatureTypeReplaced = gameData != null && subtype.isCreatureType()
                 && gameData.perpetualCreatureTypeReplacedCardIds.contains(card.getId());
         if (!printedCreatureTypeReplaced
                 && TextChangeTransformer.typeLineSubtypes(gameData, card).contains(subtype)) return true;
@@ -1489,7 +1489,7 @@ public class GameQueryService {
                 .getOrDefault(card.getId(), Set.of()).contains(subtype)) {
             return true;
         }
-        if (!isCreatureSubtype(subtype)
+        if (!subtype.isCreatureType()
                 && addNoncreatureGrantedSubtypes(card, gameData, cardOwnerId, subtype, EnumSet.noneOf(CardSubtype.class))) {
             return true;
         }
@@ -1497,8 +1497,8 @@ public class GameQueryService {
         if (graveyardAnimation != null && graveyardAnimation.grantedSubtypes().contains(subtype)) {
             return true;
         }
-        if (isCreatureSubtype(subtype) && !printedCreatureTypeReplaced && card.hasKeyword(Keyword.CHANGELING)) return true;
-        if (cardHasType(card, CardType.CREATURE, gameData, cardOwnerId) && isCreatureSubtype(subtype)
+        if (subtype.isCreatureType() && !printedCreatureTypeReplaced && card.hasKeyword(Keyword.CHANGELING)) return true;
+        if (cardHasType(card, CardType.CREATURE, gameData, cardOwnerId) && subtype.isCreatureType()
                 && (hasSelfAllCreatureTypesEffect(card)
                 || selfAllZoneGrantedSubtypes(card).contains(subtype)
                 || selfOutsideBattlefieldGrantedSubtypes(card, gameData).contains(subtype))) return true;
@@ -1525,7 +1525,7 @@ public class GameQueryService {
             for (CardEffect effect : card.getStaticEffects()) {
                 if (!(effect instanceof SelfAllZoneSubtypeGrantingEffect grant)) continue;
                 for (CardSubtype subtype : grant.grantedSubtypes()) {
-                    if (only != null ? subtype == only : !isCreatureSubtype(subtype)) {
+                    if (only != null ? subtype == only : !subtype.isCreatureType()) {
                         if (only != null) return true;
                         into.add(subtype);
                     }
@@ -1547,7 +1547,7 @@ public class GameQueryService {
                     CardEffect read = asTextChanged(gameData, source, effect);
                     GrantSubtypeEffect grant = (GrantSubtypeEffect) withoutCondition(read);
                     CardSubtype subtype = grant.subtype();
-                    if (subtype == null || isCreatureSubtype(subtype) || only != null && subtype != only
+                    if (subtype == null || subtype.isCreatureType() || only != null && subtype != only
                             || into.contains(subtype)
                             || !outsideTheBattlefieldGrantApplies(gameData, source, controllerId, read)) {
                         continue;
@@ -1729,7 +1729,7 @@ public class GameQueryService {
         Set<CardSubtype> subtypes = new java.util.HashSet<>(TextChangeTransformer.typeLineSubtypes(gameData, card));
         if (gameData != null) {
             if (gameData.perpetualCreatureTypeReplacedCardIds.contains(card.getId())) {
-                subtypes.removeIf(this::isCreatureSubtype);
+                subtypes.removeIf(CardSubtype::isCreatureType);
             }
             subtypes.addAll(gameData.perpetualCardSubtypes.getOrDefault(card.getId(), Set.of()));
             GameData.GraveyardCardAnimation graveyardAnimation = activeGraveyardCardAnimation(gameData, card);
@@ -1744,7 +1744,7 @@ public class GameQueryService {
         if (card.hasKeyword(Keyword.CHANGELING) && !printedCreatureTypeReplaced
                 || (creature && hasSelfAllCreatureTypesEffect(card))) {
             for (CardSubtype subtype : CardSubtype.values()) {
-                if (isCreatureSubtype(subtype)) subtypes.add(subtype);
+                if (subtype.isCreatureType()) subtypes.add(subtype);
             }
         }
         if (creature) {
@@ -1754,7 +1754,7 @@ public class GameQueryService {
         if (gameData != null && cardOwnerId != null && creature) {
             UUID grantPlayerId = creatureTypeGrantPlayer(gameData, card, cardOwnerId);
             if (hasAllZoneCreatureTypeOverride(gameData, grantPlayerId)) {
-                subtypes.removeIf(this::isCreatureSubtype);
+                subtypes.removeIf(CardSubtype::isCreatureType);
             }
             subtypes.addAll(computeGrantedSubtypesForOwnedCreatureCard(gameData, grantPlayerId, card));
         }
@@ -1814,7 +1814,7 @@ public class GameQueryService {
                 .filter(SelfAllZoneSubtypeGrantingEffect.class::isInstance)
                 .map(SelfAllZoneSubtypeGrantingEffect.class::cast)
                 .flatMap(effect -> effect.grantedSubtypes().stream())
-                .filter(this::isCreatureSubtype)
+                .filter(CardSubtype::isCreatureType)
                 .distinct()
                 .toList();
     }
@@ -1827,7 +1827,7 @@ public class GameQueryService {
                 .filter(SelfOutsideBattlefieldCreatureEffect.class::isInstance)
                 .map(SelfOutsideBattlefieldCreatureEffect.class::cast)
                 .flatMap(effect -> effect.grantedSubtypes().stream())
-                .filter(this::isCreatureSubtype)
+                .filter(CardSubtype::isCreatureType)
                 .distinct()
                 .toList();
     }
@@ -1916,7 +1916,7 @@ public class GameQueryService {
             for (CardEffect effect : perm.getCard().getStaticEffects()) {
                 if (owners && effect instanceof GrantChosenSubtypeToOwnCreaturesEffect g && g.affectsAllZones()) {
                     if (chosen != null && g.overriding()) {
-                        result.removeIf(this::isCreatureSubtype);
+                        result.removeIf(CardSubtype::isCreatureType);
                     }
                     if (chosen != null && !result.contains(chosen)) {
                         result.add(chosen);
@@ -1960,7 +1960,7 @@ public class GameQueryService {
     }
 
     private boolean isCreatureTypeGrant(GrantSubtypeEffect grant) {
-        return grant.subtype() != null && isCreatureSubtype(grant.subtype());
+        return grant.subtype() != null && grant.subtype().isCreatureType();
     }
 
     /**
@@ -2172,7 +2172,7 @@ public class GameQueryService {
                         && predicateEvaluationService.matchesCardPredicate(
                         card, grant.prowlGrantFilter(), null, gameData, playerId)) {
                     Set<CardSubtype> creatureTypes = getCardSubtypes(card, gameData, playerId).stream()
-                            .filter(this::isCreatureSubtype)
+                            .filter(CardSubtype::isCreatureType)
                             .collect(java.util.stream.Collectors.toSet());
                     if (!creatureTypes.isEmpty()) {
                         return Optional.of(new AlternateHandCast(
@@ -4954,13 +4954,18 @@ public class GameQueryService {
     }
 
     /**
-     * Returns the power of {@code card} as the spell {@code controllerId} controlled it on the stack, for a spell that
-     * has since left the stack (CR 608.2h: its last known information). Its characteristic-defining power reads its
+     * Returns the power of {@code card} as the spell {@code controllerId} controls on the stack, also for one that has
+     * since left the stack (CR 608.2h: its last known information). Its characteristic-defining power reads its
      * controller's permanents (CR 604.3) and its perpetual changes stay with it, but effects that apply only in the zone
      * the card is in now (a graveyard animation, graveyard cards losing all abilities) don't change it.
      */
     public Integer getCardPowerAsSpell(GameData gameData, Card card, UUID controllerId) {
         return characteristicPowerToughness(gameData, card, true, controllerId, false);
+    }
+
+    /** Returns the toughness of {@code card} as a spell {@code controllerId} controls, read like {@link #getCardPowerAsSpell}. */
+    public Integer getCardToughnessAsSpell(GameData gameData, Card card, UUID controllerId) {
+        return characteristicPowerToughness(gameData, card, false, controllerId, false);
     }
 
     /** Returns the current toughness of a non-battlefield card, including temporary graveyard changes. */
@@ -10394,7 +10399,7 @@ public class GameQueryService {
             enteringCharacteristics.setAdditionalTypes(effectiveTypes);
             List<CardSubtype> effectiveSubtypes = new ArrayList<>(effectiveCreatureSubtypes(gameData, entering));
             enteringPermanent.getSubtypes().stream()
-                    .filter(subtype -> !isCreatureSubtype(subtype))
+                    .filter(subtype -> !subtype.isCreatureType())
                     .filter(subtype -> hasEffectiveSubtype(gameData, entering, subtype))
                     .forEach(effectiveSubtypes::add);
             enteringCharacteristics.setSubtypes(effectiveSubtypes);
@@ -11340,7 +11345,7 @@ public class GameQueryService {
     /** The creature types among {@link #getCardSubtypes}, every one for a changeling whose types nothing replaced. */
     public Set<CardSubtype> getCardCreatureTypes(Card card, GameData gameData, UUID cardOwnerId) {
         return getCardSubtypes(card, gameData, cardOwnerId).stream()
-                .filter(this::isCreatureSubtype)
+                .filter(CardSubtype::isCreatureType)
                 .collect(java.util.stream.Collectors.toSet());
     }
 
@@ -11444,7 +11449,7 @@ public class GameQueryService {
                 addCreatureSubtypes(result, state.getSubtypes());
             } else {
                 for (CardSubtype subtype : CardSubtype.values()) {
-                    if (isCreatureSubtype(subtype) && permanentHasSubtype(permanent, subtype)) {
+                    if (subtype.isCreatureType() && permanentHasSubtype(permanent, subtype)) {
                         result.add(subtype);
                     }
                 }
@@ -11496,7 +11501,7 @@ public class GameQueryService {
 
     private void addCreatureSubtypes(Set<CardSubtype> target, Collection<CardSubtype> subtypes) {
         for (CardSubtype subtype : subtypes) {
-            if (isCreatureSubtype(subtype)) {
+            if (subtype.isCreatureType()) {
                 target.add(subtype);
             }
         }
@@ -11623,12 +11628,6 @@ public class GameQueryService {
             }
         }
         return null;
-    }
-
-    // --- Other ---
-
-    public boolean isCreatureSubtype(CardSubtype subtype) {
-        return subtype.isCreatureType();
     }
 
     /** The multipliers of damage dealt to {@code playerId} by the Curses attached to them, one entry per Curse. */
@@ -12150,8 +12149,6 @@ public class GameQueryService {
         if (entry == null || controllerId == null) return List.of();
 
         List<DamageBonus> bonuses = new ArrayList<>();
-        Permanent liveSource = isSpellEntry(entry.getEntryType()) || entry.getSourcePermanentId() == null
-                ? null : findPermanentById(gameData, entry.getSourcePermanentId());
         gameData.forEachPermanent((playerId, p) -> {
             if (!playerId.equals(controllerId)) return;
             if (!printsStaticEffect(gameData, p, AdditionalControllerDamageEffect.class)
@@ -12162,7 +12159,7 @@ public class GameQueryService {
                         && (acde.stackFilter() == null
                         || !unfilteredOnly
                         && predicateEvaluationService.matchesStackEntryPredicate(
-                        entry, acde.stackFilter(), null, gameData, liveSource))) {
+                        gameData, entry, acde.stackFilter(), playerId, p))) {
                     bonuses.add(new DamageBonus(instance, GameText.of(FaceDownVisibility.ref(gameData, p)), acde.amount()));
                 }
             });
@@ -12192,7 +12189,7 @@ public class GameQueryService {
                     } else if (entry != null) {
                         if (multiplyingEffect.stackFilter() == null
                                 || predicateEvaluationService.matchesStackEntryPredicate(
-                                entry, multiplyingEffect.stackFilter(), null)) {
+                                gameData, entry, multiplyingEffect.stackFilter(), playerId, p)) {
                             multipliers.add(staticMultiplier(gameData, p, instance, MaroGoneNutsSupport.apply(
                                     gameData, multiplyingEffect, multiplyingEffect.damageMultiplier())));
                         }
@@ -12209,7 +12206,7 @@ public class GameQueryService {
                     } else if (entry != null
                             && (multiplyingEffect.stackFilter() == null
                             || predicateEvaluationService.matchesStackEntryPredicate(
-                            entry, multiplyingEffect.stackFilter(), null))) {
+                            gameData, entry, multiplyingEffect.stackFilter(), playerId, p))) {
                         multipliers.add(staticMultiplier(gameData, p, instance,
                                 MaroGoneNutsSupport.apply(gameData, effect, multiplyingEffect.damageMultiplier())));
                     }
@@ -12231,7 +12228,8 @@ public class GameQueryService {
             ControllerDamageMultiplyingEffect multiplyingEffect = (ControllerDamageMultiplyingEffect) floating.effect();
             if (isCombat ? multiplyingEffect.appliesToCombatDamage()
                     : entry != null && (multiplyingEffect.stackFilter() == null
-                    || predicateEvaluationService.matchesStackEntryPredicate(entry, multiplyingEffect.stackFilter(), null))) {
+                    || predicateEvaluationService.matchesStackEntryPredicate(
+                    gameData, entry, multiplyingEffect.stackFilter(), controllerId))) {
                 multipliers.add(floatingMultiplier(gameData, floating,
                         MaroGoneNutsSupport.apply(gameData, floating.effect(), multiplyingEffect.damageMultiplier())));
             }

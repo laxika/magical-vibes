@@ -844,7 +844,7 @@ public class SubjectResolutionService {
         }
         entry.getResolutionResults().departureOf(id)
                 .ifPresent(departure -> departure.lastKnownSubtypes().stream()
-                        .filter(gameQueryService::isCreatureSubtype)
+                        .filter(CardSubtype::isCreatureType)
                         .forEach(types::add));
         return types;
     }

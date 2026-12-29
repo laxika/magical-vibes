@@ -96,7 +96,6 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByEnchant
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -141,9 +140,6 @@ class SpellTriggersTest {
     private AmountEvaluationService amountEvaluationService;
     @Mock
     private ConditionEvaluationService conditionEvaluationService;
-
-    @Mock
-    private TargetLegalityService targetLegalityService;
 
     @Mock
     private TriggerTargetCollector triggerTargetCollector;
@@ -404,8 +400,8 @@ class SpellTriggersTest {
                 .thenAnswer(invocation -> List.copyOf(gd.temporaryGlobalTriggeredAbilities));
         Card spell = createInstant("Lightning Bolt");
         gd.stack.add(new StackEntry(StackEntryType.INSTANT_SPELL, spell, player1Id, "Lightning Bolt", List.of()));
-        when(targetLegalityService.matchesStackEntryPredicate(eq(gd), any(StackEntry.class),
-                any(StackEntryManaValueAtMostSourcePowerPredicate.class), eq(player1Id), eq(loki), isNull(), eq(3), isNull()))
+        when(predicateEvaluationService.matchesStackEntryPredicate(eq(gd), any(StackEntry.class),
+                any(StackEntryManaValueAtMostSourcePowerPredicate.class), eq(player1Id), eq(loki), isNull(), isNull()))
                 .thenReturn(true);
 
         sut.trigger(gd, new SpellEvent.Cast(spell, player1Id, Zone.HAND, null));
@@ -1443,7 +1439,7 @@ class SpellTriggersTest {
             perm.setAttachedTo(player2Id);
             StackEntry copiedSpell = copyOf(createInstant("Lightning Bolt"), player1Id);
             when(predicateEvaluationService.matchesStackEntryPredicate(
-                    eq(copiedSpell), any(), eq(player2Id))).thenReturn(false);
+                    eq(gd), eq(copiedSpell), any(), eq(player1Id), eq(perm), isNull(), isNull())).thenReturn(false);
 
             boolean result = collectCopy(perm,
                     SpellFilter.ANY.withStackEntry(new StackEntryControlledByEnchantedPlayerPredicate()),
@@ -1460,7 +1456,7 @@ class SpellTriggersTest {
             perm.setAttachedTo(player1Id);
             StackEntry copiedSpell = copyOf(createCard("Grizzly Bears"), player1Id);
             when(predicateEvaluationService.matchesStackEntryPredicate(
-                    eq(copiedSpell), any(), eq(player1Id))).thenReturn(true);
+                    eq(gd), eq(copiedSpell), any(), eq(player1Id), eq(perm), isNull(), isNull())).thenReturn(true);
 
             boolean result = collectCopy(perm,
                     SpellFilter.ANY.withStackEntry(new StackEntryControlledByEnchantedPlayerPredicate()),

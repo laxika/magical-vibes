@@ -1428,8 +1428,8 @@ class CastingCostServiceTest {
                     targetInstant, player2Id, "Target Bolt", List.of(), 0, null, null);
             gd.stack.add(targetEntry);
             when(gameQueryService.findStackEntryByCardId(gd, targetInstant.getId())).thenReturn(targetEntry);
-            when(targetLegalityService.matchesStackEntryPredicate(
-                    gd, targetEntry, instantOrSorcery, player1Id, null, null)).thenReturn(true);
+            when(predicateEvaluationService.matchesStackEntryPredicate(
+                    gd, targetEntry, instantOrSorcery, player1Id, null, null, null)).thenReturn(true);
 
             assertThat(svc.computeTargetBasedCostReduction(gd, player1Id, brushOff, List.of(targetInstant.getId())))
                     .isEqualTo(1);

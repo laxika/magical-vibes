@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChangeColorTextEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
-import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
 
@@ -18,10 +17,10 @@ public class SpectralShift extends Card {
         addSpellEffect(ChooseOneEffect.oneOrMore(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Change the text of target spell or permanent by replacing all instances of one basic land type with another",
-                        new ChangeColorTextEffect(false, true, true), TargetFilters.permanent()),
+                        new ChangeColorTextEffect(false, true, true)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Change the text of target spell or permanent by replacing all instances of one color word with another",
-                        new ChangeColorTextEffect(true, false, true), TargetFilters.permanent())
+                        new ChangeColorTextEffect(true, false, true))
         )));
     }
 }

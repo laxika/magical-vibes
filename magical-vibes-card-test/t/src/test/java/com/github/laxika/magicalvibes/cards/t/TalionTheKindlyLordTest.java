@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.n.Nightmare;
 import com.github.laxika.magicalvibes.cards.f.Fireball;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.Gingerbrute;
@@ -21,7 +23,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TalionTheKindlyLord.class, Fireball.class, GrizzlyBears.class, SuntailHawk.class,
+@CardUsed({Nightmare.class, Swamp.class, TalionTheKindlyLord.class, Fireball.class, GrizzlyBears.class, SuntailHawk.class,
         WallOfBlossoms.class, Gingerbrute.class, Recall.class, RedtoothVanguard.class, Tarmogoyf.class})
 class TalionTheKindlyLordTest extends BaseCardTest {
 
@@ -232,5 +234,24 @@ class TalionTheKindlyLordTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertOnBattlefield(player1, "Talion, the Kindly Lord");
+    }
+
+    @Test
+    @DisplayName("A power counted from what its controller has is judged for the spell's controller, not the card's owner")
+    void characteristicPowerIsTheSpellControllers() {
+        castTalion(3);
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player2, new Swamp());
+        }
+        prepareOpponentMainPhase();
+        Card nightmare = new Nightmare();
+        harness.setHand(player2, List.of(nightmare));
+        nightmare.setOwnerId(player1.getId());
+        harness.addMana(player2, ManaColor.BLACK, 6);
+
+        harness.castCreature(player2, 0);
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
     }
 }

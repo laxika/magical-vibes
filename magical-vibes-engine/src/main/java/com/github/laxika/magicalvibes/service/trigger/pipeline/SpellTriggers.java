@@ -70,7 +70,6 @@ import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
@@ -123,7 +122,6 @@ public class SpellTriggers {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
-    private final TargetLegalityService targetLegalityService;
     private final ConditionEvaluationService conditionEvaluationService;
     private final ValidTargetService validTargetService;
     private final GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
@@ -131,7 +129,7 @@ public class SpellTriggers {
 
     public SpellTriggers(TriggerIndex triggerIndex, @Lazy GameQueryService gameQueryService,
                          @Lazy PredicateEvaluationService predicateEvaluationService,
-                         @Lazy GameLogService gameLogService, @Lazy TargetLegalityService targetLegalityService,
+                         @Lazy GameLogService gameLogService,
                          @Lazy ConditionEvaluationService conditionEvaluationService,
                          @Lazy ValidTargetService validTargetService,
                          @Lazy GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport,
@@ -140,7 +138,6 @@ public class SpellTriggers {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.gameLogService = gameLogService;
-        this.targetLegalityService = targetLegalityService;
         this.conditionEvaluationService = conditionEvaluationService;
         this.validTargetService = validTargetService;
         this.grantedTriggeredAbilitySupport = grantedTriggeredAbilitySupport;
@@ -858,8 +855,8 @@ public class SpellTriggers {
                 return false;
             }
         }
-        if (trigger.stackEntry() != null && !targetLegalityService.matchesStackEntryPredicate(
-                gameData, activation.abilityEntry(), trigger.stackEntry(), watcherControllerId, watcher, null, null,
+        if (trigger.stackEntry() != null && !predicateEvaluationService.matchesStackEntryPredicate(
+                gameData, activation.abilityEntry(), trigger.stackEntry(), watcherControllerId, watcher, null,
                 watching.ability().gainLink())) {
             return false;
         }
@@ -1046,7 +1043,8 @@ public class SpellTriggers {
         }
         if (filter.stackEntry() != null
                 && !predicateEvaluationService.matchesStackEntryPredicate(
-                copy, filter.stackEntry(), match.permanent().getAttachedTo())) {
+                match.gameData(), copy, filter.stackEntry(), match.controllerId(), match.permanent(), null,
+                match.gainLink())) {
             return false;
         }
         if (filter.spell() != null
@@ -1412,12 +1410,11 @@ public class SpellTriggers {
             Permanent live = gameQueryService.findPermanentById(match.gameData(), sourceId);
             Permanent departed = live != null ? null : match.gameData().turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(snapshot -> snapshot.getId().equals(sourceId)).findFirst().orElse(null);
-            return targetLegalityService.matchesStackEntryPredicate(match.gameData(), spellEntry, predicate,
-                    match.controllerId(), live != null ? live : departed, null,
-                    departed == null ? null : departed.getLastKnownPower(), match.gainLink());
+            return predicateEvaluationService.matchesStackEntryPredicate(match.gameData(), spellEntry, predicate,
+                    match.controllerId(), live != null ? live : departed, null, match.gainLink());
         }
-        return targetLegalityService.matchesStackEntryPredicate(match.gameData(), spellEntry,
-                predicate, match.controllerId(), match.permanent(), null, null, match.gainLink());
+        return predicateEvaluationService.matchesStackEntryPredicate(match.gameData(), spellEntry,
+                predicate, match.controllerId(), match.permanent(), null, match.gainLink());
     }
 
     /**

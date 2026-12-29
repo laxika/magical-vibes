@@ -503,8 +503,8 @@ class GameActionAvailabilityServiceTest {
                     com.github.laxika.magicalvibes.model.StackEntryType.INSTANT_SPELL,
                     bolt, player2Id, "Bolt", List.of(), 0, null, null);
             lenient().when(gameQueryService.findStackEntryByCardId(gd, bolt.getId())).thenReturn(boltEntry);
-            lenient().when(targetLegalityService.matchesStackEntryPredicate(
-                    gd, boltEntry, instant, player1Id, null, null)).thenReturn(true);
+            lenient().when(predicateEvaluationService.matchesStackEntryPredicate(
+                    gd, boltEntry, instant, player1Id, null, null, null)).thenReturn(true);
             lenient().when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
             ManaPool pool = new ManaPool();
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.BLUE);

@@ -553,7 +553,7 @@ final class PermanentRelationPredicateEvaluator {
     private boolean sharesCreatureTypeWithLastKnownCard(GameData gameData, Permanent permanent, Card lastKnown) {
         Set<CardSubtype> permanentTypes = gameQueryService.effectiveCreatureSubtypes(gameData, permanent);
         Set<CardSubtype> lastKnownTypes = lastKnown.getSubtypes().stream()
-                .filter(gameQueryService::isCreatureSubtype)
+                .filter(CardSubtype::isCreatureType)
                 .collect(java.util.stream.Collectors.toSet());
         return permanentTypes.stream().anyMatch(lastKnownTypes::contains);
     }

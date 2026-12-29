@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.cards.p.PaintersServant;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HornetSting;
@@ -16,7 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({FireServant.class, Blaze.class, FlamewaveInvoker.class, FurnaceOfRath.class,
+@CardUsed({PaintersServant.class, FireServant.class, Blaze.class, FlamewaveInvoker.class, FurnaceOfRath.class,
         GrizzlyBears.class, HornetSting.class, SerraAngel.class, Shock.class})
 class FireServantTest extends BaseCardTest {
 
@@ -213,5 +215,20 @@ class FireServantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Doubles the damage of a green instant that an effect also makes red")
+    void doublesDamageOfSpellMadeRed() {
+        harness.addToBattlefield(player1, new FireServant());
+        harness.addToBattlefieldAndReturn(player1, new PaintersServant()).setChosenColor(CardColor.RED);
+        harness.setHand(player1, List.of(new HornetSting()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.setLife(player2, 20);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
     }
 }

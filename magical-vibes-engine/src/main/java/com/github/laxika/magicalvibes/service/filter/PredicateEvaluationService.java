@@ -72,13 +72,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueEqualsXPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -131,13 +131,14 @@ public class PredicateEvaluationService {
 
     /** For a caller that builds its own; it judges no predicate that needs one of the services left out. */
     public PredicateEvaluationService(GameQueryService gameQueryService) {
-        this(gameQueryService, null, null);
+        this(gameQueryService, null, null, null);
     }
 
     @Autowired
     public PredicateEvaluationService(GameQueryService gameQueryService,
                                       @Lazy LandManaTypeSupport landManaTypeSupport,
-                                      @Lazy ConditionEvaluationService conditionEvaluationService) {
+                                      @Lazy ConditionEvaluationService conditionEvaluationService,
+                                      @Lazy AmountEvaluationService amountEvaluationService) {
         this.gameQueryService = gameQueryService;
         this.characteristics = new PermanentCharacteristicPredicateEvaluator(
                 this, gameQueryService, landManaTypeSupport);
@@ -148,7 +149,8 @@ public class PredicateEvaluationService {
         this.manaValues = new PermanentManaValuePredicateEvaluator(this, gameQueryService);
         this.histories = new PermanentHistoryPredicateEvaluator(this, gameQueryService);
         this.cardPredicates = new CardPredicateEvaluator(this, gameQueryService, conditionEvaluationService);
-        this.stackEntryPredicates = new StackEntryPredicateEvaluator(gameQueryService);
+        this.stackEntryPredicates = new StackEntryPredicateEvaluator(
+                this, gameQueryService, amountEvaluationService);
         this.staticFilters = new StaticFilterEvaluator(
                 this, gameQueryService, characteristics, relations, states, combat, manaValues, histories);
     }
@@ -659,7 +661,7 @@ public class PredicateEvaluationService {
         CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
         if (layered != null) {
             return layered.getSubtypes().stream()
-                    .filter(gameQueryService::isCreatureSubtype)
+                    .filter(CardSubtype::isCreatureType)
                     .collect(Collectors.toSet());
         }
         return CardSubtype.creatureTypes().stream()
@@ -808,48 +810,37 @@ public class PredicateEvaluationService {
         return gameData != null ? gameData.supertypesOf(card) : card.getSupertypes();
     }
 
-    /**
-     * Evaluates a {@link StackEntryPredicate} against a stack entry, supporting predicates that
-     * reference the "enchanted player" — the player the evaluating source permanent is attached to.
-     *
-     * <p>This is the static-effect-context evaluation (e.g. damage multipliers). Targeting-context
-     * predicates (single-target, has-target, mana-value, controlled-by, targets-your-permanent,
-     * targets-you-or-creature-you-control) are evaluated by
-     * {@code TargetLegalityService#matchesStackEntryPredicate} instead and never match here.</p>
-     *
-     * @param enchantedPlayerId the player the source aura is attached to, or {@code null} when no
-     *                          such context applies (e.g. damage-multiplier evaluation)
-     */
-    public boolean matchesStackEntryPredicate(StackEntry entry, StackEntryPredicate predicate, UUID enchantedPlayerId) {
-        return matchesStackEntryPredicate(entry, predicate, enchantedPlayerId, null, null);
+    /** As the overload below, for a spell or an ability with no source to compare with, no X and no gained choices. */
+    public boolean matchesStackEntryPredicate(GameData gameData, StackEntry entry, StackEntryPredicate predicate,
+                                              UUID controllerId) {
+        return matchesStackEntryPredicate(gameData, entry, predicate, controllerId, null, null, null);
+    }
+
+    /** As the overload below, for an ability of the source's own that has no X. */
+    public boolean matchesStackEntryPredicate(GameData gameData, StackEntry entry, StackEntryPredicate predicate,
+                                              UUID controllerId, Permanent source) {
+        return matchesStackEntryPredicate(gameData, entry, predicate, controllerId, source, null, null);
     }
 
     /**
-     * Same as {@link #matchesStackEntryPredicate(StackEntry, StackEntryPredicate, UUID)}, but color and
-     * card type predicates read the current characteristics of {@code liveSource} (the permanent an
-     * ability came from, CR 113.7a) instead of the printed card, so a planeswalker that is now a
-     * colorless Forest no longer counts as a red planeswalker.
+     * Whether the spell or ability {@code entry} matches {@code predicate}, whoever asks: a target restriction, a
+     * trigger, a condition or a static ability. A spell cast face down is judged by its face-down characteristics alone
+     * (CR 708.4), an ability's characteristics are those of its source (CR 113.7a).
      *
-     * @param liveSource the battlefield permanent the ability came from, or {@code null} to use the card
+     * @param predicate    the predicate to judge; {@code null} matches nothing
+     * @param controllerId the "you" of the spell or ability that asks
+     * @param source       the permanent whose ability asks, as it is or as it last existed on the battlefield;
+     *                     {@code null} for a spell, for which a predicate about the source matches nothing
+     * @param xValue       the X of the spell or ability that asks, or {@code null} while it is unknown (its targets are
+     *                     enumerated before X is chosen), when any mana value may be X
+     * @param gainLink     the gain through which {@code source} gained the asking ability ({@code null}: its own), so
+     *                     "the chosen name / number / parity / player" is what was chosen for that ability's linked
+     *                     abilities, and nothing for a gained one whose choice wasn't gained with it (CR 607.5a)
      */
-    public boolean matchesStackEntryPredicate(StackEntry entry, StackEntryPredicate predicate, UUID enchantedPlayerId,
-                                              GameData gameData, Permanent liveSource) {
-        return matchesStackEntryPredicate(entry, predicate, enchantedPlayerId, gameData, liveSource, null);
-    }
-
-    /**
-     * Same as {@link #matchesStackEntryPredicate(StackEntry, StackEntryPredicate, UUID, GameData, Permanent)}, with the
-     * X of the spell or ability doing the checking, so {@link StackEntryManaValueEqualsXPredicate} can be answered as it
-     * resolves ("counter target spell if its mana value is X", Disrupting Shoal).
-     *
-     * @param xValue the checking spell's or ability's X, or {@code null} when there is none; with no X the
-     *               mana-value-equals-X predicate never matches
-     */
-    public boolean matchesStackEntryPredicate(StackEntry entry, StackEntryPredicate predicate, UUID enchantedPlayerId,
-                                              GameData gameData, Permanent liveSource, Integer xValue) {
-        if (predicate == null) return false;
-        return stackEntryPredicates.matches(CastingPermissionService.spellAsEffectsSeeIt(entry), predicate,
-                enchantedPlayerId, gameData, liveSource, xValue);
+    public boolean matchesStackEntryPredicate(GameData gameData, StackEntry entry, StackEntryPredicate predicate,
+                                              UUID controllerId, Permanent source, Integer xValue, String gainLink) {
+        return predicate != null && stackEntryPredicates.matches(gameData,
+                CastingPermissionService.spellAsEffectsSeeIt(entry), predicate, controllerId, source, xValue, gainLink);
     }
 
     /**

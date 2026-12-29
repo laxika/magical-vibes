@@ -106,7 +106,7 @@ public class ConditionEvaluationService {
         this.targetConditions = new TargetConditionEvaluator(
                 this, gameQueryService, predicateEvaluationService, targetLegalityService);
         this.triggeringObjectConditions = new TriggeringObjectConditionEvaluator(
-                this, gameQueryService, predicateEvaluationService, targetLegalityService);
+                this, gameQueryService, predicateEvaluationService);
         this.castConditions = new CastConditionEvaluator(this, gameQueryService);
         this.resolutionConditions = new ResolutionConditionEvaluator(
                 this, gameQueryService, predicateEvaluationService, this.amountEvaluationService);

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterMatchingSpellsEffect;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
 public class CounterMatchingSpellsEffectHandler implements NormalEffectHandlerBean {
 
     private final CounterSupport counterSupport;
-    private final TargetLegalityService targetLegalityService;
+    private final PredicateEvaluationService predicateEvaluationService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -43,7 +43,7 @@ public class CounterMatchingSpellsEffectHandler implements NormalEffectHandlerBe
             if (se == entry || !matching.types().contains(se.getEntryType())) {
                 continue;
             }
-            if (!targetLegalityService.matchesStackEntryPredicate(
+            if (!predicateEvaluationService.matchesStackEntryPredicate(
                     gameData, se, matching.filter(), entry.getControllerId())) {
                 continue;
             }

@@ -287,10 +287,6 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
                 .withSourcePermanentSnapshot(context.source());
     }
 
-    public static boolean isCreatureSubtype(CardSubtype subtype) {
-        return subtype.isCreatureType();
-    }
-
     /**
      * Whether a face-up battlefield permanent prints an {@link AnimateNoncreatureArtifactsEffect} (March of the
      * Machines, Opalescence): the cheap gate before {@link #isEffectivelyCreature} judges what it animates. A

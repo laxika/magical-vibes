@@ -446,33 +446,6 @@ effects, and a test that the question's effect isn't done twice. Don't commit.
 
 ---
 
-## 155. Leftovers of the target predicate and static filter work
-
-**Status:** open · **Found:** 2026-12-28, closing the plan documents of both
-
-**Problem.**
-
-- `EffectResolution.targetsSpellOnStack` has one special case left: `ChangeColorTextEffect` answers with `canTargetSpell()` because its
-  `targetSpec()` declares only a permanent. Declaring spell or permanent makes the case go; `ActivatedAbility.isSpellOnlyTarget` already
-  copes with it.
-- Spells on the stack are matched by two evaluators: `TargetLegalityService.matchesStackEntryPredicate`, an `instanceof` chain where a new
-  predicate is forgotten without a compile error, and the one behind `PredicateEvaluationService.matchesStackEntryPredicate`.
-- `isCreatureSubtype` exists in `StaticEffectSupport` and in `GameQueryService`; both only ask `CardSubtype.isCreatureType()`.
-- A target's restriction has two homes, the card's `TargetFilter` and the effect's `TargetSpec`, and `ValidTargetService` checks both.
-  Merging them is a larger job; say first what it would save.
-
-**Why it matters.** Two answers to one question drift apart, and a spell filter missing from one evaluator offers a target the other refuses.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 155, all but its last point. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Compare the two stack entry
-evaluators predicate by predicate, settle each difference with the rules, and keep one. Run the tests of the classes you touch and the card
-tests of every card that targets a spell with a filter. For the last point, only write down what merging would save. Don't commit.
-```
-
----
-
 ## 160. Two kinds of graveyard targets still have checks of their own
 **Found:** 2026-12-28, while giving a spell's and an ability's graveyard targets one description
 

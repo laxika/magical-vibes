@@ -26,7 +26,7 @@ public class GrantAllCreatureTypesToOwnCreaturesEffectHandler implements StaticE
         var grant = (GrantAllCreatureTypesToOwnCreaturesEffect) effect;
         if (!support.namesBeyondSource(context, grant.subject(), grant.filter())) return;
         for (CardSubtype subtype : CardSubtype.values()) {
-            if (StaticEffectSupport.isCreatureSubtype(subtype)) {
+            if (subtype.isCreatureType()) {
                 accumulator.addGrantedSubtype(subtype);
             }
         }

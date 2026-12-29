@@ -176,7 +176,7 @@ public class LayerSystemService {
 
     /** Each class of subtypes by the card types it is correlated with (CR 205.3d). */
     private static final Map<Set<CardType>, Predicate<CardSubtype>> SUBTYPES_BY_CARD_TYPES = Map.of(
-            Set.of(CardType.CREATURE, CardType.KINDRED), StaticEffectSupport::isCreatureSubtype,
+            Set.of(CardType.CREATURE, CardType.KINDRED), CardSubtype::isCreatureType,
             Set.of(CardType.ARTIFACT), CardSubtype.artifactTypes()::contains,
             Set.of(CardType.PLANESWALKER), PLANESWALKER_SUBTYPES::contains,
             Set.of(CardType.LAND), LAND_SUBTYPES::contains,
@@ -1415,7 +1415,7 @@ public class LayerSystemService {
             if (!permanent.isFaceDown() && permanent.getCounterCount(CounterType.AWAKENING) > 0) {
                 // An awakened land is an Elemental creature: its creature types are replaced,
                 // while its land types stay.
-                state.removeSubtypesIf(StaticEffectSupport::isCreatureSubtype);
+                state.removeSubtypesIf(CardSubtype::isCreatureType);
                 state.addSubtype(CardSubtype.ELEMENTAL);
             }
             // Legacy one-shot color/keyword state is seeded before ANY layer runs so filter
@@ -2384,7 +2384,7 @@ public class LayerSystemService {
                 manage(board, instance);
                 List<CardSubtype> allCreatureTypes = new ArrayList<>();
                 for (CardSubtype subtype : CardSubtype.values()) {
-                    if (StaticEffectSupport.isCreatureSubtype(subtype)) {
+                    if (subtype.isCreatureType()) {
                         allCreatureTypes.add(subtype);
                     }
                 }
@@ -2409,10 +2409,10 @@ public class LayerSystemService {
                 if (state == null) return;
                 List<CardSubtype> subtypes = new ArrayList<>();
                 imprinted.getSubtypes().stream()
-                        .filter(StaticEffectSupport::isCreatureSubtype)
+                        .filter(CardSubtype::isCreatureType)
                         .forEach(subtypes::add);
                 setTypes.retainedSubtypes().stream()
-                        .filter(StaticEffectSupport::isCreatureSubtype)
+                        .filter(CardSubtype::isCreatureType)
                         .forEach(subtypes::add);
                 setCreatureTypes(state, subtypes);
                 record(board, instance, source, new L4Contribution(subtypes, true, false));
@@ -2636,7 +2636,7 @@ public class LayerSystemService {
                 if (instance.floating() != null) {
                     for (PermanentSlot target : floatingTargets(gameData, instance, slots, slotsById, board)) {
                         CharacteristicState state = states.get(target.permanent().getId());
-                        state.removeSubtypesIf(StaticEffectSupport::isCreatureSubtype);
+                        state.removeSubtypesIf(CardSubtype::isCreatureType);
                     }
                 } else {
                     applyStaticInstanceViaHandlers(gameData, instance, slots, board, true,
@@ -2645,7 +2645,7 @@ public class LayerSystemService {
                                     return;
                                 }
                                 CharacteristicState state = states.get(target.permanent().getId());
-                                state.removeSubtypesIf(StaticEffectSupport::isCreatureSubtype);
+                                state.removeSubtypesIf(CardSubtype::isCreatureType);
                                 record(board, instance, target, new L4Contribution(List.of(), true, false));
                             });
                 }
@@ -2668,7 +2668,7 @@ public class LayerSystemService {
                             grant.filter(), slots, slotsById, board)) {
                         states.get(target.permanent().getId()).addKeyword(Keyword.CHANGELING);
                         for (CardSubtype subtype : CardSubtype.values()) {
-                            if (StaticEffectSupport.isCreatureSubtype(subtype)) {
+                            if (subtype.isCreatureType()) {
                                 states.get(target.permanent().getId()).addSubtype(subtype);
                             }
                         }
@@ -2717,7 +2717,7 @@ public class LayerSystemService {
                         if (animate.grantedKeywords().contains(Keyword.CHANGELING)) {
                             state.addKeyword(Keyword.CHANGELING);
                             for (CardSubtype subtype : CardSubtype.values()) {
-                                if (StaticEffectSupport.isCreatureSubtype(subtype)) state.addSubtype(subtype);
+                                if (subtype.isCreatureType()) state.addSubtype(subtype);
                             }
                         }
                         record(board, instance, target, new L4Contribution(List.of(), false, false));
@@ -2756,8 +2756,8 @@ public class LayerSystemService {
                         state.addCardType(grantedType);
                     }
                     if (animate.replacesCreatureTypes()
-                            && animate.grantedSubtypes().stream().anyMatch(StaticEffectSupport::isCreatureSubtype)) {
-                        state.removeSubtypesIf(StaticEffectSupport::isCreatureSubtype);
+                            && animate.grantedSubtypes().stream().anyMatch(CardSubtype::isCreatureType)) {
+                        state.removeSubtypesIf(CardSubtype::isCreatureType);
                     }
                     for (CardSubtype subtype : animate.grantedSubtypes()) {
                         state.addSubtype(subtype);
@@ -2823,7 +2823,7 @@ public class LayerSystemService {
      * Replaces every creature subtype with the given ones ("enchanted creature is a Demon Spirit").
      */
     private void setCreatureTypes(CharacteristicState state, List<CardSubtype> subtypes) {
-        state.removeSubtypesIf(StaticEffectSupport::isCreatureSubtype);
+        state.removeSubtypesIf(CardSubtype::isCreatureType);
         subtypes.forEach(state::addSubtype);
     }
 
@@ -3227,7 +3227,7 @@ public class LayerSystemService {
         }
         UUID cardId = permanent.getOriginalCard().getId();
         if (gameData.perpetualCreatureTypeReplacedCardIds.contains(cardId)) {
-            state.removeSubtypesIf(StaticEffectSupport::isCreatureSubtype);
+            state.removeSubtypesIf(CardSubtype::isCreatureType);
         }
         gameData.perpetualCardTypes.getOrDefault(cardId, Set.of()).forEach(state::addCardType);
         gameData.perpetualCardSubtypes.getOrDefault(cardId, Set.of()).forEach(state::addSubtype);

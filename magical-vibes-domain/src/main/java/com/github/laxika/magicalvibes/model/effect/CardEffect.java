@@ -44,12 +44,9 @@ public interface CardEffect {
      * were deleted once every reader was repointed here (TargetSpec migration step 10). Effects that
      * target nothing leave it at {@link TargetSpec#NONE}.
      *
-     * <p>Two effects expose a targeting capability that a single {@link TargetSpec} cannot encode and
-     * keep it on a dedicated record component instead: {@code ChangeColorTextEffect.canTargetSpell}
-     * (spell OR permanent) and {@code PutCountersEffect.targetPredicate} (a targeting
-     * restriction with no cast-time gate). Read those through
-     * {@code EffectResolution.targetsSpellOnStack} / {@code EffectResolution.declaredPermanentRestriction}
-     * so the component is honoured.</p>
+     * <p>One effect exposes a targeting restriction that a {@link TargetSpec} cannot encode and keeps it on a
+     * dedicated record component instead: {@code PutCountersEffect.targetPredicate} (a restriction with no cast-time
+     * gate). Read it through {@code EffectResolution.declaredPermanentRestriction} so the component is honoured.</p>
      */
     default TargetSpec targetSpec() { return TargetSpec.NONE; }
 

@@ -34,7 +34,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.LocatedCard;
-import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectSupport;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -187,7 +186,7 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
             boolean creatureTypesAllowed = copy.hasType(CardType.CREATURE) || copy.hasType(CardType.KINDRED);
             List<CardSubtype> subtypes = new ArrayList<>(copy.getSubtypes());
             for (CardSubtype subtype : exceptions.addedSubtypes()) {
-                if ((creatureTypesAllowed || !StaticEffectSupport.isCreatureSubtype(subtype))
+                if ((creatureTypesAllowed || !subtype.isCreatureType())
                         && !subtypes.contains(subtype)) {
                     subtypes.add(subtype);
                 }

@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentToughne
 import com.github.laxika.magicalvibes.model.condition.TriggeringSpellMatches;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +33,6 @@ final class TriggeringObjectConditionEvaluator {
     private final ConditionEvaluationService conditions;
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final TargetLegalityService targetLegalityService;
 
     boolean isMet(GameData gameData, TriggeringObjectCondition condition, ConditionContext ctx, Integer eventValue) {
         return switch (condition) {
@@ -42,8 +40,8 @@ final class TriggeringObjectConditionEvaluator {
             // "If it has a single target": the spell or ability the event was about, as the ability triggers (CR 603.4),
             // judged from the ability's controller and source.
             case TriggeringSpellMatches matches -> ctx.triggeringSpell() != null
-                    && targetLegalityService.matchesStackEntryPredicate(gameData, ctx.triggeringSpell(),
-                    matches.filter(), ctx.controllerId(), ctx.sourcePermanent(), null, null, ctx.gainLink());
+                    && predicateEvaluationService.matchesStackEntryPredicate(gameData, ctx.triggeringSpell(),
+                    matches.filter(), ctx.controllerId(), ctx.sourcePermanent(), null, ctx.gainLink());
             // "If at least N mana (from creatures) was spent to cast it": what the triggering spell recorded as it became
             // cast, the same as the ability triggers and as it resolves, once the spell has left the stack too.
             case SpellCreatureManaSpentAtLeast c ->

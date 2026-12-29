@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.ChangeColorTextEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
@@ -389,16 +388,12 @@ public final class EffectResolution {
     }
 
     /**
-     * Whether the effect can target a spell on the stack — the successor to the deleted
-     * {@code CardEffect.canTargetSpell()}. Almost every effect answers this from its
-     * {@link CardEffect#targetSpec()} declaring a {@link TargetPredicate.Kind#SPELL} leaf.
-     * The dual spell-or-permanent {@link ChangeColorTextEffect} ALSO targets a spell independently
-     * of its permanent spec; spell targets are validated on the stack path, never by the spec
+     * Whether the effect can target a spell on the stack: its {@link CardEffect#targetSpec()} declares a
+     * {@link TargetPredicate.Kind#SPELL} leaf. Spell targets are validated on the stack path, never by the spec
      * interpreter.
      */
     public static boolean targetsSpellOnStack(CardEffect e) {
-        return e.targetSpec().admits(TargetPredicate.Kind.SPELL)
-                || (e instanceof ChangeColorTextEffect c && c.canTargetSpell());
+        return e.targetSpec().admits(TargetPredicate.Kind.SPELL);
     }
 
     /**

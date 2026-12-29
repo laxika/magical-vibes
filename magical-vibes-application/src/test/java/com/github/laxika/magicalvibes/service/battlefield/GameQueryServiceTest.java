@@ -259,9 +259,7 @@ class GameQueryServiceTest {
     void urzaLandTypesAreNotCreatureTypes() {
         for (CardSubtype subtype : List.of(CardSubtype.URZAS, CardSubtype.ULAMOGS, CardSubtype.MINE,
                 CardSubtype.POWER_PLANT, CardSubtype.TOWER)) {
-            assertThat(gqs.isCreatureSubtype(subtype)).isFalse();
-            assertThat(com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectSupport
-                    .isCreatureSubtype(subtype)).isFalse();
+            assertThat(subtype.isCreatureType()).isFalse();
         }
     }
 

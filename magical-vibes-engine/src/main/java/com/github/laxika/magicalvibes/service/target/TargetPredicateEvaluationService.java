@@ -20,11 +20,10 @@ import java.util.UUID;
  * Evaluates a {@link TargetPredicate} against one candidate of a known kind.
  *
  * <p>This is an <b>adapter, not a new evaluator</b>: each kind leaf delegates to the service that
- * already owns its predicate hierarchy — {@link PredicateEvaluationService} for permanents and
- * cards, {@link TargetLegalityService} for players and for stack entries on the targeting path.
- * No evaluation logic is duplicated here, so {@code FilterContext}, the CR 613.6 layer-4 verdict
- * memo and the deliberate split between the two stack-entry evaluators are all untouched. In
- * particular nothing here reaches {@code PredicateEvaluationService.matchesStaticFilter}, whose
+ * already owns its predicate hierarchy — {@link PredicateEvaluationService} for permanents,
+ * cards and stack entries, {@link TargetLegalityService} for players.
+ * No evaluation logic is duplicated here, so {@code FilterContext} and the CR 613.6 layer-4 verdict
+ * memo are untouched. In particular nothing here reaches {@code PredicateEvaluationService.matchesStaticFilter}, whose
  * whitelist throws on unsupported predicates and whose memo is keyed by filter instance.</p>
  *
  * <p>There is one method per {@link TargetPredicate.Kind} rather than a candidate sum type,
@@ -120,8 +119,9 @@ public class TargetPredicateEvaluationService {
                                 Permanent source, FilterContext context) {
         GameData gameData = requireGameData(context);
         return leaf(predicate, TargetPredicate.Kind.SPELL, TargetPredicate.Spells.class)
-                .map(spells -> targetLegalityService.matchesStackEntryPredicate(
-                        gameData, entry, spells.inner(), controllerId, source, context.xValue()))
+                .map(spells -> predicateEvaluationService.matchesStackEntryPredicate(
+                        gameData, entry, spells.inner(), controllerId, source, context.xValue(),
+                        context.gainLink()))
                 .orElse(false);
     }
 

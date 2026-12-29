@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -50,7 +50,7 @@ class CopySpellOrAbilityEffectHandlerTest {
             new StackEntryTypeInPredicate(StackEntryType.abilitiesAnd(StackEntryType.INSTANT_SPELL));
 
     @Mock private GameLogService gameLogService;
-    @Mock private TargetLegalityService targetLegalityService;
+    @Mock private PredicateEvaluationService predicateEvaluationService;
     @Mock private CopyControllerCastSpellEffectHandler spellCopier;
     @Mock private CopyControllerActivatedAbilityEffectHandler abilityCopier;
     @Mock private AmountEvaluationService amountEvaluationService;
@@ -63,7 +63,7 @@ class CopySpellOrAbilityEffectHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new CopySpellOrAbilityEffectHandler(gameLogService, targetLegalityService, spellCopier,
+        handler = new CopySpellOrAbilityEffectHandler(gameLogService, predicateEvaluationService, spellCopier,
                 abilityCopier, amountEvaluationService, subjectResolutionService);
         you = UUID.randomUUID();
         opponent = UUID.randomUUID();
@@ -115,7 +115,7 @@ class CopySpellOrAbilityEffectHandlerTest {
         gd.stack.add(spell);
         StackEntry favor = spell("Return the Favor", you);
         favor.setTargetId(spell.getCard().getId());
-        when(targetLegalityService.matchesStackEntryPredicate(gd, spell, INSTANTS_AND_ABILITIES, you))
+        when(predicateEvaluationService.matchesStackEntryPredicate(gd, spell, INSTANTS_AND_ABILITIES, you))
                 .thenReturn(true);
 
         handler.resolve(gd, favor, CopySpellOrAbilityEffect.target(INSTANTS_AND_ABILITIES));
@@ -133,7 +133,7 @@ class CopySpellOrAbilityEffectHandlerTest {
         gd.stack.add(activated);
         StackEntry favor = spell("Return the Favor", you);
         favor.setTargetId(activated.getTargetableId());
-        when(targetLegalityService.matchesStackEntryPredicate(gd, activated, INSTANTS_AND_ABILITIES, you))
+        when(predicateEvaluationService.matchesStackEntryPredicate(gd, activated, INSTANTS_AND_ABILITIES, you))
                 .thenReturn(true);
 
         handler.resolve(gd, favor, CopySpellOrAbilityEffect.target(INSTANTS_AND_ABILITIES));
@@ -149,7 +149,7 @@ class CopySpellOrAbilityEffectHandlerTest {
         gd.stack.add(spell);
         StackEntry favor = spell("Return the Favor", you);
         favor.setTargetId(spell.getCard().getId());
-        when(targetLegalityService.matchesStackEntryPredicate(gd, spell, INSTANTS_AND_ABILITIES, you))
+        when(predicateEvaluationService.matchesStackEntryPredicate(gd, spell, INSTANTS_AND_ABILITIES, you))
                 .thenReturn(false);
 
         handler.resolve(gd, favor, CopySpellOrAbilityEffect.target(INSTANTS_AND_ABILITIES));
@@ -197,7 +197,7 @@ class CopySpellOrAbilityEffectHandlerTest {
         handler.resolve(gd, twincast, CopySpellOrAbilityEffect.target());
 
         verify(spellCopier).resolve(same(gd), same(twincast), any(CopyControllerCastSpellEffect.class));
-        verifyNoInteractions(targetLegalityService);
+        verifyNoInteractions(predicateEvaluationService);
     }
 
     @Test

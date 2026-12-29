@@ -47,7 +47,6 @@ import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.LocatedCard;
-import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -596,7 +595,7 @@ public class CloneService {
                     // Creature subtypes don't correspond to any of the copy's types (CR 205.3d), so the
                     // copiable values keep none; it doesn't regain them when it is later crewed.
                     copy.setSubtypes(copy.getSubtypes().stream()
-                            .filter(subtype -> !gameQueryService.isCreatureSubtype(subtype))
+                            .filter(subtype -> !subtype.isCreatureType())
                             .toList());
                 }
                 applyAdditionalCopyCharacteristics(copy, additionalSupertypesOverride,
@@ -874,7 +873,7 @@ public class CloneService {
         // types (CR 205.3d).
         boolean canHaveCreatureTypes = copy.hasType(CardType.CREATURE) || copy.hasType(CardType.KINDRED);
         for (CardSubtype subtype : additionalSubtypes) {
-            if (!canHaveCreatureTypes && StaticEffectSupport.isCreatureSubtype(subtype)) {
+            if (!canHaveCreatureTypes && subtype.isCreatureType()) {
                 continue;
             }
             if (!subtypes.contains(subtype)) {

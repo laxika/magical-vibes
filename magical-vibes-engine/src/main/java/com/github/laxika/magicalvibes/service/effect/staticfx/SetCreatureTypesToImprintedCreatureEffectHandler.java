@@ -39,7 +39,7 @@ public class SetCreatureTypesToImprintedCreatureEffectHandler implements StaticE
         SetCreatureTypesToImprintedCreatureEffect setTypes =
                 (SetCreatureTypesToImprintedCreatureEffect) effect;
         imprinted.getSubtypes().stream()
-                .filter(StaticEffectSupport::isCreatureSubtype)
+                .filter(CardSubtype::isCreatureType)
                 .forEach(accumulator::addGrantedSubtype);
         for (CardSubtype retainedSubtype : setTypes.retainedSubtypes()) {
             accumulator.addGrantedSubtype(retainedSubtype);

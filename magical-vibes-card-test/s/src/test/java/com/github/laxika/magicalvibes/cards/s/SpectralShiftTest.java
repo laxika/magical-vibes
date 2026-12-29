@@ -190,4 +190,29 @@ class SpectralShiftTest extends BaseCardTest {
                 new int[]{0, 1}, target.getId(), List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @DisplayName("Entwined, it changes the text of a permanent and of a spell chosen for its second mode")
+    void entwineCanChangePermanentAndSpell() {
+        Permanent shackles = harness.addToBattlefieldAndReturn(player2, new VedalkenShackles());
+        harness.setHand(player1, List.of(new SpectralShift(), new AuriokChampion()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreature(player1, 1);
+        UUID spellId = gd.stack.getFirst().getCard().getId();
+        harness.castModalInstantWithModes(player1, 0, 1, 2, new int[]{0, 1},
+                shackles.getId(), List.of(spellId));
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "ISLAND");
+        harness.handleListChoice(player1, "SWAMP");
+        harness.handleListChoice(player1, "RED");
+        harness.handleListChoice(player1, "GREEN");
+        harness.passBothPriorities();
+
+        assertThat(gd.textReplacements(shackles.getId())).containsExactly(new TextReplacement("Island", "Swamp"));
+        assertThat(gd.textReplacements(findPermanent(player1, "Auriok Champion").getId()))
+                .containsExactly(new TextReplacement("red", "green"));
+    }
 }

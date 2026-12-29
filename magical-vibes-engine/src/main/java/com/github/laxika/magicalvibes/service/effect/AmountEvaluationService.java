@@ -2667,7 +2667,7 @@ public class AmountEvaluationService {
             for (Card card : graveyard) {
                 if (card.isToken()) continue;
                 found.addAll(gameQueryService.getCardSubtypes(card, gameData, playerId).stream()
-                        .filter(subtype -> !gameQueryService.isCreatureSubtype(subtype))
+                        .filter(subtype -> !subtype.isCreatureType())
                         .toList());
             }
         }
@@ -4754,7 +4754,7 @@ public class AmountEvaluationService {
 
     private int creatureTypeCount(GameData gameData, Permanent permanent, CharacteristicState layered) {
         Set<CardSubtype> subtypes = layered != null ? Set.copyOf(layered.getSubtypes()) : gameQueryService.getEffectiveSubtypes(gameData, permanent);
-        return (int) subtypes.stream().filter(gameQueryService::isCreatureSubtype).count();
+        return (int) subtypes.stream().filter(CardSubtype::isCreatureType).count();
     }
 
     /**

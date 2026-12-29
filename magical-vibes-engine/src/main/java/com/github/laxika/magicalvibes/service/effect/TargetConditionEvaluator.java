@@ -51,7 +51,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveDamageFromTargetLandIns
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.StackEntryColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntrySubtypeInPredicate;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
@@ -214,18 +213,14 @@ final class TargetConditionEvaluator {
                     }
                     yield lastKnown.getSubtypes().stream().anyMatch(subtypeIn.subtypes()::contains);
                 }
-                targetSpell = CastingPermissionService.spellAsEffectsSeeIt(targetSpell);
                 if (c.filter() instanceof com.github.laxika.magicalvibes.model.filter.StackEntrySharesNameWithCardExiledWithSourcePredicate) {
                     // A card paid from exile is no longer linked to its source; the cost snapshot survives it.
                     yield ctx.triggeringCard() != null
-                            && CardNames.share(ctx.triggeringCard(), targetSpell.getCard());
+                            && CardNames.share(ctx.triggeringCard(),
+                                    CastingPermissionService.spellAsEffectsSeeIt(targetSpell).getCard());
                 }
-                if (c.filter() instanceof StackEntryColorInPredicate colorIn) {
-                    yield gameQueryService.getEffectiveCardColors(gameData, targetSpell.getCard()).stream()
-                            .anyMatch(colorIn.colors()::contains);
-                }
-                yield predicateEvaluationService.matchesStackEntryPredicate(targetSpell, c.filter(), null, gameData,
-                        null, ctx.xValue());
+                yield predicateEvaluationService.matchesStackEntryPredicate(gameData, targetSpell, c.filter(),
+                        ctx.controllerId(), ctx.sourcePermanent(), ctx.xValue(), ctx.gainLink());
             }
             case TargetSpellNoManaSpentToCast ignored -> {
                 com.github.laxika.magicalvibes.model.StackEntry targetSpell = gameQueryService

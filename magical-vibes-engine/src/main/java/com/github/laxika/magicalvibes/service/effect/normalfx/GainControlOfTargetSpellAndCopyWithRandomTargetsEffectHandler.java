@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetSpellAndCopyWithRandomTargetsEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -34,7 +34,7 @@ public class GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler
 
     private final CopySupport copySupport;
     private final GameLogService gameLogService;
-    private final TargetLegalityService targetLegalityService;
+    private final PredicateEvaluationService predicateEvaluationService;
     private final PsychicBattleSupport psychicBattleSupport;
     private final TargetTriggers targetTriggers;
 
@@ -91,7 +91,7 @@ public class GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler
         return gameData.stack.stream()
                 .filter(stackEntry -> stackEntry.isIdentifiedBy(targetId))
                 .filter(stackEntry -> SPELL_TYPES.contains(stackEntry.getEntryType()))
-                .filter(stackEntry -> targetLegalityService.matchesStackEntryPredicate(
+                .filter(stackEntry -> predicateEvaluationService.matchesStackEntryPredicate(
                         gameData, stackEntry, predicate, controllerId))
                 .findFirst()
                 .orElse(null);

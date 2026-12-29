@@ -90,7 +90,7 @@ public class BuddyListGrowOrWriteEffectHandler implements NormalEffectHandlerBea
         }
         if (lastKnown != null) {
             for (CardSubtype subtype : lastKnown.getSubtypes()) {
-                if (gameQueryService.isCreatureSubtype(subtype)) {
+                if (subtype.isCreatureType()) {
                     types.add(subtype);
                 }
             }

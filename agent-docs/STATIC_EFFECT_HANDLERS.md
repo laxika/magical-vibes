@@ -98,7 +98,6 @@ generic handlers — do NOT add per-condition handlers:
   handler constructs itself rather than one taken from the card's ability. Same recursion-safe
   evaluation, but it bypasses the CR 613.6 layer-4 verdict memo, which is keyed by filter instance
   and so would hand a locally built component-less record another ability's verdict.
-- `static boolean isCreatureSubtype(CardSubtype subtype)`
 - `boolean names(StaticEffectContext context, PermanentSubject subject, PermanentPredicate filter)` — whether a
   static ability's subject names the context's target (the subject resolver's static entry point asked about one
   permanent, `SubjectResolutionService.names`); a handler passes its effect's `subject()` and never compares

@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -36,7 +36,7 @@ import java.util.UUID;
 public class CopySpellOrAbilityEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
-    private final TargetLegalityService targetLegalityService;
+    private final PredicateEvaluationService predicateEvaluationService;
     private final CopyControllerCastSpellEffectHandler spellCopier;
     private final CopyControllerActivatedAbilityEffectHandler abilityCopier;
     private final AmountEvaluationService amountEvaluationService;
@@ -130,7 +130,7 @@ public class CopySpellOrAbilityEffectHandler implements NormalEffectHandlerBean 
         return gameData.stack.stream()
                 .filter(onStack -> onStack != entry && onStack.isIdentifiedBy(targetId))
                 .filter(onStack -> copy.targetFilter() == null
-                        || targetLegalityService.matchesStackEntryPredicate(gameData, onStack,
+                        || predicateEvaluationService.matchesStackEntryPredicate(gameData, onStack,
                         copy.targetFilter(), entry.getControllerId()))
                 .findFirst().orElse(null);
     }

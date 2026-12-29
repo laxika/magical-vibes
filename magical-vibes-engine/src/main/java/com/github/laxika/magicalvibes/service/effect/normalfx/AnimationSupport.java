@@ -260,10 +260,10 @@ public class AnimationSupport {
                     duration);
         }
         for (CardSubtype subtype : effect.grantedSubtypes()) {
-            if (allCreatureTypes && gameQueryService.isCreatureSubtype(subtype)) {
+            if (allCreatureTypes && subtype.isCreatureType()) {
                 continue;
             }
-            boolean setsCreatureTypes = !creatureTypesSet && gameQueryService.isCreatureSubtype(subtype);
+            boolean setsCreatureTypes = !creatureTypesSet && subtype.isCreatureType();
             creatureTypesSet |= setsCreatureTypes;
             addFloating(gameData, entry, target, new GrantSubtypeEffect(subtype, Subjects.target(), setsCreatureTypes),
                     duration);

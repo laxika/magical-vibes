@@ -421,7 +421,7 @@ public class TriggerTargetCollector {
         TargetPredicate declared = effect.targetSpec().declaredTarget();
         TargetPredicate leaf = declared == null ? null : declared.leaf(TargetPredicate.Kind.SPELL).orElse(null);
         return !(leaf instanceof TargetPredicate.Spells spells)
-                || targetLegalityService.matchesStackEntryPredicate(gameData, spell, spells.inner(), controllerId);
+                || predicateEvaluationService.matchesStackEntryPredicate(gameData, spell, spells.inner(), controllerId);
     }
 
     /**

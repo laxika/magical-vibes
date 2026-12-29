@@ -2,9 +2,8 @@ package com.github.laxika.magicalvibes.model.filter;
 
 /**
  * A predicate over a {@link com.github.laxika.magicalvibes.model.StackEntry}. Predicates are
- * pure data — evaluation lives in the engine (the {@code PredicateEvaluationService} for
- * static-effect contexts and {@code TargetLegalityService} for targeting contexts), each of
- * which dispatches over this sealed hierarchy.
+ * pure data: the engine's {@code PredicateEvaluationService.matchesStackEntryPredicate} judges
+ * them for targets, triggers, conditions and static abilities alike.
  */
 public sealed interface StackEntryPredicate permits
         StackEntryAllOfPredicate,

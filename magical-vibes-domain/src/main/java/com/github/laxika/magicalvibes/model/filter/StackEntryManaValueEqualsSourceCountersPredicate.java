@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
  * <p>
  * Used for "whenever you cast a spell with mana value equal to the number of [type] counters
  * on this" (e.g. Imminent Doom). Source-dependent: evaluated via
- * {@code TargetLegalityService.matchesStackEntryPredicate(..., source)}.
+ * {@code PredicateEvaluationService.matchesStackEntryPredicate(..., source)}.
  */
 public record StackEntryManaValueEqualsSourceCountersPredicate(CounterType counterType)
         implements StackEntryPredicate {

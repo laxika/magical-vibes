@@ -121,7 +121,7 @@ final class PermanentCharacteristicPredicateEvaluator {
                 if (gameData != null && !GameQueryService.isStaticEvaluationActive()) {
                     yield gameQueryService.hasEffectiveSubtype(gameData, permanent, hasSubtypePredicate.subtype());
                 }
-                boolean creatureSubtype = gameQueryService.isCreatureSubtype(hasSubtypePredicate.subtype());
+                boolean creatureSubtype = hasSubtypePredicate.subtype().isCreatureType();
                 if (gameData != null && BASIC_LAND_SUBTYPES.contains(hasSubtypePredicate.subtype())) {
                     yield gameQueryService.effectiveBasicLandTypes(gameData, permanent)
                             .contains(hasSubtypePredicate.subtype());
@@ -198,7 +198,7 @@ final class PermanentCharacteristicPredicateEvaluator {
                 }
                 yield !java.util.Collections.disjoint(gameQueryService.effectiveCreatureSubtypes(gameData, permanent), wanted)
                         || !permanent.isFaceDown() && permanent.getCard().getSubtypes().stream()
-                        .anyMatch(subtype -> !gameQueryService.isCreatureSubtype(subtype) && wanted.contains(subtype));
+                        .anyMatch(subtype -> !subtype.isCreatureType() && wanted.contains(subtype));
             }
             case PermanentHasAdventurePredicate ignored ->
                     permanent.getCard().getCastingOption(AdventureCast.class).isPresent();

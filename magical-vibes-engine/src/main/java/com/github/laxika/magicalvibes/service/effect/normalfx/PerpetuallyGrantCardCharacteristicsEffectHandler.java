@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantCardCharacteristicsEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectSupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -83,7 +82,7 @@ public class PerpetuallyGrantCardCharacteristicsEffectHandler implements NormalE
             gameData.perpetualCreatureTypeReplacedCardIds.add(cardId);
             gameData.perpetualCardSubtypes.computeIfPresent(cardId, (ignored, existing) -> {
                 Set<CardSubtype> kept = EnumSet.noneOf(CardSubtype.class);
-                existing.stream().filter(subtype -> !StaticEffectSupport.isCreatureSubtype(subtype))
+                existing.stream().filter(subtype -> !subtype.isCreatureType())
                         .forEach(kept::add);
                 return Set.copyOf(kept);
             });

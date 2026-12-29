@@ -17,12 +17,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
  *                                        this restriction also changes when the effect's text changes
  * @param canTargetSpell   when true the effect may also target a spell on the stack in addition to a
  *                         permanent (Glamerdye, Magical Hack). A text change made to a permanent spell
- *                         carries to the permanent it becomes (CR 400.7a). The spell capability is
- *                         independent of {@link #targetSpec()} (which describes only the permanent
- *                         target), so it is kept on this dedicated record component and read through
- *                         {@code EffectResolution.targetsSpellOnStack(effect)}. Spell targets are
- *                         validated on the stack path ({@code checkSpellTargetOnStack}), never by the
- *                         spec interpreter.
+ *                         carries to the permanent it becomes (CR 400.7a).
  * @param untilEndOfTurn   when true the text change lasts until end of turn (Whim of Volrath); when false
  *                         it has no stated duration (CR 611.2a) and lasts as long as the permanent remains
  *                         on the battlefield (Mind Bend, Magical Hack, Glamerdye).
@@ -61,6 +56,8 @@ public record ChangeColorTextEffect(boolean colorWordsAllowed, boolean landTypes
 
     @Override
     public TargetSpec targetSpec() {
-        return TargetSpec.benign(TargetPredicates.permanent());
+        return TargetSpec.benign(canTargetSpell
+                ? TargetPredicates.anyOf(TargetPredicates.permanent(), TargetPredicates.spellOnStack())
+                : TargetPredicates.permanent());
     }
 }

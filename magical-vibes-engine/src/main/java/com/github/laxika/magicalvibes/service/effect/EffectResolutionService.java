@@ -85,7 +85,7 @@ public class EffectResolutionService {
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.target.TargetLegalityService targetLegalityService;
+    private com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService predicateEvaluationService;
 
     private final ConditionEvaluationService conditionEvaluationService;
     private final EffectHandlerRegistry registry;
@@ -888,7 +888,7 @@ public class EffectResolutionService {
                     .triggeringSpell(gameData, entry);
             Permanent source = entry.getSourcePermanentId() == null ? null
                     : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-            return spell != null && targetLegalityService.matchesStackEntryPredicate(gameData, spell, matches.filter(),
+            return spell != null && predicateEvaluationService.matchesStackEntryPredicate(gameData, spell, matches.filter(),
                     entry.getControllerId(), source != null ? source : entry.getSourcePermanentSnapshot());
         }
         // Declared attackers that left the battlefield are judged by who they were attacking before they

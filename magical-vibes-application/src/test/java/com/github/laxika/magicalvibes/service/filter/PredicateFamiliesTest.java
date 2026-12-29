@@ -62,6 +62,7 @@ class PredicateFamiliesTest {
     private GameQueryService gameQueryService;
 
     private final UUID you = UUID.randomUUID();
+    private final GameData gameData = new GameData(UUID.randomUUID(), "test", you, "You");
     private Permanent permanent;
     private FilterContext context;
     private PredicateEvaluationService service;
@@ -152,7 +153,7 @@ class PredicateFamiliesTest {
         StackEntry spell = new StackEntry(StackEntryType.CREATURE_SPELL, permanent.getCard(), you, "test spell",
                 List.of());
         StackEntryTruePredicate always = new StackEntryTruePredicate();
-        assertThat(service.matchesStackEntryPredicate(spell, always, null)).isTrue();
-        assertThat(service.matchesStackEntryPredicate(spell, new StackEntryNotPredicate(always), null)).isFalse();
+        assertThat(service.matchesStackEntryPredicate(gameData, spell, always, you)).isTrue();
+        assertThat(service.matchesStackEntryPredicate(gameData, spell, new StackEntryNotPredicate(always), you)).isFalse();
     }
 }

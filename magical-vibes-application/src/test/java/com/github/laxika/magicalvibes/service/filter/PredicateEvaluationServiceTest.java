@@ -411,18 +411,19 @@ class PredicateEvaluationServiceTest {
     }
 
     @Test
+    @DisplayName("A spell is recognized as having {X} in its mana cost")
     void spellCastPredicateRecognizesXInManaCost() {
         Card card = new Card();
         card.setManaCost("{X}{G}");
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card,
                 UUID.randomUUID(), "X spell", List.of());
         var predicate = new com.github.laxika.magicalvibes.model.filter.StackEntryHasXInManaCostPredicate();
-        assertThat(evaluator.matchesStackEntryPredicate(entry, predicate, null)).isTrue();
+        assertThat(evaluator.matchesStackEntryPredicate(gd, entry, predicate, player1Id)).isTrue();
         Card fixedCost = new Card();
         fixedCost.setManaCost("{2}{G}");
         StackEntry fixedEntry = new StackEntry(StackEntryType.SORCERY_SPELL, fixedCost,
                 UUID.randomUUID(), "Fixed spell", List.of());
-        assertThat(evaluator.matchesStackEntryPredicate(fixedEntry, predicate, null)).isFalse();
+        assertThat(evaluator.matchesStackEntryPredicate(gd, fixedEntry, predicate, player1Id)).isFalse();
     }
 
     @Test
@@ -3141,8 +3142,8 @@ class PredicateEvaluationServiceTest {
 
             StackEntrySupertypeInPredicate predicate = new StackEntrySupertypeInPredicate(
                     Set.of(CardSupertype.LEGENDARY));
-            assertThat(evaluator.matchesStackEntryPredicate(legendaryEntry, predicate, null)).isTrue();
-            assertThat(evaluator.matchesStackEntryPredicate(ordinaryEntry, predicate, null)).isFalse();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, legendaryEntry, predicate, player1Id)).isTrue();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, ordinaryEntry, predicate, player1Id)).isFalse();
         }
 
         @Test
@@ -3165,8 +3166,8 @@ class PredicateEvaluationServiceTest {
                     "Expensive Instant", new ArrayList<>());
 
             StackEntryMaxManaValuePredicate predicate = new StackEntryMaxManaValuePredicate(3);
-            assertThat(evaluator.matchesStackEntryPredicate(cheapEntry, predicate, null)).isTrue();
-            assertThat(evaluator.matchesStackEntryPredicate(expensiveEntry, predicate, null)).isFalse();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, cheapEntry, predicate, player1Id)).isTrue();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, expensiveEntry, predicate, player1Id)).isFalse();
         }
 
         @Test
@@ -3181,12 +3182,12 @@ class PredicateEvaluationServiceTest {
                     "Instant", new ArrayList<>());
 
             entry.setManaSpentToCast(2);
-            assertThat(evaluator.matchesStackEntryPredicate(entry,
-                    new StackEntryManaSpentLessThanManaValuePredicate(), null)).isTrue();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, entry, new StackEntryManaSpentLessThanManaValuePredicate(),
+                    player1Id)).isTrue();
 
             entry.setManaSpentToCast(3);
-            assertThat(evaluator.matchesStackEntryPredicate(entry,
-                    new StackEntryManaSpentLessThanManaValuePredicate(), null)).isFalse();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, entry, new StackEntryManaSpentLessThanManaValuePredicate(),
+                    player1Id)).isFalse();
         }
 
         @Test
@@ -3201,13 +3202,13 @@ class PredicateEvaluationServiceTest {
                     "Instant", new ArrayList<>());
             StackEntryManaValueEqualsXPredicate predicate = new StackEntryManaValueEqualsXPredicate();
 
-            assertThat(evaluator.matchesStackEntryPredicate(entry, predicate, null, gd, null, 3)).isTrue();
-            assertThat(evaluator.matchesStackEntryPredicate(entry, predicate, null, gd, null, 2)).isFalse();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, entry, predicate, player1Id, null, 3, null)).isTrue();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, entry, predicate, player1Id, null, 2, null)).isFalse();
         }
 
         @Test
-        @DisplayName("never matches mana value equals X without an X")
-        void manaValueEqualsXNeedsAnX() {
+        @DisplayName("any mana value equals X while X is not chosen yet")
+        void manaValueEqualsAnUnknownX() {
             Card card = new Card();
             card.setName("Free Instant");
             card.setType(CardType.INSTANT);
@@ -3217,9 +3218,8 @@ class PredicateEvaluationServiceTest {
                     "Free Instant", new ArrayList<>());
             StackEntryManaValueEqualsXPredicate predicate = new StackEntryManaValueEqualsXPredicate();
 
-            assertThat(evaluator.matchesStackEntryPredicate(entry, predicate, null, gd, null)).isFalse();
-            assertThat(evaluator.matchesStackEntryPredicate(entry, predicate, null)).isFalse();
-            assertThat(evaluator.matchesStackEntryPredicate(entry, predicate, null, gd, null, 0)).isTrue();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, entry, predicate, player1Id)).isTrue();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, entry, predicate, player1Id, null, 1, null)).isFalse();
         }
 
         @Test
@@ -3236,8 +3236,14 @@ class PredicateEvaluationServiceTest {
                     StackEntryType.INSTANT_SPELL, card, player1Id,
                     "Instant", new ArrayList<>());
 
-            assertThat(evaluator.matchesStackEntryPredicate(entry, filter, null, gd, null, 2)).isFalse();
-            assertThat(evaluator.matchesStackEntryPredicate(entry, filter, null, gd, null, 1)).isTrue();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, entry, filter, player1Id, null, 2, null)).isFalse();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, entry, filter, player1Id, null, 1, null)).isTrue();
+        }
+
+        private Permanent attachedTo(UUID playerId) {
+            Permanent curse = new Permanent(new Card());
+            curse.setAttachedTo(playerId);
+            return curse;
         }
 
         private StackEntry instantControlledBy(UUID controllerId) {
@@ -3252,8 +3258,8 @@ class PredicateEvaluationServiceTest {
         void matchesWhenControlledByEnchantedPlayer() {
             StackEntry entry = instantControlledBy(player2Id);
 
-            boolean result = evaluator.matchesStackEntryPredicate(
-                    entry, new StackEntryControlledByEnchantedPlayerPredicate(), player2Id);
+            boolean result = evaluator.matchesStackEntryPredicate(gd, entry, new StackEntryControlledByEnchantedPlayerPredicate(),
+                    player1Id, attachedTo(player2Id));
 
             assertThat(result).isTrue();
         }
@@ -3263,8 +3269,8 @@ class PredicateEvaluationServiceTest {
         void doesNotMatchWhenControlledByAnotherPlayer() {
             StackEntry entry = instantControlledBy(player1Id);
 
-            boolean result = evaluator.matchesStackEntryPredicate(
-                    entry, new StackEntryControlledByEnchantedPlayerPredicate(), player2Id);
+            boolean result = evaluator.matchesStackEntryPredicate(gd, entry, new StackEntryControlledByEnchantedPlayerPredicate(),
+                    player1Id, attachedTo(player2Id));
 
             assertThat(result).isFalse();
         }
@@ -3274,8 +3280,9 @@ class PredicateEvaluationServiceTest {
         void doesNotMatchWithoutEnchantedPlayerContext() {
             StackEntry entry = instantControlledBy(player2Id);
 
-            boolean result = evaluator.matchesStackEntryPredicate(
-                    entry, new StackEntryControlledByEnchantedPlayerPredicate(), null);
+            boolean result = evaluator.matchesStackEntryPredicate(gd, entry, new StackEntryControlledByEnchantedPlayerPredicate(),
+                    player1Id,
+                    new Permanent(new Card()));
 
             assertThat(result).isFalse();
         }
@@ -3288,9 +3295,11 @@ class PredicateEvaluationServiceTest {
                     new StackEntryControlledByEnchantedPlayerPredicate()));
 
             // Instant cast by the enchanted player → matches.
-            assertThat(evaluator.matchesStackEntryPredicate(instantControlledBy(player2Id), filter, player2Id)).isTrue();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, instantControlledBy(player2Id), filter,
+                    player1Id, attachedTo(player2Id))).isTrue();
             // Instant cast by someone else → fails the enchanted-player clause.
-            assertThat(evaluator.matchesStackEntryPredicate(instantControlledBy(player1Id), filter, player2Id)).isFalse();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, instantControlledBy(player1Id), filter,
+                    player1Id, attachedTo(player2Id))).isFalse();
 
             // Creature cast by the enchanted player → fails the type clause.
             Card bears = new Card();
@@ -3298,7 +3307,8 @@ class PredicateEvaluationServiceTest {
             bears.setType(CardType.CREATURE);
             StackEntry creature = new StackEntry(
                     StackEntryType.CREATURE_SPELL, bears, player2Id, "Grizzly Bears", new ArrayList<>());
-            assertThat(evaluator.matchesStackEntryPredicate(creature, filter, player2Id)).isFalse();
+            assertThat(evaluator.matchesStackEntryPredicate(gd, creature, filter,
+                    player1Id, attachedTo(player2Id))).isFalse();
         }
     }
 

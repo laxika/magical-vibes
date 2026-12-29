@@ -6,8 +6,7 @@ package com.github.laxika.magicalvibes.model.filter;
  * <p>
  * Unlike {@link StackEntryControlledByPredicate} — which matches entries controlled by the
  * source's own controller — this predicate references the source aura's {@code attachedTo}.
- * The enchanted player's identity is supplied externally by the evaluating service; this
- * record is a marker only.
+ * Source-dependent: matches nothing without the source permanent.
  * <p>
  * Used by Curse of Echoes ("whenever enchanted player casts an instant or sorcery spell …").
  */

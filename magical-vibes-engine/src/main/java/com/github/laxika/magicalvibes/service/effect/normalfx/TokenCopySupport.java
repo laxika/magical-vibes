@@ -67,7 +67,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -707,7 +706,7 @@ public class TokenCopySupport {
     private Card copyTemplate(StackEntry entry, Card sourceCard, CreateTokenCopyOfTargetPermanentEffect effect,
                               Consumer<Card> copyException) {
         Card template = buildTokenCopyCard(
-                sourceCard, effect, gameQueryService::isCreatureSubtype, entry.getCard(), true);
+                sourceCard, effect, entry.getCard(), true);
         if (copyException != null) {
             copyException.accept(template);
         }
@@ -733,7 +732,7 @@ public class TokenCopySupport {
         List<CardSubtype> subtypes = new ArrayList<>();
         if (tokenCard.getSubtypes() != null) {
             for (CardSubtype subtype : tokenCard.getSubtypes()) {
-                if (!gameQueryService.isCreatureSubtype(subtype)) {
+                if (!subtype.isCreatureType()) {
                     subtypes.add(subtype);
                 }
             }
@@ -1042,8 +1041,7 @@ public class TokenCopySupport {
      *                               the caller attaches them to the token permanent instead
      */
     private static Card buildTokenCopyCard(Card sourceCard, CreateTokenCopyOfTargetPermanentEffect effect,
-                                           Predicate<CardSubtype> isCreatureSubtype, Card targetingSourceCard,
-                                           boolean deathGrantsOnPermanent) {
+                                           Card targetingSourceCard, boolean deathGrantsOnPermanent) {
         boolean hasPTOverride = effect.powerOverride() != null || effect.toughnessOverride() != null;
         boolean colorless = effect.exceptions() != null && effect.exceptions().colorless();
         // A copy given its color doesn't copy an ability that defines its color (CR 707.9d).
@@ -1073,7 +1071,7 @@ public class TokenCopySupport {
                 tokenCard.setBackFaceCard(backFace);
             } else {
                 Card otherFace = buildTokenCopyCard(backFace, effect,
-                        isCreatureSubtype, targetingSourceCard, deathGrantsOnPermanent);
+                        targetingSourceCard, deathGrantsOnPermanent);
                 if (sourceCard.isFlipCard()) {
                     tokenCard.setFlippedHalf(otherFace);
                 } else {
@@ -1120,12 +1118,9 @@ public class TokenCopySupport {
 
         List<CardSubtype> subtypes = new ArrayList<>();
         if (effect.creatureSubtypeOverride() != null && !effect.creatureSubtypeOverride().isEmpty()) {
-            if (isCreatureSubtype == null) {
-                throw new IllegalStateException("Creature subtype override requires subtype classification");
-            }
             if (sourceCard.getSubtypes() != null && !creatureAlone) {
                 for (CardSubtype subtype : sourceCard.getSubtypes()) {
-                    if (!isCreatureSubtype.test(subtype)) {
+                    if (!subtype.isCreatureType()) {
                         subtypes.add(subtype);
                     }
                 }
@@ -1138,8 +1133,7 @@ public class TokenCopySupport {
         } else {
             if (sourceCard.getSubtypes() != null) {
                 for (CardSubtype subtype : sourceCard.getSubtypes()) {
-                    if (!creatureAlone || (isCreatureSubtype != null ? isCreatureSubtype.test(subtype)
-                            : subtype.isCreatureType())) {
+                    if (!creatureAlone || subtype.isCreatureType()) {
                         subtypes.add(subtype);
                     }
                 }
@@ -1147,14 +1141,13 @@ public class TokenCopySupport {
             if (effect.additionalSubtypes() != null) {
                 // CR 205.3d: a creature subtype can't be gained by an object that is not a creature
                 // (or kindred), e.g. a copied land.
-                boolean canGainCreatureSubtypes = isCreatureSubtype == null
-                        || sourceCard.hasType(CardType.CREATURE) || sourceCard.hasType(CardType.KINDRED)
+                boolean canGainCreatureSubtypes = sourceCard.hasType(CardType.CREATURE) || sourceCard.hasType(CardType.KINDRED)
                         || (effect.additionalTypes() != null
                         && (effect.additionalTypes().contains(CardType.CREATURE)
                         || effect.additionalTypes().contains(CardType.KINDRED)));
                 for (CardSubtype subtype : effect.additionalSubtypes()) {
                     if (!subtypes.contains(subtype)
-                            && (canGainCreatureSubtypes || !isCreatureSubtype.test(subtype))) {
+                            && (canGainCreatureSubtypes || !subtype.isCreatureType())) {
                         subtypes.add(subtype);
                     }
                 }
@@ -1165,8 +1158,7 @@ public class TokenCopySupport {
             // go with it, unless they are subtypes of a type it keeps (CR 205.1a).
             Set<CardType> kept = effect.additionalTypes();
             boolean keepsCreatureTypes = kept.contains(CardType.CREATURE) || kept.contains(CardType.KINDRED);
-            subtypes.removeIf(subtype -> !keepsCreatureTypes && (isCreatureSubtype != null
-                    ? isCreatureSubtype.test(subtype) : subtype.isCreatureType())
+            subtypes.removeIf(subtype -> !keepsCreatureTypes && subtype.isCreatureType()
                     || !kept.contains(CardType.LAND) && CardSubtype.landTypes().contains(subtype)
                     || !kept.contains(CardType.PLANESWALKER) && CardSubtype.planeswalkerTypes().contains(subtype));
         }
