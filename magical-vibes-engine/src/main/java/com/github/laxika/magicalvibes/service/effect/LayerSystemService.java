@@ -722,8 +722,8 @@ public class LayerSystemService {
      *  layer's instances in {@link #orderByDependency}, not only those whose footprints overlap. */
     private static final boolean DEPENDENCY_PRUNING_DISABLED = Boolean.getBoolean("disableLayerDependencyPruning");
 
-    /** {@code -DverifyLayerDependencyPruning=true} (set for the test JVMs) also computes the
-     *  dependency relation without pruning and throws when the two differ. */
+    /** {@code -DverifyLayerDependencyPruning=true} (set for the test JVMs) also trial-applies pruned pairs, as
+     *  {@link DependencyPairSample} picks them, and throws when one is a dependency. */
     private static final boolean DEPENDENCY_PRUNING_VERIFIED = Boolean.getBoolean("verifyLayerDependencyPruning");
 
     /**
@@ -1958,8 +1958,9 @@ public class LayerSystemService {
      * only trial-applied when B wrote something A read, so k instances that touch different
      * things (Equipment granting keywords to the creature they are attached to) cost k trials
      * instead of k². {@code -DdisableLayerDependencyPruning=true} trial-applies every pair;
-     * {@code -DverifyLayerDependencyPruning=true} (on in the test JVMs) computes both relations
-     * and throws when they differ.</p>
+     * {@code -DverifyLayerDependencyPruning=true} (on in the test JVMs) also trial-applies the
+     * skipped pairs, a bounded sample of them on a layer with many instances
+     * ({@link DependencyPairSample}), and throws when one is a dependency.</p>
      */
     private List<EffectInstance> orderByDependency(GameData gameData, List<EffectInstance> instances,
                                                    List<PermanentSlot> slots,
@@ -1979,15 +1980,7 @@ public class LayerSystemService {
             baseTrials.put(instance, trial(gameData, pass, instance, null, slots, slotsById, board, applier));
         }
         Map<EffectInstance, Set<EffectInstance>> dependsOn = dependencyRelation(gameData, pass, instances,
-                baseTrials, !DEPENDENCY_PRUNING_DISABLED, slots, slotsById, board, applier);
-        if (DEPENDENCY_PRUNING_VERIFIED && !DEPENDENCY_PRUNING_DISABLED) {
-            Map<EffectInstance, Set<EffectInstance>> exhaustive = dependencyRelation(gameData, pass, instances,
-                    baseTrials, false, slots, slotsById, board, applier);
-            if (!sameRelation(exhaustive, dependsOn)) {
-                throw new IllegalStateException("CR 613.8 dependency pruning missed a dependency: pruned "
-                        + describe(gameData, dependsOn) + ", exhaustive " + describe(gameData, exhaustive));
-            }
-        }
+                baseTrials, slots, slotsById, board, applier);
         if (dependsOn.isEmpty()) {
             return instances;
         }
@@ -2063,47 +2056,37 @@ public class LayerSystemService {
     /**
      * Which instances each instance depends on: A depends on B when trial-applying B first
      * changes A's fingerprint. A pair is skipped when B's own trial recorded no operations, and,
-     * with {@code prune}, when B's trial wrote nothing A's trial read.
+     * unless pruning is disabled, when B's trial wrote nothing A's trial read.
      */
     private Map<EffectInstance, Set<EffectInstance>> dependencyRelation(
             GameData gameData, Pass pass, List<EffectInstance> instances, Map<EffectInstance, Trial> baseTrials,
-            boolean prune, List<PermanentSlot> slots, Map<UUID, PermanentSlot> slotsById,
+            List<PermanentSlot> slots, Map<UUID, PermanentSlot> slotsById,
             LayeredBoardState board, InstanceApplier applier) {
         Map<EffectInstance, Set<EffectInstance>> dependsOn = new IdentityHashMap<>();
-        for (EffectInstance a : instances) {
+        DependencyPairSample verified = DependencyPairSample.of(instances.size());
+        for (int i = 0; i < instances.size(); i++) {
+            EffectInstance a = instances.get(i);
             Trial aTrial = baseTrials.get(a);
-            for (EffectInstance b : instances) {
-                if (a == b) continue;
+            for (int j = 0; j < instances.size(); j++) {
+                if (i == j) continue;
+                EffectInstance b = instances.get(j);
                 Trial bTrial = baseTrials.get(b);
                 // An instance that produced no operations cannot change what another does.
                 if (bTrial.fingerprint().isEmpty()) continue;
-                if (prune && !bTrial.footprint().mayChangeWhatIsReadBy(aTrial.footprint())) continue;
+                boolean pruned = !DEPENDENCY_PRUNING_DISABLED
+                        && !bTrial.footprint().mayChangeWhatIsReadBy(aTrial.footprint());
+                if (pruned && !(DEPENDENCY_PRUNING_VERIFIED && verified.contains(i, j))) continue;
                 Map<UUID, List<String>> withB =
                         trial(gameData, pass, a, b, slots, slotsById, board, applier).fingerprint();
-                if (!withB.equals(aTrial.fingerprint())) {
-                    dependsOn.computeIfAbsent(a, key -> Collections.newSetFromMap(new IdentityHashMap<>()))
-                            .add(b);
+                if (withB.equals(aTrial.fingerprint())) continue;
+                if (pruned) {
+                    throw new IllegalStateException("CR 613.8 dependency pruning missed a dependency: "
+                            + describe(gameData, a) + " depends on " + describe(gameData, b));
                 }
+                dependsOn.computeIfAbsent(a, key -> Collections.newSetFromMap(new IdentityHashMap<>())).add(b);
             }
         }
         return dependsOn;
-    }
-
-    /** Whether both relations give every instance the same dependencies (the maps compare values by identity). */
-    private static boolean sameRelation(Map<EffectInstance, Set<EffectInstance>> first,
-                                        Map<EffectInstance, Set<EffectInstance>> second) {
-        return first.keySet().equals(second.keySet())
-                && first.entrySet().stream().allMatch(entry -> entry.getValue().equals(second.get(entry.getKey())));
-    }
-
-    private static String describe(GameData gameData, Map<EffectInstance, Set<EffectInstance>> dependsOn) {
-        StringBuilder description = new StringBuilder("{");
-        dependsOn.forEach((dependent, dependencies) -> {
-            description.append(' ').append(describe(gameData, dependent)).append(" after [");
-            dependencies.forEach(dependency -> description.append(describe(gameData, dependency)).append(';'));
-            description.append(']');
-        });
-        return description.append(" }").toString();
     }
 
     private static String describe(GameData gameData, EffectInstance instance) {

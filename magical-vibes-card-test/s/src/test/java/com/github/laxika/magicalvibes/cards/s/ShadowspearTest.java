@@ -15,7 +15,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
+import java.util.List;
+import java.util.stream.Stream;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 
 @CardUsed({Shadowspear.class, GrizzlyBears.class, CarnageTyrant.class, DarksteelCitadel.class,
         KnightOfGrace.class, SphinxOfTheGuildpact.class})
@@ -86,6 +91,27 @@ class ShadowspearTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, opponentHexproofPermanent, Keyword.HEXPROOF)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentIndestructiblePermanent, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Activating the keyword removal over and over against a big board stays quick to judge")
+    void repeatedKeywordRemovalOnBigBoardStaysQuick() {
+        addShadowspearReady(player1);
+        List<Permanent> citadels = Stream.generate(() -> harness.addToBattlefieldAndReturn(player2, new DarksteelCitadel()))
+                .limit(25).toList();
+        for (int activation = 0; activation < 8; activation++) {
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.activateAbility(player1, 0, 0, null, null);
+            harness.passBothPriorities();
+        }
+
+        // Each tap makes the next question judge the whole board again.
+        assertTimeout(Duration.ofSeconds(10), () -> {
+            for (Permanent tapped : citadels) {
+                tapped.tap();
+                assertThat(citadels).noneMatch(citadel -> gqs.hasKeyword(gd, citadel, Keyword.INDESTRUCTIBLE));
+            }
+        });
     }
 
     @Test

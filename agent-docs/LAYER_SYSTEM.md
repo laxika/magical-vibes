@@ -822,7 +822,8 @@ the dependency relation), `orderByDependency`:
    `ReadTrackingSet`/`ReadTrackingMap` and written as found by diffing the tables afterwards).
    Until A reads something B changed, A runs as in its base trial, so k Equipment granting to one
    creature cost k trials, not k². Test JVMs run with `-DverifyLayerDependencyPruning=true`,
-   which also computes the exhaustive relation and throws on any difference;
+   which also trial-applies the skipped pairs and throws when one is a dependency (all of them up to 32
+   instances in a layer, above that an evenly spread sample of at most 1,024: `DependencyPairSample`);
    `-DdisableLayerDependencyPruning=true` turns the pruning off. `LayerDependencyPruningTest` makes that comparison
    on random boards of real cards, and `RecordingCharacteristicStateTest` checks that every value a mutator changes is
    recorded as written under what a reader of it records.

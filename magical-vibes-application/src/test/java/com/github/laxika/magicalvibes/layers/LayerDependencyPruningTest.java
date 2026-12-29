@@ -39,7 +39,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 /**
  * Whether the shortcut of the CR 613.8 dependency trials ever misses a dependency, over random boards of the pool's
  * cards with layered static abilities. In a test JVM ({@code -DverifyLayerDependencyPruning=true}) every layered pass
- * also runs the trials the shortcut skipped and throws when the two relations differ. The relation alone decides the
+ * also runs the trials the shortcut skipped, all of them on boards of this size, and throws when one finds a
+ * dependency. The relation alone decides the
  * order of a layer's effects, and the order decides the result, so a pass that doesn't throw got both right.
  */
 class LayerDependencyPruningTest {
