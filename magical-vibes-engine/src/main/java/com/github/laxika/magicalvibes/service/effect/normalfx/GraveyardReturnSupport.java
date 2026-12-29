@@ -1749,26 +1749,6 @@ public class GraveyardReturnSupport {
         interactionHandlerRegistry.begin(gameData, choice.build());
     }
 
-    /**
-     * Resolves a {@link PutTargetCardsFromGraveyardOnTopOfLibraryEffect} by moving each pre-targeted
-     * card from the controller's graveyard to the top of their library. Cards are placed in target
-     * order, so the last processed card ends up on top.
-     *
-     * @param gameData the current game state
-     * @param entry    the stack entry being resolved
-     * @param effect   the top-of-library effect configuration
-     */
-
-    /**
-     * Resolves a {@link ReturnTargetCardsFromGraveyardToHandEffect} by returning each pre-targeted
-     * card from the controller's graveyard to their hand. Silently skips cards that are no longer
-     * in the graveyard at resolution time.
-     *
-     * @param gameData the current game state
-     * @param entry    the stack entry being resolved
-     * @param effect   the return-to-hand effect configuration
-     */
-
     public int processTargetedGraveyardCards(GameData gameData, StackEntry entry,
                                                BiConsumer<List<Card>, Card> cardConsumer,
                                                String logVerbPhrase, String logSuffix) {
@@ -1781,24 +1761,6 @@ public class GraveyardReturnSupport {
                                                String logVerbPhrase, String logSuffix) {
         return processTargetedGraveyardTargets(gameData, entry, targetCardIds, cardConsumer,
                 logVerbPhrase, logSuffix);
-    }
-
-    public void putTargetedGraveyardCardsOnTopInChosenOrder(GameData gameData, StackEntry entry) {
-        List<Card> movedCards = new ArrayList<>();
-        processTargetedGraveyardTargets(gameData, entry, entry.getTargetCardIds(),
-                (graveyard, card) -> movedCards.add(card),
-                " puts ", " on top of their library from graveyard.");
-        if (movedCards.isEmpty()) {
-            return;
-        }
-        UUID controllerId = entry.getControllerId();
-        if (movedCards.size() == 1) {
-            gameData.playerDecks.get(controllerId).addFirst(movedCards.getFirst());
-            return;
-        }
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(
-                controllerId, movedCards, false, controllerId,
-                "Put these cards on top of your library in any order."));
     }
 
     public int processTargetedGraveyardTargets(GameData gameData, StackEntry entry, List<UUID> targetIds,
@@ -2245,63 +2207,6 @@ public class GraveyardReturnSupport {
 
         handleCreatureEtbAndLegendRule(gameData, controllerId, permanent, card);
         return permanent;
-    }
-
-    /**
-     * Moves each pre-targeted card from whichever graveyard still holds it to the top of that
-     * graveyard owner's library, in target order (so the last processed card ends up on top).
-     * Used by "put target cards from an opponent's graveyard on top of their library"
-     * (Misinformation). Cards that already left the graveyard are silently skipped.
-     */
-    public void putTargetedCardsFromAnyGraveyardOnTopOfLibrary(GameData gameData, StackEntry entry) {
-        List<UUID> targetCardIds = entry.getTargetCardIds();
-        if (targetCardIds == null || targetCardIds.isEmpty()) {
-            return;
-        }
-
-        List<Card> movedCards = new ArrayList<>();
-        UUID ownerId = null;
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (UUID cardId : targetCardIds) {
-                Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                if (card == null) {
-                    continue;
-                }
-                for (UUID pid : gameData.orderedPlayerIds) {
-                    if (entry.getTargetId() != null && gameData.playerIds.contains(entry.getTargetId())
-                            && !pid.equals(entry.getTargetId())) {
-                        continue;
-                    }
-                    List<Card> graveyard = gameData.playerGraveyards.get(pid);
-                    if (graveyard != null && graveyard.removeIf(c -> c.getId().equals(cardId))) {
-                        graveyardService.notifyCardsLeftGraveyard(gameData, pid, card);
-                        movedCards.add(card);
-                        ownerId = pid;
-                        break;
-                    }
-                }
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
-
-        if (!movedCards.isEmpty()) {
-            if (movedCards.size() == 1) {
-                gameData.playerDecks.get(ownerId).addFirst(movedCards.getFirst());
-            } else {
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(
-                        entry.getControllerId(), movedCards, false, ownerId,
-                        "Put these cards on top of their owner's library in any order."));
-            }
-            String playerName = gameData.playerIdToName.get(ownerId);
-            GameLog.Builder builder = GameLog.builder().text(playerName + " has ");
-            appendCardList(builder, movedCards);
-            builder.text(" put on top of their library from their graveyard.");
-            gameLogService.append(gameData, builder.build());
-            log.info("Game {} - {} card(s) put from {}'s graveyard on top of their library",
-                    gameData.id, movedCards.size(), playerName);
-        }
     }
 
     public boolean exileCardFromAnyGraveyard(GameData gameData, UUID cardId, Card card) {

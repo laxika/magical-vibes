@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.PutTargetCardsFromGraveyardOnTopOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -40,12 +40,10 @@ public class LodestoneBauble extends Card {
                         RegisterDelayedStepTriggerEffect.atNextTurnsUpkeep(
                                         new DrawCardEffect(1, Subjects.triggeringPlayer()))
                                 .ofThatPlayer(Subjects.playersThisWay(StepKind.CHOOSE)),
-                        PutTargetCardsFromGraveyardOnTopOfLibraryEffect.fromAnyPlayerGraveyard(
-                                CardPredicateUtils.basicLand(), 4)),
+                        PutCardsIntoLibraryEffect.onTop(lands).arrangedBy(Subjects.you())),
                 "{1}, {T}, Sacrifice this artifact: Put up to four target basic land cards from a "
                         + "player's graveyard on top of their library in any order. That player draws "
-                        + "a card at the beginning of the next turn's upkeep.",
-                List.of(), 0, 4
+                        + "a card at the beginning of the next turn's upkeep."
         ));
     }
 }

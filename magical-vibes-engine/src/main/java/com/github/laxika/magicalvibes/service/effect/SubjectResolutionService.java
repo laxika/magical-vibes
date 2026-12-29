@@ -1914,7 +1914,9 @@ public class SubjectResolutionService {
         List<LocatedCard> named = new ArrayList<>();
         for (UUID cardId : new LinkedHashSet<>(entry.getTargetCardIdsForEffect(effect))) {
             LocatedCard found = locate(gameData, cardId, Zone.GRAVEYARD);
-            if (found == null || !owners.contains(found.ownerId())) {
+            // One that left the graveyard and came back is a new object, no target any more (CR 400.7).
+            if (found == null || !owners.contains(found.ownerId())
+                    || !entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId))) {
                 continue;
             }
             if (targets.filter() == null || predicateEvaluationService.matchesCardPredicate(found.card(),

@@ -818,6 +818,27 @@ public final class Subjects {
         return CardSubject.TargetGraveyardCards.upTo(filter, scope, new Fixed(upTo));
     }
 
+    /** "Any number of target cards in graveyards / in your graveyard": {@link #targetGraveyardCards} without a cap. */
+    public static CardSubject.TargetGraveyardCards anyNumberOfTargetGraveyardCards(CardPredicate filter,
+                                                                                   GraveyardSearchScope scope) {
+        return CardSubject.TargetGraveyardCards.upTo(filter, scope, CardSubject.TargetGraveyardCards.ANY_NUMBER);
+    }
+
+    /**
+     * "Up to N target cards from target player's graveyard": as {@link #xTargetCardsFromTargetPlayersGraveyard}, in the
+     * graveyard of the player the step that reads it, or another one, targets.
+     */
+    public static CardSubject.TargetGraveyardCards targetCardsFromTargetPlayersGraveyard(CardPredicate filter,
+                                                                                         int upTo) {
+        return CardSubject.TargetGraveyardCards.upToOfTargetPlayer(filter, new Fixed(upTo));
+    }
+
+    /** "Any number of target cards from target player's graveyard": {@link #targetCardsFromTargetPlayersGraveyard}. */
+    public static CardSubject.TargetGraveyardCards anyNumberOfTargetCardsFromTargetPlayersGraveyard(
+            CardPredicate filter) {
+        return CardSubject.TargetGraveyardCards.upToOfTargetPlayer(filter, CardSubject.TargetGraveyardCards.ANY_NUMBER);
+    }
+
     /**
      * "X target [filter] cards from target player's graveyard": exactly X, the spell's announced value, all in the
      * graveyard of the player another step's {@code targetPlayer()} targets (see

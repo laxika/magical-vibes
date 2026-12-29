@@ -223,8 +223,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     void reportsOptionalTargetRange() {
         Permanent bauble = addBauble();
 
-        Card forest = new Forest();
-        harness.setGraveyard(player1, List.of(forest));
+        harness.setGraveyard(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
 
         ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(gd, bauble.getCard(), bauble.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), baubleIndex(bauble), List.of(), null);
 

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -11,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsE
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.PutTargetCardsFromGraveyardOnTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -99,8 +99,9 @@ class GraveyardChoiceQueueTest extends BaseCardTest {
         Card shock = new Shock();
         harness.setGraveyard(player1, List.of(bears, shock));
 
-        assertBothChoseTheirOwnCard(entering("Librarian", new PutTargetCardsFromGraveyardOnTopOfLibraryEffect(
-                        new CardTypePredicate(CardType.INSTANT), 1)),
+        assertBothChoseTheirOwnCard(entering("Librarian", PutCardsIntoLibraryEffect.onTop(
+                        Subjects.targetGraveyardCards(new CardTypePredicate(CardType.INSTANT),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1))),
                 entering("Digger", returnCreatureToHand()), shock, bears);
     }
 

@@ -78,7 +78,7 @@ class FranticSalvageTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isNotEmpty();
 
         // Log should mention putting cards on top
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("on top of their library from graveyard"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("on top of their library"));
     }
 
     @Test

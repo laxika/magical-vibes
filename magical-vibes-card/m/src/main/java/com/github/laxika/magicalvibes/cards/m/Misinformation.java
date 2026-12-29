@@ -2,10 +2,10 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PutTargetCardsFromGraveyardOnTopOfLibraryEffect;
-import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
-import java.util.List;
 
 /**
  * Misinformation — {B} Instant.
@@ -18,7 +18,8 @@ import java.util.List;
 public class Misinformation extends Card {
 
     public Misinformation() {
-        addSpellEffect(PutTargetCardsFromGraveyardOnTopOfLibraryEffect
-                .fromOpponentGraveyard(new CardAllOfPredicate(List.of()), 3));
+        addSpellEffect(PutCardsIntoLibraryEffect.onTop(
+                Subjects.targetGraveyardCards(null, GraveyardSearchScope.OPPONENT_GRAVEYARD, 3).fromASingleGraveyard())
+                .arrangedBy(Subjects.you()));
     }
 }
