@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneAtRandomEffect;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
@@ -123,5 +127,19 @@ class GraveyardChoiceQueueTest extends BaseCardTest {
         List<UUID> chosen = List.of(bears.getId());
         assertThat(entryOf(first.getName()).getTargetCardIds()).isEqualTo(chosen);
         assertThat(entryOf(second.getName()).getTargetCardIds()).isEqualTo(chosen);
+    }
+
+    @Test
+    @DisplayName("A mode chosen at random is never one whose target card no graveyard has")
+    void aRandomModeNeedsItsTargetCard() {
+        for (int i = 0; i < 12; i++) {
+            harness.enterBattlefieldAndReturn(player1, entering("Gambler " + i, new ChooseOneAtRandomEffect(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Exile", ExileCardsEffect.cards(
+                            Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS))),
+                    new ChooseOneEffect.ChooseOneOption("Gain 1 life", new GainLifeEffect(1))))));
+        }
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 32);
     }
 }

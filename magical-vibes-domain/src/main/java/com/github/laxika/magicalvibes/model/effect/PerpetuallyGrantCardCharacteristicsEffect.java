@@ -71,15 +71,15 @@ public record PerpetuallyGrantCardCharacteristicsEffect(
         this(cardTypes, subtypes, activatedAbilities, false);
     }
 
-    /**
-     * The target its cards subject declares: "another target non-Goat creature perpetually becomes a Goat" is
-     * {@code to(Subjects.cardsOf(Subjects.target()))} (The Grand Goatnapper); nothing otherwise.
-     */
     @Override
     public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
         return CardSubject.graveyardTargetsOf(cards);
     }
 
+    /**
+     * The target its cards subject declares: "another target non-Goat creature perpetually becomes a Goat" is
+     * {@code to(Subjects.cardsOf(Subjects.target()))} (The Grand Goatnapper); nothing otherwise.
+     */
     @Override
     public TargetSpec targetSpec() {
         return cards == null ? TargetSpec.NONE : cards.targetSpec();

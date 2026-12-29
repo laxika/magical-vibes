@@ -672,20 +672,6 @@ stack entries.
 
 ---
 
-## 750. A copy of a trigger that targets a card in a graveyard is offered no new target
-
-**Found:** 2026-12-29, refactors entry 160 (the cause read in the code; the test that showed it was not run on the commit before)
-
-
-Copy the combat damage trigger of Zombie Cannibal ("you may exile target card from that player's graveyard") with Strionic Resonator ("you may choose new targets for the copy",
-CR 707.10c): the copy keeps its target and its controller is not asked. `CopyControllerActivatedAbilityEffectHandler.retargetPrompt` returns no prompt for an ability marked
-`nonTargeting`, which such a trigger is for its event's player (`targetId`), though it has a target in `targetCardIds`; it also reads "one target" from `targetId` alone. Behind it,
-`TargetLegalityService.isLegalNewTarget` judges an ability with one target by `checkAbilityTargeting` and the target zone, which is empty for a card kept in `targetCardIds`;
-it needs `isLegalNewCardTarget` there. Any trigger with an event player or object and one target card in a graveyard is concerned. Test: the copy offers both cards of the damaged
-player's graveyard and none of its controller's.
-
----
-
 ## 751. A cast that splices never asks which replacement effect applies to the permanents it sacrifices
 
 **Found:** 2026-12-29, reading `SpellCastingService.askCastCostSacrificesFirst` while testing the splice costs (a debug run confirmed the ids reach it and no question follows).

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.cards.s.StrionicResonator;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -12,7 +14,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ZombieCannibal.class, ZombieAssassin.class, ZombieInfestation.class})
+@CardUsed({StrionicResonator.class, ZombieCannibal.class, ZombieAssassin.class, ZombieInfestation.class})
 class ZombieCannibalTest extends BaseCardTest {
 
     @Test
@@ -121,6 +123,33 @@ class ZombieCannibalTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.minCount()).isEqualTo(1);
         assertThat(choice.validCardIds()).containsExactly(assassin.getId());
+    }
+
+    @Test
+    @DisplayName("A copy of the trigger may target another card of the damaged player's graveyard, and only of theirs")
+    void aCopyOfTheTriggerCanTargetAnotherCard() {
+        ZombieAssassin assassin = new ZombieAssassin();
+        ZombieInfestation infestation = new ZombieInfestation();
+        harness.setGraveyard(player1, List.of(new ZombieAssassin()));
+        harness.setGraveyard(player2, List.of(assassin, infestation));
+        Permanent resonator = addCreatureReady(player1, new StrionicResonator());
+        attackDealingDamage();
+        harness.handleMultipleCardsChosen(player1, List.of(assassin.getId()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(resonator), null,
+                gd.stack.getFirst().getTargetableId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(infestation.getId());
+        harness.handlePermanentChosen(player1, infestation.getId());
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactlyInAnyOrder(assassin, infestation);
     }
 
     private void attackDealingDamage() {

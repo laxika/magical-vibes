@@ -1871,7 +1871,8 @@ public class TargetLegalityService {
             return false;
         }
         return gameQueryService.withQueryScope(gameData, () -> {
-            if (isAbility(entry) && (slots.size() <= 1 || dividedDamage(entry) != null)) {
+            if (isAbility(entry) && slot.store() != StackEntry.TargetStore.CARD
+                    && (slots.size() <= 1 || dividedDamage(entry) != null)) {
                 return isLegalNewTargetOfAbility(gameData, entry, candidateId);
             }
             return switch (slot.store()) {

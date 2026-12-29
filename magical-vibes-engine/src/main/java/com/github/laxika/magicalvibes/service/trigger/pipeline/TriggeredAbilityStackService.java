@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
+import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
@@ -107,6 +109,10 @@ public class TriggeredAbilityStackService extends StackDoor {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private AttackTriggers attackTriggers;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private GraveyardTargetGroups graveyardTargetGroups;
 
     public TriggeredAbilityStackService(@Lazy ConditionEvaluationService conditionEvaluationService,
                                         @Lazy GameQueryService gameQueryService,
@@ -839,6 +845,11 @@ public class TriggeredAbilityStackService extends StackDoor {
         List<ChooseOneEffect.ChooseOneOption> eligible = new ArrayList<>();
         for (ChooseOneEffect.ChooseOneOption mode : modes) {
             List<CardEffect> modeEffects = mode.effectsForSelection();
+            if (modeEffects.stream().anyMatch(effect -> !effect.graveyardTargets().isEmpty())
+                    && graveyardTargetGroups.refusal(gameData,
+                    GraveyardTargets.of(sourceCard, controllerId, modeEffects, 0, null)).isPresent()) {
+                continue;
+            }
             boolean requiresTarget = modeEffects.stream()
                     .anyMatch(effect -> effect.targetSpec().declaredTarget() != null);
             if (!requiresTarget || mode.minTargets() == 0) {

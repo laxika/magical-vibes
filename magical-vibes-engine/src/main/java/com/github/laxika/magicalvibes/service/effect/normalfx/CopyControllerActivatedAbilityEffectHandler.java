@@ -86,7 +86,8 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
      */
     private PendingMayAbility retargetPrompt(GameData gameData, StackEntry entry, StackEntry original,
                                              StackEntry copyEntry, UUID copyControllerId, ActivatedAbility ability) {
-        if (original.isNonTargeting()) {
+        // One marked so for the player or object its event was about may still target cards.
+        if (original.isNonTargeting() && original.getTargetCardIds().isEmpty()) {
             return null;
         }
         boolean singleTarget = original.getTargetId() != null
