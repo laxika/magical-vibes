@@ -1837,17 +1837,8 @@ public class AmountEvaluationService {
     }
 
     private boolean usesToughnessForStationing(GameData gameData, AmountContext ctx) {
-        if (!stationing(ctx) || ctx.controllerId() == null) {
-            return false;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return false;
-        return battlefield.stream().anyMatch(permanent ->
-                !permanent.isFaceDown()
-                        && !gameData.losesAllAbilitiesByEffect(permanent)
-                        && !gameQueryService.computeStaticBonus(gameData, permanent).losesAllAbilities()
-                        && permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(UseToughnessForStationEffect.class::isInstance));
+        return stationing(ctx) && ctx.controllerId() != null
+                && gameQueryService.playerHasStaticEffect(gameData, ctx.controllerId(), UseToughnessForStationEffect.class);
     }
 
     private int chosenCreatureOrWarpedCardPower(GameData gameData, AmountContext ctx) {
@@ -3939,15 +3930,11 @@ public class AmountEvaluationService {
     /**
      * Whether a permanent {@code controllerId} controls says that their party consists of each creature they control
      * and is always full (Pinkie Pie), a static ability it has only until it is face down or loses its abilities
-     * (CR 604.2). Safe while the layered pass runs: it reads only the printed ability and the layered state.
+     * (CR 604.2).
      */
     static boolean partyIsAlwaysFull(GameData gameData, UUID controllerId, GameQueryService gameQueryService) {
-        if (controllerId == null) return false;
-        return gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
-                .anyMatch(permanent -> !permanent.isFaceDown()
-                        && permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(PartyAlwaysFullEffect.class::isInstance)
-                        && !gameQueryService.hasLostPrintedAbilities(gameData, permanent));
+        return controllerId != null
+                && gameQueryService.playerHasStaticEffect(gameData, controllerId, PartyAlwaysFullEffect.class);
     }
 
     private static int maximumPartySize(List<Set<CardSubtype>> creatureTypes, int roleIndex,

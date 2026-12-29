@@ -3154,10 +3154,10 @@ class GameQueryServiceTest {
 
             assertThat(gqs.getAdditionalDamageBonuses(gd, gqs.additionalDamageEvent(spell(shock, player1Id), null,
                     shock, player1Id, true, false, player2Id, null)))
-                    .extracting(GameQueryService.DamageBonus::instance, GameQueryService.DamageBonus::amount)
-                    .containsExactlyInAnyOrder(
-                            tuple(first.getId() + "/0", 1),
-                            tuple(second.getId() + "/0", 1));
+                    .satisfiesExactly(
+                            bonus -> assertThat(bonus.instance()).startsWith(first.getId().toString()),
+                            bonus -> assertThat(bonus.instance()).startsWith(second.getId().toString()))
+                    .extracting(GameQueryService.DamageBonus::amount).containsExactly(1, 1);
         }
 
         @Test

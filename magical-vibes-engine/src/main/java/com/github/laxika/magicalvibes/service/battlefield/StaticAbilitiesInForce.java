@@ -5,14 +5,17 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardStaticEffect;
+import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesStaticAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticEffectTypes;
@@ -20,6 +23,7 @@ import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
@@ -28,7 +32,9 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -74,8 +80,13 @@ public class StaticAbilitiesInForce {
      *                     emblem's
      * @param card         that permanent's card, the plane's, or the emblem's source, which may be {@code null}
      * @param controllerId "you"
+     * @param key          tells the effect from every other one of the answer, and stays the same while its source keeps
+     *                     its abilities, so a player who orders effects can name it
+     * @param source       the source in a prompt: a face-down permanent is named only to the players who may look at it
+     *                     (CR 708.5)
      */
-    public record InForce<T extends CardEffect>(T effect, Permanent permanent, Card card, UUID controllerId) {
+    public record InForce<T extends CardEffect>(T effect, Permanent permanent, Card card, UUID controllerId, String key,
+                                                GameText source) {
     }
 
     /**
@@ -91,6 +102,87 @@ public class StaticAbilitiesInForce {
         return playerId == null ? List.of() : inForce(gameData, playerId, type);
     }
 
+    /** Whether a static effect of {@code type} is in force anywhere. */
+    public boolean any(GameData gameData, Class<? extends CardEffect> type) {
+        return !all(gameData, type).isEmpty();
+    }
+
+    /** The static effects of {@code type} in force for {@code permanent}, its own before the granted ones. */
+    public <T extends CardEffect> List<T> of(GameData gameData, Permanent permanent, Class<T> type) {
+        return of(gameData, permanent, gameQueryService.findPermanentController(gameData, permanent.getId()), type);
+    }
+
+    /** As {@link #of(GameData, Permanent, Class)}, for a caller that knows the permanent's controller. */
+    public <T extends CardEffect> List<T> of(GameData gameData, Permanent permanent, UUID controllerId, Class<T> type) {
+        List<T> found = new ArrayList<>();
+        boolean mayHold = LayerSystemService.currentCard(gameData, permanent).getStaticEffectTypes().mayHold(type);
+        if (mayHold) {
+            addOfType(own(gameData, permanent, controllerId), type, found);
+        } else if (TYPES_VERIFIED) {
+            verifyNone(type, "own", own(gameData, permanent, controllerId));
+        }
+        // Inside a pass the permanent's bonus is at hand; without one, asking for it costs more than the board's types.
+        if (layerSystemService.activePass(gameData) != null || anyGrants(gameData, type)) {
+            addOfType(granted(gameData, permanent, controllerId), type, found);
+        } else if (TYPES_VERIFIED) {
+            verifyNone(type, "granted", granted(gameData, permanent, controllerId));
+        }
+        return found;
+    }
+
+    /** The static effects of {@code type} other objects grant {@code permanent}. */
+    public <T extends CardEffect> List<T> grantedTo(GameData gameData, Permanent permanent, Class<T> type) {
+        List<T> found = new ArrayList<>();
+        addOfType(granted(gameData, permanent, gameQueryService.findPermanentController(gameData, permanent.getId())),
+                type, found);
+        return found;
+    }
+
+    /**
+     * The static effects of {@code type} in force for the Auras, Equipment and Fortifications attached to {@code host}:
+     * their own abilities (CR 604.2), so {@code host} losing its abilities doesn't end them. What an attachment is
+     * granted is left out: it is about the attachment itself (Guardian Beast's rule for an Equipment). None for an
+     * attachment whose effects its host's controller ignores this turn (Volrath's Curse).
+     */
+    public <T extends CardEffect> List<InForce<T>> attachedTo(GameData gameData, Permanent host, Class<T> type) {
+        Map<Permanent, UUID> attachments = new LinkedHashMap<>();
+        for (UUID controllerId : gameData.orderedPlayerIds) {
+            for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
+                if (permanent.isAttached() && host.getId().equals(permanent.getAttachedTo())) {
+                    attachments.put(permanent, controllerId);
+                }
+            }
+        }
+        if (attachments.isEmpty()) {
+            return List.of();
+        }
+        UUID hostControllerId = gameQueryService.findPermanentController(gameData, host.getId());
+        return gameQueryService.withQueryScope(gameData, () -> {
+            List<InForce<T>> found = new ArrayList<>();
+            attachments.forEach((attachment, controllerId) -> {
+                if (!gameData.ignoresEffectOf(attachment.getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class,
+                        hostControllerId)) {
+                    List<T> effects = new ArrayList<>();
+                    addOfType(own(gameData, attachment, controllerId), type, effects);
+                    addOf(gameData, attachment, controllerId, effects, type, found);
+                }
+            });
+            return found;
+        });
+    }
+
+    private static <T extends CardEffect> void addOfType(List<CardEffect> effects, Class<T> type, List<T> found) {
+        for (CardEffect effect : effects) {
+            if (type.isInstance(effect)) {
+                found.add(type.cast(effect));
+            }
+        }
+    }
+
+    private static void verifyNone(Class<? extends CardEffect> type, String kind, List<CardEffect> effects) {
+        verify(type, kind, List.of(), effects.stream().filter(type::isInstance).toList());
+    }
+
     private <T extends CardEffect> List<InForce<T>> inForce(GameData gameData, UUID playerId, Class<T> type) {
         List<InForce<T>> found = new ArrayList<>();
         List<GameQueryService.ActiveStaticEffect<T>> own = own(gameData, playerId, type);
@@ -100,22 +192,27 @@ public class StaticAbilitiesInForce {
                 List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
                 if (battlefield == null) continue;
                 for (Permanent permanent : battlefield) {
-                    addOf(permanent, own, found);
-                    addOf(permanent, granted, found);
+                    List<T> effects = new ArrayList<>();
+                    addOf(permanent, own, effects);
+                    addOf(permanent, granted, effects);
+                    addOf(gameData, permanent, controllerId, effects, type, found);
                 }
             }
         }
-        for (Emblem emblem : List.copyOf(gameData.emblems)) {
+        List<Emblem> emblems = List.copyOf(gameData.emblems);
+        for (int i = 0; i < emblems.size(); i++) {
+            Emblem emblem = emblems.get(i);
             if (playerId == null || playerId.equals(emblem.controllerId())) {
                 addOfCommandZone(gameData, emblem.sourceCard(), emblem.staticEffects(), emblem.controllerId(), type,
-                        found);
+                        "emblem" + i, emblem.source(), found);
             }
         }
         if (gameData.planechase != null && (playerId == null || playerId.equals(gameData.planechase.controllerId))) {
             for (PlanarObject plane : gameData.planechase.faceUp) {
                 if (plane.getCard().getStaticEffectTypes().mayHold(type)) {
                     addOfCommandZone(gameData, plane.getCard(), plane.getCard().getStaticEffects(),
-                            gameData.planechase.controllerId, type, found);
+                            gameData.planechase.controllerId, type, plane.getCard().getId().toString(),
+                            GameText.plain(plane.getCard().getName()), found);
                 }
             }
         }
@@ -124,25 +221,39 @@ public class StaticAbilitiesInForce {
 
     private static <T extends CardEffect> void addOf(Permanent permanent,
                                                      List<GameQueryService.ActiveStaticEffect<T>> effects,
-                                                     List<InForce<T>> found) {
+                                                     List<T> found) {
         for (GameQueryService.ActiveStaticEffect<T> active : effects) {
             if (active.source() == permanent) {
-                found.add(new InForce<>(active.effect(), permanent, permanent.getCard(), active.controllerId()));
+                found.add(active.effect());
             }
         }
     }
 
+    private static <T extends CardEffect> void addOf(GameData gameData, Permanent permanent, UUID controllerId,
+                                                     List<T> effects, Class<T> type, List<InForce<T>> found) {
+        for (int i = 0; i < effects.size(); i++) {
+            found.add(new InForce<>(effects.get(i), permanent, permanent.getCard(), controllerId,
+                    key(permanent.getId().toString(), type, i),
+                    GameText.of(FaceDownVisibility.ref(gameData, permanent))));
+        }
+    }
+
     private <T extends CardEffect> void addOfCommandZone(GameData gameData, Card card, List<CardEffect> effects,
-                                                         UUID controllerId, Class<T> type, List<InForce<T>> found) {
+                                                         UUID controllerId, Class<T> type, String sourceKey,
+                                                         GameText source, List<InForce<T>> found) {
         List<CardEffect> active = new ArrayList<>();
         for (CardEffect effect : effects) {
             addActive(gameData, null, card, controllerId, effect, active);
         }
-        for (CardEffect effect : active) {
-            if (type.isInstance(effect)) {
-                found.add(new InForce<>(type.cast(effect), null, card, controllerId));
-            }
+        List<T> ofType = new ArrayList<>();
+        addOfType(active, type, ofType);
+        for (int i = 0; i < ofType.size(); i++) {
+            found.add(new InForce<>(ofType.get(i), null, card, controllerId, key(sourceKey, type, i), source));
         }
+    }
+
+    private static String key(String sourceKey, Class<? extends CardEffect> type, int number) {
+        return sourceKey + "/" + type.getSimpleName() + "/" + number;
     }
 
     /**
@@ -303,6 +414,15 @@ public class StaticAbilitiesInForce {
                     : ConditionContext.forCommandZoneStaticEffect(card, controllerId);
             if (conditionEvaluationService.isMet(gameData, conditional.condition(), context)) {
                 addActive(gameData, permanent, card, controllerId, conditional.wrapped(), active);
+            }
+        } else if (effect instanceof EnchantedPermanentConditionalEffect conditional) {
+            Permanent host = permanent == null || !permanent.isAttached() ? null
+                    : gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
+            CardEffect branch = host == null ? null
+                    : gameQueryService.matchesEnchantedPermanentPredicate(gameData, permanent, controllerId, host,
+                    conditional.filter()) ? conditional.ifMatch() : conditional.ifNotMatch();
+            if (branch != null) {
+                addActive(gameData, permanent, card, controllerId, branch, active);
             }
         } else if (effect instanceof SequenceEffect sequence) {
             for (CardEffect step : sequence.steps()) {

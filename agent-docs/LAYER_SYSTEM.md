@@ -1014,11 +1014,12 @@ turn open one scope each: `StaticAbilitiesInForce` (once a permanent can answer 
 `DrawService`'s look-at-top-choose-one replacement source and
 `ReplacementOrderService`'s search for what replaces an event.
 A pass also memoizes each permanent's active static effects (`Pass.activeStaticEffects`, on the bonus memo's terms),
-the board-wide yes/no scans (`Pass.boardScan`: `anyBattlefieldHasStaticEffect`, `graveyardCardsHaveLostAllAbilities`,
+the board-wide yes/no scans (`Pass.boardScan`: `anyStaticEffect`,
 the printed-effect presence checks in front of `isCreature`'s animation scans, and `anyManaAbilityLock` and the
 board-wide tap-ability lock check in front of `canActivateManaAbility`'s per-source lock walks), and answers `findPermanentController` from a battlefield index it builds after a few lookups, each answer checked
 against the battlefield it names. A question about static abilities asks
-`StaticAbilitiesInForce` (`all(gameData, type)`, `controlledBy(gameData, playerId, type)`) rather than looping over the
+`StaticAbilitiesInForce` (`all(gameData, type)`, `controlledBy(gameData, playerId, type)`, `of(gameData, permanent, type)`
+for one permanent's, `attachedTo(gameData, host, type)` for its attachments' own) rather than looping over the
 battlefields: it gives each effect in force with its permanent (null for a plane's or an emblem's) and its controller, printed
 and granted ones, conditions judged, abilities the permanent lost left out. `GameQueryService.activeStaticEffects` gives the
 permanents' own only and `grantedStaticEffects` the granted only. While a pass builds its board or a bonus is being

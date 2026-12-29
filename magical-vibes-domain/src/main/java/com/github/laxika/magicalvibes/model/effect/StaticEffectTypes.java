@@ -71,6 +71,9 @@ public record StaticEffectTypes(Set<Class<? extends CardEffect>> own, Set<Class<
     private static void addOwn(CardEffect effect, Set<Class<? extends CardEffect>> own) {
         if (effect instanceof ConditionalEffect conditional) {
             addOwn(conditional.wrapped(), own);
+        } else if (effect instanceof EnchantedPermanentConditionalEffect conditional) {
+            if (conditional.ifMatch() != null) addOwn(conditional.ifMatch(), own);
+            if (conditional.ifNotMatch() != null) addOwn(conditional.ifNotMatch(), own);
         } else if (effect instanceof SequenceEffect sequence) {
             sequence.steps().forEach(step -> addOwn(step, own));
         } else {

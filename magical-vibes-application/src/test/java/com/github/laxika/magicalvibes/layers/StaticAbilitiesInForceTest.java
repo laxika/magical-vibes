@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.layers;
 
 import com.github.laxika.magicalvibes.cards.f.Frogify;
+import com.github.laxika.magicalvibes.cards.g.GiftOfTheDeity;
 import com.github.laxika.magicalvibes.cards.g.GlitteringLion;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NerdRage;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.BlitzGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.NoMaximumHandSizeEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
@@ -28,7 +30,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Frogify.class, GlitteringLion.class, GrizzlyBears.class, NerdRage.class, TheCaldaia.class, WrennAndSix.class})
+@CardUsed({Frogify.class, GiftOfTheDeity.class, GlitteringLion.class, GrizzlyBears.class, NerdRage.class,
+        TheCaldaia.class, WrennAndSix.class})
 class StaticAbilitiesInForceTest extends BaseCardTest {
 
     private StaticAbilitiesInForce inForce;
@@ -117,5 +120,56 @@ class StaticAbilitiesInForceTest extends BaseCardTest {
 
         assertThat(inForce.controlledBy(gd, player1.getId(), SpellCastingAbilityGrantingEffect.class)).hasSize(1);
         assertThat(inForce.controlledBy(gd, player2.getId(), SpellCastingAbilityGrantingEffect.class)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("One permanent's abilities are its own and the granted ones, not its Aura's")
+    void onePermanent() {
+        Permanent lion = harness.addToBattlefieldAndReturn(player1, new GlitteringLion());
+        Permanent aura = enchant(lion, harness.addToBattlefieldAndReturn(player1, new NerdRage()));
+
+        assertThat(inForce.of(gd, lion, PreventDamageEffect.class)).hasSize(1);
+        assertThat(inForce.of(gd, lion, NoMaximumHandSizeEffect.class)).hasSize(1);
+        assertThat(inForce.of(gd, aura, NoMaximumHandSizeEffect.class)).isEmpty();
+        assertThat(inForce.grantedTo(gd, lion, PreventDamageEffect.class)).isEmpty();
+        assertThat(inForce.grantedTo(gd, lion, NoMaximumHandSizeEffect.class)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("An Aura's ability about the creature it enchants is the Aura's")
+    void attachmentsOwnAbility() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent gift = enchant(bears, harness.addToBattlefieldAndReturn(player1, new GiftOfTheDeity()));
+        enchant(bears, harness.addToBattlefieldAndReturn(player2, new NerdRage()));
+
+        assertThat(inForce.attachedTo(gd, bears, MustBeBlockedByAllCreaturesEffect.class)).singleElement()
+                .satisfies(active -> {
+                    assertThat(active.permanent()).isSameAs(gift);
+                    assertThat(active.controllerId()).isEqualTo(player1.getId());
+                });
+        assertThat(inForce.of(gd, bears, MustBeBlockedByAllCreaturesEffect.class)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An ability for an enchanted creature of one color isn't in force on a creature of another")
+    void enchantedPermanentCondition() {
+        Permanent lion = harness.addToBattlefieldAndReturn(player1, new GlitteringLion());
+        enchant(lion, harness.addToBattlefieldAndReturn(player1, new GiftOfTheDeity()));
+
+        assertThat(inForce.any(gd, MustBeBlockedByAllCreaturesEffect.class)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Two equal abilities have different keys, and each keeps its own while the other's source leaves")
+    void keysTellEffectsApart() {
+        harness.addToBattlefield(player1, new GlitteringLion());
+        harness.addToBattlefield(player1, new GlitteringLion());
+        var both = inForce.all(gd, PreventDamageEffect.class);
+        assertThat(both).extracting(StaticAbilitiesInForce.InForce::key).hasSize(2).doesNotHaveDuplicates();
+
+        gd.playerBattlefields.get(player1.getId()).remove(both.getFirst().permanent());
+
+        assertThat(inForce.all(gd, PreventDamageEffect.class)).extracting(StaticAbilitiesInForce.InForce::key)
+                .containsExactly(both.getLast().key());
     }
 }

@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CascadeEffect;
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
@@ -810,19 +809,7 @@ final class CardPredicateEvaluator {
                     ConditionContext.forCasting(cardOwnerId));
         }
         if (predicate.keyword() == Keyword.FLASH && gameData != null && cardOwnerId != null) {
-            granted |= gameData.playerBattlefields.entrySet().stream()
-                    .flatMap(battlefield -> battlefield.getValue().stream()
-                            .filter(permanent -> !permanent.isFaceDown()
-                                    && !gameQueryService.hasLostPrintedAbilities(gameData, permanent))
-                            .flatMap(permanent -> permanent.getCard().getStaticEffects().stream()
-                                    .filter(GrantFlashToCardTypeEffect.class::isInstance)
-                                    .map(GrantFlashToCardTypeEffect.class::cast)
-                                    .filter(grant -> grant.grantsKeyword()
-                                            && (grant.appliesToAllPlayers() || battlefield.getKey().equals(cardOwnerId)))
-                                    .filter(grant -> grant.filter() == null
-                                            || predicates.matchesCardPredicate(card, grant.filter(),
-                                            permanent.getCard().getId(), gameData, cardOwnerId))))
-                    .findAny().isPresent();
+            granted |= gameQueryService.isGrantedFlashKeyword(gameData, card, cardOwnerId);
         }
         return !removed && (card.getKeywords().contains(predicate.keyword()) || granted);
     }

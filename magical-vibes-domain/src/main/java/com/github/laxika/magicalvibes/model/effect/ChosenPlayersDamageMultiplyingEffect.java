@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import java.util.UUID;
 
 /** Capability for damage multipliers that use two players remembered by their source permanent. */
-public interface ChosenPlayersDamageMultiplyingEffect extends DoublingEffect {
+public interface ChosenPlayersDamageMultiplyingEffect extends DoublingEffect, StaticDamageMultiplierEffect {
 
     int damageMultiplier();
 
