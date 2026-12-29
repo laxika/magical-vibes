@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.a.AugurOfAutumn;
 import com.github.laxika.magicalvibes.cards.h.HornedSliver;
 import com.github.laxika.magicalvibes.cards.s.SandstoneWarrior;
 import com.github.laxika.magicalvibes.cards.s.SoltariMonk;
@@ -14,9 +15,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({
+        AugurOfAutumn.class,
         EscapedShapeshifter.class,
         HornedSliver.class,
         SandstoneWarrior.class,
@@ -195,5 +199,22 @@ class EscapedShapeshifterTest extends BaseCardTest {
         // player1's Shapeshifter, which the name exclusion rejects even though it now flies.
         assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, findPermanent(player2, "Escaped Shapeshifter"), Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Alone gains the abilities while the opponent's coven ability counts creatures")
+    void onlyShapeshifterGainsAbilitiesBesideCovenAbility() {
+        harness.addToBattlefield(player1, new EscapedShapeshifter());
+        Permanent armodon = harness.addToBattlefieldAndReturn(player1, new TrainedArmodon());
+        Permanent augur = harness.addToBattlefieldAndReturn(player2, new AugurOfAutumn());
+        harness.addToBattlefield(player2, new WindDrake());
+        harness.addToBattlefield(player2, new SoltariMonk()); // Protection from black
+
+        assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isTrue();
+        for (Permanent other : List.of(armodon, augur)) {
+            assertThat(gqs.hasKeyword(gd, other, Keyword.FLYING)).isFalse();
+            assertThat(gqs.hasProtectionFrom(gd, other, CardColor.BLACK)).isFalse();
+        }
     }
 }

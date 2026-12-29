@@ -81,7 +81,11 @@ generic handlers — do NOT add per-condition handlers:
   `Subjects.source()`/`Subjects.creaturesYouControl()`/`Subjects.allCreatures()` cover the source, `Subjects.otherCreaturesYouControl()` and
   `Subjects.otherCreatures()` mean "other creatures").
 - `ConditionalStaticEffectHandler` — `handledEffect()=ConditionalEffect.class`, `selfOnly()=false`.
-  Evaluates the condition, then delegates to the wrapped effect's own registered handler.
+  Evaluates the condition, then delegates to the wrapped effect's own registered handler. It runs for every
+  permanent assembled, so it judges the condition only when the wrapped effect has a static handler and, for an effect
+  on `Subjects.source()` or the attached permanent, when the target is that permanent: a condition that reads the
+  board assembles other permanents, and judging it for targets it can't matter to multiplies. A new wrapped effect
+  type with such a subject belongs in its `canReachTarget`.
 
 ## `StaticEffectSupport` public helpers
 
