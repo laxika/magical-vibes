@@ -442,18 +442,6 @@ change the scenario to pass. Run the new ones 20 times in a row, then remove the
 
 ---
 
-## 152. The last injected services nothing reads
-**Found:** 2026-12-28, deleting the methods nothing calls.
-About 75 unread service fields, 65 unused loggers and 214 constructors without a caller are gone. Left, because other work was going on in these classes:
-
-- `CastAnnouncer`: `manaSpendRules`, `predicateEvaluationService`, `targetLegalityService`
-- `SpellCastingService`: `graveyardService`, `permanentCounterSupport`, `targetTriggers`
-- `GameSimulator`: `gameRegistry`
-
-Check each again first, then delete them, also in the tests that build the classes with mocks.
-
----
-
 ## 154. Fifty-one files still stop an effect in the middle and run it again from the start
 
 **Status:** open · **Found:** 2026-12-28, the open step of the finished leave-the-battlefield redesign
@@ -505,22 +493,6 @@ Do refactors-to-do.md entry 155, all but its last point. Read AGENTS.md and agen
 evaluators predicate by predicate, settle each difference with the rules, and keep one. Run the tests of the classes you touch and the card
 tests of every card that targets a spell with a filter. For the last point, only write down what merging would save. Don't commit.
 ```
-
----
-
-## 158. Record components nothing reads
-**Found:** 2026-12-28, by a bytecode scan (accessor calls of every record in the domain, engine and AI modules, networking records left out)
-
-111 components of 91 records are passed in and never read, also not through an interface the record implements. Records compared or used as map keys as
-a whole are left out. Most are leftovers of choice contexts (the `controllerId`, `sourceCard` and `sourceCardName` of a choice whose answer handler finds them elsewhere);
-a few belong to effects (`ExileCardsFromGraveyardEffect.maxTargetsFromMultikicker`, `RedirectAllCreatureDamageToControllerEffect` three of them,
-`ExchangeTextBoxesEffect.targetPredicate`). The ones looked at hid no rules bug, but not all were looked at: an unread component of an effect can mean that a
-handler ignores part of the card's text.
-
-`CreatureOrWarpedCardChoice` `objectId`; `HardAiDecisionEngine.1BurnCandidate` `card`; `HardAiDecisionEngine.HeldInstantCandidate` `card`; `RaceEvaluator.RaceState` `opponentBoardDamage`; `CardChoiceContext.ExileAsBackFace` `xValue`; `ChoiceContext.AddAnotherCounterTypeChoice` `controllerId`, `sourceCardName`; `ChoiceContext.AdjustChosenCounterActionChoice` `sourceCardName`; `ChoiceContext.CappedCounterAmountChoice` `sourcePermanentId`; `ChoiceContext.CardTypeOnEnterChoice` `controllerId`; `ChoiceContext.ChooseModeChoice` `consumeMode`; `ChoiceContext.CombatDamageAssignmentModeChoice` `controllerId`; `ChoiceContext.MasterOfPredicamentsGuessChoice` `sourceCard`; `ChoiceContext.MoveOneCounterChoice` `controllerId`, `sourceCardName`; `ChoiceContext.RemoveOneCounterChoice` `sourceCardName`; `ChoiceContext.SpellColorChoice` `controllerId`; `ChoiceContext.SpellCreatureTypeChoice` `controllerId`; `ChoiceContext.SpellLandTypeChoice` `controllerId`; `ChoiceContext.SpellManaValueParityChoice` `controllerId`; `ChoiceContext.SpellNonbasicLandTypeChoice` `controllerId`; `ChoiceContext.SpellNumberChoice` `controllerId`; `ChoiceContext.SpellPlaneswalkerTypeChoice` `controllerId`; `ChoiceContext.SubtypeChoice` `landPlay`; `ChoiceContext.UnlockRoomDoorChoice` `sourceCard`; `DeckValidation` `legalityUpdatedAt`; `GameContext` `activeGameId`; `GraveyardTargetOperationState.AsEntersOpponentExileToGraveyardContext` `controllerId`; `MultiPermanentChoiceContext.ActivatedAbilityCostPermanents` `playerId`; `MultiPermanentChoiceContext.DestroyRestChoice` `requiresChoice`; `MultiPermanentChoiceContext.ForcedDestroy` `destroyingPlayerId`; `MultiPermanentChoiceContext.ForcedSacrifice` `sacrificingPlayerId`; `MultiPermanentChoiceContext.InventoryManagementAttachmentSelection` `controllerId`; `MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount` `resolvingEntry`; `MultiPermanentChoiceContext.SacrificePermanentsToEnter` `controllerId`; `MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker` `sourceName`, `targetPlayerId`; `PendingGemstoneCavernsChoice` `sourceCard`; `PendingInteraction.LibraryReorder` `destinationPosition`; `PermanentChoiceContext.ActivatedAbilityCostChoice` `activatingPlayerId`; `PermanentChoiceContext.BalduvianWarlordChoosesAttacker` `sourceCardName`; `PermanentChoiceContext.BounceCreature` `bouncingPlayerId`; `PermanentChoiceContext.ChosenWithTargetsPlayer` `playerIds`; `PermanentChoiceContext.DestroyChosenCreature` `choosingPlayerId`; `PermanentChoiceContext.EsixCreatureChoice` `sourceCard`; `PermanentChoiceContext.KathrilKeywordCounterChoice` `sourceCard`, `sourcePermanentId`; `PermanentChoiceContext.LibraryNinjutsu` `manaCost`; `PermanentChoiceContext.MaySacrificeForCounterOnSource` `sourceCard`; `PermanentChoiceContext.ModeChoosingOpponent` `opponentIds`; `PermanentChoiceContext.PutCounterOnEitherTarget` `sourceCard`, `targetIds`; `PermanentChoiceContext.RecordChosenDamageSource` `effect`; `PermanentChoiceContext.RecordChosenPlayer` `playerIds`; `StepOutcome.Flip` `flipperId`; `SubgameResult` `gameId`; `CantAttackOrBlockUnlessEffect` `requirementDescription`; `CastCreatureFromHandFaceDownEffect` `manaSpent`; `ExchangeTextBoxesEffect` `targetPredicate`; `ExileCardsFromGraveyardEffect` `maxTargetsFromMultikicker`; `MatchingCreaturesCantAttackOrBlockEffect` `description`; `MatchingCreaturesCantBlockMatchingCreaturesUnlessPaysLifeEffect` `description`; `PerpetuallyBoostCardEffect` `card`; `PreventDamageToControllerPerClericEffect` `alchemistId`; `RedirectAllCreatureDamageToControllerEffect` `sourceHasDeathtouch`, `targetIndex`, `targetIsAttacker`; `RepeatableAdditionalManaCost` `maxPaymentsPerCost`, `repeatedGraveyardCardCount`, `repeatedHandCardCount`; `StateTriggerEffect` `description`, `effects`; `ActionEvent.CoinsFlipped` `count`; `ActionEvent.DiceRolled` `diceCount`; `ActionEvent.PileGroupingOrGuessCaused` `controllerId`; `ActionEvent.Planeswalked` `playerId`; `BlockEvent` `newlyBlocked`; `DamageRecord.Source` `entryType`; `SpellEvent.AbilityResolved` `controllerId`; `AttachTrigger` `event`; `ControlChangeTrigger` `object`; `PlanarTrigger` `event`; `ActivationSources.ResolvedSource` `spell`; `AuraAttachmentService.OrphanedAuraRemoval` `card`; `GameQueryService.LandManaColorReplacement` `controllerId`; `GameQueryService.StaticSource` `position`; `PermanentRemovalService.RemovedPermanentInfo` `lastKnownCard`; `EtbEffectContext` `etbMode`; `PotentialManaService.SourceChecks.SourceAbility` `abilityIndex`, `permanentId`, `playerId`; `SacrificedPermanent` `permanentId`; `GraveyardTargetingSupport.Target` `destination`; `DestructionSupport.BatchOutcome` `destroyed`; `AlternativeCostChoice` `usingGrantedAlternateCast`, `usingGrantedFreerunning`, `usingGrantedProwl`; `CastCosts.SpliceCostPermanents` `action`; `CastFaceChoice` `handCardForTiming`; `CastPayability.CostWay` `label`; `CastPayment` `convokeContributions`; `CastTargetSupport.ChosenTargets` `first`, `groups`; `CostReductionChoice` `hasCostReduction`; `CreatureDeath` `attachments`, `card`, `controllerId`, `ownerId`, `permanent`; `TargetTriggers.TargetEffect` `effect`, `simultaneousWithPrevious`.
-
-**Likely fix:** delete them with their constructor arguments, record by record, checking first that nobody relies on them for equality, that the client gets them from nowhere
-else and, for an effect, what the card says.
 
 ---
 

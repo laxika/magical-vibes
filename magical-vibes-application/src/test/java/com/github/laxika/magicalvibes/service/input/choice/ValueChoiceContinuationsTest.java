@@ -123,7 +123,7 @@ class ValueChoiceContinuationsTest {
         @DisplayName("A name chosen as a permanent enters goes onto it and its entry resumes")
         void nameResumesThePausedEntry() {
             BattlefieldEntryRequest request = entryRequest("Needle");
-            var context = new ChoiceContext.CardNameChoice(request.permanent().getCard(), alice.getId(), List.of(),
+            var context = new ChoiceContext.CardNameChoice(request.permanent().getCard(), List.of(),
                     false, null, false, request);
 
             assertThat(continuation.apply(gameData, alice, context, answer(context, "Shock")))
@@ -150,7 +150,7 @@ class ValueChoiceContinuationsTest {
         @Test
         @DisplayName("Refuses a name a static ability says can't be chosen")
         void refusesUnchoosableName() {
-            var context = new ChoiceContext.CardNameChoice(card("Needle"), alice.getId(), List.of());
+            var context = new ChoiceContext.CardNameChoice(card("Needle"), List.of());
             when(gameQueryService.isCardNameUnchoosable(gameData, "Lightning Bolt")).thenReturn(true);
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, context,
@@ -162,7 +162,7 @@ class ValueChoiceContinuationsTest {
         @Test
         @DisplayName("Refuses a typed name that names no card")
         void refusesNameOfNoCard() {
-            var context = new ChoiceContext.CardNameChoice(card("Needle"), alice.getId(), List.of());
+            var context = new ChoiceContext.CardNameChoice(card("Needle"), List.of());
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, context,
                     answer(context, List.of("Shock"), "Not A Card")))
@@ -173,7 +173,7 @@ class ValueChoiceContinuationsTest {
         @Test
         @DisplayName("Accepts a typed card name the prompt didn't offer")
         void acceptsUnofferedCatalogName() {
-            var context = new ChoiceContext.CardNameChoice(card("Needle"), alice.getId(), List.of());
+            var context = new ChoiceContext.CardNameChoice(card("Needle"), List.of());
             when(libraryRevealSupport.isCatalogCardNameAllowed("Lightning Bolt", List.of())).thenReturn(true);
 
             continuation.validate(gameData, alice, context, answer(context, List.of("Shock"), "Lightning Bolt"));
@@ -257,42 +257,42 @@ class ValueChoiceContinuationsTest {
         @Test
         @DisplayName("Records a creature type for the resolving spell")
         void creatureType() {
-            assertRecorded(new ChoiceContext.SpellCreatureTypeChoice(alice.getId()), "ELF",
+            assertRecorded(new ChoiceContext.SpellCreatureTypeChoice(), "ELF",
                     gd -> gd.chosenSpellSubtype, CardSubtype.ELF, "Elf");
         }
 
         @Test
         @DisplayName("Records a basic land type for the resolving spell")
         void landType() {
-            assertRecorded(new ChoiceContext.SpellLandTypeChoice(alice.getId()), "FOREST",
+            assertRecorded(new ChoiceContext.SpellLandTypeChoice(), "FOREST",
                     gd -> gd.chosenSpellSubtype, CardSubtype.FOREST, "Forest");
         }
 
         @Test
         @DisplayName("Records a card type for the resolving spell")
         void cardType() {
-            assertRecorded(new ChoiceContext.SpellCardTypeChoice(alice.getId()), "ARTIFACT",
+            assertRecorded(new ChoiceContext.SpellCardTypeChoice(), "ARTIFACT",
                     gd -> gd.chosenSpellCardType, CardType.ARTIFACT, "artifact");
         }
 
         @Test
         @DisplayName("Records a color for the resolving spell")
         void color() {
-            assertRecorded(new ChoiceContext.SpellColorChoice(alice.getId()), "RED",
+            assertRecorded(new ChoiceContext.SpellColorChoice(), "RED",
                     gd -> gd.chosenSpellColor, CardColor.RED, "red");
         }
 
         @Test
         @DisplayName("Records a number for the resolving spell")
         void number() {
-            assertRecorded(new ChoiceContext.SpellNumberChoice(alice.getId()), "3",
+            assertRecorded(new ChoiceContext.SpellNumberChoice(), "3",
                     gd -> gd.chosenSpellNumber, 3, "3");
         }
 
         @Test
         @DisplayName("Records odd or even for the resolving spell")
         void parity() {
-            assertRecorded(new ChoiceContext.SpellManaValueParityChoice(alice.getId()), "ODD",
+            assertRecorded(new ChoiceContext.SpellManaValueParityChoice(), "ODD",
                     gd -> gd.chosenSpellManaValueParity, ManaValueParity.ODD, "odd");
         }
     }
@@ -431,7 +431,7 @@ class ValueChoiceContinuationsTest {
             Permanent entering = new Permanent(card("Herald"));
             BattlefieldEntryRequest request = mock(BattlefieldEntryRequest.class);
             when(request.permanent()).thenReturn(entering);
-            var context = new ChoiceContext.SubtypeChoice(null, false, false, false, request);
+            var context = new ChoiceContext.SubtypeChoice(null, false, false, request);
 
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "ELF"));
 
@@ -443,7 +443,7 @@ class ValueChoiceContinuationsTest {
         @Test
         @DisplayName("A pregame type goes on starting the game")
         void pregame() {
-            var context = new ChoiceContext.SubtypeChoice(UUID.randomUUID(), false, true, false, null);
+            var context = new ChoiceContext.SubtypeChoice(UUID.randomUUID(), true, false, null);
 
             assertThat(continuation.apply(gameData, alice, context, answer(context, "ELF")))
                     .isEqualTo(Epilogue.START_GAME);
@@ -485,7 +485,7 @@ class ValueChoiceContinuationsTest {
         @DisplayName("A card type chosen as a permanent enters goes onto it and its entry resumes")
         void cardTypeResumesThePausedEntry() {
             BattlefieldEntryRequest request = entryRequest("Totem");
-            var context = new ChoiceContext.CardTypeOnEnterChoice(request.permanent().getCard(), alice.getId(),
+            var context = new ChoiceContext.CardTypeOnEnterChoice(request.permanent().getCard(),
                     List.of(), request);
 
             assertThat(continuation.apply(gameData, alice, context, answer(context, "ARTIFACT")))
@@ -511,7 +511,7 @@ class ValueChoiceContinuationsTest {
         @Test
         @DisplayName("Refuses a card type the prompt excludes")
         void refusesExcludedCardType() {
-            var context = new ChoiceContext.CardTypeOnEnterChoice(card("Totem"), alice.getId(),
+            var context = new ChoiceContext.CardTypeOnEnterChoice(card("Totem"),
                     List.of(CardType.LAND), null);
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, context, answer(context, "LAND")))
@@ -734,7 +734,7 @@ class ValueChoiceContinuationsTest {
         @Test
         @DisplayName("Refuses a card type that is no permanent type")
         void refusesNonPermanentType() {
-            var context = new ChoiceContext.PermanentTypeChoice(alice.getId(), null);
+            var context = new ChoiceContext.PermanentTypeChoice(alice.getId());
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, context, answer(context, "INSTANT")))
                     .isInstanceOf(IllegalArgumentException.class)

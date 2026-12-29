@@ -63,14 +63,6 @@ public class DestructionSupport {
                                            List<UUID> protectedIds, String sourceName,
                                            PermanentPredicate destructionFilter, String choicePrompt,
                                            int requiredCount) {
-        beginNextDestroyRestChoice(gameData, choosers, protectedIds, sourceName,
-                destructionFilter, choicePrompt, requiredCount > 0, requiredCount);
-    }
-
-    private void beginNextDestroyRestChoice(GameData gameData, List<PendingForcedSacrifice> choosers,
-                                           List<UUID> protectedIds, String sourceName,
-                                           PermanentPredicate destructionFilter, String choicePrompt,
-                                           boolean requiresChoice, int requiredCount) {
         if (choosers.isEmpty()) return;
         PendingForcedSacrifice next = choosers.getFirst();
         List<PendingForcedSacrifice> remainingChoosers = List.copyOf(choosers.subList(1, choosers.size()));
@@ -78,7 +70,7 @@ public class DestructionSupport {
                 next.count(),
                 new MultiPermanentChoiceContext.DestroyRestChoice(
                         remainingChoosers, List.copyOf(protectedIds), sourceName,
-                        destructionFilter, choicePrompt, requiresChoice, requiredCount),
+                        destructionFilter, choicePrompt, requiredCount),
                 choicePrompt + " The rest will be destroyed.");
     }
 
@@ -174,7 +166,7 @@ public class DestructionSupport {
      * somewhere a replacement such as Rest in Peace put them), and the departure result of every permanent it was
      * told to destroy, those that stayed included, with their last-known information (CR 608.2h).
      */
-    public record BatchOutcome(List<Permanent> destroyed, List<Permanent> died, List<DepartureResult> results) {
+    public record BatchOutcome(List<Permanent> died, List<DepartureResult> results) {
     }
 
     /** Same batch destruction as {@link #destroyBatch}, returning both the destroyed and the died permanents. */
@@ -201,7 +193,7 @@ public class DestructionSupport {
                 died.add(perm);
             }
         }
-        return new BatchOutcome(destroyed, died, done.results());
+        return new BatchOutcome(died, done.results());
     }
 
     /**
@@ -368,7 +360,7 @@ public class DestructionSupport {
         } else {
             List<UUID> matchingIds = matching.stream().map(Permanent::getId).toList();
             playerInputService.beginMultiPermanentChoice(gameData, playerId, matchingIds, count,
-                    new MultiPermanentChoiceContext.ForcedSacrifice(playerId, List.of(), List.of()),
+                    new MultiPermanentChoiceContext.ForcedSacrifice(List.of(), List.of()),
                     "Choose " + count + " permanent" + (count > 1 ? "s" : "") + " to sacrifice.");
         }
     }
@@ -403,7 +395,7 @@ public class DestructionSupport {
 
         List<UUID> matchingIds = matching.stream().map(Permanent::getId).toList();
         playerInputService.beginMultiPermanentChoice(gameData, playerId, matchingIds, count,
-                new MultiPermanentChoiceContext.ForcedDestroy(playerId, sourceName),
+                new MultiPermanentChoiceContext.ForcedDestroy(sourceName),
                 "Choose " + count + " permanent" + (count > 1 ? "s" : "") + " to destroy.");
         return true;
     }
@@ -545,7 +537,7 @@ public class DestructionSupport {
         }
         playerInputService.beginMultiPermanentChoice(gameData, next.playerId(), next.validPermanentIds(),
                 next.count(),
-                new MultiPermanentChoiceContext.ForcedSacrifice(next.playerId(), remainingChoosers,
+                new MultiPermanentChoiceContext.ForcedSacrifice(remainingChoosers,
                         List.copyOf(accumulatedSacrificeIds), simultaneousFlow, recordSacrificedCount,
                         recordSacrificedPower),
                 "Choose " + next.count() + " permanent"

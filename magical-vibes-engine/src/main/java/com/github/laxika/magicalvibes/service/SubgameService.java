@@ -176,8 +176,7 @@ public class SubgameService {
             }
             parent.waitingForSubgame = false;
             StackEntry entry = parent.pendingEffectResolutionEntry;
-            entry.setSubgameResult(new SubgameResult(child.id,
-                    child.winnerPlayerId == null ? Set.of() : Set.of(child.winnerPlayerId)));
+            entry.setSubgameResult(new SubgameResult(child.winnerPlayerId == null ? Set.of() : Set.of(child.winnerPlayerId)));
             logs.append(parent, GameLog.text(child.winnerPlayerId == null ? "The subgame ended in a draw."
                     : parent.playerIdToName.get(child.winnerPlayerId) + " won the subgame."));
             emitActive(parent);

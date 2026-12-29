@@ -71,7 +71,7 @@ public class ChooseDamageSourceEffectHandler implements NormalEffectHandlerBean 
             record(gameData, entry, candidates.getFirst());
             return;
         }
-        var context = new PermanentChoiceContext.RecordChosenDamageSource(choose);
+        var context = new PermanentChoiceContext.RecordChosenDamageSource();
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), candidates, context,
                 GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
                         .text(" — choose a " + (choose.label() == null ? "" : choose.label() + " ") + "source"

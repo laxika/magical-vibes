@@ -24,7 +24,7 @@ public sealed interface ActionEvent extends RulesEvent {
      * {@code playerId}, the planar controller, planeswalked (CR 701.31): the effects that last until a player
      * planeswalks end.
      */
-    record Planeswalked(UUID playerId) implements ActionEvent {}
+    record Planeswalked() implements ActionEvent {}
 
     /** {@code playerId} gave a gift. */
     record GiftGiven(UUID playerId) implements ActionEvent {}
@@ -54,7 +54,7 @@ public sealed interface ActionEvent extends RulesEvent {
      * {@code playerId} rolled {@code diceCount} dice at once, {@code result} the result where one die was rolled; the
      * planar die when {@code planar}.
      */
-    record DiceRolled(UUID playerId, int diceCount, int result, boolean planar) implements ActionEvent {}
+    record DiceRolled(UUID playerId, int result, boolean planar) implements ActionEvent {}
 
     /** One die with {@code sides} faces that {@code playerId} rolled came up {@code result}, its natural result. */
     record DieRolled(UUID playerId, int sides, int result) implements ActionEvent {}
@@ -79,7 +79,7 @@ public sealed interface ActionEvent extends RulesEvent {
      * piles, for the first time as it resolves: one event for each spell or ability, however many piles or guesses it
      * makes.
      */
-    record PileGroupingOrGuessCaused(UUID controllerId) implements ActionEvent {}
+    record PileGroupingOrGuessCaused() implements ActionEvent {}
 
     /** {@code playerId} waterbent, earthbent, firebent or airbent. */
     record Bent(UUID playerId, BendingType type) implements ActionEvent {}
@@ -113,7 +113,7 @@ public sealed interface ActionEvent extends RulesEvent {
      * {@code playerId} flipped {@code count} coins at once (CR 705.1), each flip of an event of flips whether anyone
      * calls it or not; a flip a d20 roll replaced is not one.
      */
-    record CoinsFlipped(UUID playerId, int count) implements ActionEvent {}
+    record CoinsFlipped(UUID playerId) implements ActionEvent {}
 
     /** {@code playerId} won a coin flip. */
     record CoinFlipWon(UUID playerId) implements ActionEvent {}

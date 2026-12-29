@@ -747,7 +747,7 @@ class StackResolutionServiceTest {
                     List.of()));
             doAnswer(invocation -> {
                 gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(PLAYER1_ID, null, null,
-                        new ChoiceContext.CardNameChoice(card, PLAYER1_ID, List.of()), List.of("Island"),
+                        new ChoiceContext.CardNameChoice(card, List.of()), List.of("Island"),
                         "Choose a card name."));
                 return null;
             }).when(battlefieldEntryService).putPermanentOntoBattlefield(any(), any(), any(), anyInt(), anyBoolean(),

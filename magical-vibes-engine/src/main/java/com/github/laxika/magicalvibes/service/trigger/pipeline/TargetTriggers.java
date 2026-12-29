@@ -14,10 +14,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseTargetsAtRandomEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
@@ -381,7 +379,7 @@ public class TargetTriggers {
             if (battlefield == null) continue;
             for (Permanent source : List.copyOf(battlefield)) {
                 Trigger watch = Triggers.creaturesYouControlBecomeTargetOfActivatedAbility();
-                for (TargetEffect read : targetReads(abilities(gameData, source, watch), watch)) {
+                for (TargetRead read : targetReads(abilities(gameData, source, watch), watch)) {
                     requireNoFilter(read, watch);
                     requireWatchedEvent(read, watch);
                     putTargetAbility(gameData, read.ability(), source, controllerId, "'s ability", abilityEntry,
@@ -411,9 +409,9 @@ public class TargetTriggers {
         UUID spellControllerId = triggeringEntry.getControllerId();
         for (Permanent source : List.copyOf(battlefield)) {
             Trigger watch = Triggers.youOrPermanentYouControlBecomesTargetOfOpponentSpellOrAbility();
-            List<TargetEffect> reads = targetReads(abilities(gameData, source, watch), watch);
+            List<TargetRead> reads = targetReads(abilities(gameData, source, watch), watch);
             for (int abilityIndex = 0; abilityIndex < reads.size(); abilityIndex++) {
-                TargetEffect read = reads.get(abilityIndex);
+                TargetRead read = reads.get(abilityIndex);
                 requireWatchedEvent(read, watch);
                 requireNoLimit(read, watch);
                 // The filter on the permanent (Fey Steed's "creature or planeswalker"), which a targeted player fails.
@@ -429,12 +427,13 @@ public class TargetTriggers {
     }
 
     /**
-     * The first read of each becomes-the-target ability among {@code abilities} that {@code watch} reads, in order: the
+     * Each becomes-the-target ability among {@code abilities} that {@code watch} reads, in order: the
      * ability with the trigger condition it is read by (its filter on the permanent, narrower event, source and limit),
      * which its collector judges before it hands the ability to the stack door.
      */
-    private static List<TargetEffect> targetReads(List<TriggeredAbility> abilities, Trigger watch) {
-        return readByAbility(abilities, watch).stream().map(List::getFirst).toList();
+    private static List<TargetRead> targetReads(List<TriggeredAbility> abilities, Trigger watch) {
+        return abilities.stream().filter(ability -> !ability.effects().isEmpty())
+                .map(ability -> read(ability, watch)).toList();
     }
 
     /**
@@ -443,7 +442,7 @@ public class TargetTriggers {
      */
     private static List<TriggeredAbility> unjudgedTargetAbilities(List<TriggeredAbility> abilities, Trigger watch) {
         List<TriggeredAbility> read = new ArrayList<>();
-        for (TargetEffect first : targetReads(abilities, watch)) {
+        for (TargetRead first : targetReads(abilities, watch)) {
             requireNothingToJudge(first, watch);
             read.add(first.ability());
         }
@@ -525,7 +524,7 @@ public class TargetTriggers {
 
         for (Permanent source : List.copyOf(battlefield)) {
             Trigger watch = Triggers.permanentYouControlBecomesTargetOfOpponentSpellOrAbility();
-            for (TargetEffect read : targetReads(abilities(gameData, source, watch), watch)) {
+            for (TargetRead read : targetReads(abilities(gameData, source, watch), watch)) {
                 requireWatchedEvent(read, watch);
                 requireNoLimit(read, watch);
                 // "Whenever a Dragon you control becomes the target ..." (Thunderbreak Regent, Scalelord Reckoner).
@@ -579,7 +578,7 @@ public class TargetTriggers {
 
         Trigger watch = Triggers.playerChoosesTargets();
         gameData.forEachPermanent((controllerId, permanent) -> {
-            for (TargetEffect read : targetReads(abilities(gameData, permanent, watch), watch)) {
+            for (TargetRead read : targetReads(abilities(gameData, permanent, watch), watch)) {
                 requireNoFilter(read, watch);
                 if (read.byController()) {
                     // "Whenever you or a permanent becomes the target of an ability you control" (Loki).
@@ -627,7 +626,7 @@ public class TargetTriggers {
 
         // Each ability goes to the stack door whole: one with a target (Livewire Lash's "any target", granted to the
         // equipped creature, which is its source) has it chosen as it goes on the stack (CR 603.3d).
-        for (TargetEffect read : targetReads(abilities, watch)) {
+        for (TargetRead read : targetReads(abilities, watch)) {
             requireNoFilter(read, watch);
             requireNoLimit(read, watch);
             // "This becomes the target of a spell you control" (Stormchaser Drake).
@@ -671,7 +670,7 @@ public class TargetTriggers {
 
         // Each ability goes to the stack door whole, separate abilities separate objects (CR 603.3b); the door judges
         // "triggers only once each turn" and marks it, the collector "for the first time each turn".
-        for (TargetEffect first : targetReads(abilities, watch)) {
+        for (TargetRead first : targetReads(abilities, watch)) {
             requireNoFilter(first, watch);
             // "Whenever this becomes the target of a spell or ability you control" (valiant).
             if (first.byController() && !controllerId.equals(triggeringEntry.getControllerId())) continue;
@@ -842,7 +841,7 @@ public class TargetTriggers {
 
         for (Permanent source : List.copyOf(battlefield)) {
             Trigger watch = Triggers.creatureYouControlBecomesTargetOfOpponentSpellOrAbility();
-            for (TargetEffect read : targetReads(abilities(gameData, source, watch), watch)) {
+            for (TargetRead read : targetReads(abilities(gameData, source, watch), watch)) {
                 requireWatchedEvent(read, watch);
                 requireNoLimit(read, watch);
                 // "Whenever a Sliver creature you control becomes the target ..." (Diffusion Sliver).
@@ -871,7 +870,7 @@ public class TargetTriggers {
 
         for (Permanent source : List.copyOf(battlefield)) {
             Trigger watch = Triggers.creatureYouControlBecomesTargetOfOpponentSpell();
-            for (TargetEffect read : targetReads(abilities(gameData, source, watch), watch)) {
+            for (TargetRead read : targetReads(abilities(gameData, source, watch), watch)) {
                 requireWatchedEvent(read, watch);
                 requireNoLimit(read, watch);
                 // "Whenever a creature you control with a +1/+1 counter on it becomes the target" (Swarm Shambler).
@@ -905,7 +904,7 @@ public class TargetTriggers {
                 : List.of(Triggers.permanentYouControlBecomesTargetOfInstantOrSorcerySpell());
         for (Permanent source : List.copyOf(battlefield)) {
             for (Trigger watch : watches) {
-                for (TargetEffect read : targetReads(abilities(gameData, source, watch), watch)) {
+                for (TargetRead read : targetReads(abilities(gameData, source, watch), watch)) {
                     requireWatchedEvent(read, watch);
                     requireNoLimit(read, watch);
                     // "Whenever a Wolf or Werewolf you control becomes the target" (Silverfur Partisan).
@@ -978,7 +977,7 @@ public class TargetTriggers {
      * of a permanent matching it, judged from the watcher's point of view ("an ability of a land you control named
      * Labyrinth of Skophos"). A spell has no such permanent.
      */
-    private boolean targetingSourceMatches(GameData gameData, TargetEffect effect, StackEntry triggeringEntry,
+    private boolean targetingSourceMatches(GameData gameData, TargetRead effect, StackEntry triggeringEntry,
                                            FilterContext watcherContext) {
         if (effect.source() == null) {
             return true;
@@ -1012,7 +1011,7 @@ public class TargetTriggers {
                 Trigger watch = Triggers.creatureBecomesTargetOfSpellOrAbility();
                 FilterContext watcherContext = FilterContext.of(gameData)
                         .withSourceControllerId(playerId).withSourcePermanentId(source.getId());
-                for (TargetEffect read : targetReads(abilities(gameData, source, watch), watch)) {
+                for (TargetRead read : targetReads(abilities(gameData, source, watch), watch)) {
                     requireWatchedEvent(read, watch);
                     requireNoLimit(read, watch);
                     // "Whenever a Cleric creature you control becomes the target" (Daru Spiritualist).
@@ -1062,12 +1061,12 @@ public class TargetTriggers {
 
 
     /**
-     * Whether the filter of {@code effect}'s becomes-the-target ability ({@link TargetEffect#filter()}) admits
+     * Whether the filter of {@code effect}'s becomes-the-target ability ({@link TargetRead#filter()}) admits
      * {@code targetPermanent}, judged from {@code watcher}'s point of view: always without a filter, never for a
      * player target (no permanent) with one.
      */
     private boolean targetFilterMatches(GameData gameData, Permanent watcher, UUID watcherControllerId,
-                                        Permanent targetPermanent, TargetEffect effect) {
+                                        Permanent targetPermanent, TargetRead effect) {
         if (effect.filter() == null) {
             return true;
         }
@@ -1093,7 +1092,7 @@ public class TargetTriggers {
             List<TriggeredAbility> abilities = abilities(gameData, source, watch);
             // "This ability triggers only once each turn" (Mirror-Shield Hoplite) is that ability's limit, judged and
             // marked by the door. "Copy that ability" is the backup ability, the record's non-targeting target.
-            for (TargetEffect read : targetReads(abilities, watch)) {
+            for (TargetRead read : targetReads(abilities, watch)) {
                 requireWatchedEvent(read, watch);
                 requireNoFilter(read, watch);
                 putTargetAbility(gameData, read.ability(), source, creatureControllerId, "'s triggered ability",
@@ -1152,7 +1151,7 @@ public class TargetTriggers {
     }
 
     /**
-     * The watched trigger of the one collector that reads "one or more" ({@link TargetEffect#oneOrMore()}): "you and/or
+     * The watched trigger of the one collector that reads "one or more" ({@link TargetRead#oneOrMore()}): "you and/or
      * at least one permanent you control becomes the target".
      */
     private static final Trigger ONE_OR_MORE_READER =
@@ -1164,24 +1163,20 @@ public class TargetTriggers {
 
 
     /**
-     * One effect of a becomes-the-target ability as its collector reads it.
+     * A becomes-the-target ability as its collector reads it.
      *
-     * @param effect  the effect, wrapped in the ability's event condition and intervening "if" as the class says
-     * @param ability the ability the effect belongs to
+     * @param ability the ability
      * @param filter  what the permanent that becomes the target must also be for the watched condition (its
      *                {@link TargetTrigger#qualifier()}), or {@code null}
      * @param event   the watched condition's own event, which may be narrower than the watch's
      *                ({@link TargetTrigger#watchedEvent()})
-     * @param simultaneousWithPrevious the registration happens at the same time as the effect before it
      * @param source  what the permanent whose ability does the targeting must be (its {@link TargetTrigger#source()}),
      *                or {@code null}; only the "a creature becomes the target of a spell or ability" collector reads it
      */
-    record TargetEffect(CardEffect effect, TriggeredAbility ability,
-                               PermanentPredicate filter, TargetTrigger.TargetEvent event, boolean simultaneousWithPrevious,
-                               PermanentPredicate source) {
+    record TargetRead(TriggeredAbility ability, PermanentPredicate filter, TargetTrigger.TargetEvent event,
+                      PermanentPredicate source) {
 
-        public TargetEffect {
-            Objects.requireNonNull(effect, "effect");
+        public TargetRead {
             Objects.requireNonNull(ability, "ability");
             Objects.requireNonNull(event, "event");
         }
@@ -1212,31 +1207,14 @@ public class TargetTriggers {
     }
 
     /**
-     * The effects of {@code abilities}, one list for each ability that has any, in order, as their collector reads them
-     * for the condition watched as {@code watched}: each list is one object on the stack (CR 603.3), whose
-     * trigger-level parts (filter, event, source, limit) every read of it shares. Two equal abilities, or one ability
-     * a permanent has twice (its own ward and a granted one), are two lists.
-     */
-    private static List<List<TargetEffect>> readByAbility(List<TriggeredAbility> abilities, Trigger watched) {
-        List<List<TargetEffect>> byAbility = new ArrayList<>(abilities.size());
-        for (TriggeredAbility ability : abilities) {
-            List<TargetEffect> effects = read(ability, watched);
-            if (!effects.isEmpty()) {
-                byAbility.add(effects);
-            }
-        }
-        return byAbility;
-    }
-
-    /**
-     * The effects of {@code ability}, as its collector reads it for the condition watched as {@code watched}. The
+     * {@code ability} as its collector reads it for the condition watched as {@code watched}. The
      * becomes-the-target collectors trigger once for each targeting spell or ability and each permanent it targets, or
      * once for each ability for "one or more creatures you control become the target of an activated ability", by the
      * event; of the multiplicities only the "you or a permanent you control becomes the target" collector reads one
      * ("one or more": "you and/or at least one permanent you control"), and of the limits they read "triggers only once
      * each turn" and "this ability triggers only once".
      */
-    private static List<TargetEffect> read(TriggeredAbility ability, Trigger watched) {
+    private static TargetRead read(TriggeredAbility ability, Trigger watched) {
         TargetTrigger condition = watchedCondition(ability, watched);
         TriggerOptions options = ability.options();
         if (options.multiplicity() != TriggerMultiplicity.EACH
@@ -1252,31 +1230,21 @@ public class TargetTriggers {
         if (condition.source() != null && !watched.equals(SOURCE_READER)) {
             throw new IllegalStateException("Only the collector of " + SOURCE_READER + " reads a source: " + ability);
         }
-        Condition interveningIf = options.interveningIf();
-        List<TargetEffect> effects = new ArrayList<>(ability.effects().size());
-        for (EffectRegistration registration : ability.effects()) {
-            CardEffect effect = registration.effect();
-            if (interveningIf != null) {
-                effect = new ConditionalEffect(interveningIf, effect);
-            }
-            effects.add(new TargetEffect(effect, ability, condition.qualifier(),
-                    condition.event(), registration.simultaneousWithPrevious(), condition.source()));
-        }
-        return effects;
+        return new TargetRead(ability, condition.qualifier(), condition.event(), condition.source());
     }
 
     /**
      * Throws when {@code effect}'s ability has a filter, a narrower event or a limit, which the collector of
      * {@code watched} doesn't read.
      */
-    private static void requireNothingToJudge(TargetEffect effect, Trigger watched) {
+    private static void requireNothingToJudge(TargetRead effect, Trigger watched) {
         requireNoFilter(effect, watched);
         requireWatchedEvent(effect, watched);
         requireNoLimit(effect, watched);
     }
 
     /** Throws when {@code effect}'s ability has a filter, which the collector of {@code watched} doesn't read. */
-    private static void requireNoFilter(TargetEffect effect, Trigger watched) {
+    private static void requireNoFilter(TargetRead effect, Trigger watched) {
         if (effect.filter() != null) {
             throw new IllegalStateException("The collector of " + watched + " judges no filter: " + effect.ability());
         }
@@ -1286,7 +1254,7 @@ public class TargetTriggers {
      * Throws when {@code effect}'s ability has an event narrower than {@code watched}'s ("a spell you control"),
      * which the collector of {@code watched} doesn't read.
      */
-    private static void requireWatchedEvent(TargetEffect effect, Trigger watched) {
+    private static void requireWatchedEvent(TargetRead effect, Trigger watched) {
         if (effect.event() != ((TargetTrigger) watched).event()) {
             throw new IllegalStateException("The collector of " + watched + " reads no " + effect.event() + ": "
                     + effect.ability());
@@ -1294,7 +1262,7 @@ public class TargetTriggers {
     }
 
     /** Throws when {@code effect}'s ability has a limit, which the collector of {@code watched} doesn't read. */
-    private static void requireNoLimit(TargetEffect effect, Trigger watched) {
+    private static void requireNoLimit(TargetRead effect, Trigger watched) {
         if (effect.limit() != TriggerLimit.NONE) {
             throw new IllegalStateException("The collector of " + watched + " judges no limit: " + effect.ability());
         }

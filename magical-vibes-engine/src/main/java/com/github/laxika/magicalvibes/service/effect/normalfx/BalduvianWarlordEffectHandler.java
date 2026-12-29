@@ -74,7 +74,7 @@ public class BalduvianWarlordEffectHandler implements NormalEffectHandlerBean {
         }
 
         PermanentChoiceContext.BalduvianWarlordChoosesAttacker context =
-                new PermanentChoiceContext.BalduvianWarlordChoosesAttacker(blocker.getId(), sourceCardName);
+                new PermanentChoiceContext.BalduvianWarlordChoosesAttacker(blocker.getId());
         if (legalAttackerIds.size() == 1) {
             completeChoice(gameData, legalAttackerIds.getFirst(), context);
             return;

@@ -91,7 +91,7 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
         switch (context) {
             case PermanentChoiceContext.ChooseOpponentForSubtype ctx ->
                     playerInputService.beginSubtypeChoice(gameData, opponentId, ctx.permanentId(),
-                            ctx.allowedSubtypes(), ctx.landPlay());
+                            ctx.allowedSubtypes());
             case PermanentChoiceContext.BendOrBreakOpponentChoice ignored ->
                     bendOrBreakHandler.completeOpponentChoice(gameData, opponentId);
             case PermanentChoiceContext.CuratorOpponentChoice ignored -> beginPileSeparation(gameData, opponentId);

@@ -74,7 +74,7 @@ class PermanentRemovalServiceTest {
         aura.setAttachedTo(hostId);
         when(auraAttachmentService.enforceAttachmentLegality(eq(gd), any())).thenReturn(
                 new AuraAttachmentService.AttachmentSweepResult(List.of(
-                        new AuraAttachmentService.OrphanedAuraRemoval(aura.getCard(), player1Id, aura)), false));
+                        new AuraAttachmentService.OrphanedAuraRemoval(player1Id, aura)), false));
 
         assertThat(prs.enforceAttachmentLegality(gd)).isTrue();
 

@@ -54,7 +54,7 @@ public class CreateTokenCopyOfChosenCreatureEffectHandler implements NormalEffec
         }
 
         playerInputService.beginPermanentChoice(gameData, tokenControllerId, creatureIds,
-                new PermanentChoiceContext.EsixCreatureChoice(tokenControllerId, entry.getCard(), entry,
+                new PermanentChoiceContext.EsixCreatureChoice(tokenControllerId, entry,
                         copyEffect.amount(), copyEffect.excludedPermanentId(), instructions),
                 GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
                         .text(" — Choose a creature other than Esix to copy.").build());

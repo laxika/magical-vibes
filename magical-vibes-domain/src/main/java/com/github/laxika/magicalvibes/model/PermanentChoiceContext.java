@@ -30,7 +30,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record PendingAuraPlacement() implements PermanentChoiceContext {}
 
     /** Panglacial Shinobi: choose the unblocked attacker returned for library ninjutsu. */
-    record LibraryNinjutsu(PendingInteraction.LibrarySearch search, Card card, String manaCost)
+    record LibraryNinjutsu(PendingInteraction.LibrarySearch search, Card card)
             implements PermanentChoiceContext {}
 
     /**
@@ -90,18 +90,13 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     }
 
     /** {@code ChoosePlayerEffect}: the chosen player becomes the resolving entry's CHOOSE step. */
-    record RecordChosenPlayer(java.util.List<UUID> playerIds) implements PermanentChoiceContext {}
+    record RecordChosenPlayer() implements PermanentChoiceContext {}
 
     /**
      * A {@code ChoosePlayerEffect} chosen with the targets ({@code chosenWithTargets()}): the answer is fixed on
      * {@code entry}, the ability just put on the stack, before anyone gets priority (CR 601.2c, 602.2b).
      */
-    record ChosenWithTargetsPlayer(StackEntry entry, com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect effect,
-                                   java.util.List<UUID> playerIds) implements PermanentChoiceContext {
-        public ChosenWithTargetsPlayer {
-            playerIds = java.util.List.copyOf(playerIds);
-        }
-    }
+    record ChosenWithTargetsPlayer(StackEntry entry, com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect effect) implements PermanentChoiceContext {}
 
     /**
      * The controller chooses which opponent "an opponent" is in the middle of a resolution (CR 608.2d);
@@ -210,9 +205,9 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             }
 
     /** Legend rule: {@code candidateIds} are the non-exempt same-named legends; all but the kept one leave. */
-    record LegendRule(String cardName, List<UUID> candidateIds) implements PermanentChoiceContext {
-        public LegendRule(String cardName) {
-            this(cardName, List.of());
+    record LegendRule(List<UUID> candidateIds) implements PermanentChoiceContext {
+        public LegendRule() {
+            this(List.of());
         }
     }
 
@@ -221,9 +216,9 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      * entry's RETURN step ({@code ReturnPermanentControlledByPlayerToHandEffect}), so the returned permanent is added
      * to that step's result.
      */
-    record BounceCreature(UUID bouncingPlayerId, boolean recordsStep) implements PermanentChoiceContext {
-        public BounceCreature(UUID bouncingPlayerId) {
-            this(bouncingPlayerId, false);
+    record BounceCreature(boolean recordsStep) implements PermanentChoiceContext {
+        public BounceCreature() {
+            this(false);
         }
     }
 
@@ -317,24 +312,23 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record PlayersAskedPermanent(UUID playerId) implements PermanentChoiceContext {}
 
     /** The chosen creature is destroyed, or exiled instead when {@code exile} is true (Doomfall). */
-    record DestroyChosenCreature(UUID choosingPlayerId, String sourceCardName, boolean exile,
+    record DestroyChosenCreature(String sourceCardName, boolean exile,
                                  boolean cannotBeRegenerated, UUID sourcePermanentId, Card sourceCard)
             implements PermanentChoiceContext {
-                        public DestroyChosenCreature(UUID choosingPlayerId, String sourceCardName, boolean exile,
+        public DestroyChosenCreature(String sourceCardName, boolean exile,
                                      boolean cannotBeRegenerated) {
-            this(choosingPlayerId, sourceCardName, exile, cannotBeRegenerated, null, null);
+            this(sourceCardName, exile, cannotBeRegenerated, null, null);
         }
 
-        public DestroyChosenCreature(UUID choosingPlayerId, String sourceCardName, boolean exile,
+        public DestroyChosenCreature(String sourceCardName, boolean exile,
                                      UUID sourcePermanentId, Card sourceCard) {
-            this(choosingPlayerId, sourceCardName, exile, false, sourcePermanentId, sourceCard);
+            this(sourceCardName, exile, false, sourcePermanentId, sourceCard);
         }
-
     }
 
     /** The controller chooses the opponent who will choose a creature type as a permanent enters. */
     record ChooseOpponentForSubtype(UUID controllerId, UUID permanentId,
-                                    List<CardSubtype> allowedSubtypes, boolean landPlay)
+                                    List<CardSubtype> allowedSubtypes)
             implements PermanentChoiceContext {
         public ChooseOpponentForSubtype {
             allowedSubtypes = allowedSubtypes == null ? List.of() : List.copyOf(allowedSubtypes);
@@ -346,7 +340,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             implements PermanentChoiceContext {}
 
     /** Balduvian Warlord's controller chooses an attacking creature for the removed blocker to block. */
-    record BalduvianWarlordChoosesAttacker(UUID blockerId, String sourceCardName)
+    record BalduvianWarlordChoosesAttacker(UUID blockerId)
             implements PermanentChoiceContext {}
 
     /** Demonstrate: the controller chooses the opponent who gets the second spell copy. */
@@ -377,18 +371,13 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                              UUID firstPermanentId, UUID secondPermanentId) implements PermanentChoiceContext {}
 
     /** A resolving effect asks its controller which of its chosen targets receives a counter. */
-    record PutCounterOnEitherTarget(Card sourceCard, UUID controllerId, CounterType counterType,
-                                    List<UUID> targetIds) implements PermanentChoiceContext {
-        public PutCounterOnEitherTarget {
-            targetIds = List.copyOf(targetIds);
-        }
-    }
+    record PutCounterOnEitherTarget(UUID controllerId, CounterType counterType) implements PermanentChoiceContext {}
 
     /**
      * A controller accepted an upkeep "you may sacrifice" choice and is picking which permanent;
      * the sacrifice puts {@code counterType} on {@code sourcePermanentId}.
      */
-    record MaySacrificeForCounterOnSource(UUID controllerId, UUID sourcePermanentId, Card sourceCard,
+    record MaySacrificeForCounterOnSource(UUID controllerId, UUID sourcePermanentId,
                                           CounterType counterType, DynamicAmount counterAmount) implements PermanentChoiceContext {
                     }
 
@@ -406,7 +395,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      * payment. {@code remaining} is how much of the cost is left to choose; at zero or less the cost is paid and its
      * payer may choose more (crew's creatures, CR 702.122a) or themselves to stop.
      */
-    record ActivatedAbilityCostChoice(UUID activatingPlayerId, UUID sourcePermanentId, CardEffect costEffect,
+    record ActivatedAbilityCostChoice(UUID sourcePermanentId, CardEffect costEffect,
                                       int remaining) implements PermanentChoiceContext {}
 
     /** An activated ability whose second target is chosen by the opponent controlling the first target. */
@@ -439,7 +428,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      * {@code ChooseDamageSourceEffect}: the chosen source of damage (a permanent, a spell or another object CR 609.7a
      * names) becomes the resolving entry's CHOOSE step.
      */
-    record RecordChosenDamageSource(com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect effect)
+    record RecordChosenDamageSource()
             implements PermanentChoiceContext {}
 
 
@@ -485,15 +474,10 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             implements PermanentChoiceContext {}
 
     /**
-     * The controller of a spell whose mode "an opponent chooses" picks which of {@code opponentIds} chooses it
+     * The controller of a spell whose mode "an opponent chooses" picks which opponent chooses it
      * (CR 700.2e). {@code stackEntryId} is the spell's {@link StackEntry#getTargetableId()}.
      */
-    record ModeChoosingOpponent(UUID stackEntryId, List<UUID> opponentIds) implements PermanentChoiceContext {
-
-        public ModeChoosingOpponent {
-            opponentIds = List.copyOf(opponentIds);
-        }
-    }
+    record ModeChoosingOpponent(UUID stackEntryId) implements PermanentChoiceContext {}
 
     /** "If this permanent would enter, sacrifice a [permanent] instead. If you do, put it onto the
      *  battlefield. If you don't, put it into its owner's graveyard." (Balduvian Trading Post.) The
@@ -530,7 +514,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      * Esix: choose the creature whose copiable characteristics the replacement creates; the copies get the replaced
      * creation's {@code instructions}.
      */
-    record EsixCreatureChoice(UUID controllerId, Card sourceCard, StackEntry resolvingEntry,
+    record EsixCreatureChoice(UUID controllerId, StackEntry resolvingEntry,
                               int amount, UUID excludedPermanentId, SubstituteTokenInstructions instructions)
             implements PermanentChoiceContext {}
 
@@ -755,7 +739,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record ChooseOwnCreatureGrantKeyword(Keyword keyword) implements PermanentChoiceContext {}
 
     /** Kathril: choose a controlled creature for the current graveyard keyword counter. */
-    record KathrilKeywordCounterChoice(Card sourceCard, UUID controllerId, UUID sourcePermanentId,
+    record KathrilKeywordCounterChoice(UUID controllerId,
                                        CounterType counterType, List<CounterType> remainingCounterTypes,
                                        int countersPlaced) implements PermanentChoiceContext {
         public KathrilKeywordCounterChoice {

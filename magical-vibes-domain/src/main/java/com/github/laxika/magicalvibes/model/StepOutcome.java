@@ -52,14 +52,13 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
                           Map<ManaColor, Integer> manaByColor, List<Choice> choices, List<Flip> flips) {
 
     /**
-     * One coin of a flip step flipped for an object or a player: who flipped it, the permanent or player it was flipped
+     * One coin of a flip step flipped for an object or a player: the permanent or player it was flipped
      * for ("flip a coin for each opponent you have", "each player flips a coin": the flipper), and whether it came up
      * heads, which for a flip its player wins or loses is a won flip (CR 705.2).
      */
-    public record Flip(UUID flipperId, UUID forId, boolean heads) {
+    public record Flip(UUID forId, boolean heads) {
 
         public Flip {
-            Objects.requireNonNull(flipperId, "flipperId");
             Objects.requireNonNull(forId, "forId");
         }
     }

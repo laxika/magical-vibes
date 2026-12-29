@@ -252,7 +252,7 @@ class OrderPickCoinAndCounterContinuationsTest {
             UUID creatureId = UUID.randomUUID();
             CombatResult result = mock(CombatResult.class);
             when(combatDamageService.resolveCombatDamage(gameData)).thenReturn(result);
-            var choice = new ChoiceContext.CombatDamageAssignmentModeChoice(creatureId, alice.getId());
+            var choice = new ChoiceContext.CombatDamageAssignmentModeChoice(creatureId);
 
             Epilogue ending = continuation.apply(gameData, alice, choice, answer(choice,
                     List.of(ChoiceContext.CombatDamageAssignmentModeChoice.MANA_VALUE,
@@ -384,7 +384,7 @@ class OrderPickCoinAndCounterContinuationsTest {
         @Test
         @DisplayName("A counter label naming none of the record's kinds is refused before the prompt is cleared")
         void refusesUnknownCounterLabel() {
-            var choice = new ChoiceContext.RemoveOneCounterChoice(UUID.randomUUID(), alice.getId(), "Source",
+            var choice = new ChoiceContext.RemoveOneCounterChoice(UUID.randomUUID(), alice.getId(),
                     List.of(CounterType.CHARGE), false);
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, choice,
@@ -399,7 +399,7 @@ class OrderPickCoinAndCounterContinuationsTest {
             Permanent target = new Permanent(new Card());
             target.setCounterCount(CounterType.CHARGE, 2);
             when(gameQueryService.findPermanentById(gameData, target.getId())).thenReturn(target);
-            var choice = new ChoiceContext.RemoveOneCounterChoice(target.getId(), alice.getId(), "Source",
+            var choice = new ChoiceContext.RemoveOneCounterChoice(target.getId(), alice.getId(),
                     List.of(CounterType.CHARGE), false);
 
             Epilogue ending = continuation.apply(gameData, alice, choice,
@@ -440,7 +440,7 @@ class OrderPickCoinAndCounterContinuationsTest {
         @DisplayName("A skipped counter action checks no state and ends as the default does")
         void skippedActionEnds() {
             var choice = new ChoiceContext.AdjustChosenCounterActionChoice(UUID.randomUUID(),
-                    com.github.laxika.magicalvibes.model.Zone.BATTLEFIELD, alice.getId(), "Source",
+                    com.github.laxika.magicalvibes.model.Zone.BATTLEFIELD, alice.getId(),
                     CounterType.CHARGE, true);
 
             Epilogue ending = continuation.apply(gameData, alice, choice,

@@ -267,12 +267,11 @@ public sealed interface SpellEvent extends RulesEvent {
      * target (CR 608.2b), so its own effects count it ("if this is the third time this ability has resolved this turn").
      *
      * @param sourcePermanentId the permanent whose ability it is, or {@code null} for an ability of no permanent
-     * @param controllerId      the ability's controller
      * @param effects           the ability's effects as it began to resolve
      * @param abilityKey        which of the source's abilities it is, for one that counts its own resolutions
      *                          ({@code StackEntry.getResolutionCountKey()}); {@code null} for any other
      */
-    record AbilityResolved(UUID sourcePermanentId, UUID controllerId, List<CardEffect> effects, String abilityKey)
+    record AbilityResolved(UUID sourcePermanentId, List<CardEffect> effects, String abilityKey)
             implements SpellEvent {
 
         public AbilityResolved {

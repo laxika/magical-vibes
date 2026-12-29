@@ -57,7 +57,7 @@ class BlockHistoryTest {
     @DisplayName("An attacker made blocked with no creature blocking it wasn't blocked by a creature")
     void blockedWithoutBlockers() {
         TurnHistory history = TurnHistory.EMPTY.append(new BlockEvent(BlockEvent.Kind.WITHOUT_BLOCKERS,
-                attackingPlayer, null, List.of(), List.of(attacker), List.of(), true, false), attackingPlayer);
+                attackingPlayer, null, List.of(), List.of(attacker), List.of(), false), attackingPlayer);
 
         assertThat(BlockHistory.wasBlocked(history, attacker)).isFalse();
         assertThat(BlockHistory.blockedOrWasBlocked(history, attacker)).isFalse();
@@ -81,7 +81,7 @@ class BlockHistoryTest {
         BlockEvent.Combatant elf = new BlockEvent.Combatant(Set.of(CardSubtype.ELF), Set.of(CardColor.GREEN));
         TurnHistory history = TurnHistory.EMPTY.append(new BlockEvent(BlockEvent.Kind.DECLARED, attackingPlayer,
                 defendingPlayer, List.of(new BlockEvent.Block(blocker, attacker, elf, zombie)), List.of(attacker),
-                List.of(), true, false), attackingPlayer);
+                List.of(), false), attackingPlayer);
 
         assertThat(BlockHistory.blockedOrWasBlockedBy(history, blocker, c -> c.hasSubtype(CardSubtype.ZOMBIE)))
                 .isTrue();
@@ -100,7 +100,7 @@ class BlockHistoryTest {
         BlockEvent.Combatant changeling = new BlockEvent.Combatant(Set.copyOf(CardSubtype.creatureTypes()), Set.of());
         TurnHistory history = TurnHistory.EMPTY.append(new BlockEvent(BlockEvent.Kind.DECLARED, attackingPlayer,
                 defendingPlayer, List.of(new BlockEvent.Block(blocker, attacker, changeling, null)),
-                List.of(attacker), List.of(), true, false), attackingPlayer);
+                List.of(attacker), List.of(), false), attackingPlayer);
 
         assertThat(BlockHistory.blockedOrWasBlockedBy(history, attacker, c -> c.hasSubtype(CardSubtype.ZOMBIE)))
                 .isTrue();
@@ -111,6 +111,6 @@ class BlockHistoryTest {
 
     private BlockEvent block(BlockEvent.Kind kind, UUID blockerId, UUID attackerId) {
         return new BlockEvent(kind, attackingPlayer, defendingPlayer, List.of(new BlockEvent.Block(blockerId,
-                attackerId)), List.of(attackerId), List.of(), true, false);
+                attackerId)), List.of(attackerId), List.of(), false);
     }
 }

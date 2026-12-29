@@ -23,10 +23,10 @@ class AbilityResolutionHistoryTest {
     @DisplayName("Only the resolutions of the permanent's abilities that count their resolutions are counted")
     void countsResolutionCountingAbilitiesOfThePermanent() {
         TurnHistory history = TurnHistory.EMPTY
-                .append(new SpellEvent.AbilityResolved(source, controller, List.of(counted), "a"), controller)
-                .append(new SpellEvent.AbilityResolved(source, controller, List.of(uncounted), null), controller)
-                .append(new SpellEvent.AbilityResolved(UUID.randomUUID(), controller, List.of(counted), "a"), controller)
-                .append(new SpellEvent.AbilityResolved(source, controller, List.of(counted), "a"), controller);
+                .append(new SpellEvent.AbilityResolved(source, List.of(counted), "a"), controller)
+                .append(new SpellEvent.AbilityResolved(source, List.of(uncounted), null), controller)
+                .append(new SpellEvent.AbilityResolved(UUID.randomUUID(), List.of(counted), "a"), controller)
+                .append(new SpellEvent.AbilityResolved(source, List.of(counted), "a"), controller);
 
         assertThat(AbilityResolutionHistory.countedResolutions(history, source)).isEqualTo(2);
         assertThat(AbilityResolutionHistory.countedResolutions(history, null)).isZero();
@@ -37,13 +37,13 @@ class AbilityResolutionHistoryTest {
     @DisplayName("Each of a permanent's resolution-counting abilities counts only its own resolutions")
     void countsEachAbilityOnItsOwn() {
         TurnHistory history = TurnHistory.EMPTY
-                .append(new SpellEvent.AbilityResolved(source, controller, List.of(counted), "a"), controller)
-                .append(new SpellEvent.AbilityResolved(source, controller, List.of(counted), "a"), controller)
-                .append(new SpellEvent.AbilityResolved(source, controller, List.of(counted), "b"), controller);
+                .append(new SpellEvent.AbilityResolved(source, List.of(counted), "a"), controller)
+                .append(new SpellEvent.AbilityResolved(source, List.of(counted), "a"), controller)
+                .append(new SpellEvent.AbilityResolved(source, List.of(counted), "b"), controller);
 
         assertThat(AbilityResolutionHistory.countedResolutions(history, source)).isEqualTo(1);
         assertThat(AbilityResolutionHistory.countedResolutions(history.append(
-                new SpellEvent.AbilityResolved(source, controller, List.of(counted), "a"), controller), source))
+                new SpellEvent.AbilityResolved(source, List.of(counted), "a"), controller), source))
                 .isEqualTo(3);
     }
 }

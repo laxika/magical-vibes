@@ -68,7 +68,7 @@ public class PutCappedCountersOnSourceEffectHandler implements NormalEffectHandl
             gameData.rerunCurrentEffectAfterInteraction = true;
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     entry.getControllerId(), null, null,
-                    new ChoiceContext.CappedCounterAmountChoice(source.getId()),
+                    new ChoiceContext.CappedCounterAmountChoice(),
                     ChoiceOption.plain(IntStream.rangeClosed(0, maximum).mapToObj(Integer::toString).toList()),
                     GameText.builder().text("Choose how many counters to put on ")
                             .ref(FaceDownVisibility.ref(gameData, source)).text(".").build()));

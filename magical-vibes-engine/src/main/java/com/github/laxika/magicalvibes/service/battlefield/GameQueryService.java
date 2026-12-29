@@ -2925,9 +2925,8 @@ public class GameQueryService {
      *                     static ability, or the floating effect's id
      * @param sourceName   the source in prompt labels, a face-down permanent named only to the players who may look
      *                     at it (CR 708.5); {@code null} for a floating effect with no source name
-     * @param controllerId the player the effect's "you" means
      */
-    public record LandManaColorReplacement(String key, GameText sourceName, UUID controllerId,
+    public record LandManaColorReplacement(String key, GameText sourceName,
                                            ReplaceLandManaWithColorEffect effect) {}
 
     /**
@@ -2956,7 +2955,7 @@ public class GameQueryService {
                             && replacement.duration() == null
                             && landManaReplacementApplies(gameData, replacement, playerId, land, tapperId, false)) {
                         replacements.add(new LandManaColorReplacement(source.getId() + ":" + i,
-                                GameText.of(FaceDownVisibility.ref(gameData, source)), playerId, replacement));
+                                GameText.of(FaceDownVisibility.ref(gameData, source)), replacement));
                     }
                 }
             }
@@ -2973,7 +2972,7 @@ public class GameQueryService {
                 if (landManaReplacementApplies(gameData, replacement, floating.controllerId(), land, tapperId,
                         onLand)) {
                     replacements.add(new LandManaColorReplacement(floating.id().toString(),
-                            FaceDownVisibility.effectSource(gameData, floating), floating.controllerId(), replacement));
+                            FaceDownVisibility.effectSource(gameData, floating), replacement));
                 }
             }
         }
@@ -7344,11 +7343,11 @@ public class GameQueryService {
 
     /** A static-effect source with the CR 613.7 ordering key used by {@link #assembleStaticBonus}. */
     private record StaticSource(Permanent permanent, UUID controllerId, boolean sameBattlefieldAsTarget,
-                                long timestamp, int position, boolean fromGraveyard, boolean fromStack) {
+                                long timestamp, boolean fromGraveyard, boolean fromStack) {
 
         StaticSource(Permanent permanent, UUID controllerId, boolean sameBattlefieldAsTarget,
-                     long timestamp, int position, boolean fromGraveyard) {
-            this(permanent, controllerId, sameBattlefieldAsTarget, timestamp, position, fromGraveyard, false);
+                     long timestamp, boolean fromGraveyard) {
+            this(permanent, controllerId, sameBattlefieldAsTarget, timestamp, fromGraveyard, false);
         }
     }
 
@@ -7376,13 +7375,13 @@ public class GameQueryService {
         private StaticSource forTarget(UUID targetControllerId) {
             boolean sameBattlefield = controllerId.equals(targetControllerId);
             if (permanent != null) {
-                return new StaticSource(permanent, controllerId, sameBattlefield, timestamp, position, false);
+                return new StaticSource(permanent, controllerId, sameBattlefield, timestamp, false);
             }
             if (spell != null) {
                 return new StaticSource(Permanent.forSpellOnStack(spell), controllerId, sameBattlefield,
-                        timestamp, position, false, true);
+                        timestamp, false, true);
             }
-            return new StaticSource(new Permanent(card), controllerId, sameBattlefield, timestamp, position,
+            return new StaticSource(new Permanent(card), controllerId, sameBattlefield, timestamp,
                     fromGraveyard);
         }
     }

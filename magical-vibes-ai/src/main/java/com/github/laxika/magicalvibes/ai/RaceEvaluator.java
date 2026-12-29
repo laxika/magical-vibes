@@ -30,12 +30,11 @@ public class RaceEvaluator {
      * @param aiClock          turns until AI kills opponent (Integer.MAX_VALUE if no damage)
      * @param opponentClock    turns until opponent kills AI (Integer.MAX_VALUE if no damage)
      * @param aiBoardDamage    total damage AI's creatures can deal per turn if all attack unblocked
-     * @param opponentBoardDamage total damage opponent's creatures can deal per turn
      * @param burnInHandDamage total burn-to-face damage in AI's hand (castable right now)
      * @param burnLethal       true if burn spells in hand can kill opponent right now
      */
     public record RaceState(int aiClock, int opponentClock,
-                            int aiBoardDamage, int opponentBoardDamage,
+                            int aiBoardDamage,
                             int burnInHandDamage, boolean burnLethal) {
 
         /**
@@ -80,7 +79,7 @@ public class RaceEvaluator {
         int burnDamage = calculateBurnInHandDamage(castableBurnCards);
         boolean burnLethal = burnDamage >= opponentLife;
 
-        return new RaceState(aiClock, opponentClock, aiBoardDamage, opponentBoardDamage,
+        return new RaceState(aiClock, opponentClock, aiBoardDamage,
                 burnDamage, burnLethal);
     }
 

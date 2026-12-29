@@ -137,7 +137,7 @@ class AuraAttachmentServiceTest {
 
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(aura);
             assertThat(result.removals()).containsExactly(
-                    new AuraAttachmentService.OrphanedAuraRemoval(aura.getCard(), player1Id, aura));
+                    new AuraAttachmentService.OrphanedAuraRemoval(player1Id, aura));
             verify(permanentRemovalService).placeDeparted(
                     gd, aura, player1Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
         }

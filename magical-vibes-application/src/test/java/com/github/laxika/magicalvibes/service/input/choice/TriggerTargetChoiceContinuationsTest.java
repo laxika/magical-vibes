@@ -146,7 +146,7 @@ class TriggerTargetChoiceContinuationsTest {
         @Test
         @DisplayName("The opponent who chooses a spell's mode is recorded, then the answer ends")
         void modeChooserRecorded() {
-            var context = new PermanentChoiceContext.ModeChoosingOpponent(UUID.randomUUID(), List.of(bob.getId()));
+            var context = new PermanentChoiceContext.ModeChoosingOpponent(UUID.randomUUID());
 
             assertThat(continuation.apply(gameData, alice, context, bob.getId()))
                     .isEqualTo(Epilogue.FINISH);

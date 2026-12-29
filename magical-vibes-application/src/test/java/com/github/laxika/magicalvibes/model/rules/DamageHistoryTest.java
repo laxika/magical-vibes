@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -52,7 +51,7 @@ class DamageHistoryTest {
             goblin.setSubtypes(List.of(CardSubtype.GOBLIN));
             UUID goblinId = UUID.randomUUID();
             TurnHistory history = TurnHistory.EMPTY.append(new DamageRecord(new DamageRecord.Source(goblinId,
-                    goblinId, goblin, "Goblin", Set.of(CardColor.RED), controller, null, false, false, false),
+                    goblinId, goblin, "Goblin", Set.of(CardColor.RED), controller, false, false, false),
                     DamageRecord.Recipient.player(opponent), 1, true, 0), active);
 
             assertThat(DamageHistory.any(history, DamageHistory.bySubtype(CardSubtype.GOBLIN))).isTrue();
@@ -178,14 +177,14 @@ class DamageHistoryTest {
 
     private static DamageRecord.Source source(UUID id, UUID controllerId, Card card) {
         return new DamageRecord.Source(id, id, card, card == null ? null : card.getName(), Set.of(), controllerId,
-                null, false, false, false);
+                false, false, false);
     }
 
     private static DamageRecord.Source redSpell(UUID controllerId) {
         Card spell = new Card();
         spell.setType(CardType.INSTANT);
         return new DamageRecord.Source(spell.getId(), null, spell, "Bolt", Set.of(CardColor.RED), controllerId,
-                StackEntryType.INSTANT_SPELL, false, true, false);
+                false, true, false);
     }
 
     private static DamageRecord.Recipient creature(UUID permanentId, UUID cardId) {
@@ -214,7 +213,7 @@ class DamageHistoryTest {
 
     private DamageRecord spellDamage(Card spell, int amount, boolean copy) {
         return new DamageRecord(new DamageRecord.Source(spell.getId(), null, spell, "Firebolt", Set.of(CardColor.RED),
-                controller, StackEntryType.SORCERY_SPELL, copy, true, false),
+                controller, copy, true, false),
                 DamageRecord.Recipient.player(opponent), amount, false, 0);
     }
 }

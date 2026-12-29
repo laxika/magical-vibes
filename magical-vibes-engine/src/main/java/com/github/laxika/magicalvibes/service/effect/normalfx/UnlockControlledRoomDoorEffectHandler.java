@@ -60,7 +60,7 @@ public class UnlockControlledRoomDoorEffectHandler implements NormalEffectHandle
         }
 
         ChoiceContext.UnlockRoomDoorChoice context = new ChoiceContext.UnlockRoomDoorChoice(
-                entry.getCard(), controllerId, choices, unlock.lockOrUnlock());
+                controllerId, choices, unlock.lockOrUnlock());
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 controllerId, null, null, context,
                 choices.stream().map(ChoiceContext.UnlockRoomDoorChoice.RoomDoor::option).toList(),

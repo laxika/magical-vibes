@@ -48,7 +48,7 @@ public class ChoosePlayerEffectHandler implements NormalEffectHandlerBean {
             record(gameData, entry, players.getFirst());
         } else if (players.size() > 1) {
             playerInputService.beginPlayerChoice(gameData, chooserId, players,
-                    new PermanentChoiceContext.RecordChosenPlayer(players),
+                    new PermanentChoiceContext.RecordChosenPlayer(),
                     GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
                             .text(" — choose " + choose.label() + ".").build());
         }
@@ -103,7 +103,7 @@ public class ChoosePlayerEffectHandler implements NormalEffectHandlerBean {
                 UUID chooserId = choose.chooser() == null ? entry.getControllerId()
                         : subjectResolutionService.player(gameData, entry, choose, choose.chooser());
                 playerInputService.beginPlayerChoice(gameData, chooserId, players,
-                        new PermanentChoiceContext.ChosenWithTargetsPlayer(entry, choose, players),
+                        new PermanentChoiceContext.ChosenWithTargetsPlayer(entry, choose),
                         GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
                                 .text(" — choose " + choose.label() + ".").build());
                 return;

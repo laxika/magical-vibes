@@ -165,8 +165,7 @@ public class PermanentSacrificePaymentSupport {
         Permanent permanentSnapshot = new Permanent(permanent);
         // Its subtypes as they were when it was sacrificed, including ones a permanent that may leave first granted.
         permanentSnapshot.setLastKnownSubtypes(Set.copyOf(gameQueryService.getEffectiveSubtypes(gameData, permanent)));
-        return new SacrificedPermanent(permanent.getId(),
-                permanentRemovalService.snapshotEffectivePermanentCard(gameData, permanent), permanentSnapshot,
+        return new SacrificedPermanent(permanentRemovalService.snapshotEffectivePermanentCard(gameData, permanent), permanentSnapshot,
                 gameQueryService.getPermanentManaValue(gameData, permanent),
                 gameQueryService.getEffectivePower(gameData, permanent),
                 gameQueryService.getEffectiveToughness(gameData, permanent));

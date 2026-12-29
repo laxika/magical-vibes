@@ -507,7 +507,7 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsDamageRecords() {
         UUID sourceId = UUID.randomUUID();
         DamageRecord.Source source = new DamageRecord.Source(sourceId, sourceId, null, null, Set.of(),
-                player1.getId(), null, false, false, false);
+                player1.getId(), false, false, false);
         DamageRecord dealt = new DamageRecord(source, DamageRecord.Recipient.player(player2.getId()), 3, true, 0);
         DamageHistoryFixtures.record(gd, dealt);
         CombatDamageState state = new CombatDamageState();

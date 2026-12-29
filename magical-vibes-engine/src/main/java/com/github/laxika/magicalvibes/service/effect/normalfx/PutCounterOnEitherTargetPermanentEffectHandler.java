@@ -49,8 +49,8 @@ public class PutCounterOnEitherTargetPermanentEffectHandler implements NormalEff
         }
 
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), targetIds,
-                new PermanentChoiceContext.PutCounterOnEitherTarget(entry.getCard(), entry.getControllerId(),
-                        counterEffect.counterType(), targetIds),
+                new PermanentChoiceContext.PutCounterOnEitherTarget(entry.getControllerId(),
+                        counterEffect.counterType()),
                 "Choose a " + (tokens ? "token" : "creature") + " to receive a "
                         + counterEffect.counterType().name().toLowerCase() + " counter.");
     }

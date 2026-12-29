@@ -209,7 +209,7 @@ public class CombatDamageService {
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     controllerId, null, null,
                     new com.github.laxika.magicalvibes.model.ChoiceContext.CombatDamageAssignmentModeChoice(
-                            creature.getId(), controllerId),
+                            creature.getId()),
                     ChoiceOption.plain(List.of(
                             com.github.laxika.magicalvibes.model.ChoiceContext.CombatDamageAssignmentModeChoice.MANA_VALUE,
                             com.github.laxika.magicalvibes.model.ChoiceContext.CombatDamageAssignmentModeChoice.TOUGHNESS)),

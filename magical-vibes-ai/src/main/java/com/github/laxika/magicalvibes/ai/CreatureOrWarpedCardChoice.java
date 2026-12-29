@@ -14,10 +14,9 @@ import java.util.UUID;
  * The AI's pick for a "choose a creature you control or a warped creature card you own in exile" additional
  * cast cost: the eligible object with the greatest power, since that power is what the spell scales with.
  *
- * @param objectId the chosen permanent or exiled card id
  * @param power    the power the spell will read from it (never negative)
  */
-record CreatureOrWarpedCardChoice(UUID objectId, int power) {
+record CreatureOrWarpedCardChoice(int power) {
 
     /** The greatest-power eligible object for {@code playerId}, or null when nothing qualifies. */
     static CreatureOrWarpedCardChoice best(GameData gameData, GameQueryService gameQueryService, UUID playerId) {
@@ -27,7 +26,7 @@ record CreatureOrWarpedCardChoice(UUID objectId, int power) {
                     || !playerId.equals(gameQueryService.findPermanentController(gameData, permanent.getId()))) {
                 continue;
             }
-            best = better(best, permanent.getId(), gameQueryService.getEffectivePower(gameData, permanent));
+            best = better(best, gameQueryService.getEffectivePower(gameData, permanent));
         }
         for (ExiledCardEntry exiled : gameData.exiledCards) {
             Card card = exiled.card();
@@ -35,14 +34,14 @@ record CreatureOrWarpedCardChoice(UUID objectId, int power) {
                     || !card.hasType(CardType.CREATURE) || !gameData.isWarpedExileStay(card.getId())) {
                 continue;
             }
-            best = better(best, card.getId(), card.getPower() == null ? 0 : card.getPower());
+            best = better(best, card.getPower() == null ? 0 : card.getPower());
         }
         return best;
     }
 
-    private static CreatureOrWarpedCardChoice better(CreatureOrWarpedCardChoice current, UUID objectId, int power) {
+    private static CreatureOrWarpedCardChoice better(CreatureOrWarpedCardChoice current, int power) {
         int clamped = Math.max(0, power);
         return current == null || clamped > current.power()
-                ? new CreatureOrWarpedCardChoice(objectId, clamped) : current;
+                ? new CreatureOrWarpedCardChoice(clamped) : current;
     }
 }

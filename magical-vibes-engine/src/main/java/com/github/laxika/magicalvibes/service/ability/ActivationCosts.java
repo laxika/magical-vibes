@@ -1116,8 +1116,7 @@ public class ActivationCosts {
             if (!forced) {
                 gameData.pendingActivation = new PendingActivation(context.payerId(), request, key);
                 playerInputService.beginPermanentChoice(gameData, context.payerId(), choosable,
-                        new PermanentChoiceContext.ActivatedAbilityCostChoice(context.payerId(),
-                                context.sourcePermanentId(), recordedAs, remaining),
+                        new PermanentChoiceContext.ActivatedAbilityCostChoice(context.sourcePermanentId(), recordedAs, remaining),
                         handler.prompt(cost, chosen, remaining));
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return null;
@@ -1146,8 +1145,7 @@ public class ActivationCosts {
                 gameData.pendingActivation = new PendingActivation(context.payerId(), request, key);
                 playerInputService.beginAnyTargetChoice(gameData, context.payerId(), extras,
                         List.of(context.payerId()),
-                        new PermanentChoiceContext.ActivatedAbilityCostChoice(context.payerId(),
-                                context.sourcePermanentId(), recordedAs, remaining),
+                        new PermanentChoiceContext.ActivatedAbilityCostChoice(context.sourcePermanentId(), recordedAs, remaining),
                         "Choose another creature to tap, or choose yourself to finish paying the cost.");
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return null;
@@ -1310,7 +1308,7 @@ public class ActivationCosts {
         GameData gameData = context.gameData();
         gameData.pendingActivation = new PendingActivation(context.payerId(), request, key);
         playerInputService.beginMultiPermanentChoice(gameData, context.payerId(), candidates, maximum,
-                new MultiPermanentChoiceContext.ActivatedAbilityCostPermanents(context.payerId(), fewest),
+                new MultiPermanentChoiceContext.ActivatedAbilityCostPermanents(fewest),
                 sourcePrompt(context, prompt));
         mutationCoordinator.invalidateAllPlayerViews(gameData);
         return null;

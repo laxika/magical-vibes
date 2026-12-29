@@ -2085,7 +2085,7 @@ public class Card {
             throw new IllegalArgumentException("A state trigger is the only condition of its ability: "
                     + ability.conditions());
         }
-        if (!(ability.conditions().getFirst().trigger() instanceof StateTrigger state) || !state.hasState()) {
+        if (!(ability.conditions().getFirst().trigger() instanceof StateTrigger state && state.hasState())) {
             throw new IllegalArgumentException("A state trigger needs its game state, as Triggers.state(predicate), "
                     + "sourceState, battlefieldHasAtMost or battlefieldHasAtLeast build it");
         }

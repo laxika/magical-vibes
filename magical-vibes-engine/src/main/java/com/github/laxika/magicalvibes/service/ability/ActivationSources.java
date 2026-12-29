@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
@@ -51,14 +50,13 @@ public class ActivationSources {
      * @param source       the request's source
      * @param card         the card whose ability is activated
      * @param permanent    the permanent whose ability it is, or {@code null} for a card that isn't on the battlefield
-     * @param spell        the spell on the stack whose ability it is, or {@code null}
      * @param controllerId the object's controller, or its owner when it has none (CR 602.2)
      * @param ownerId      the card's owner
      * @param useKey       the object a restriction on the ability's use counts (CR 602.5b), as it is now: the stay
      *                     it is activated from, even once a cost moves it (CR 400.7)
      * @param abilities    the activated abilities the object has in its zone, as the client lists them
      */
-    public record ResolvedSource(ActivationSource source, Card card, Permanent permanent, StackEntry spell,
+    public record ResolvedSource(ActivationSource source, Card card, Permanent permanent,
                                  UUID controllerId, UUID ownerId, ActivationUseKey useKey,
                                  List<ActivatedAbility> abilities) {
 
@@ -126,7 +124,7 @@ public class ActivationSources {
     public ResolvedSource ofPermanent(GameData gameData, Permanent permanent) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
         return new ResolvedSource(new ActivationSource.OnBattlefield(permanent.getId()), permanent.getCard(),
-                permanent, null, controllerId, ownerOf(gameData, permanent, controllerId),
+                permanent, controllerId, ownerOf(gameData, permanent, controllerId),
                 ActivationUseKey.ofPermanent(permanent.getId()), battlefieldAbilities(gameData, permanent));
     }
 
@@ -185,7 +183,7 @@ public class ActivationSources {
         return gameData.playerGraveyards.getOrDefault(source.ownerId(), List.of()).stream()
                 .filter(candidate -> candidate.getId().equals(source.cardId()))
                 .findFirst()
-                .map(card -> new ResolvedSource(source, card, null, null, source.ownerId(), source.ownerId(),
+                .map(card -> new ResolvedSource(source, card, null, source.ownerId(), source.ownerId(),
                         ActivationUseKey.ofCard(gameData, card.getId(), Zone.GRAVEYARD),
                         graveyardAbilities(gameData, card, source.ownerId())));
     }
@@ -210,7 +208,7 @@ public class ActivationSources {
         return gameData.playerHands.getOrDefault(source.ownerId(), List.of()).stream()
                 .filter(candidate -> candidate.getId().equals(source.cardId()))
                 .findFirst()
-                .map(card -> new ResolvedSource(source, card, null, null, source.ownerId(), source.ownerId(),
+                .map(card -> new ResolvedSource(source, card, null, source.ownerId(), source.ownerId(),
                         ActivationUseKey.ofCard(gameData, card.getId(), Zone.HAND),
                         handAbilities(gameData, card, source.ownerId())));
     }
@@ -256,7 +254,7 @@ public class ActivationSources {
      */
     private static Optional<ResolvedSource> findExiledCard(GameData gameData, ActivationSource.InExile source) {
         return Optional.ofNullable(gameData.findExiledCard(source.cardId()))
-                .map(exiled -> new ResolvedSource(source, exiled.card(), null, null, exiled.ownerId(),
+                .map(exiled -> new ResolvedSource(source, exiled.card(), null, exiled.ownerId(),
                         exiled.ownerId(), ActivationUseKey.ofCard(gameData, exiled.card().getId(), Zone.EXILE),
                         exiled.card().getActivatedAbilities(Zone.EXILE)));
     }
@@ -267,7 +265,7 @@ public class ActivationSources {
         return gameData.playerCommandZones.getOrDefault(source.ownerId(), List.of()).stream()
                 .filter(candidate -> candidate.getId().equals(source.cardId()))
                 .findFirst()
-                .map(card -> new ResolvedSource(source, card, null, null, source.ownerId(), source.ownerId(),
+                .map(card -> new ResolvedSource(source, card, null, source.ownerId(), source.ownerId(),
                         ActivationUseKey.ofCard(gameData, card.getId(), Zone.COMMAND),
                         card.getActivatedAbilities(Zone.COMMAND)));
     }
@@ -291,7 +289,7 @@ public class ActivationSources {
             throw new IllegalStateException("Emblem has no source card");
         }
         Card card = emblem.sourceCard();
-        return Optional.of(new ResolvedSource(source, card, null, null, emblem.controllerId(), emblem.controllerId(),
+        return Optional.of(new ResolvedSource(source, card, null, emblem.controllerId(), emblem.controllerId(),
                 new ActivationUseKey(card.getId(), Zone.COMMAND, emblem.timestamp()), emblem.activatedAbilities()));
     }
 
@@ -302,7 +300,7 @@ public class ActivationSources {
                 .filter(entry -> entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
                         && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY)
                 .findFirst()
-                .map(spell -> new ResolvedSource(source, spell.getCard(), null, spell, spell.getControllerId(),
+                .map(spell -> new ResolvedSource(source, spell.getCard(), null, spell.getControllerId(),
                         spell.getOwnerId(), ActivationUseKey.ofCard(gameData, spell.getCard().getId(), Zone.STACK),
                         TextChangeTransformer.transformActivatedAbilities(
                                 spell.getCard().getActivatedAbilities(Zone.STACK),
@@ -319,7 +317,7 @@ public class ActivationSources {
                     LibraryNinjutsuEffect libraryNinjutsu = libraryNinjutsuOf(card);
                     List<ActivatedAbility> abilities = libraryNinjutsu == null ? List.of()
                             : List.of(libraryNinjutsuAbility(card, libraryNinjutsu));
-                    return new ResolvedSource(source, card, null, null, source.ownerId(), source.ownerId(),
+                    return new ResolvedSource(source, card, null, source.ownerId(), source.ownerId(),
                             ActivationUseKey.ofCard(gameData, card.getId(), Zone.LIBRARY), abilities);
                 });
     }

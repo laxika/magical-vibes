@@ -256,7 +256,7 @@ public sealed interface CardChoiceContext {
      * {@code controllerId} controls and which then goes on entering with the other values.
      */
     record ExileAsBackFace(UUID enteringPermanentId, UUID controllerId, Card card, UUID targetId,
-                           boolean wasCastFromHand, int etbMode, int xValue, boolean kicked, List<UUID> targetIds)
+                           boolean wasCastFromHand, int etbMode, boolean kicked, List<UUID> targetIds)
             implements CardChoiceContext {
 
         public ExileAsBackFace {

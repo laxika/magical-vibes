@@ -67,7 +67,7 @@ public class BouncePermanentOnUpkeepEffectHandler implements NormalEffectHandler
         }
 
         playerInputService.beginPermanentChoice(gameData, choosingPlayerId, permanentIds,
-                new PermanentChoiceContext.BounceCreature(choosingPlayerId),
+                new PermanentChoiceContext.BounceCreature(),
                 bounceEffect.prompt());
     }
 }

@@ -76,7 +76,7 @@ public class MasterOfPredicamentsEffectHandler implements NormalEffectHandlerBea
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 context.guessingPlayerId(), null, null,
                 new ChoiceContext.MasterOfPredicamentsGuessChoice(
-                        controllerId, context.sourceCard(), chosen, threshold, context.ifNoSpellCast()),
+                        controllerId, chosen, threshold, context.ifNoSpellCast()),
                 List.of("Greater than " + threshold, threshold + " or less"),
                 context.sourceCard().getName() + " — Guess whether the chosen card's mana value is greater than "
                         + threshold + "."));

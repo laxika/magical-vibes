@@ -32,7 +32,6 @@ import com.github.laxika.magicalvibes.model.effect.SubtypeChoiceOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
@@ -769,7 +768,7 @@ public class PlayerInputService {
      */
     public void beginChooseModeChoice(GameData gameData, UUID controllerId, Card sourceCard,
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, UUID sourcePermanentId) {
-        beginChooseModeChoice(gameData, controllerId, sourceCard, effect, sourcePermanentId, false, List.of());
+        beginChooseModeChoice(gameData, controllerId, sourceCard, effect, sourcePermanentId, List.of());
     }
 
     /**
@@ -780,20 +779,14 @@ public class PlayerInputService {
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, UUID sourcePermanentId,
             Map<String, GameText> shownLabels) {
         beginChooseModeChoice(gameData, new ChoiceContext.ChooseModeChoice(sourceCard, controllerId, effect,
-                sourcePermanentId, false, List.of(), false, false, shownLabels));
+                sourcePermanentId, List.of(), false, false, shownLabels));
     }
 
     public void beginChooseModeChoice(GameData gameData, UUID controllerId, Card sourceCard,
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, UUID sourcePermanentId,
             List<String> chosenLabels) {
-        beginChooseModeChoice(gameData, controllerId, sourceCard, effect, sourcePermanentId, false, chosenLabels);
-    }
-
-    public void beginChooseModeChoice(GameData gameData, UUID controllerId, Card sourceCard,
-            com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, UUID sourcePermanentId,
-            boolean consumeMode, List<String> chosenLabels) {
         beginChooseModeChoice(gameData, new ChoiceContext.ChooseModeChoice(sourceCard, controllerId, effect,
-                sourcePermanentId, consumeMode, chosenLabels, false));
+                sourcePermanentId, chosenLabels, false));
     }
 
     /**
@@ -803,7 +796,7 @@ public class PlayerInputService {
     public void beginSecretChooseModeChoice(GameData gameData, UUID controllerId, Card sourceCard,
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, UUID sourcePermanentId) {
         beginChooseModeChoice(gameData, new ChoiceContext.ChooseModeChoice(sourceCard, controllerId, effect,
-                sourcePermanentId, false, List.of(), false, true));
+                sourcePermanentId, List.of(), false, true));
     }
 
     /**
@@ -813,7 +806,7 @@ public class PlayerInputService {
     public void beginVillainousChoice(GameData gameData, UUID facingPlayerId, Card sourceCard,
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, int time, int times) {
         beginChooseModeChoice(gameData, new ChoiceContext.ChooseModeChoice(sourceCard, facingPlayerId, effect,
-                null, false, List.of(), false),
+                null, List.of(), false),
                 " - Villainous choice" + (times > 1 ? " " + time + " of " + times : "") + ": choose one.");
     }
 
@@ -887,7 +880,7 @@ public class PlayerInputService {
                                 mode, List.of()))
                         .toList(), false, choicesRequired, choicesRequired, false);
         ChoiceContext.ChooseModeChoice ctx = new ChoiceContext.ChooseModeChoice(
-                sourceCard, controllerId, effect, sourcePermanentId, false, chosenLabels, true);
+                sourceCard, controllerId, effect, sourcePermanentId, chosenLabels, true);
         List<String> availableModes = modes.stream()
                 .filter(mode -> !ctx.chosenLabels().contains(mode))
                 .toList();
@@ -916,7 +909,7 @@ public class PlayerInputService {
                                 mode, List.of()))
                         .toList(), false, 1, 1, false);
         ChoiceContext.ChooseModeChoice ctx = new ChoiceContext.ChooseModeChoice(
-                sourceCard, controllerId, effect, sourcePermanentId, false, chosenLabels, true);
+                sourceCard, controllerId, effect, sourcePermanentId, chosenLabels, true);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 controllerId, sourcePermanentId, null, ctx, modes,
                 sourceCard.getName() + " - Choose one."));
@@ -1023,77 +1016,56 @@ public class PlayerInputService {
     }
 
     public void beginSubtypeChoice(GameData gameData, UUID playerId, UUID permanentId,
-                                   List<CardSubtype> allowedSubtypes, boolean landPlay) {
-        beginSubtypeChoice(gameData, playerId, permanentId, allowedSubtypes, landPlay,
-                "Choose a creature type.");
+                                   List<CardSubtype> allowedSubtypes) {
+        beginSubtypeChoice(gameData, playerId, permanentId, allowedSubtypes, "Choose a creature type.");
     }
 
     public void beginSubtypeChoice(GameData gameData, UUID playerId, UUID permanentId,
                                    SubtypeChoiceOnEnterEffect choiceEffect) {
-        if (choiceEffect instanceof ChooseSubtypeForSourceEffect chooseSubtype) {
+        if (choiceEffect instanceof ChooseSubtypeForSourceEffect) {
             beginSubtypeChoiceForSource(gameData, playerId, permanentId, choiceEffect.allowedSubtypes(),
                     choiceEffect.choicePrompt());
             return;
         }
         if (choiceEffect instanceof ChooseSubtypeOnEnterEffect chooseSubtype && chooseSubtype.opponentChooses()) {
-            beginSubtypeChoiceByOpponent(gameData, playerId, permanentId, choiceEffect.allowedSubtypes(), false);
+            beginSubtypeChoiceByOpponent(gameData, playerId, permanentId, choiceEffect.allowedSubtypes());
             return;
         }
         if (choiceEffect.writesToBuddyList()) {
             Permanent entering = gameQueryService.findPermanentById(gameData, permanentId);
             List<CardSubtype> choices = entering == null ? choiceEffect.allowedSubtypes()
                     : gameQueryService.effectiveCreatureSubtypes(gameData, entering).stream().toList();
-            beginSubtypeChoice(gameData, playerId, permanentId, choices, false,
+            beginSubtypeChoice(gameData, playerId, permanentId, choices,
                     choiceEffect.choicePrompt(), false, true);
             return;
         }
-        beginSubtypeChoice(gameData, playerId, permanentId, choiceEffect.allowedSubtypes(), false,
-                choiceEffect.choicePrompt());
-    }
-
-    public void beginSubtypeChoice(GameData gameData, UUID playerId, UUID permanentId,
-                                   SubtypeChoiceOnEnterEffect choiceEffect, boolean landPlay) {
-        if (choiceEffect instanceof ChooseSubtypeForSourceEffect chooseSubtype) {
-            beginSubtypeChoiceForSource(gameData, playerId, permanentId, choiceEffect.allowedSubtypes(),
-                    choiceEffect.choicePrompt());
-            return;
-        }
-        if (choiceEffect instanceof ChooseSubtypeOnEnterEffect chooseSubtype && chooseSubtype.opponentChooses()) {
-            beginSubtypeChoiceByOpponent(gameData, playerId, permanentId, choiceEffect.allowedSubtypes(), landPlay);
-            return;
-        }
-        if (choiceEffect.writesToBuddyList()) {
-            beginSubtypeChoice(gameData, playerId, permanentId, choiceEffect.allowedSubtypes(), landPlay,
-                    choiceEffect.choicePrompt(), false, true);
-            return;
-        }
-        beginSubtypeChoice(gameData, playerId, permanentId, choiceEffect.allowedSubtypes(), landPlay,
+        beginSubtypeChoice(gameData, playerId, permanentId, choiceEffect.allowedSubtypes(),
                 choiceEffect.choicePrompt());
     }
 
     public void beginPregameSubtypeChoice(GameData gameData, UUID playerId, UUID permanentId,
                                           SubtypeChoiceOnEnterEffect choiceEffect) {
-        beginSubtypeChoice(gameData, playerId, permanentId, choiceEffect.allowedSubtypes(), false,
+        beginSubtypeChoice(gameData, playerId, permanentId, choiceEffect.allowedSubtypes(),
                 choiceEffect.choicePrompt(), true);
     }
 
     private void beginSubtypeChoice(GameData gameData, UUID playerId, UUID permanentId,
-                                    List<CardSubtype> allowedSubtypes, boolean landPlay, String prompt) {
-        beginSubtypeChoice(gameData, playerId, permanentId, allowedSubtypes, landPlay, prompt, false);
+                                    List<CardSubtype> allowedSubtypes, String prompt) {
+        beginSubtypeChoice(gameData, playerId, permanentId, allowedSubtypes, prompt, false);
     }
 
     private void beginSubtypeChoice(GameData gameData, UUID playerId, UUID permanentId,
-                                    List<CardSubtype> allowedSubtypes, boolean landPlay, String prompt,
+                                    List<CardSubtype> allowedSubtypes, String prompt,
                                     boolean continueGameStart) {
-        beginSubtypeChoice(gameData, playerId, permanentId, allowedSubtypes, landPlay, prompt,
+        beginSubtypeChoice(gameData, playerId, permanentId, allowedSubtypes, prompt,
                 continueGameStart, false);
     }
 
     private void beginSubtypeChoice(GameData gameData, UUID playerId, UUID permanentId,
-                                    List<CardSubtype> allowedSubtypes, boolean landPlay, String prompt,
+                                    List<CardSubtype> allowedSubtypes, String prompt,
                                     boolean continueGameStart, boolean buddyListChoice) {
         ChoiceContext.SubtypeChoice choiceContext =
-                new ChoiceContext.SubtypeChoice(permanentId, landPlay, continueGameStart, buddyListChoice);
+                new ChoiceContext.SubtypeChoice(permanentId, continueGameStart, buddyListChoice);
         beginSubtypeChoice(gameData, playerId, choiceContext, allowedSubtypes, prompt);
     }
 
@@ -1157,7 +1129,7 @@ public class PlayerInputService {
     }
 
     private void beginSubtypeChoiceByOpponent(GameData gameData, UUID controllerId, UUID permanentId,
-                                              List<CardSubtype> allowedSubtypes, boolean landPlay) {
+                                              List<CardSubtype> allowedSubtypes) {
         List<UUID> opponents = gameData.orderedPlayerIds.stream()
                 .filter(playerId -> !playerId.equals(controllerId))
                 .toList();
@@ -1165,13 +1137,12 @@ public class PlayerInputService {
             return;
         }
         if (opponents.size() == 1) {
-            beginSubtypeChoice(gameData, opponents.getFirst(), permanentId, allowedSubtypes, landPlay);
+            beginSubtypeChoice(gameData, opponents.getFirst(), permanentId, allowedSubtypes);
             return;
         }
 
         beginPlayerChoice(gameData, controllerId, opponents,
-                new PermanentChoiceContext.ChooseOpponentForSubtype(controllerId, permanentId, allowedSubtypes,
-                        landPlay),
+                new PermanentChoiceContext.ChooseOpponentForSubtype(controllerId, permanentId, allowedSubtypes),
                 "Choose an opponent to choose a creature type.");
     }
 
@@ -1198,7 +1169,7 @@ public class PlayerInputService {
 
     public void beginSpellCreatureTypeChoice(GameData gameData, UUID playerId,
                                              Set<CardSubtype> excludedSubtypes) {
-        ChoiceContext.SpellCreatureTypeChoice choiceContext = new ChoiceContext.SpellCreatureTypeChoice(playerId);
+        ChoiceContext.SpellCreatureTypeChoice choiceContext = new ChoiceContext.SpellCreatureTypeChoice();
 
         List<String> creatureTypes = CardSubtype.rulesCreatureTypes().stream()
                 .filter(s -> !excludedSubtypes.contains(s))
@@ -1214,7 +1185,7 @@ public class PlayerInputService {
     /** Asks {@code playerId} to choose a planeswalker type for the resolving spell or ability. */
     public void beginSpellPlaneswalkerTypeChoice(GameData gameData, UUID playerId) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, new ChoiceContext.SpellPlaneswalkerTypeChoice(playerId),
+                playerId, null, null, new ChoiceContext.SpellPlaneswalkerTypeChoice(),
                 CardSubtype.planeswalkerTypes().stream().map(CardSubtype::name).toList(),
                 "Choose a planeswalker type."));
         log.info("Game {} - Awaiting {} to choose a planeswalker type", gameData.id,
@@ -1223,7 +1194,7 @@ public class PlayerInputService {
 
     public void beginSpellNonbasicLandTypeChoice(GameData gameData, UUID playerId) {
         ChoiceContext.SpellNonbasicLandTypeChoice choiceContext =
-                new ChoiceContext.SpellNonbasicLandTypeChoice(playerId);
+                new ChoiceContext.SpellNonbasicLandTypeChoice();
         List<String> landTypes = CardSubtype.rulesLandTypes().stream()
                 .filter(subtype -> !CardSubtype.basicLandTypes().contains(subtype))
                 .map(CardSubtype::name)
@@ -1236,7 +1207,7 @@ public class PlayerInputService {
     }
 
     public void beginSpellCardTypeChoice(GameData gameData, UUID playerId, List<CardType> allowedTypes) {
-        ChoiceContext.SpellCardTypeChoice choiceContext = new ChoiceContext.SpellCardTypeChoice(playerId);
+        ChoiceContext.SpellCardTypeChoice choiceContext = new ChoiceContext.SpellCardTypeChoice();
         List<String> cardTypes = allowedTypes.stream()
                 .filter(type -> type != CardType.EMBLEM)
                 .map(CardType::name)
@@ -1253,7 +1224,7 @@ public class PlayerInputService {
                                            BattlefieldEntryRequest entryRequest) {
         Card card = entryRequest.permanent().getCard();
         ChoiceContext.CardTypeOnEnterChoice choiceContext =
-                new ChoiceContext.CardTypeOnEnterChoice(card, playerId, excludedTypes, entryRequest);
+                new ChoiceContext.CardTypeOnEnterChoice(card, excludedTypes, entryRequest);
         List<String> cardTypes = Arrays.stream(CardType.values())
                 .filter(type -> type != CardType.EMBLEM && !excludedTypes.contains(type))
                 .map(CardType::name)
@@ -1287,7 +1258,7 @@ public class PlayerInputService {
     }
 
     public void beginSpellColorChoice(GameData gameData, UUID playerId) {
-        ChoiceContext.SpellColorChoice choiceContext = new ChoiceContext.SpellColorChoice(playerId);
+        ChoiceContext.SpellColorChoice choiceContext = new ChoiceContext.SpellColorChoice();
         List<String> colors = List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN");
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 playerId, null, null, choiceContext, colors, "Choose a color."));
@@ -1297,7 +1268,7 @@ public class PlayerInputService {
     }
 
     public void beginSpellNumberChoice(GameData gameData, UUID playerId, List<Integer> choices) {
-        ChoiceContext.SpellNumberChoice choiceContext = new ChoiceContext.SpellNumberChoice(playerId);
+        ChoiceContext.SpellNumberChoice choiceContext = new ChoiceContext.SpellNumberChoice();
         List<String> numbers = choices.stream().distinct().map(String::valueOf).toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 playerId, null, null, choiceContext, numbers, "Choose a number."));
@@ -1306,7 +1277,7 @@ public class PlayerInputService {
     }
 
     public void beginSpellNumberChoice(GameData gameData, UUID playerId, int minNumber, int maxNumber) {
-        ChoiceContext.SpellNumberChoice choiceContext = new ChoiceContext.SpellNumberChoice(playerId);
+        ChoiceContext.SpellNumberChoice choiceContext = new ChoiceContext.SpellNumberChoice();
         List<String> numbers = java.util.stream.IntStream.rangeClosed(minNumber, maxNumber)
                 .mapToObj(Integer::toString)
                 .toList();
@@ -1320,7 +1291,7 @@ public class PlayerInputService {
 
     public void beginSpellManaValueParityChoice(GameData gameData, UUID playerId) {
         ChoiceContext.SpellManaValueParityChoice choiceContext =
-                new ChoiceContext.SpellManaValueParityChoice(playerId);
+                new ChoiceContext.SpellManaValueParityChoice();
         List<String> options = List.of("ODD", "EVEN");
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 playerId, null, null, choiceContext, options, "Choose odd or even."));
@@ -1459,7 +1430,7 @@ public class PlayerInputService {
                                                      CounterType counterType, boolean optional) {
         ChoiceContext.AdjustChosenCounterActionChoice context =
                 new ChoiceContext.AdjustChosenCounterActionChoice(
-                        targetId, targetZone, playerId, sourceCardName, counterType, optional);
+                        targetId, targetZone, playerId, counterType, optional);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 playerId, null, null, context, context.options(),
                 sourceCardName + " — Add or remove a "
@@ -1479,7 +1450,7 @@ public class PlayerInputService {
     public void beginAddAnotherCounterTypeChoice(GameData gameData, UUID playerId, UUID targetId,
                                                   String sourceCardName, List<CounterType> counterTypes) {
         ChoiceContext.AddAnotherCounterTypeChoice context = new ChoiceContext.AddAnotherCounterTypeChoice(
-                targetId, playerId, sourceCardName, counterTypes, List.of());
+                targetId, counterTypes, List.of());
         List<String> options = context.options();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 playerId, null, null, context, options,
@@ -1551,7 +1522,7 @@ public class PlayerInputService {
                                              GameText sourceName, List<CounterType> counterTypes,
                                              boolean requireControl) {
         ChoiceContext.RemoveOneCounterChoice context = new ChoiceContext.RemoveOneCounterChoice(
-                targetId, playerId, sourceName.renderPublic(), counterTypes, requireControl);
+                targetId, playerId, counterTypes, requireControl);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 playerId, null, null, context, ChoiceOption.plain(context.options()),
                 GameText.builder().append(sourceName).text(" — Choose a counter to remove.").build()));
@@ -1562,7 +1533,7 @@ public class PlayerInputService {
                                            UUID targetId, String sourceCardName,
                                            List<CounterType> counterTypes) {
         ChoiceContext.MoveOneCounterChoice context = new ChoiceContext.MoveOneCounterChoice(
-                sourcePermanentId, targetId, playerId, sourceCardName, counterTypes);
+                sourcePermanentId, targetId, counterTypes);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 playerId, null, null, context, context.options(),
                 sourceCardName + " — Choose a counter to move."));
@@ -1597,8 +1568,8 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a base power and toughness", gameData.id, playerName);
     }
 
-    public void beginPermanentTypeChoice(GameData gameData, UUID playerId, GraveyardChoiceDestination destination) {
-        ChoiceContext.PermanentTypeChoice choiceContext = new ChoiceContext.PermanentTypeChoice(playerId, destination);
+    public void beginPermanentTypeChoice(GameData gameData, UUID playerId) {
+        ChoiceContext.PermanentTypeChoice choiceContext = new ChoiceContext.PermanentTypeChoice(playerId);
 
         List<String> permanentTypes = List.of("ARTIFACT", "BATTLE", "CREATURE", "ENCHANTMENT", "LAND", "PLANESWALKER");
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
@@ -1704,7 +1675,7 @@ public class PlayerInputService {
      */
     public void beginSpellLandTypeChoice(GameData gameData, UUID playerId) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, new ChoiceContext.SpellLandTypeChoice(playerId),
+                playerId, null, null, new ChoiceContext.SpellLandTypeChoice(),
                 CardSubtype.rulesLandTypes().stream().map(CardSubtype::name).toList(), "Choose a land type."));
         log.info("Game {} - Awaiting {} to choose a land type", gameData.id, gameData.playerIdToName.get(playerId));
     }
@@ -1819,7 +1790,7 @@ public class PlayerInputService {
         boolean restrictToOpponentHands =
                 effect.handAccess() == ChooseCardNameOnEnterEffect.HandAccess.REVEAL_OPPONENT_HAND;
         ChoiceContext.CardNameChoice choiceContext = new ChoiceContext.CardNameChoice(
-                entryRequest.permanent().getCard(), playerId, excludedTypes, effect.nonbasicLandOnly(), requiredType,
+                entryRequest.permanent().getCard(), excludedTypes, effect.nonbasicLandOnly(), requiredType,
                 restrictToOpponentHands, entryRequest);
 
         List<String> cardNames;

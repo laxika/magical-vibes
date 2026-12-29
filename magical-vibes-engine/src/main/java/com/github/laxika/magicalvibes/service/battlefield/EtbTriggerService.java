@@ -171,8 +171,7 @@ public class EtbTriggerService {
                 && (subtypeChoice.writesToBuddyList()
                 ? !enteringPermanent.isBuddyListChoiceMade()
                 : enteringPermanent.getChosenSubtype() == null)) {
-            playerInputService.beginSubtypeChoice(gameData, controllerId, enteringPermanent.getId(),
-                    subtypeChoice, true);
+            playerInputService.beginSubtypeChoice(gameData, controllerId, enteringPermanent.getId(), subtypeChoice);
             return;
         }
         ChooseBasicLandTypeOnEnterEffect basicLandTypeChoice = card.getStaticEffects().stream()
@@ -341,9 +340,8 @@ public class EtbTriggerService {
         int stackSizeBeforeEntryAbilities = gameData.stack.size();
         int queuedBeforeEntryAbilities = gameData.pendingInteractions.size();
         if (!gameQueryService.areOpponentPermanentETBTriggersSuppressed(gameData, controllerId)) {
-            EtbEffectContext entryFacts = new EtbEffectContext(gameData, card, controllerId, wasCastFromHand, etbMode,
-                    kicked, enteringPermanent != null && enteringPermanent.isEvoked(),
-                    enteringPermanent != null && enteringPermanent.isProwl(),
+            EtbEffectContext entryFacts = new EtbEffectContext(gameData, card, controllerId, wasCastFromHand,
+                    kicked, enteringPermanent != null && enteringPermanent.isProwl(),
                     enteringPermanent != null && enteringPermanent.isMadness(),
                     enteringPermanent != null && enteringPermanent.isAlternateCost(), enteringPermanent,
                     repeatedAdditionalCosts, targetId, xValue);

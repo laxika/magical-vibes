@@ -492,7 +492,7 @@ public class PermanentRemovalService {
                 cards.forEach(card -> graveyardService.putIntoGraveyard(gameData,
                         ownerOfComponent(gameData, target, card, ownerId), card));
                 if (target.isMergedByMutation()) {
-                    queueComponentOrders(gameData, cards, ownerId, Zone.GRAVEYARD, null);
+                    queueComponentOrders(gameData, cards, ownerId, Zone.GRAVEYARD);
                 }
             }
             case Destination.Hand ignored -> cards.forEach(card -> {
@@ -549,7 +549,7 @@ public class PermanentRemovalService {
             library.addAll(fromTop ? Math.min(destination.index(), library.size()) : library.size(), owned);
         });
         if (destination.position() != Destination.Library.Position.ANYWHERE) {
-            queueComponentOrders(gameData, cards, ownerId, Zone.LIBRARY, fromTop ? destination.index() : null);
+            queueComponentOrders(gameData, cards, ownerId, Zone.LIBRARY);
         }
     }
 
@@ -953,7 +953,7 @@ public class PermanentRemovalService {
         return sacrifice == null ? null : gameQueryService.findPermanentById(gameData, sacrifice.permanentId());
     }
 
-    private record RemovedPermanentInfo(UUID controllerId, UUID ownerId, boolean hadPrintedAbilities, Card lastKnownCard) {}
+    private record RemovedPermanentInfo(UUID controllerId, UUID ownerId, boolean hadPrintedAbilities) {}
 
     /** Captures a permanent's effective types, subtypes, colors, and keywords before departure. */
     public Card snapshotEffectivePermanentCard(GameData gameData, Permanent permanent) {
@@ -1350,7 +1350,7 @@ public class PermanentRemovalService {
         logSourceLinkedAnimationsEnded(gameData, target, endedBySourceLeaving);
         handlePreparedSpellCleanup(gameData, target);
         clearSoulbondPairing(gameData, target);
-        return new RemovedPermanentInfo(controllerId, ownerId, hadPrintedAbilities, lastKnownCard);
+        return new RemovedPermanentInfo(controllerId, ownerId, hadPrintedAbilities);
     }
 
     /**
@@ -1745,7 +1745,7 @@ public class PermanentRemovalService {
 
     /** Gives each owner the relative order of the components which reached their ordered zone. */
     private void queueComponentOrders(GameData gameData, List<Card> components, UUID fallbackOwnerId,
-                                      Zone destination, Integer position) {
+                                      Zone destination) {
         Map<UUID, List<Card>> cardsByOwner = new java.util.LinkedHashMap<>();
         Map<UUID, List<Card>> zones = destination == Zone.GRAVEYARD ? gameData.playerGraveyards : gameData.playerDecks;
         for (Card card : components) {
@@ -1762,7 +1762,7 @@ public class PermanentRemovalService {
             var choice = new com.github.laxika.magicalvibes.model.PendingInteraction.LibraryReorder(
                     ownerId, List.copyOf(cards), false, ownerId,
                     "Choose the relative order of the merged permanent's cards in your " + zoneName + ".",
-                    0, null, false, false, destination, position);
+                    0, null, false, false, destination);
             if (!gameData.interaction.isAwaitingInput()) {
                 interactionHandlerRegistry.begin(gameData, choice);
             } else {

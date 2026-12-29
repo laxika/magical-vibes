@@ -65,7 +65,7 @@ class ColorChoiceInteractionHandlerTest {
     @DisplayName("card-name choice is flagged searchable so the client renders an autocomplete box")
     void cardNameChoiceIsSearchable() {
         PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(
-                PLAYER1_ID, null, null, new ChoiceContext.CardNameChoice(null, PLAYER1_ID, List.of()),
+                PLAYER1_ID, null, null, new ChoiceContext.CardNameChoice(null, List.of()),
                 List.of("Grizzly Bears", "Llanowar Elves"), "Choose a nonland creature name.");
 
         InteractionPromptMessage msg = projectionSupport.begin(gd, choice);

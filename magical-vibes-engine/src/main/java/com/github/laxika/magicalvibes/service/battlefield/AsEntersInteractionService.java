@@ -545,7 +545,7 @@ public class AsEntersInteractionService {
         }
 
         if (werewhatSupport != null && werewhatSupport.beginChoice(gameData, controllerId, card, targetId, wasCastFromHand,
-                etbMode, xValue, kicked, targetIds)) {
+                etbMode, kicked, targetIds)) {
             return;
         }
 

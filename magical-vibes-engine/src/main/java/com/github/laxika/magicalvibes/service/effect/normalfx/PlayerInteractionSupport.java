@@ -314,7 +314,7 @@ public class PlayerInteractionSupport {
         if (onLibrary.size() > 1) {
             gameData.queueInteraction(new PendingInteraction.LibraryReorder(playerId, onLibrary, false, playerId,
                     "Put the cards you discarded on top of your library in any order.", 0, null, false, false,
-                    Zone.LIBRARY, null));
+                    Zone.LIBRARY));
         }
     }
 

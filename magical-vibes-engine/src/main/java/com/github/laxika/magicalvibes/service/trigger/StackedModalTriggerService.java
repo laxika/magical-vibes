@@ -303,7 +303,7 @@ public class StackedModalTriggerService {
             }
             if (opponents.size() > 1) {
                 playerInputService.beginPlayerChoice(gameData, controllerId, opponents,
-                        new PermanentChoiceContext.ModeChoosingOpponent(entry.getTargetableId(), opponents),
+                        new PermanentChoiceContext.ModeChoosingOpponent(entry.getTargetableId()),
                         entry.getCard().getName() + " - Choose the opponent who chooses its mode.");
                 return true;
             }

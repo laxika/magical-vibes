@@ -94,7 +94,7 @@ class PermanentChoiceAiStrategyTest {
         UUID attackerId = UUID.randomUUID();
 
         strategy.answer(new PendingInteraction.PermanentChoice(aiPlayerId, List.of(attackerId), List.of(aiPlayerId),
-                new PermanentChoiceContext.LibraryNinjutsu(null, new Card(), "{1}{U}"), GameText.plain("Choose")),
+                new PermanentChoiceContext.LibraryNinjutsu(null, new Card()), GameText.plain("Choose")),
                 new AiInteractionContext(gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
 
         verify(gameActions).answerInteraction(new InteractionAnswer.PermanentChosen(aiPlayerId));
@@ -284,7 +284,7 @@ class PermanentChoiceAiStrategyTest {
 
             strategy.answer(permanentChoice(aiPlayerId,
                     List.of(ownCheap.getId(), oppThreat.getId()),
-                    new PermanentChoiceContext.LegendRule("Duplicate")), context());
+                    new PermanentChoiceContext.LegendRule()), context());
 
             assertChosen(oppThreat.getId());
         }
@@ -324,7 +324,7 @@ class PermanentChoiceAiStrategyTest {
         private static PermanentChoiceContext.ActivatedAbilityCostChoice crewCostChoice(UUID vehicleId,
                                                                                        int remaining) {
             return new PermanentChoiceContext.ActivatedAbilityCostChoice(
-                    UUID.randomUUID(), vehicleId, new CrewCost(3), remaining);
+                    vehicleId, new CrewCost(3), remaining);
         }
     }
 
@@ -418,7 +418,7 @@ class PermanentChoiceAiStrategyTest {
     private static PermanentChoiceContext.ActivatedAbilityCostChoice sacrificeCostChoice(
             UUID sourceId, com.github.laxika.magicalvibes.model.effect.CardEffect costEffect) {
         return new PermanentChoiceContext.ActivatedAbilityCostChoice(
-                UUID.randomUUID(), sourceId, costEffect, 1);
+                sourceId, costEffect, 1);
     }
 
     private static Permanent creature(String name, String manaCost, int power) {

@@ -3136,7 +3136,7 @@ public class AbilityActivationService {
             return activationSources.ofPermanent(gameData, permanent);
         }
         return new ActivationSources.ResolvedSource(new ActivationSource.OnBattlefield(permanent.getId()),
-                permanent.getCard(), null, null, playerId, ActivationSources.ownerOf(gameData, permanent, playerId),
+                permanent.getCard(), null, playerId, ActivationSources.ownerOf(gameData, permanent, playerId),
                 ActivationUseKey.ofPermanent(permanent.getId()), getEffectiveActivatedAbilities(gameData, permanent));
     }
 

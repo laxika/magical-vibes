@@ -133,7 +133,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         @DisplayName("A creature type chooser who is not an opponent is refused")
         void subtypeChooserMustBeAnOpponent() {
             var context = new PermanentChoiceContext.ChooseOpponentForSubtype(alice.getId(), UUID.randomUUID(),
-                    List.of(), false);
+                    List.of());
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, context, alice.getId()))
                     .hasMessage("Choose an opponent");
@@ -144,11 +144,11 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         void subtypeChooserIsAsked() {
             UUID permanentId = UUID.randomUUID();
             var context = new PermanentChoiceContext.ChooseOpponentForSubtype(alice.getId(), permanentId,
-                    List.of(), true);
+                    List.of());
 
             continuation.validate(gameData, alice, context, bob.getId());
             assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.NONE);
-            verify(playerInputService).beginSubtypeChoice(gameData, bob.getId(), permanentId, List.of(), true);
+            verify(playerInputService).beginSubtypeChoice(gameData, bob.getId(), permanentId, List.of());
         }
 
         @Test

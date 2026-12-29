@@ -153,8 +153,7 @@ class ChoosePlayerEffectHandlerTest {
     void choiceWithTargetsRefusedOnceGone() {
         ChoosePlayerEffect withTargets = new ChoosePlayerEffect(Subjects.eachPlayer(), "a player").chosenWithTargets();
         entry = new StackEntry(entry.getCard(), controllerId);
-        var context = new PermanentChoiceContext.ChosenWithTargetsPlayer(entry, withTargets,
-                List.of(controllerId, secondId));
+        var context = new PermanentChoiceContext.ChosenWithTargetsPlayer(entry, withTargets);
 
         assertThatThrownBy(() -> handler.checkChosenWithTargets(context))
                 .isInstanceOf(IllegalStateException.class)

@@ -81,7 +81,7 @@ public final class LastTurnFixtures {
 
     /** Records that an unrelated source dealt {@code amount} noncombat damage to {@code playerId} last turn. */
     public static void noncombatDamage(GameData gd, UUID playerId, int amount) {
-        happened(gd, new DamageRecord(new DamageRecord.Source(UUID.randomUUID(), null, null, null, Set.of(), null, null,
+        happened(gd, new DamageRecord(new DamageRecord.Source(UUID.randomUUID(), null, null, null, Set.of(), null,
                 false, false, false), DamageRecord.Recipient.player(playerId), amount, false, 0));
     }
 

@@ -59,7 +59,7 @@ public class WerewhatSupport {
 
     /** Starts the optional hand-or-graveyard choice, if a legal creature card exists. */
     public boolean beginChoice(GameData gameData, UUID controllerId, Card card, UUID targetId,
-                               boolean wasCastFromHand, int etbMode, int xValue, boolean kicked,
+                               boolean wasCastFromHand, int etbMode, boolean kicked,
                                List<UUID> targetIds) {
         Permanent entering = lastEnteredPermanent(gameData, controllerId);
         if (entering == null || card.getStaticEffects()
@@ -79,7 +79,7 @@ public class WerewhatSupport {
         interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(1, controllerId, choices,
                 GameText.plain("Choose up to one creature card from your hand or graveyard to exile."),
                 new CardChoiceContext.ExileAsBackFace(entering.getId(), controllerId, card, targetId,
-                        wasCastFromHand, etbMode, xValue, kicked, targetIds)));
+                        wasCastFromHand, etbMode, kicked, targetIds)));
         return true;
     }
 

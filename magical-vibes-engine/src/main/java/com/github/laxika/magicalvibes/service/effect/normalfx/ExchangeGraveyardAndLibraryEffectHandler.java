@@ -67,7 +67,7 @@ public class ExchangeGraveyardAndLibraryEffectHandler implements NormalEffectHan
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(
                     playerId, List.copyOf(enteredGraveyard), false, playerId,
                     "Put the cards into your graveyard in any order.", 0, null, false, false,
-                    Zone.GRAVEYARD, null));
+                    Zone.GRAVEYARD));
         }
     }
 

@@ -296,7 +296,7 @@ public class CoinFlipService {
         boolean edgarApplies = !KeywordActionHistory.flippedCoins(gameData.turnHistory(), playerId)
                 && gameQueryService.countPlayerControlledStaticEffects(
                         gameData, playerId, EdgarKingOfFigaroEffect.class) > 0;
-        gameData.rulesEvents.occur(new ActionEvent.CoinsFlipped(playerId, count));
+        gameData.rulesEvents.occur(new ActionEvent.CoinsFlipped(playerId));
 
         // Every coin of the event is flipped before any result is chosen, so the player knows all of them.
         List<RecordedCoinFlip> flips = new ArrayList<>(count);

@@ -230,7 +230,7 @@ public class CombatBlockService {
                 }
             }
             emitBlockEvent(gameData, BlockEvent.Kind.NONE_DECLARED, activeId, defenderId, List.of(), List.of(),
-                    unblockedAttackers.stream().map(Permanent::getId).toList(), false, false);
+                    unblockedAttackers.stream().map(Permanent::getId).toList(), false);
             // CR 509.4: players still get priority during the declare blockers step even
             // when zero blocks were declared (e.g. the attacker may pump an unblocked
             // creature). AUTO_PASS_ONLY runs that priority round; when nobody can act,
@@ -657,7 +657,7 @@ public class CombatBlockService {
                         defenderBattlefield.get(assignment.blockerIndex()),
                         attackerBattlefield.get(assignment.attackerIndex()))).toList(),
                 blockedAttackerIndices.stream().map(index -> attackerBattlefield.get(index).getId()).toList(),
-                unblockedAttackers.stream().map(Permanent::getId).toList(), true, false);
+                unblockedAttackers.stream().map(Permanent::getId).toList(), false);
 
         // Each flanking ability triggers separately for a blocker without flanking (CR 702.25a, 702.25b).
         for (BlockerAssignment assignment : blockerAssignments) {
@@ -736,7 +736,7 @@ public class CombatBlockService {
         int stackSizeBeforeTriggers = gameData.stack.size();
         emitBlockEvent(gameData, kind, activeId, defenderId,
                 attackers.stream().map(blocked -> block(gameData, blocker, blocked)).toList(),
-                newlyBlockedIds, List.of(), !newlyBlockedIds.isEmpty(), blockerWasBlocking);
+                newlyBlockedIds, List.of(), blockerWasBlocking);
         // An attacker becomes blocked by each creature that blocks it, an entering one too (CR 509.3d, 702.25a).
         for (Permanent blocked : attackers) {
             if (gameQueryService.hasKeyword(gameData, blocked, Keyword.FLANKING)
@@ -783,9 +783,9 @@ public class CombatBlockService {
     private static void emitBlockEvent(GameData gameData, BlockEvent.Kind kind, UUID attackingPlayerId,
                                        UUID defendingPlayerId, List<BlockEvent.Block> blocks,
                                        List<UUID> blockedAttackerIds, List<UUID> unblockedAttackerIds,
-                                       boolean newlyBlocked, boolean blockerWasBlocking) {
+                                       boolean blockerWasBlocking) {
         BlockEvent event = new BlockEvent(kind, attackingPlayerId, defendingPlayerId, blocks, blockedAttackerIds,
-                unblockedAttackerIds, newlyBlocked, blockerWasBlocking);
+                unblockedAttackerIds, blockerWasBlocking);
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
     }
 
@@ -1004,7 +1004,7 @@ public class CombatBlockService {
             log.info("Game {} - {} becomes blocked with no blockers", gameData.id, blocked.getCard().getName());
         }
         emitBlockEvent(gameData, BlockEvent.Kind.WITHOUT_BLOCKERS, gameData.activePlayerId, null, List.of(),
-                newlyBlocked.stream().map(Permanent::getId).toList(), List.of(), true, false);
+                newlyBlocked.stream().map(Permanent::getId).toList(), List.of(), false);
     }
 
     public int getMaxBlocksForCreature(GameData gameData, Permanent creature, List<Permanent> battlefield) {

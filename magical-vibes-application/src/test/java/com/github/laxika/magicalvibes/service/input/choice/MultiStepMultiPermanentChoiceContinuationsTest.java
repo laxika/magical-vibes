@@ -577,7 +577,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         @Test
         @DisplayName("An activation's cost permanents are checked by the activation and make it again")
         void activationCostPermanents() {
-            var context = new MultiPermanentChoiceContext.ActivatedAbilityCostPermanents(alice.getId());
+            var context = new MultiPermanentChoiceContext.ActivatedAbilityCostPermanents();
 
             continuation.validate(gameData, alice, context, List.of());
             Epilogue epilogue = continuation.apply(gameData, alice, context, List.of());

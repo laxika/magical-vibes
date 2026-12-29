@@ -389,7 +389,7 @@ class ListChoiceContinuationsTest {
     @DisplayName("A capped counter amount is handed to the parked resolution as its chosen X")
     void cappedCounterAmount() {
         var continuation = new CappedCounterAmountContinuation();
-        var choice = new ChoiceContext.CappedCounterAmountChoice(UUID.randomUUID());
+        var choice = new ChoiceContext.CappedCounterAmountChoice();
 
         Epilogue ending = continuation.apply(gameData, alice, choice, answer(choice, List.of("0", "1", "2"), "2"));
 

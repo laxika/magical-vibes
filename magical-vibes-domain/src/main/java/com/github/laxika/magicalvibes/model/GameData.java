@@ -6057,7 +6057,7 @@ public class GameData {
     public void recordPileGroupingOrGuess(StackEntry entry) {
         if (entry != null && !entry.isCausedPileGroupingOrGuessThisTurn()) {
             entry.setCausedPileGroupingOrGuessThisTurn(true);
-            rulesEvents.occur(new ActionEvent.PileGroupingOrGuessCaused(entry.getControllerId()));
+            rulesEvents.occur(new ActionEvent.PileGroupingOrGuessCaused());
         }
     }
 

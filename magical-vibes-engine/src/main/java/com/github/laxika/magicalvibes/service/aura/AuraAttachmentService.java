@@ -80,7 +80,7 @@ public class AuraAttachmentService {
      * A card that was put into the graveyard as an orphaned aura, along with the controller
      * who owned it at the time. Callers use this to fire graveyard triggers after cleanup.
      */
-    public record OrphanedAuraRemoval(Card card, UUID controllerId, Permanent permanent) {}
+    public record OrphanedAuraRemoval(UUID controllerId, Permanent permanent) {}
 
     /**
      * Puts the Auras attached to nothing they can enchant into their owners' graveyards, except that an Aura matching {@code leftForDepartureBatch} stays on
@@ -173,7 +173,7 @@ public class AuraAttachmentService {
                 .text(reason).text(").").build());
         log.info("Game {} - {} put into the graveyard ({})", gameData.id, aura.getCard().getName(), reason);
         gameData.markUnattachedAuraPutIntoGraveyard(aura);
-        return new OrphanedAuraRemoval(aura.getCard(), controllerId, aura);
+        return new OrphanedAuraRemoval(controllerId, aura);
     }
 
     /**

@@ -303,7 +303,7 @@ public class PlanechaseService {
             state.deck.add(object.getCard());
             trigger(game, object, Triggers.planeswalkAwayFromThis(), state.controllerId);
         }
-        game.rulesEvents.occur(new ActionEvent.Planeswalked(state.controllerId));
+        game.rulesEvents.occur(new ActionEvent.Planeswalked());
         reveal(game, true);
     }
 
@@ -337,7 +337,7 @@ public class PlanechaseService {
                 trigger(game, object, Triggers.planeswalkAwayFromThis(), controllerId);
             }
         }
-        game.rulesEvents.occur(new ActionEvent.Planeswalked(controllerId));
+        game.rulesEvents.occur(new ActionEvent.Planeswalked());
 
         List<PlanarObject> arrived = new ArrayList<>();
         for (Card card : arrivingCards) {

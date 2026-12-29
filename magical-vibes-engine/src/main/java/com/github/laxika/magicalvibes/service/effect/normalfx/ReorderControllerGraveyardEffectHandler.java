@@ -38,6 +38,6 @@ public class ReorderControllerGraveyardEffectHandler implements NormalEffectHand
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(
                 controllerId, List.copyOf(graveyard), false, controllerId,
-                "Reorder your graveyard as you choose.", 0, null, false, false, Zone.GRAVEYARD, null));
+                "Reorder your graveyard as you choose.", 0, null, false, false, Zone.GRAVEYARD));
     }
 }

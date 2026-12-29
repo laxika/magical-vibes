@@ -405,7 +405,7 @@ class MultiPermanentChoiceContinuationsTest {
 
         private void answerInventoryManagement(List<UUID> offered, List<UUID> chosen) {
             var choice = new PendingInteraction.MultiPermanentChoice(alice.getId(), offered, offered.size(),
-                    new MultiPermanentChoiceContext.InventoryManagementAttachmentSelection(alice.getId()), "Choose");
+                    new MultiPermanentChoiceContext.InventoryManagementAttachmentSelection(), "Choose");
             gameData.interaction.beginInteraction(choice);
             registry.completeMultiPermanent(gameData, alice, choice, chosen);
         }

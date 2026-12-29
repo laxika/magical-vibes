@@ -170,7 +170,7 @@ class ColorChoiceAiStrategyTest {
         gameData.playerBattlefields.put(opponentId, List.of(
                 new Permanent(land(CardSubtype.DESERT)), new Permanent(land(CardSubtype.DESERT))));
         PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(
-                aiPlayerId, null, null, new ChoiceContext.SpellLandTypeChoice(aiPlayerId),
+                aiPlayerId, null, null, new ChoiceContext.SpellLandTypeChoice(),
                 List.of("FOREST", "ISLAND", "DESERT"), "Choose a land type.");
 
         strategy.answer(interaction, new AiInteractionContext(
@@ -196,7 +196,7 @@ class ColorChoiceAiStrategyTest {
                 aiPlayerId,
                 null,
                 null,
-                new ChoiceContext.SpellCreatureTypeChoice(aiPlayerId),
+                new ChoiceContext.SpellCreatureTypeChoice(),
                 List.of("ELF", "WIZARD"),
                 "Choose a creature type.");
 
@@ -427,7 +427,7 @@ class ColorChoiceAiStrategyTest {
                 aiPlayerId,
                 null,
                 null,
-                new ChoiceContext.CardNameChoice(null, aiPlayerId, List.of()),
+                new ChoiceContext.CardNameChoice(null, List.of()),
                 List.of("Glimmerpost"),
                 "Choose a card name.");
 
@@ -449,7 +449,7 @@ class ColorChoiceAiStrategyTest {
                 aiPlayerId,
                 null,
                 null,
-                new ChoiceContext.CardNameChoice(null, aiPlayerId, List.of()),
+                new ChoiceContext.CardNameChoice(null, List.of()),
                 List.of("Glimpse, the Unthinkable", "Grizzly Bears"),
                 "Choose a card name.");
 
@@ -602,7 +602,7 @@ class ColorChoiceAiStrategyTest {
         UUID opponentId = addOpponent();
         hideSecretAndShowSeen(opponentId);
 
-        assertThat(nameAnswered(new ChoiceContext.CardNameChoice(null, aiPlayerId, List.of()))).isEqualTo("Seen");
+        assertThat(nameAnswered(new ChoiceContext.CardNameChoice(null, List.of()))).isEqualTo("Seen");
     }
 
     @Test

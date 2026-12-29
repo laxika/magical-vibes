@@ -149,7 +149,7 @@ public class FlipUntilLoseEffectHandler implements NormalEffectHandlerBean, Choo
                             + (result.heads() ? "heads" : "tails")).text(forWhat))
                     .text(coinFlipService.replacementDetails(result) + ".").build());
             fireFlipEvent(gameData, flipperId, flipEffect, result);
-            flips.add(new StepOutcome.Flip(flipperId, forId, result.heads()));
+            flips.add(new StepOutcome.Flip(forId, result.heads()));
             if (result.heads()) {
                 heads++;
             }

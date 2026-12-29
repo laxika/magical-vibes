@@ -373,7 +373,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * (also re-sent on reconnect).
      *
      * <p>With a {@code destinationZone} the cards are the nontoken components of a merged permanent that already
-     * reached that owner's graveyard or library (at {@code destinationPosition}); the owner arranges them
+     * reached that owner's graveyard or library; the owner arranges them
      * (CR 731.3a) by reordering them in place, without another zone change. So are several cards put on the bottom of
      * a library at the same time (CR 401.4, Aetherspouts). Such an order is begun before the other queued input
      * continuations.
@@ -384,22 +384,21 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                           UUID deckOwnerId, String prompt, int drawAfterReorder,
                           java.util.List<UUID> topCardIds, boolean planar,
                           boolean planarDeck, Zone destinationZone,
-                          Integer destinationPosition,
                           CardOrderContext context) implements PendingInteraction {
 
         /** {@code cards} in an order {@code playerId} chooses, for {@code context} to go on with. */
         public static LibraryReorder forContext(UUID playerId, java.util.List<Card> cards, boolean toBottom,
                                                 String prompt, CardOrderContext context) {
             return new LibraryReorder(playerId, java.util.List.copyOf(cards), toBottom, playerId, prompt, 0, null,
-                    false, false, null, null, context);
+                    false, false, null, context);
         }
 
         public LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,
                               UUID deckOwnerId, String prompt, int drawAfterReorder,
                               java.util.List<UUID> topCardIds, boolean planar, boolean planarDeck,
-                              Zone destinationZone, Integer destinationPosition) {
+                              Zone destinationZone) {
             this(playerId, cards, toBottom, deckOwnerId, prompt, drawAfterReorder,
-                    topCardIds, planar, planarDeck, destinationZone, destinationPosition, null);
+                    topCardIds, planar, planarDeck, destinationZone, null);
         }
 
         public LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,

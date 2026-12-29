@@ -1727,7 +1727,7 @@ public class BattlefieldPlacementService {
             playerInputService.beginMultiPermanentChoice(gameData, controllerId,
                     new ArrayList<>(sacrificeable), effect.count(),
                     new MultiPermanentChoiceContext.SacrificePermanentsToEnter(
-                            controllerId, request, effect.count()),
+                            request, effect.count()),
                     GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
                             .text(" — Sacrifice " + effect.description() + " to have ")
                             .ref(FaceDownVisibility.ref(gameData, permanent))

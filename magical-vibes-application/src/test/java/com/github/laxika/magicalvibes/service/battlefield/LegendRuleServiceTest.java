@@ -500,7 +500,7 @@ class LegendRuleServiceTest {
         }
 
         @Test
-        @DisplayName("Sets LegendRule context with the correct card name")
+        @DisplayName("Sets LegendRule context")
         void setsLegendRuleContext() {
             addPermanent(player1Id, createLegendaryCreature("Test Legend"));
             addPermanent(player1Id, createLegendaryCreature("Test Legend"));
@@ -509,8 +509,6 @@ class LegendRuleServiceTest {
 
             assertThat(lastPermanentChoiceContext(playerInputService))
                     .isInstanceOf(PermanentChoiceContext.LegendRule.class);
-            assertThat(((PermanentChoiceContext.LegendRule) lastPermanentChoiceContext(playerInputService)).cardName())
-                    .isEqualTo("Test Legend");
         }
 
         @Test
@@ -543,11 +541,9 @@ class LegendRuleServiceTest {
             assertThat(lastPermanentChoiceContext(playerInputService))
                     .isInstanceOf(PermanentChoiceContext.LegendRule.class);
             // Only one violation is processed at a time
-            String choiceName = ((PermanentChoiceContext.LegendRule) lastPermanentChoiceContext(playerInputService)).cardName();
-            assertThat(choiceName).isIn("Legend A", "Legend B");
-
-            // PlayerInputService should be called exactly once (only first violation)
             verify(playerInputService).beginRulePermanentChoice(any(), any(), anyList(), any(), anyString());
+            verify(playerInputService).beginRulePermanentChoice(any(), any(), anyList(), any(),
+                    org.mockito.ArgumentMatchers.matches(".* named Legend [AB]\\. Choose one to keep\\."));
         }
     }
 }

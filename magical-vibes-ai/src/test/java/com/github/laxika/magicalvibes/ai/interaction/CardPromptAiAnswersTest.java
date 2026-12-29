@@ -114,7 +114,7 @@ class CardPromptAiAnswersTest {
                         forEffect(new PutTwoOpponentOwnedExiledCardsIntoGraveyardEffect()))),
                 prompt("a creature card for an entering permanent's back face", 1,
                         upTo(1, new CardChoiceContext.ExileAsBackFace(
-                                SOURCE, AI, null, null, true, 0, 0, false, List.of()))),
+                                SOURCE, AI, null, null, true, 0, false, List.of()))),
                 prompt("a card outside the game to exchange", 1,
                         upTo(1, forEffect(new ExchangeCardFromOutsideGameWithHandEffect(null)))),
                 prompt("cards with a chosen name to exile", 2, upTo(2, new CardChoiceContext.ExileFoundCards(

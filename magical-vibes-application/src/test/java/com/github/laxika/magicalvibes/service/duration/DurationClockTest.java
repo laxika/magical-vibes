@@ -196,7 +196,7 @@ class DurationClockTest extends BaseCardTest {
     void planeswalkEndsPlaneswalkEffects() {
         FloatingContinuousEffect planar = add(player1.getId(), Duration.UNTIL_PLANESWALK);
 
-        assertThat(advance(new ActionEvent.Planeswalked(player1.getId()))).containsExactly(planar);
+        assertThat(advance(new ActionEvent.Planeswalked())).containsExactly(planar);
     }
 
     @Test

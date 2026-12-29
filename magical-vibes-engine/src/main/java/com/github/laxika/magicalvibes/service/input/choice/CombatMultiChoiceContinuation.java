@@ -196,7 +196,7 @@ public class CombatMultiChoiceContinuation implements MultiPermanentChoiceContin
             if (arrived.size() > 1) {
                 gameData.pendingInteractions.addLast(new PendingInteraction.LibraryReorder(ownerId, arrived, true,
                         ownerId, "Put these cards on the bottom of your library in any order (first chosen will be "
-                        + "closest to the top).", 0, null, false, false, Zone.LIBRARY, null));
+                        + "closest to the top).", 0, null, false, false, Zone.LIBRARY));
             }
         }
     }

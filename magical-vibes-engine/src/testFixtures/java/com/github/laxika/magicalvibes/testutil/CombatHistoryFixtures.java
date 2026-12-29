@@ -100,7 +100,7 @@ public final class CombatHistoryFixtures {
                                      UUID attackingPlayerId) {
         return record(gd, new BlockEvent(BlockEvent.Kind.DECLARED, attackingPlayerId, blockingPlayerId,
                 List.of(new BlockEvent.Block(blocker.getId(), attacker.getId())), List.of(attacker.getId()),
-                List.of(), true, false));
+                List.of(), false));
     }
 
     /** Whether an effect made {@code attacker} blocked with no creature blocking it this turn, also after combat ended. */

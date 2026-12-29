@@ -52,7 +52,7 @@ public final class DamageHistoryFixtures {
      * damage, to a player that is not in the game.
      */
     public static void damageBySource(GameData gd, UUID sourceId, int amount) {
-        DamageRecord.Source source = new DamageRecord.Source(sourceId, sourceId, null, null, Set.of(), null, null,
+        DamageRecord.Source source = new DamageRecord.Source(sourceId, sourceId, null, null, Set.of(), null,
                 false, false, false);
         record(gd, new DamageRecord(source, DamageRecord.Recipient.player(UUID.randomUUID()), amount, false, 0));
     }
@@ -79,7 +79,7 @@ public final class DamageHistoryFixtures {
         UUID id = UUID.randomUUID();
         UUID opponentId = gd.orderedPlayerIds.stream().filter(playerId -> !playerId.equals(controllerId))
                 .findFirst().orElseThrow();
-        record(gd, new DamageRecord(new DamageRecord.Source(id, id, card, card.getName(), Set.of(), controllerId, null,
+        record(gd, new DamageRecord(new DamageRecord.Source(id, id, card, card.getName(), Set.of(), controllerId,
                 false, false, false), DamageRecord.Recipient.player(opponentId), 1, true, 0));
     }
 
@@ -88,7 +88,7 @@ public final class DamageHistoryFixtures {
      * {@code combat}.
      */
     public static void damageBySourceToPlayer(GameData gd, UUID sourceId, UUID playerId, boolean combat) {
-        DamageRecord.Source source = new DamageRecord.Source(sourceId, sourceId, null, null, Set.of(), null, null,
+        DamageRecord.Source source = new DamageRecord.Source(sourceId, sourceId, null, null, Set.of(), null,
                 false, false, false);
         record(gd, new DamageRecord(source, DamageRecord.Recipient.player(playerId), 1, combat, 0));
     }
@@ -103,7 +103,7 @@ public final class DamageHistoryFixtures {
         card.setName("Damage Source");
         card.setType(CardType.CREATURE);
         record(gd, new DamageRecord(new DamageRecord.Source(sourceId, sourceId, card, card.getName(), Set.of(),
-                controllerId, null, false, false, commander), DamageRecord.Recipient.player(playerId), 1, true, 0));
+                controllerId, false, false, commander), DamageRecord.Recipient.player(playerId), 1, true, 0));
     }
 
     /**
@@ -116,7 +116,7 @@ public final class DamageHistoryFixtures {
 
     /** Records that the permanent {@code sourceId} dealt 1 noncombat damage to the creature {@code creature}. */
     public static void damageToCreatureBy(GameData gd, UUID sourceId, Permanent creature) {
-        DamageRecord.Source source = new DamageRecord.Source(sourceId, sourceId, null, null, Set.of(), null, null,
+        DamageRecord.Source source = new DamageRecord.Source(sourceId, sourceId, null, null, Set.of(), null,
                 false, false, false);
         record(gd, new DamageRecord(source, new DamageRecord.Recipient(null, creature.getId(),
                 creature.getCard().getId(), gd.findControllerOf(creature.getId()), true, false), 1, false, 0));
@@ -127,7 +127,7 @@ public final class DamageHistoryFixtures {
      * damage to the creature {@code permanentId}.
      */
     public static void damageToPermanentBy(GameData gd, UUID sourceId, UUID permanentId, int amount) {
-        DamageRecord.Source source = new DamageRecord.Source(sourceId, null, null, null, Set.of(), null, null,
+        DamageRecord.Source source = new DamageRecord.Source(sourceId, null, null, null, Set.of(), null,
                 false, false, false);
         record(gd, new DamageRecord(source, creature(permanentId, null), amount, false, 0));
     }
@@ -144,7 +144,7 @@ public final class DamageHistoryFixtures {
         Card card = source.getCard();
         boolean commander = !gd.commanderCardsOf(source).isEmpty();
         return new DamageRecord.Source(source.getId(), source.getId(), card, card.getName(),
-                gd.colorsOf(card), controllerId, null, false, false,
+                gd.colorsOf(card), controllerId, false, false,
                 commander);
     }
 
@@ -158,7 +158,7 @@ public final class DamageHistoryFixtures {
     }
 
     private static DamageRecord.Source anonymousSource() {
-        return new DamageRecord.Source(UUID.randomUUID(), null, null, null, Set.of(), null, null, false, false, false);
+        return new DamageRecord.Source(UUID.randomUUID(), null, null, null, Set.of(), null, false, false, false);
     }
 
     private static DamageRecord.Recipient creature(UUID permanentId, UUID controllerId) {

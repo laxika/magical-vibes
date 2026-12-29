@@ -49,7 +49,7 @@ class AdmiralBeckettBrassTest extends BaseCardTest {
         subtypes.addAll(PermanentGrants.subtypesOf(gd, creature));
         snapshot.setSubtypes(List.copyOf(subtypes));
         DamageHistoryFixtures.record(gd, new DamageRecord(new DamageRecord.Source(creature.getId(), creature.getId(),
-                snapshot, snapshot.getName(), Set.of(), gd.findControllerOf(creature.getId()), null, false, false,
+                snapshot, snapshot.getName(), Set.of(), gd.findControllerOf(creature.getId()), false, false,
                 false), DamageRecord.Recipient.player(damagedPlayerId), 1, true, 0));
     }
 

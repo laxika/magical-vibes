@@ -87,7 +87,7 @@ class EtbEffectResolverTest {
 
             @Override
             public boolean evoked() {
-                return ctx.evoked();
+                return ctx.sourcePermanent() != null && ctx.sourcePermanent().isEvoked();
             }
 
             @Override
@@ -97,22 +97,22 @@ class EtbEffectResolverTest {
         };
     }
 
-    private EtbEffectContext ctx(boolean wasCastFromHand, int etbMode, boolean kicked) {
-        return new EtbEffectContext(gameData, card, controllerId, wasCastFromHand, etbMode, kicked, false, false);
+    private EtbEffectContext ctx(boolean wasCastFromHand, boolean kicked) {
+        return new EtbEffectContext(gameData, card, controllerId, wasCastFromHand, kicked, false);
     }
 
     @Test
     @DisplayName("Unregistered effect passes through unchanged (default identity)")
     void defaultIdentity() {
         DrawCardEffect draw = new DrawCardEffect(1);
-        assertThat(draw.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(draw);
+        assertThat(draw.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(draw);
     }
 
     @Test
     void resolutionOnlyConditionIsNotEvaluatedDuringEntry() {
         CardEffect effect = new ConditionalEffect(new Metalcraft(), new DrawCardEffect(1));
 
-        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(effect);
+        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(effect);
     }
 
     @Test
@@ -122,9 +122,9 @@ class EtbEffectResolverTest {
         NotCondition notFromHand = new NotCondition(new CastFromZone(Zone.HAND));
         ConditionalEffect phage = new ConditionalEffect(notFromHand, lose);
 
-        assertThat(resolver.ownEntryConditionMet(ctx(true, 0, false), notFromHand)).isFalse();
-        assertThat(resolver.ownEntryConditionMet(ctx(false, 0, false), notFromHand)).isTrue();
-        assertThat(phage.asItTriggersOnEntering(facts(ctx(false, 0, false)))).isSameAs(lose);
+        assertThat(resolver.ownEntryConditionMet(ctx(true, false), notFromHand)).isFalse();
+        assertThat(resolver.ownEntryConditionMet(ctx(false, false), notFromHand)).isTrue();
+        assertThat(phage.asItTriggersOnEntering(facts(ctx(false, false)))).isSameAs(lose);
     }
 
     @Test
@@ -133,8 +133,8 @@ class EtbEffectResolverTest {
         DrawCardEffect wrapped = new DrawCardEffect(1);
         ConditionalEffect kicked = new ConditionalEffect(new Kicked(), wrapped);
 
-        assertThat(kicked.asItTriggersOnEntering(facts(ctx(true, 0, true)))).isSameAs(wrapped);
-        assertThat(kicked.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isEqualTo(new DrawCardEffect(0));
+        assertThat(kicked.asItTriggersOnEntering(facts(ctx(true, true)))).isSameAs(wrapped);
+        assertThat(kicked.asItTriggersOnEntering(facts(ctx(true, false)))).isEqualTo(new DrawCardEffect(0));
     }
 
     @Test
@@ -144,9 +144,9 @@ class EtbEffectResolverTest {
         ConditionalEffect madness = new ConditionalEffect(new CastForMadnessCost(), wrapped);
 
         EtbEffectContext madnessContext = new EtbEffectContext(gameData, card, controllerId,
-                true, 0, false, false, false, true, false, null, List.of());
+                true, false, false, true, false, null, List.of());
         EtbEffectContext normalContext = new EtbEffectContext(gameData, card, controllerId,
-                true, 0, false, false, false, false, false, null, List.of());
+                true, false, false, false, false, null, List.of());
         assertThat(madness.asItTriggersOnEntering(facts(madnessContext))).isSameAs(wrapped);
         assertThat(madness.asItTriggersOnEntering(facts(normalContext))).isEqualTo(new DrawCardEffect(0));
     }
@@ -157,8 +157,8 @@ class EtbEffectResolverTest {
         DrawCardEffect wrapped = new DrawCardEffect(1);
         ConditionalEffect fromHand = new ConditionalEffect(new CastFromZone(Zone.HAND), wrapped);
 
-        assertThat(fromHand.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(wrapped);
-        assertThat(fromHand.asItTriggersOnEntering(facts(ctx(false, 0, false)))).isEqualTo(new DrawCardEffect(0));
+        assertThat(fromHand.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(wrapped);
+        assertThat(fromHand.asItTriggersOnEntering(facts(ctx(false, false)))).isEqualTo(new DrawCardEffect(0));
     }
 
     @Test
@@ -172,11 +172,11 @@ class EtbEffectResolverTest {
 
         spent.put(com.github.laxika.magicalvibes.model.ManaColor.WHITE, 2);
         gameData.setSpellCastManaSpentByColor(card.getId(), spent);
-        assertThat(twoWhite.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(wrapped);
+        assertThat(twoWhite.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(wrapped);
 
         spent.put(com.github.laxika.magicalvibes.model.ManaColor.WHITE, 1);
         gameData.setSpellCastManaSpentByColor(card.getId(), spent);
-        assertThat(twoWhite.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isEqualTo(new DrawCardEffect(0));
+        assertThat(twoWhite.asItTriggersOnEntering(facts(ctx(true, false)))).isEqualTo(new DrawCardEffect(0));
     }
 
     @Test
@@ -186,10 +186,10 @@ class EtbEffectResolverTest {
         ConditionalEffect snowMana = new ConditionalEffect(Conditions.snowManaSpentToCast(), wrapped);
 
         gameData.setSpellCastSnowManaSpent(card.getId(), 1);
-        assertThat(snowMana.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(wrapped);
+        assertThat(snowMana.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(wrapped);
 
         gameData.setSpellCastSnowManaSpent(card.getId(), 0);
-        assertThat(snowMana.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isEqualTo(new DrawCardEffect(0));
+        assertThat(snowMana.asItTriggersOnEntering(facts(ctx(true, false)))).isEqualTo(new DrawCardEffect(0));
     }
 
     @Test
@@ -201,11 +201,11 @@ class EtbEffectResolverTest {
 
         source.setCast(true);
         assertThat(wasCast.asItTriggersOnEntering(facts(new EtbEffectContext(gameData, card, controllerId,
-                true, 0, false, false, false, source)))).isSameAs(wrapped);
+                true, false, false, source)))).isSameAs(wrapped);
 
         source.setCast(false);
         assertThat(wasCast.asItTriggersOnEntering(facts(new EtbEffectContext(gameData, card, controllerId,
-                false, 0, false, false, false, source)))).isEqualTo(new DrawCardEffect(0));
+                false, false, false, source)))).isEqualTo(new DrawCardEffect(0));
     }
 
     @Test
@@ -214,11 +214,11 @@ class EtbEffectResolverTest {
         ConditionalEffect effect = new ConditionalEffect(new Metalcraft(), new DrawCardEffect(1));
 
         when(gameQueryService.isMetalcraftMet(gameData, controllerId)).thenReturn(true);
-        assertThat(resolver.ownEntryConditionMet(ctx(true, 0, false), effect.condition())).isTrue();
+        assertThat(resolver.ownEntryConditionMet(ctx(true, false), effect.condition())).isTrue();
 
         when(gameQueryService.isMetalcraftMet(gameData, controllerId)).thenReturn(false);
-        assertThat(resolver.ownEntryConditionMet(ctx(true, 0, false), effect.condition())).isFalse();
-        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(effect);
+        assertThat(resolver.ownEntryConditionMet(ctx(true, false), effect.condition())).isFalse();
+        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(effect);
     }
 
     @Test
@@ -227,11 +227,11 @@ class EtbEffectResolverTest {
         ConditionalEffect effect = new ConditionalEffect(new Morbid(), new DrawCardEffect(1));
 
         when(gameQueryService.isMorbidMet(gameData)).thenReturn(true);
-        assertThat(resolver.ownEntryConditionMet(ctx(true, 0, false), effect.condition())).isTrue();
+        assertThat(resolver.ownEntryConditionMet(ctx(true, false), effect.condition())).isTrue();
 
         when(gameQueryService.isMorbidMet(gameData)).thenReturn(false);
-        assertThat(resolver.ownEntryConditionMet(ctx(true, 0, false), effect.condition())).isFalse();
-        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(effect);
+        assertThat(resolver.ownEntryConditionMet(ctx(true, false), effect.condition())).isFalse();
+        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(effect);
     }
 
     @Test
@@ -246,11 +246,11 @@ class EtbEffectResolverTest {
         // ConditionEvaluationService now evaluates the predicate through the FilterContext-aware
         // overload (permanent, filter, filterContext), building the context internally — match with any().
         when(predicateEvaluationService.matchesPermanentPredicate(eq(other), eq(filter), any())).thenReturn(true);
-        assertThat(resolver.ownEntryConditionMet(ctx(true, 0, false), effect.condition())).isTrue();
+        assertThat(resolver.ownEntryConditionMet(ctx(true, false), effect.condition())).isTrue();
 
         when(predicateEvaluationService.matchesPermanentPredicate(eq(other), eq(filter), any())).thenReturn(false);
-        assertThat(resolver.ownEntryConditionMet(ctx(true, 0, false), effect.condition())).isFalse();
-        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(effect);
+        assertThat(resolver.ownEntryConditionMet(ctx(true, false), effect.condition())).isFalse();
+        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(effect);
     }
 
     @Test
@@ -258,11 +258,11 @@ class EtbEffectResolverTest {
     void raidGate() {
         ConditionalEffect effect = new ConditionalEffect(new Raid(), new DrawCardEffect(1));
 
-        assertThat(resolver.ownEntryConditionMet(ctx(true, 0, false), effect.condition())).isFalse();
+        assertThat(resolver.ownEntryConditionMet(ctx(true, false), effect.condition())).isFalse();
 
         CombatHistoryFixtures.attacked(gameData, controllerId);
-        assertThat(resolver.ownEntryConditionMet(ctx(true, 0, false), effect.condition())).isTrue();
-        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(effect);
+        assertThat(resolver.ownEntryConditionMet(ctx(true, false), effect.condition())).isTrue();
+        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(effect);
     }
 
     @Test
@@ -272,7 +272,7 @@ class EtbEffectResolverTest {
                 new CollectEvidenceCostPaid(), new DrawCardEffect(1));
         Permanent source = new Permanent(card);
         EtbEffectContext sourceContext = new EtbEffectContext(gameData, card, controllerId,
-                true, 0, false, false, false, source);
+                true, false, false, source);
 
         source.setCollectEvidenceCostPaid(true);
         assertThat(effect.asItTriggersOnEntering(facts(sourceContext))).isSameAs(effect.wrapped());
@@ -289,7 +289,7 @@ class EtbEffectResolverTest {
                 new SacrificedCardMatches(filter, "a creature"), new DrawCardEffect(1));
         Permanent source = new Permanent(card);
         EtbEffectContext sourceContext = new EtbEffectContext(gameData, card, controllerId,
-                true, 0, false, false, false, source);
+                true, false, false, source);
 
         assertThat(resolver.ownEntryConditionMet(sourceContext, effect.condition())).isFalse();
 
@@ -311,17 +311,19 @@ class EtbEffectResolverTest {
         ConditionalEffect effect = new ConditionalEffect(
                 new TargetPermanentMatches(new PermanentIsCreaturePredicate()), new DrawCardEffect(1));
 
-        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(effect);
+        assertThat(effect.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(effect);
     }
 
     @Test
     @DisplayName("Evoke's sacrifice is its controller's sacrifice when the evoke cost was paid, and doesn't trigger otherwise")
     void evokeSacrificeIsJudgedAsItTriggers() {
         SacrificeSelfIfEvokedEffect evokeSacrifice = new SacrificeSelfIfEvokedEffect();
-        EtbEffectContext evoked = new EtbEffectContext(gameData, card, controllerId, true, 0, false, true, false);
+        Permanent source = new Permanent(card);
+        source.setEvoked(true);
+        EtbEffectContext evoked = new EtbEffectContext(gameData, card, controllerId, true, false, false, source);
 
         assertThat(evokeSacrifice.asItTriggersOnEntering(facts(evoked))).isEqualTo(new SacrificeSelfEffect(true));
-        assertThat(evokeSacrifice.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isNull();
+        assertThat(evokeSacrifice.asItTriggersOnEntering(facts(ctx(true, false)))).isNull();
     }
 
     @Test
@@ -331,7 +333,7 @@ class EtbEffectResolverTest {
         TributeNotPaidEffect tribute = new TributeNotPaidEffect(wrapped);
         Permanent source = new Permanent(card);
         EtbEffectContext sourceContext = new EtbEffectContext(gameData, card, controllerId,
-                true, 0, false, false, false, source);
+                true, false, false, source);
 
         assertThat(tribute.asItTriggersOnEntering(facts(sourceContext))).isSameAs(wrapped);
 

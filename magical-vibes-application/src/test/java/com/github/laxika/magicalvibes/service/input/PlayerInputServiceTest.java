@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -416,7 +415,7 @@ class PlayerInputServiceTest {
             UUID second = UUID.randomUUID();
 
             svc.beginRulePermanentChoice(gd, PLAYER1_ID, List.of(first, second),
-                    new PermanentChoiceContext.LegendRule("Glimpse, the Unthinkable", List.of(first, second)),
+                    new PermanentChoiceContext.LegendRule(List.of(first, second)),
                     "Choose one to keep.");
 
             PendingInteraction.PermanentChoice choice =
@@ -484,7 +483,7 @@ class PlayerInputServiceTest {
         @DisplayName("A permanent choice with a context keeps that context and renders its prompt per recipient")
         void permanentChoiceWithContextRendersForEachRecipient() {
             UUID first = UUID.randomUUID();
-            var context = new PermanentChoiceContext.LegendRule("Glimpse, the Unthinkable", List.of(first));
+            var context = new PermanentChoiceContext.LegendRule(List.of(first));
 
             svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(first), context, namingHiddenBears());
 
@@ -870,7 +869,7 @@ class PlayerInputServiceTest {
         void excludesNonCreatureSubtypes() {
             UUID permId = UUID.randomUUID();
 
-            svc.beginSubtypeChoice(gd, PLAYER1_ID, permId, List.of(), false);
+            svc.beginSubtypeChoice(gd, PLAYER1_ID, permId, List.of());
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).doesNotContain("FOREST", "MOUNTAIN", "ISLAND", "PLAINS", "SWAMP", "AURA", "EQUIPMENT", "LOCUS",
@@ -883,7 +882,7 @@ class PlayerInputServiceTest {
         void storesContext() {
             UUID permId = UUID.randomUUID();
 
-            svc.beginSubtypeChoice(gd, PLAYER1_ID, permId, List.of(), false);
+            svc.beginSubtypeChoice(gd, PLAYER1_ID, permId, List.of());
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context()).isInstanceOf(ChoiceContext.SubtypeChoice.class);
             ChoiceContext.SubtypeChoice ctx = (ChoiceContext.SubtypeChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
@@ -902,7 +901,7 @@ class PlayerInputServiceTest {
         @Test
         @DisplayName("Sends the six permanent type options")
         void sendsPermanentTypes() {
-            svc.beginPermanentTypeChoice(gd, PLAYER1_ID, GraveyardChoiceDestination.BATTLEFIELD);
+            svc.beginPermanentTypeChoice(gd, PLAYER1_ID);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).containsExactly(
@@ -911,14 +910,13 @@ class PlayerInputServiceTest {
         }
 
         @Test
-        @DisplayName("Stores PermanentTypeChoice context with its destination")
+        @DisplayName("Stores PermanentTypeChoice context with its controller")
         void storesContext() {
-            svc.beginPermanentTypeChoice(gd, PLAYER1_ID, GraveyardChoiceDestination.HAND);
+            svc.beginPermanentTypeChoice(gd, PLAYER1_ID);
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context()).isInstanceOf(ChoiceContext.PermanentTypeChoice.class);
             ChoiceContext.PermanentTypeChoice ctx = (ChoiceContext.PermanentTypeChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
             assertThat(ctx.controllerId()).isEqualTo(PLAYER1_ID);
-            assertThat(ctx.destination()).isEqualTo(GraveyardChoiceDestination.HAND);
         }
     }
 
@@ -933,7 +931,7 @@ class PlayerInputServiceTest {
 
             PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
             assertThat(choice.options()).contains("JACE", "CHANDRA").doesNotContain("ELF", "FOREST");
-            assertThat(choice.context()).isEqualTo(new ChoiceContext.SpellPlaneswalkerTypeChoice(PLAYER1_ID));
+            assertThat(choice.context()).isEqualTo(new ChoiceContext.SpellPlaneswalkerTypeChoice());
         }
     }
 
@@ -949,7 +947,7 @@ class PlayerInputServiceTest {
             PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
             assertThat(choice.options()).contains("FOREST", "ISLAND", "DESERT", "GATE", "URZAS")
                     .doesNotContain("ELF", "JACE");
-            assertThat(choice.context()).isEqualTo(new ChoiceContext.SpellLandTypeChoice(PLAYER1_ID));
+            assertThat(choice.context()).isEqualTo(new ChoiceContext.SpellLandTypeChoice());
         }
     }
 
@@ -977,8 +975,7 @@ class PlayerInputServiceTest {
 
             PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
             assertThat(choice.context()).isInstanceOf(ChoiceContext.SpellCardTypeChoice.class);
-            assertThat(((ChoiceContext.SpellCardTypeChoice) choice.context()).controllerId())
-                    .isEqualTo(PLAYER1_ID);
+            assertThat(choice.playerId()).isEqualTo(PLAYER1_ID);
         }
     }
 
@@ -1227,7 +1224,6 @@ class PlayerInputServiceTest {
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context()).isInstanceOf(ChoiceContext.CardNameChoice.class);
             ChoiceContext.CardNameChoice ctx = (ChoiceContext.CardNameChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
             assertThat(ctx.card()).isEqualTo(sourceCard);
-            assertThat(ctx.controllerId()).isEqualTo(PLAYER1_ID);
             assertThat(ctx.excludedTypes()).containsExactly(CardType.LAND);
         }
     }

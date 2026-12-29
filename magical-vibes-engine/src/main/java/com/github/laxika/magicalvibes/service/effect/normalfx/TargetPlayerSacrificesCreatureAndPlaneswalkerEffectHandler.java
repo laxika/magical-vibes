@@ -75,7 +75,7 @@ public class TargetPlayerSacrificesCreatureAndPlaneswalkerEffectHandler implemen
 
         playerInputService.beginMultiPermanentChoice(gameData, targetPlayerId, candidateIds, requiredCount,
                 new MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker(
-                        targetPlayerId, creatureIds, planeswalkerIds, requiredCount, entry.getCard().getName()),
+                        creatureIds, planeswalkerIds, requiredCount),
                 "Choose " + requiredCount + " permanents to sacrifice.");
     }
 

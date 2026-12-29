@@ -83,7 +83,7 @@ public final class DamageRecords {
         boolean spell = entryType == StackEntryType.INSTANT_SPELL || entryType == StackEntryType.SORCERY_SPELL;
         return new DamageRecord.Source(sourceId, permanentId, card, name,
                 gameQueryService.getDamageSourceColors(gameData, colors),
-                controllerId != null ? controllerId : entry.getControllerId(), entryType,
+                controllerId != null ? controllerId : entry.getControllerId(),
                 entry.isCopy() && !entry.isCastCopy(), spell, commander);
     }
 
@@ -138,7 +138,7 @@ public final class DamageRecords {
         }
         boolean commander = known != null && !gameData.commanderCardsOf(known).isEmpty();
         return new DamageRecord.Source(id, id, card, name, gameQueryService.getDamageSourceColors(gameData, colors),
-                controllerId, null, false, false, commander);
+                controllerId, false, false, commander);
     }
 
     /** The permanent {@code target} as it is dealt damage. */

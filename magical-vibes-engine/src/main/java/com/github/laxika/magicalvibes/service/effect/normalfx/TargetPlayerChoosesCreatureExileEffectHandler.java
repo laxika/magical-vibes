@@ -92,7 +92,7 @@ public class TargetPlayerChoosesCreatureExileEffectHandler implements NormalEffe
         UUID choosingPlayerId = exileEffect.greatestPowerOnly() ? entry.getControllerId() : targetPlayerId;
         playerInputService.beginPermanentChoice(gameData, choosingPlayerId, eligibleIds,
                 new PermanentChoiceContext.DestroyChosenCreature(
-                        choosingPlayerId, cardName, true,
+                        cardName, true,
                         exileEffect.trackWithSource() ? entry.getSourcePermanentId() : null,
                         exileEffect.trackWithSource() ? entry.getCard() : null),
                 exileEffect.greatestPowerOnly()

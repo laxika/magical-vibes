@@ -121,11 +121,11 @@ class CombatHistoryTest {
 
     private BlockEvent block(BlockEvent.Kind kind, UUID blockerId) {
         return new BlockEvent(kind, attackingPlayer, defendingPlayer,
-                List.of(new BlockEvent.Block(blockerId, attacker)), List.of(attacker), List.of(), true, false);
+                List.of(new BlockEvent.Block(blockerId, attacker)), List.of(attacker), List.of(), false);
     }
 
     private DamageRecord damage(UUID sourceId, boolean combat) {
-        return new DamageRecord(new DamageRecord.Source(sourceId, sourceId, null, null, Set.of(), null, null, false,
+        return new DamageRecord(new DamageRecord.Source(sourceId, sourceId, null, null, Set.of(), null, false,
                 false, false), DamageRecord.Recipient.player(defendingPlayer), 1, combat, 0);
     }
 

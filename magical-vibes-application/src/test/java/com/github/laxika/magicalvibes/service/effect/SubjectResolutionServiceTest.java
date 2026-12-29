@@ -1416,9 +1416,9 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             Permanent other = addCreatureReady(player1, new GrizzlyBears());
             StackEntry entry = entry(player1, null, null);
             entry.recordStep(StepKind.FLIP, StepOutcome.ofFlips(1, List.of(player1.getId()), List.of(
-                    new StepOutcome.Flip(player1.getId(), bears.getId(), false),
-                    new StepOutcome.Flip(player1.getId(), giant.getId(), false),
-                    new StepOutcome.Flip(player1.getId(), other.getId(), true))));
+                    new StepOutcome.Flip(bears.getId(), false),
+                    new StepOutcome.Flip(giant.getId(), false),
+                    new StepOutcome.Flip(other.getId(), true))));
             leaveBattlefield(giant);
 
             assertThat(permanents(entry, Subjects.flippedFor(false))).containsExactly(bears);
@@ -2314,8 +2314,8 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         void playersFlippedForVariant() {
             StackEntry entry = entry(player1, null, null);
             entry.recordStep(StepKind.FLIP, StepOutcome.ofFlips(1, List.of(player1.getId(), player2.getId()), List.of(
-                    new StepOutcome.Flip(player2.getId(), player2.getId(), false),
-                    new StepOutcome.Flip(player1.getId(), player1.getId(), false))));
+                    new StepOutcome.Flip(player2.getId(), false),
+                    new StepOutcome.Flip(player1.getId(), false))));
 
             assertThat(players(entry, Subjects.playersFlippedFor(false)))
                     .containsExactly(player1.getId(), player2.getId());
@@ -2432,7 +2432,7 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         @DisplayName("Subgame winners are read from the entry's subgame result; without one it is an engine error")
         void subgameWinnersVariant() {
             StackEntry entry = entry(player1, null, null);
-            entry.setSubgameResult(new SubgameResult(UUID.randomUUID(), Set.of(player2.getId())));
+            entry.setSubgameResult(new SubgameResult(Set.of(player2.getId())));
 
             assertThat(players(entry, subgameWinners())).containsExactly(player2.getId());
             assertThat(players(entry, except(eachPlayer(), subgameWinners()))).containsExactly(player1.getId());

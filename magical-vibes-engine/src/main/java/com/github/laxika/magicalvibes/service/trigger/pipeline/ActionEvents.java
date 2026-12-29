@@ -111,7 +111,7 @@ public final class ActionEvents {
 
     /** {@code rollingPlayerId} rolled the planar die, its result {@code result}. */
     public static void planarDieRolled(GameData gameData, UUID rollingPlayerId, int result) {
-        gameData.rulesEvents.occur(new ActionEvent.DiceRolled(rollingPlayerId, 1, result, true));
+        gameData.rulesEvents.occur(new ActionEvent.DiceRolled(rollingPlayerId, result, true));
     }
 
     /** {@code rollingPlayerId} rolled {@code diceCount} dice at once. */
@@ -122,7 +122,7 @@ public final class ActionEvents {
     /** {@code rollingPlayerId} rolled {@code diceCount} dice at once, {@code result} the result of one die. */
     public static void diceRolled(GameData gameData, UUID rollingPlayerId, int diceCount, int result) {
         if (rollingPlayerId != null && diceCount > 0) {
-            gameData.rulesEvents.occur(new ActionEvent.DiceRolled(rollingPlayerId, diceCount, result, false));
+            gameData.rulesEvents.occur(new ActionEvent.DiceRolled(rollingPlayerId, result, false));
         }
     }
 

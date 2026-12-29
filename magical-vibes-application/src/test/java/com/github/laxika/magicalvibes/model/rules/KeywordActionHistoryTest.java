@@ -21,7 +21,7 @@ class KeywordActionHistoryTest {
         TurnHistory history = TurnHistory.EMPTY
                 .append(new ActionEvent.Investigated(alice, true), alice)
                 .append(new ActionEvent.Foretold(bob, new Card()), alice)
-                .append(new ActionEvent.CoinsFlipped(bob, 2), alice);
+                .append(new ActionEvent.CoinsFlipped(bob), alice);
 
         assertThat(KeywordActionHistory.investigated(history, alice)).isTrue();
         assertThat(KeywordActionHistory.investigated(history, bob)).isFalse();
@@ -84,8 +84,8 @@ class KeywordActionHistoryTest {
     @DisplayName("Each spell or ability that caused a guess or a pile grouping counts once, whoever controlled it")
     void pileGroupingsOrGuesses() {
         TurnHistory history = TurnHistory.EMPTY
-                .append(new ActionEvent.PileGroupingOrGuessCaused(alice), alice)
-                .append(new ActionEvent.PileGroupingOrGuessCaused(bob), alice);
+                .append(new ActionEvent.PileGroupingOrGuessCaused(), alice)
+                .append(new ActionEvent.PileGroupingOrGuessCaused(), alice);
 
         assertThat(KeywordActionHistory.pileGroupingOrGuessCount(TurnHistory.EMPTY)).isZero();
         assertThat(KeywordActionHistory.pileGroupingOrGuessCount(history)).isEqualTo(2);

@@ -162,7 +162,7 @@ public class PutTargetOnTopOfLibraryEffectHandler implements NormalEffectHandler
             PendingInteraction.LibraryReorder choice = new PendingInteraction.LibraryReorder(
                     ownerId, List.copyOf(deck.subList(0, added)), false, ownerId,
                     "Choose the order of the cards put on top of your library.",
-                    0, null, false, false, Zone.LIBRARY, null);
+                    0, null, false, false, Zone.LIBRARY);
             if (!gameData.interaction.isAwaitingInput()) {
                 interactionHandlerRegistry.begin(gameData, choice);
             } else {

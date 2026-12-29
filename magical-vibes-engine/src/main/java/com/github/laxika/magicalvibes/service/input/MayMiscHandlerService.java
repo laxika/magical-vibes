@@ -655,7 +655,7 @@ public class MayMiscHandlerService {
             return;
         }
 
-        gameData.pendingGemstoneCavernsChoice = new PendingGemstoneCavernsChoice(card, controllerId);
+        gameData.pendingGemstoneCavernsChoice = new PendingGemstoneCavernsChoice(controllerId);
         gameLogService.append(gameData, GameLog.textCardText(
                 player.getUsername() + " begins the game with ", card,
                 " on the battlefield and must exile a card from their hand."));

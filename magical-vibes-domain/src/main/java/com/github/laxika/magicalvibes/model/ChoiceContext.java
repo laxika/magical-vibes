@@ -214,7 +214,7 @@ public sealed interface ChoiceContext {
      * Which of several competing combat damage assignment effects (assign damage equal to mana value or to toughness)
      * a creature's controller applies to that creature's combat damage.
      */
-    record CombatDamageAssignmentModeChoice(UUID creatureId, UUID controllerId) implements ChoiceContext {
+    record CombatDamageAssignmentModeChoice(UUID creatureId) implements ChoiceContext {
         public static final String MANA_VALUE = "Mana value";
         public static final String TOUGHNESS = "Toughness";
     }
@@ -553,7 +553,7 @@ public sealed interface ChoiceContext {
         }
     }
 
-    record CappedCounterAmountChoice(UUID sourcePermanentId) implements ChoiceContext {}
+    record CappedCounterAmountChoice() implements ChoiceContext {}
 
     /**
      * What {@code divided} divides among {@code targetIds}, one target asked at a time (CR 601.2d): counters of
@@ -788,7 +788,7 @@ public sealed interface ChoiceContext {
      * "As this enters, choose a card name", asked before {@code entryRequest}'s permanent enters (CR 614.12a): the
      * answer is its chosen name, and the entry resumes.
      */
-    record CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes,
+    record CardNameChoice(Card card, List<CardType> excludedTypes,
                           boolean nonbasicLandOnly, CardType requiredType, boolean revealedNamesOnly,
                           BattlefieldEntryRequest entryRequest) implements ChoiceContext {
 
@@ -797,13 +797,13 @@ public sealed interface ChoiceContext {
             return true;
         }
 
-        public CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes) {
-            this(card, controllerId, excludedTypes, false, null, false, null);
+        public CardNameChoice(Card card, List<CardType> excludedTypes) {
+            this(card, excludedTypes, false, null, false, null);
         }
     }
 
     /** "As this enters, choose a card type", asked before {@code entryRequest}'s permanent enters (CR 614.12a). */
-    record CardTypeOnEnterChoice(Card card, UUID controllerId, List<CardType> excludedTypes,
+    record CardTypeOnEnterChoice(Card card, List<CardType> excludedTypes,
                                  BattlefieldEntryRequest entryRequest) implements ChoiceContext {
     }
 
@@ -898,19 +898,19 @@ public sealed interface ChoiceContext {
      * A creature type chosen for {@code permanentId}'s as-enters choice. One asked before the permanent enters carries
      * its paused {@code entryRequest}: the answer is the entering permanent's chosen type, and the entry resumes.
      */
-    record SubtypeChoice(UUID permanentId, boolean landPlay, boolean continueGameStart,
+    record SubtypeChoice(UUID permanentId, boolean continueGameStart,
                          boolean buddyListChoice, BattlefieldEntryRequest entryRequest) implements ChoiceContext {
         public SubtypeChoice(UUID permanentId) {
-            this(permanentId, false, false, false);
+            this(permanentId, false, false);
         }
 
-        public SubtypeChoice(UUID permanentId, boolean landPlay, boolean continueGameStart, boolean buddyListChoice) {
-            this(permanentId, landPlay, continueGameStart, buddyListChoice, null);
+        public SubtypeChoice(UUID permanentId, boolean continueGameStart, boolean buddyListChoice) {
+            this(permanentId, continueGameStart, buddyListChoice, null);
         }
 
         /** The choice for {@code entryRequest}'s permanent, asked before it enters. */
         public static SubtypeChoice beforeEntry(BattlefieldEntryRequest entryRequest) {
-            return new SubtypeChoice(entryRequest.permanent().getId(), false, false, false, entryRequest);
+            return new SubtypeChoice(entryRequest.permanent().getId(), false, false, entryRequest);
         }
     }
 
@@ -924,39 +924,39 @@ public sealed interface ChoiceContext {
      * permanent to store it on (e.g. Coordinated Barrage). The answer is stored on
      * {@code GameData.chosenSpellSubtype} and effect resolution resumes.
      */
-    record SpellCreatureTypeChoice(UUID controllerId) implements ChoiceContext {}
+    record SpellCreatureTypeChoice() implements ChoiceContext {}
 
     /**
      * Choosing a nonbasic land type as a spell or ability resolves
      * ({@code ChooseSubtypeAtResolutionEffect.nonbasicLandType()}). The answer is stored on
      * {@code GameData.chosenSpellSubtype} and effect resolution resumes.
      */
-    record SpellNonbasicLandTypeChoice(UUID controllerId) implements ChoiceContext {}
+    record SpellNonbasicLandTypeChoice() implements ChoiceContext {}
 
     /**
      * Choosing any land type, basic or nonbasic, as a spell or ability resolves
      * ({@code ChooseSubtypeAtResolutionEffect.landType()}). The answer is stored on
      * {@code GameData.chosenSpellSubtype} and effect resolution resumes.
      */
-    record SpellLandTypeChoice(UUID controllerId) implements ChoiceContext {}
+    record SpellLandTypeChoice() implements ChoiceContext {}
 
     /**
      * The controller chooses a planeswalker type as a spell or ability resolves (Leori, Sparktouched Hunter). The
      * answer is stored on {@code GameData.chosenSpellSubtype} and effect resolution resumes.
      */
-    record SpellPlaneswalkerTypeChoice(UUID controllerId) implements ChoiceContext {}
+    record SpellPlaneswalkerTypeChoice() implements ChoiceContext {}
 
     /** Choosing a card type at resolution for a spell with no permanent to store it on. */
-    record SpellCardTypeChoice(UUID controllerId) implements ChoiceContext {}
+    record SpellCardTypeChoice() implements ChoiceContext {}
 
     /** Choosing a color at resolution for a spell with no permanent to store it on. */
-    record SpellColorChoice(UUID controllerId) implements ChoiceContext {}
+    record SpellColorChoice() implements ChoiceContext {}
 
     /** Choosing a number at resolution for a spell with no permanent to store it on, among the offered numbers. */
-    record SpellNumberChoice(UUID controllerId) implements ChoiceContext {}
+    record SpellNumberChoice() implements ChoiceContext {}
 
     /** Choosing odd or even at resolution for a spell with no permanent to store it on. */
-    record SpellManaValueParityChoice(UUID controllerId) implements ChoiceContext {}
+    record SpellManaValueParityChoice() implements ChoiceContext {}
 
     /** Choosing odd or even "as this permanent enters" (Ashling's Prerogative). */
     record ManaValueParityChoice(UUID permanentId, Card creatureCard, UUID targetId,
@@ -1210,7 +1210,7 @@ public sealed interface ChoiceContext {
     }
 
     /** The damaged player guesses the mana-value range of a card chosen from the controller's hand. */
-    record MasterOfPredicamentsGuessChoice(UUID controllerId, Card sourceCard, Card selectedCard,
+    record MasterOfPredicamentsGuessChoice(UUID controllerId, Card selectedCard,
                                            int guessThreshold, CardEffect incorrectGuessDeclineEffect)
             implements ChoiceContext {
     }
@@ -1239,7 +1239,7 @@ public sealed interface ChoiceContext {
      * The controller chooses a permanent type at resolution time (e.g. Creeping Renaissance),
      * then all cards of that type are returned from the controller's graveyard.
      */
-    record PermanentTypeChoice(UUID controllerId, GraveyardChoiceDestination destination) implements ChoiceContext {}
+    record PermanentTypeChoice(UUID controllerId) implements ChoiceContext {}
 
     /**
      * The controller chooses a color at resolution, then {@code targetPlayerId} reveals their hand
@@ -1370,7 +1370,7 @@ public sealed interface ChoiceContext {
      * ({@code optional}, Jhoira's Timebug), never for Clockspinning.
      */
     record AdjustChosenCounterActionChoice(UUID targetId, Zone targetZone, UUID controllerId,
-                                           String sourceCardName, CounterType counterType, boolean optional)
+                                           CounterType counterType, boolean optional)
             implements ChoiceContext {
 
         public static final String ADD = "ADD";
@@ -1386,7 +1386,7 @@ public sealed interface ChoiceContext {
      * Choice of a counter kind to add to the target: one of {@code counterTypes} on a permanent, or one of
      * {@code playerCounterTypes}, the kinds of counters a target player has (CR 122.1).
      */
-    record AddAnotherCounterTypeChoice(UUID targetId, UUID controllerId, String sourceCardName,
+    record AddAnotherCounterTypeChoice(UUID targetId,
                                        List<CounterType> counterTypes, List<PlayerCounterType> playerCounterTypes)
             implements ChoiceContext {
 
@@ -1494,7 +1494,7 @@ public sealed interface ChoiceContext {
         }
     }
 
-    record RemoveOneCounterChoice(UUID targetId, UUID controllerId, String sourceCardName,
+    record RemoveOneCounterChoice(UUID targetId, UUID controllerId,
                                   List<CounterType> counterTypes, boolean requireControl)
             implements ChoiceContext {
 
@@ -1519,8 +1519,8 @@ public sealed interface ChoiceContext {
     }
 
     /** "Move a counter": the choice of which kind moves from one permanent onto the other (CR 608.2d). */
-    record MoveOneCounterChoice(UUID sourcePermanentId, UUID targetId, UUID controllerId,
-                                String sourceCardName, List<CounterType> counterTypes)
+    record MoveOneCounterChoice(UUID sourcePermanentId, UUID targetId,
+                                List<CounterType> counterTypes)
             implements ChoiceContext {
 
         public MoveOneCounterChoice {
@@ -1566,18 +1566,17 @@ public sealed interface ChoiceContext {
      * {@link ChooseOneEffect}'s options; the chosen mode's effects are spliced into the paused
      * resolution. Used by non-targeting modal upkeep triggers such as Etherwrought Page.
      *
-     * <p>{@code sourcePermanentId} identifies the permanent whose consumed modes are recorded when
-     * {@code consumeMode} is set. {@code asEnters} records a named mode on a permanent before its ETB
-     * abilities are collected. {@code secret} is a choice the other players don't learn, a card drafted into a hand
-     * among modes named after the cards (CR 400.2): the chosen mode isn't logged.
+     * <p>{@code sourcePermanentId} identifies the permanent whose consumed modes are recorded. {@code asEnters} records
+     * a named mode on a permanent before its ETB abilities are collected. {@code secret} is a choice the other players
+     * don't learn, a card drafted into a hand among modes named after the cards (CR 400.2): the chosen mode isn't
+     * logged.
      *
      * <p>A mode is answered by its {@link ChooseOneEffect.ChooseOneOption#label()}, its key. {@code shownLabels} gives
      * a mode built as the ability resolves that names an object the text its reader reads instead ("Exile" and a
      * face-down permanent, named only to who may look at it, CR 708.6); the chosen mode is logged with that text too.
      */
     record ChooseModeChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                            UUID sourcePermanentId, boolean consumeMode,
-                            List<String> chosenLabels, boolean asEnters, boolean secret,
+                            UUID sourcePermanentId, List<String> chosenLabels, boolean asEnters, boolean secret,
                             Map<String, GameText> shownLabels) implements ChoiceContext {
 
         @Override
@@ -1591,16 +1590,14 @@ public sealed interface ChoiceContext {
         }
 
         public ChooseModeChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                UUID sourcePermanentId, boolean consumeMode,
-                                List<String> chosenLabels, boolean asEnters, boolean secret) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, consumeMode, chosenLabels, asEnters, secret,
+                                UUID sourcePermanentId, List<String> chosenLabels, boolean asEnters, boolean secret) {
+            this(sourceCard, controllerId, effect, sourcePermanentId, chosenLabels, asEnters, secret,
                     Map.of());
         }
 
         public ChooseModeChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                UUID sourcePermanentId, boolean consumeMode,
-                                List<String> chosenLabels, boolean asEnters) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, consumeMode, chosenLabels, asEnters, false);
+                                UUID sourcePermanentId, List<String> chosenLabels, boolean asEnters) {
+            this(sourceCard, controllerId, effect, sourcePermanentId, chosenLabels, asEnters, false);
         }
 
         /** What a reader reads for the mode {@code label}: its shown text, or the label itself. */
@@ -1715,7 +1712,7 @@ public sealed interface ChoiceContext {
      * Choice of a door of a Room for an effect that unlocks one for free: a locked door, or with {@code lockOrUnlock}
      * either door, an unlocked one being locked.
      */
-    record UnlockRoomDoorChoice(Card sourceCard, UUID controllerId, List<RoomDoor> choices, boolean lockOrUnlock)
+    record UnlockRoomDoorChoice(UUID controllerId, List<RoomDoor> choices, boolean lockOrUnlock)
             implements ChoiceContext {
 
         public UnlockRoomDoorChoice {

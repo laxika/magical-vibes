@@ -45,7 +45,7 @@ public class MaySacrificePermanentForCounterSourceHandler implements MayEffectHa
                     gameData, controllerId, sourcePermanentId, effect.filter());
             if (!matchingIds.isEmpty()) {
                 var context = new PermanentChoiceContext.MaySacrificeForCounterOnSource(
-                        controllerId, sourcePermanentId, ability.sourceCard(),
+                        controllerId, sourcePermanentId,
                         effect.counterType(), effect.counterAmount());
                 if (matchingIds.size() == 1) {
                     permanentChoiceHandlerServiceProvider.getObject().completeLoneCandidateAskingDeathReplacementsFirst(

@@ -110,7 +110,7 @@ public class PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSour
                 remainingCounterTypes.size());
         PermanentChoiceContext.KathrilKeywordCounterChoice context =
                 new PermanentChoiceContext.KathrilKeywordCounterChoice(
-                        entry.getCard(), entry.getControllerId(), entry.getSourcePermanentId(),
+                        entry.getControllerId(),
                         counterType, remainingAfterChoice, countersPlaced);
         String counterName = permanentCounterSupport.counterTypeName(counterType);
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), creatureIds, context,

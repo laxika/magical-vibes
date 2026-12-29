@@ -60,8 +60,8 @@ public class ManaClashEffectHandler implements NormalEffectHandlerBean, ChoosesC
 
         entry.recordStep(StepKind.FLIP, StepOutcome.ofFlips((controllerHeads ? 1 : 0) + (opponentHeads ? 1 : 0),
                 List.of(controllerId, opponentId),
-                List.of(new StepOutcome.Flip(controllerId, controllerId, controllerHeads),
-                        new StepOutcome.Flip(opponentId, opponentId, opponentHeads))));
+                List.of(new StepOutcome.Flip(controllerId, controllerHeads),
+                        new StepOutcome.Flip(opponentId, opponentHeads))));
         if (!controllerHeads || !opponentHeads) {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1,
                     List.of(DealDamageEffect.to(Subjects.playersFlippedFor(false), 1), effect));

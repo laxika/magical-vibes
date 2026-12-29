@@ -161,7 +161,7 @@ class FlipUntilLoseEffectHandlerTest extends AbstractPlayerInteractionHandlerTes
 
             StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.FLIP);
             assertThat(outcome.amount()).isZero();
-            assertThat(outcome.flips()).containsExactly(new StepOutcome.Flip(player1Id, player2Id, false));
+            assertThat(outcome.flips()).containsExactly(new StepOutcome.Flip(player2Id, false));
             assertThat(outcome.flippedFor(false)).containsExactly(player2Id);
             assertThat(emitted(gd)).contains(new ActionEvent.CoinFlipLost(player1Id));
         }
@@ -178,8 +178,8 @@ class FlipUntilLoseEffectHandlerTest extends AbstractPlayerInteractionHandlerTes
             verify(coinFlipService).flipEach(gd, List.of(player1Id, player2Id));
             StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.FLIP);
             assertThat(outcome.amount()).isEqualTo(1);
-            assertThat(outcome.flips()).containsExactly(new StepOutcome.Flip(player1Id, player1Id, true),
-                    new StepOutcome.Flip(player2Id, player2Id, false));
+            assertThat(outcome.flips()).containsExactly(new StepOutcome.Flip(player1Id, true),
+                    new StepOutcome.Flip(player2Id, false));
             assertThat(emitted(gd)).noneMatch(event -> event instanceof ActionEvent.CoinFlipWon
                     || event instanceof ActionEvent.CoinFlipLost);
         }

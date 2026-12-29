@@ -119,7 +119,7 @@ public class LibraryChoiceHandlerService {
             if (!unblockedAttackerIds(gameData, playerId).isEmpty()
                     && !abilityActivationPipeline.isProhibited(gameData, playerId,
                             new ActivationSource.InLibrary(playerId, selectedCard.getId()), 0)) {
-                handleLibraryNinjutsu(gameData, player, activeSearch, selectedCard, libraryNinjutsu);
+                handleLibraryNinjutsu(gameData, player, activeSearch, selectedCard);
                 return;
             }
         }
@@ -162,8 +162,7 @@ public class LibraryChoiceHandlerService {
     }
 
     private void handleLibraryNinjutsu(GameData gameData, Player player,
-                                       PendingInteraction.LibrarySearch activeSearch, Card card,
-                                       LibraryNinjutsuEffect libraryNinjutsu) {
+                                       PendingInteraction.LibrarySearch activeSearch, Card card) {
         UUID playerId = player.getId();
         List<UUID> attackers = unblockedAttackerIds(gameData, playerId);
         if (attackers.isEmpty()) {
@@ -175,7 +174,7 @@ public class LibraryChoiceHandlerService {
                 playerId,
                 attackers,
                 List.of(playerId),
-                new PermanentChoiceContext.LibraryNinjutsu(activeSearch, card, libraryNinjutsu.manaCost()),
+                new PermanentChoiceContext.LibraryNinjutsu(activeSearch, card),
                 "Choose an unblocked attacker to shuffle into your library for library ninjutsu, or choose yourself "
                         + "to find the card without activating it.");
     }

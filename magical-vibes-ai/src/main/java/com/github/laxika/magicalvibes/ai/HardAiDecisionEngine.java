@@ -1097,7 +1097,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     }
 
     /** A held instant candidate with its timing-adjusted held value and effective mana cost. */
-    private record HeldInstantCandidate(Card card, double heldValue, int effectiveCost) {}
+    private record HeldInstantCandidate(double heldValue, int effectiveCost) {}
 
     /**
      * Evaluates all castable instants in hand and returns them ranked by held value
@@ -1139,7 +1139,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             };
 
             double heldValue = baseValue * multiplier;
-            candidates.add(new HeldInstantCandidate(card, heldValue, handCastMana(gameData, card)));
+            candidates.add(new HeldInstantCandidate(heldValue, handCastMana(gameData, card)));
         }
 
         candidates.sort(Comparator.comparingDouble(HeldInstantCandidate::heldValue).reversed());
@@ -2819,7 +2819,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
      * @return total burn damage affordable within the mana budget
      */
     private int computeAffordableBurnDamage(GameData gameData, List<Card> hand, ManaPool virtualPool) {
-        record BurnCandidate(Card card, int damage, int effectiveCost) {}
+        record BurnCandidate(int damage, int effectiveCost) {}
         List<BurnCandidate> candidates = new ArrayList<>();
 
         for (Card card : hand) {
@@ -2828,7 +2828,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (damage <= 0) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
-            candidates.add(new BurnCandidate(card, damage, handCastMana(gameData, card)));
+            candidates.add(new BurnCandidate(damage, handCastMana(gameData, card)));
         }
 
         if (candidates.isEmpty()) return 0;

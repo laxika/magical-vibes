@@ -74,7 +74,7 @@ public class PutAllPermanentsOnBottomOfLibraryEffectHandler implements NormalEff
                     ownerId, new ArrayList<>(library.subList(sizeBefore, library.size())), true, ownerId,
                     "Put these cards on the bottom of your library in any order "
                             + "(first chosen will be closest to the top).",
-                    0, null, false, false, Zone.LIBRARY, null);
+                    0, null, false, false, Zone.LIBRARY);
             if (gameData.interaction.isAwaitingInput()) {
                 gameData.queueInteraction(reorder);
             } else {

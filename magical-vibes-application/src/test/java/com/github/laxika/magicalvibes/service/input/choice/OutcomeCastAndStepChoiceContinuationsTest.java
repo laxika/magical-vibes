@@ -305,7 +305,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         void rightGuessEnds() {
             Card selected = card("Bear");
             selected.setManaCost("{1}{G}");
-            var guess = new ChoiceContext.MasterOfPredicamentsGuessChoice(alice.getId(), card("Master"), selected,
+            var guess = new ChoiceContext.MasterOfPredicamentsGuessChoice(alice.getId(), selected,
                     4, null);
 
             Epilogue ending = continuation.apply(gameData, bob, guess,
@@ -320,7 +320,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         void wrongGuessOffersFreeCast() {
             Card selected = card("Bear");
             selected.setManaCost("{1}{G}");
-            var guess = new ChoiceContext.MasterOfPredicamentsGuessChoice(alice.getId(), card("Master"), selected,
+            var guess = new ChoiceContext.MasterOfPredicamentsGuessChoice(alice.getId(), selected,
                     4, null);
 
             Epilogue ending = continuation.apply(gameData, bob, guess,
@@ -543,7 +543,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         @Test
         @DisplayName("A Room door that is no longer available is refused before anything changes")
         void unavailableDoorRefused() {
-            var context = new ChoiceContext.UnlockRoomDoorChoice(card("Key"), alice.getId(), List.of(), false);
+            var context = new ChoiceContext.UnlockRoomDoorChoice(alice.getId(), List.of(), false);
             org.mockito.Mockito.doThrow(new IllegalStateException("That Room door is no longer available"))
                     .when(roomDoors).checkChoice(gameData, "door", context);
 

@@ -20,11 +20,10 @@ import java.util.UUID;
  * @param blockedAttackerIds the attackers that became blocked, in declaration order (a band's other members with them,
  *                           CR 702.22h)
  * @param unblockedAttackerIds the attackers no creature blocks, after a declaration
- * @param newlyBlocked       whether the attackers weren't blocked before ({@link Kind#ENTERED_BLOCKING})
  * @param blockerWasBlocking whether the blocker an effect made block was already blocking ({@link Kind#EFFECT})
  */
 public record BlockEvent(Kind kind, UUID attackingPlayerId, UUID defendingPlayerId, List<Block> blocks,
-                         List<UUID> blockedAttackerIds, List<UUID> unblockedAttackerIds, boolean newlyBlocked,
+                         List<UUID> blockedAttackerIds, List<UUID> unblockedAttackerIds,
                          boolean blockerWasBlocking) implements RulesEvent {
 
     public BlockEvent {

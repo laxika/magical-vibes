@@ -118,12 +118,12 @@ class KillingRequestAndAuraContinuationsTest {
             assertThat(continuation.killsBeforeChangingAnything(
                     new PermanentChoiceContext.SacrificeCreature(alice.getId()), UUID.randomUUID())).isTrue();
             assertThat(continuation.killsBeforeChangingAnything(
-                    new PermanentChoiceContext.LegendRule("Isamaru"), UUID.randomUUID())).isTrue();
+                    new PermanentChoiceContext.LegendRule(), UUID.randomUUID())).isTrue();
             assertThat(continuation.killsBeforeChangingAnything(
-                    new PermanentChoiceContext.DestroyChosenCreature(alice.getId(), "Slay", false, false),
+                    new PermanentChoiceContext.DestroyChosenCreature("Slay", false, false),
                     UUID.randomUUID())).isTrue();
             assertThat(continuation.killsBeforeChangingAnything(
-                    new PermanentChoiceContext.DestroyChosenCreature(alice.getId(), "Banish", true, false),
+                    new PermanentChoiceContext.DestroyChosenCreature("Banish", true, false),
                     UUID.randomUUID())).isFalse();
         }
 
@@ -187,7 +187,7 @@ class KillingRequestAndAuraContinuationsTest {
             when(gameQueryService.findPermanentById(gameData, chosen.getId())).thenReturn(chosen);
 
             Epilogue ending = continuation.apply(gameData, alice, new PermanentChoiceContext.DestroyChosenCreature(
-                    alice.getId(), "Banisher", true, false, sourceId, source), chosen.getId());
+                    "Banisher", true, false, sourceId, source), chosen.getId());
 
             verify(exileSupport).exilePermanentAndTrackWithSource(gameData, chosen, sourceId, source);
             verifyNoInteractions(destructionSupport);
@@ -302,7 +302,7 @@ class KillingRequestAndAuraContinuationsTest {
         @DisplayName("A cost answer with no activation of the answering player pending is refused")
         void costWithoutPendingActivationRefused() {
             assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new PermanentChoiceContext.ActivatedAbilityCostChoice(alice.getId(), UUID.randomUUID(), null, 1),
+                    new PermanentChoiceContext.ActivatedAbilityCostChoice(UUID.randomUUID(), null, 1),
                     UUID.randomUUID()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("No pending activation");
@@ -333,7 +333,7 @@ class KillingRequestAndAuraContinuationsTest {
         @Test
         @DisplayName("The payer's own id closes a cost that takes any number of permanents; another id pays it")
         void costAnswers() {
-            var context = new PermanentChoiceContext.ActivatedAbilityCostChoice(alice.getId(), UUID.randomUUID(),
+            var context = new PermanentChoiceContext.ActivatedAbilityCostChoice(UUID.randomUUID(),
                     null, 1);
             UUID crew = UUID.randomUUID();
 

@@ -151,7 +151,7 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
         }
         int maximum = Math.min(count, matchingIds.size());
         playerInputService.beginMultiPermanentChoice(gameData, playerId, matchingIds, maximum,
-                new MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount(entry),
+                new MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount(),
                 count == Integer.MAX_VALUE
                         ? "Choose any number of permanents to sacrifice."
                         : "Choose up to " + maximum + " permanents to sacrifice.");
@@ -228,7 +228,7 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
             List<UUID> matchingIds = matching.stream().map(Permanent::getId).toList();
             playerInputService.beginMultiPermanentChoice(gameData, playerId, matchingIds, count,
                     new MultiPermanentChoiceContext.ForcedSacrifice(
-                            playerId, List.of(), List.of(), false, e.recordSacrificedCount()),
+                            List.of(), List.of(), false, e.recordSacrificedCount()),
                     "Choose " + count + " permanent" + (count > 1 ? "s" : "") + " to sacrifice.");
         }
     }

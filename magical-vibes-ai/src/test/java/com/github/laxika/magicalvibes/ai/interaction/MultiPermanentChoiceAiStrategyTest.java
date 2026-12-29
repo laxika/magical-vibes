@@ -139,7 +139,7 @@ class MultiPermanentChoiceAiStrategyTest {
         UUID first = UUID.randomUUID();
         UUID second = UUID.randomUUID();
         strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId, List.of(first, second), 2,
-                new MultiPermanentChoiceContext.ActivatedAbilityCostPermanents(aiPlayerId, List.of(first)),
+                new MultiPermanentChoiceContext.ActivatedAbilityCostPermanents(List.of(first)),
                 "Choose what to tap."), context());
 
         assertChosen(List.of(first));

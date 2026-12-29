@@ -106,7 +106,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
         assertThat(token.getCounterCount(CounterType.LORE)).isEqualTo(1);
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.context()).isEqualTo(new ChoiceContext.SpellNumberChoice(player1.getId()));
+        assertThat(choice.context()).isEqualTo(new ChoiceContext.SpellNumberChoice());
         assertThat(choice.options()).containsExactly("0", "1", "2", "3");
 
         harness.handleListChoice(player1, "0");

@@ -193,7 +193,7 @@ class ModeChoiceContinuationsTest {
 
         private ChoiceContext.ChooseModeChoice choice(ChooseOneEffect effect, List<String> chosen,
                 boolean asEnters, UUID sourcePermanentId) {
-            return new ChoiceContext.ChooseModeChoice(source, alice.getId(), effect, sourcePermanentId, false,
+            return new ChoiceContext.ChooseModeChoice(source, alice.getId(), effect, sourcePermanentId,
                     chosen, asEnters);
         }
 

@@ -113,7 +113,7 @@ class SacrificeOrDestroyChosenContinuationTest {
         @DisplayName("A forced sacrifice kills before it changes anything")
         void forcedSacrificeKillsFirst() {
             assertThat(continuation.killsBeforeChangingAnything(new MultiPermanentChoiceContext.ForcedSacrifice(
-                    alice.getId(), List.of(), List.of()), List.of())).isTrue();
+                    List.of(), List.of()), List.of())).isTrue();
         }
 
         @Test
@@ -133,14 +133,14 @@ class SacrificeOrDestroyChosenContinuationTest {
         @Test
         @DisplayName("A forced sacrifice picks exactly as many as the prompt asks")
         void forcedSacrificeExactlyMax() {
-            assertThat(new MultiPermanentChoiceContext.ForcedSacrifice(alice.getId(), List.of(), List.of())
+            assertThat(new MultiPermanentChoiceContext.ForcedSacrifice(List.of(), List.of())
                     .selectionCount(2)).isEqualTo(SelectionCount.exactly(2));
         }
 
         @Test
         @DisplayName("A sacrifice to enter picks exactly the required number or none")
         void sacrificeToEnterExactlyOrNone() {
-            assertThat(new MultiPermanentChoiceContext.SacrificePermanentsToEnter(alice.getId(), null, 2)
+            assertThat(new MultiPermanentChoiceContext.SacrificePermanentsToEnter(null, 2)
                     .selectionCount(5)).isEqualTo(SelectionCount.exactlyOrNone(2));
         }
 
@@ -148,7 +148,7 @@ class SacrificeOrDestroyChosenContinuationTest {
         @DisplayName("Keeping the chosen while the rest are destroyed picks any number when no count is required")
         void destroyRestUpToWithoutRequiredCount() {
             var context = new MultiPermanentChoiceContext.DestroyRestChoice(List.of(), List.of(), "Wrath", null,
-                    "", false, 0);
+                    "", 0);
             assertThat(context.selectionCount(3)).isEqualTo(SelectionCount.upTo(3));
         }
 
@@ -157,7 +157,7 @@ class SacrificeOrDestroyChosenContinuationTest {
         void forcedSacrificeLegalOptionsExact() {
             var choice = new PendingInteraction.MultiPermanentChoice(alice.getId(),
                     List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()), 2,
-                    new MultiPermanentChoiceContext.ForcedSacrifice(alice.getId(), List.of(), List.of()), "");
+                    new MultiPermanentChoiceContext.ForcedSacrifice(List.of(), List.of()), "");
             var options = (com.github.laxika.magicalvibes.model.InteractionOptions.MultiPermanentPick)
                     choice.legalOptions();
             assertThat(options.minCount()).isEqualTo(2);
@@ -176,7 +176,7 @@ class SacrificeOrDestroyChosenContinuationTest {
             UUID creature = UUID.randomUUID();
             UUID otherCreature = UUID.randomUUID();
             var context = new MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker(
-                    bob.getId(), List.of(creature, otherCreature), List.of(UUID.randomUUID()), 2, "Source");
+                    List.of(creature, otherCreature), List.of(UUID.randomUUID()), 2);
 
             assertThatThrownBy(() -> continuation.validate(gameData, bob, context, List.of(creature, otherCreature)))
                     .isInstanceOf(IllegalStateException.class)
@@ -199,7 +199,7 @@ class SacrificeOrDestroyChosenContinuationTest {
         @DisplayName("A permanent to sacrifice to enter that is gone is refused")
         void goneSacrificeToEnterRefused() {
             assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new MultiPermanentChoiceContext.SacrificePermanentsToEnter(alice.getId(), null, 1),
+                    new MultiPermanentChoiceContext.SacrificePermanentsToEnter(null, 1),
                     List.of(UUID.randomUUID())))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("A selected permanent no longer exists");
@@ -243,7 +243,7 @@ class SacrificeOrDestroyChosenContinuationTest {
             UUID chosen = UUID.randomUUID();
             UUID earlier = UUID.randomUUID();
             var next = new PendingForcedSacrifice(bob.getId(), 1, List.of(UUID.randomUUID()));
-            var context = new MultiPermanentChoiceContext.ForcedSacrifice(alice.getId(), List.of(next),
+            var context = new MultiPermanentChoiceContext.ForcedSacrifice(List.of(next),
                     List.of(earlier));
 
             Epilogue ending = continuation.apply(gameData, alice, context, List.of(chosen));
@@ -260,7 +260,7 @@ class SacrificeOrDestroyChosenContinuationTest {
             UUID chosen = UUID.randomUUID();
 
             Epilogue ending = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.ForcedSacrifice(alice.getId(), List.of(), List.of()),
+                    new MultiPermanentChoiceContext.ForcedSacrifice(List.of(), List.of()),
                     List.of(chosen));
 
             verify(destructionSupport).performSimultaneousSacrifice(gameData, List.of(chosen));
@@ -292,7 +292,7 @@ class SacrificeOrDestroyChosenContinuationTest {
             gameData.deathReplacementsCanRerunEffect = true;
 
             Epilogue ending = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.SacrificePermanentsToEnter(alice.getId(), entering, 2),
+                    new MultiPermanentChoiceContext.SacrificePermanentsToEnter(entering, 2),
                     List.of());
 
             assertThat(gameData.deathReplacementsCanRerunEffect).isFalse();

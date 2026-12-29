@@ -52,10 +52,10 @@ public sealed interface MultiPermanentChoiceContext {
      * waterbend); the activation is made again with them. {@code fewest} is an answer with as few permanents as pay a
      * waterbend cost, {@code null} for any other cost.
      */
-    record ActivatedAbilityCostPermanents(UUID playerId, List<UUID> fewest) implements MultiPermanentChoiceContext {
+    record ActivatedAbilityCostPermanents(List<UUID> fewest) implements MultiPermanentChoiceContext {
 
-        public ActivatedAbilityCostPermanents(UUID playerId) {
-            this(playerId, null);
+        public ActivatedAbilityCostPermanents() {
+            this(null);
         }
     }
 
@@ -161,7 +161,7 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /** Inventory Management: select the controlled Auras and Equipment to reattach individually. */
-    record InventoryManagementAttachmentSelection(UUID controllerId)
+    record InventoryManagementAttachmentSelection()
             implements MultiPermanentChoiceContext {
     }
 
@@ -394,8 +394,8 @@ public sealed interface MultiPermanentChoiceContext {
 
     /**
      * Forced sacrifice pick ("target player sacrifices N" / "each player sacrifices N").
-     * {@code sacrificingPlayerId} is the current chooser. For the each-player flow (CR 101.4:
-     * all chosen permanents are sacrificed at the same time), {@code remainingChoosers} holds
+     * For the each-player flow (CR 101.4: all chosen permanents are sacrificed at the same time),
+     * {@code remainingChoosers} holds
      * the players still to choose in APNAP order and {@code accumulatedSacrificeIds} the ids
      * chosen so far (including auto-picks made at begin time); each answered pick re-begins
      * with the head of the remainder. For the direct single-player flow both lists are empty
@@ -404,26 +404,23 @@ public sealed interface MultiPermanentChoiceContext {
      * {@code recordSacrificedPower} carries the greatest effective power sacrificed back to the
      * parked stack entry for a following effect.
      */
-    record ForcedSacrifice(UUID sacrificingPlayerId,
-                           java.util.List<PendingForcedSacrifice> remainingChoosers,
+    record ForcedSacrifice(java.util.List<PendingForcedSacrifice> remainingChoosers,
                            java.util.List<UUID> accumulatedSacrificeIds,
                            boolean simultaneousFlow,
                            boolean recordSacrificedCount,
                            boolean recordSacrificedPower)
             implements MultiPermanentChoiceContext {
 
-        public ForcedSacrifice(UUID sacrificingPlayerId,
-                               java.util.List<PendingForcedSacrifice> remainingChoosers,
+        public ForcedSacrifice(java.util.List<PendingForcedSacrifice> remainingChoosers,
                                java.util.List<UUID> accumulatedSacrificeIds) {
-            this(sacrificingPlayerId, remainingChoosers, accumulatedSacrificeIds, false, false, false);
+            this(remainingChoosers, accumulatedSacrificeIds, false, false, false);
         }
 
-        public ForcedSacrifice(UUID sacrificingPlayerId,
-                               java.util.List<PendingForcedSacrifice> remainingChoosers,
+        public ForcedSacrifice(java.util.List<PendingForcedSacrifice> remainingChoosers,
                                java.util.List<UUID> accumulatedSacrificeIds,
                                boolean simultaneousFlow,
                                boolean recordSacrificedCount) {
-            this(sacrificingPlayerId, remainingChoosers, accumulatedSacrificeIds,
+            this(remainingChoosers, accumulatedSacrificeIds,
                     simultaneousFlow, recordSacrificedCount, false);
         }
 
@@ -434,11 +431,9 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /** The target player chooses a creature and a planeswalker to sacrifice when possible. */
-    record TargetPlayerSacrificesCreatureAndPlaneswalker(UUID targetPlayerId,
-                                                          List<UUID> creatureIds,
+    record TargetPlayerSacrificesCreatureAndPlaneswalker(List<UUID> creatureIds,
                                                           List<UUID> planeswalkerIds,
-                                                          int requiredCount,
-                                                          String sourceName)
+                                                          int requiredCount)
             implements MultiPermanentChoiceContext {
         public TargetPlayerSacrificesCreatureAndPlaneswalker {
             creatureIds = List.copyOf(creatureIds);
@@ -514,7 +509,7 @@ public sealed interface MultiPermanentChoiceContext {
     record DestroyRestChoice(java.util.List<PendingForcedSacrifice> remainingChoosers,
                              java.util.List<UUID> protectedIds, String sourceName,
                              com.github.laxika.magicalvibes.model.filter.PermanentPredicate destructionFilter,
-                             String choicePrompt, boolean requiresChoice, int requiredCount)
+                             String choicePrompt, int requiredCount)
             implements MultiPermanentChoiceContext {
 
         @Override
@@ -542,7 +537,7 @@ public sealed interface MultiPermanentChoiceContext {
      * and indestructible apply) and then effect resolution resumes. {@code sourceName} is used for
      * the destruction log. Used by {@code PlayerDestroysPermanentsEffect} (e.g. Burning of Xinye).
      */
-    record ForcedDestroy(UUID destroyingPlayerId, String sourceName)
+    record ForcedDestroy(String sourceName)
             implements MultiPermanentChoiceContext {
     }
 
@@ -763,7 +758,7 @@ public sealed interface MultiPermanentChoiceContext {
      * Sacrifice the chosen permanents, none included ("sacrifice any number of …"), as the resolving entry's
      * SACRIFICE step: a following "that many" reads {@code AmountThisWay(StepKind.SACRIFICE)}.
      */
-    record SacrificeAnyNumberAndRecordCount(StackEntry resolvingEntry) implements MultiPermanentChoiceContext {
+    record SacrificeAnyNumberAndRecordCount() implements MultiPermanentChoiceContext {
     }
 
     /** The controller chose distinct artifact and/or creature tokens to copy. */
@@ -832,7 +827,7 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /** A permanent entering by sacrificing an exact number of matching permanents, or declining. */
-    record SacrificePermanentsToEnter(UUID controllerId, BattlefieldEntryRequest entryRequest, int requiredCount)
+    record SacrificePermanentsToEnter(BattlefieldEntryRequest entryRequest, int requiredCount)
             implements MultiPermanentChoiceContext {
 
         @Override

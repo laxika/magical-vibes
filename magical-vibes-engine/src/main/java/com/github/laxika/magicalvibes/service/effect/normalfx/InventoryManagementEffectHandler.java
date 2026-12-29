@@ -55,7 +55,7 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
                 controllerId,
                 attachmentIds,
                 attachmentIds.size(),
-                new MultiPermanentChoiceContext.InventoryManagementAttachmentSelection(controllerId),
+                new MultiPermanentChoiceContext.InventoryManagementAttachmentSelection(),
                 entry.getCard().getName() + " — Choose Auras and Equipment to attach.");
     }
 
