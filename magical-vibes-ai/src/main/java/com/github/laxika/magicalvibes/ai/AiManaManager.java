@@ -35,6 +35,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 
 /**
  * Shared mana management logic for AI: virtual mana pool calculation,
@@ -270,7 +271,7 @@ public class AiManaManager {
                                  List<UUID> candidates) {
         return candidates.size() >= more && planner.canPay(paymentOf(gameData, playerId, due, tapped)
                 .besides(new ManaPaymentPlanner.OtherCosts(null, List.of(),
-                        new ManaPaymentPlanner.Claim(more, candidates, true, 0), 0)));
+                        new ManaPaymentPlanner.Claim(more, candidates, true, 0), due.life())));
     }
 
     private ManaPaymentPlanner.Payment paymentOf(GameData gameData, UUID playerId, ManaDue due,
@@ -291,6 +292,7 @@ public class AiManaManager {
                         },
                         worth)
                 .sparing(excludedPermanentIds, Set.of())
+                .besides(new ManaPaymentPlanner.OtherCosts(null, List.of(), null, due.life()))
                 .ofSpell(sources);
     }
 
@@ -384,16 +386,24 @@ public class AiManaManager {
         return -1;
     }
 
+    /** A {@code cost} without Phyrexian symbols, and the {@code life} its cast pays besides, that for symbols included. */
+    public record SpareLifeCost(ManaCost cost, int life) {
+    }
+
     /**
-     * The costs {@code cost} comes to with as much of its Phyrexian mana paid with life as the AI is willing to: never
-     * its last life ({@link AiCastPayment#phyrexianLifeSymbols}), which the engine lets it pay (CR 119.4).
+     * The costs {@code cost}, of a cast that pays {@code life} life besides, comes to with each number of its Phyrexian
+     * symbols the AI is willing to pay with life, the fewest first: never its last life
+     * ({@link AiCastPayment#phyrexianLifeSymbols}), which the engine lets it pay (CR 119.4).
      */
-    public List<ManaCost> withinSpareLife(GameData gameData, UUID playerId, ManaCost cost) {
+    public List<SpareLifeCost> withinSpareLife(GameData gameData, UUID playerId, ManaCost cost, int life) {
         if (!cost.hasPhyrexianMana()) {
-            return List.of(cost);
+            return List.of(new SpareLifeCost(cost, life));
         }
-        return cost.withPhyrexianLifeAtMost(gameQueryService.canPayLifeForCosts(gameData, playerId)
-                ? gameData.getLife(playerId) - 1 : 0);
+        int spare = gameQueryService.canPayLifeForCosts(gameData, playerId)
+                ? Math.max(0, gameData.getLife(playerId) - 1 - life) : 0;
+        return IntStream.rangeClosed(0, Math.min(cost.getPhyrexianManaCount(), spare / 2)).boxed()
+                .flatMap(symbols -> cost.withPhyrexianSymbolsSettled(symbols).stream()
+                        .map(settled -> new SpareLifeCost(settled, life + 2 * symbols))).toList();
     }
 
     /**

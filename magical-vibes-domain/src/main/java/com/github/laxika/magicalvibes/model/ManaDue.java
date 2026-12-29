@@ -14,9 +14,10 @@ import java.util.Objects;
  * @param additionalGeneric the generic mana to pay besides them, less when negative
  * @param paidFor           the spell, or the play of a land that has a mana cost, the mana is paid for, by which restricted mana judges the payment
  * @param permissions       how the mana may be spent on it (CR 609.4b)
+ * @param life              the life the cast pays besides, which mana abilities that take life must leave (CR 119.4)
  */
 public record ManaDue(String manaCost, boolean containsX, int additionalGeneric, ManaPaidFor paidFor,
-                      ManaSpendPermissions permissions) {
+                      ManaSpendPermissions permissions, int life) {
 
     public ManaDue {
         Objects.requireNonNull(manaCost, "manaCost");
@@ -25,7 +26,7 @@ public record ManaDue(String manaCost, boolean containsX, int additionalGeneric,
     }
 
     /**
-     * What is due of {@code cost}, each {X} in it {@code xValue}, with {@code additionalGeneric} more generic mana, once
+     * What is due, with no life paid besides, of {@code cost}, each {X} in it {@code xValue}, with {@code additionalGeneric} more generic mana, once
      * {@code convoke} has paid its part: the color of each creature or artifact tapped for it, {@code null} for one that
      * pays only generic mana.
      */
@@ -41,13 +42,19 @@ public record ManaDue(String manaCost, boolean containsX, int additionalGeneric,
             }
         }
         return new ManaDue(left.toManaCostString().replace("{X}", ""), cost.hasX(), generic - left.getUnusedReduction(), paidFor,
-                permissions);
+                permissions, 0);
     }
 
     /** This with {@code more} generic mana to pay besides. */
     public ManaDue withMoreGeneric(int more) {
         return more == 0 ? this
-                : new ManaDue(manaCost, containsX, additionalGeneric + more, paidFor, permissions);
+                : new ManaDue(manaCost, containsX, additionalGeneric + more, paidFor, permissions, life);
+    }
+
+    /** This for a cast that pays {@code newLife} life besides. */
+    public ManaDue besidesLife(int newLife) {
+        return newLife == life ? this
+                : new ManaDue(manaCost, containsX, additionalGeneric, paidFor, permissions, newLife);
     }
 
     /** {@link #manaCost()}, marked as one that contained {X} when it did. */

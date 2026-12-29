@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.TreasonousOgre;
+import com.github.laxika.magicalvibes.cards.b.BondOfAgony;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.cards.m.MistmeadowSkulk;
@@ -4664,6 +4666,22 @@ class MediumAiDecisionEngineTest {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == legionnaire);
         assertThat(gd.getLife(aiPlayer.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({BondOfAgony.class, Swamp.class, TreasonousOgre.class})
+    @DisplayName("Medium AI's greatest X leaves the life Bond of Agony's X takes beside Treasonous Ogre's mana")
+    void greatestXLeavesLifeForBondOfAgony() {
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new TreasonousOgre());
+        BondOfAgony bond = new BondOfAgony();
+        harness.setHand(aiPlayer, List.of(bond));
+
+        harness.setLife(aiPlayer, 9);
+        assertThat(ai.greatestX(gd, bond, Zone.HAND, null, List.of())).isEqualTo(2);
+
+        harness.setLife(aiPlayer, 8);
+        assertThat(ai.greatestX(gd, bond, Zone.HAND, null, List.of())).isEqualTo(1);
     }
 
     @Test

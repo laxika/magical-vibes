@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.t.TreasonousOgre;
+import com.github.laxika.magicalvibes.cards.b.BondOfAgony;
 import com.github.laxika.magicalvibes.cards.d.DargoTheShipwrecker;
 import com.github.laxika.magicalvibes.cards.g.GlitteringStockpile;
 import com.github.laxika.magicalvibes.cards.b.BoomBust;
@@ -462,5 +464,38 @@ class CastCostChoiceTest extends BaseCardTest {
         assertThat(choice.greatestX(gd, soulBurn, CastRequest.builder().build(), ownMana())).hasValue(3);
         assertThat(choice.ofAnnounced(gd, soulBurn, CastRequest.builder().xValue(3).build(), ownMana())).isPresent();
         assertThat(choice.ofAnnounced(gd, soulBurn, CastRequest.builder().xValue(4).build(), ownMana())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Never counts on life for mana that a spell's own cost of X life needs")
+    @CardUsed({BondOfAgony.class, Swamp.class, TreasonousOgre.class})
+    void greatestXLeavesLifeForItsOwnCost() {
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player1, new TreasonousOgre());
+        CastCandidate bond = new CastCandidate(player1.getId(), new BondOfAgony(), Zone.HAND);
+
+        // Each {R} for X takes 3 life beside the 1 life X itself does.
+        harness.setLife(player1, 9);
+        assertThat(choice.greatestX(gd, bond, CastRequest.builder().build(), ownCastMana())).hasValue(2);
+        assertThat(choice.ofAnnounced(gd, bond, CastRequest.builder().xValue(3).build(), ownCastMana())).isEmpty();
+
+        harness.setLife(player1, 8);
+        assertThat(choice.greatestX(gd, bond, CastRequest.builder().build(), ownCastMana())).hasValue(1);
+
+        harness.setLife(player1, 4);
+        assertThat(choice.greatestX(gd, bond, CastRequest.builder().build(), ownCastMana())).hasValue(0);
+    }
+
+    @Test
+    @DisplayName("Never counts the same life for a mana ability and a Phyrexian symbol")
+    @CardUsed({PorcelainLegionnaire.class, TreasonousOgre.class})
+    void phyrexianLifeIsNotSpentOnManaToo() {
+        harness.addToBattlefield(player1, new TreasonousOgre());
+
+        harness.setLife(player1, 8);
+        assertThat(costOf(new PorcelainLegionnaire(), ownCastMana())).isEmpty();
+
+        harness.setLife(player1, 9);
+        assertThat(costOf(new PorcelainLegionnaire(), ownCastMana())).contains(new CastCostChoice.PaidCost(null));
     }
 }

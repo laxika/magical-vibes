@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.cards.t.TerrorOfThePeaks;
+import com.github.laxika.magicalvibes.cards.b.BitterTriumph;
+import com.github.laxika.magicalvibes.cards.b.BondOfAgony;
 import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
 import com.github.laxika.magicalvibes.cards.a.AncestralVision;
 import com.github.laxika.magicalvibes.cards.a.ArcLightning;
@@ -276,6 +279,24 @@ class PlannedCastPriceTest extends BaseCardTest {
                     assertThat(gd.manaValueOf(owed.spell())).isEqualTo(owed.mana().getManaValue());
                 }
             }
+        }
+
+        @Test
+        @CardUsed({BondOfAgony.class, BitterTriumph.class, TerrorOfThePeaks.class, Shock.class})
+        @DisplayName("The life its own X, an additional cost nothing else pays and its target take besides")
+        void lifeBesidesTheMana() {
+            Card bond = inHand(new BondOfAgony());
+            assertThat(owed(bond, CastRequest.builder().xValue(4)).life()).isEqualTo(4);
+            assertThat(owed(bond, CastRequest.builder()).life()).isZero();
+
+            Card shock = inHand(new Shock());
+            UUID terror = harness.addToBattlefieldAndReturn(player2, new TerrorOfThePeaks()).getId();
+            assertThat(owed(shock, CastRequest.builder().targetId(terror)).life()).isEqualTo(3);
+            assertThat(owed(shock, CastRequest.builder().targetId(player2.getId())).life()).isZero();
+
+            Card triumph = inHand(new BitterTriumph(), new Shock());
+            assertThat(owed(triumph, CastRequest.builder()).life()).isZero();
+            assertThat(owed(inHand(triumph), CastRequest.builder()).life()).isEqualTo(3);
         }
 
         @Test

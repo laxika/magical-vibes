@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.TreasonousOgre;
+import com.github.laxika.magicalvibes.cards.b.BondOfAgony;
 import com.github.laxika.magicalvibes.cards.d.DargoTheShipwrecker;
 import com.github.laxika.magicalvibes.cards.g.GlitteringStockpile;
 import com.github.laxika.magicalvibes.cards.g.GlassworksShatteredYard;
@@ -4676,6 +4678,44 @@ class RandomAiDecisionEngineTest {
                 .orElseThrow();
         assertThat(trigger.getTargetCardIds())
                 .containsExactlyInAnyOrder(ownFirst.getId(), opponentFirst.getId());
+    }
+
+    @Test
+    @CardUsed({BondOfAgony.class, Swamp.class, Mountain.class, TreasonousOgre.class})
+    @DisplayName("Pays Bond of Agony's X life after making its mana with Treasonous Ogre")
+    void leavesLifeForBondOfAgony() {
+        for (int seed = 0; seed < 5; seed++) {
+            GameTestHarness harness = new GameTestHarness();
+            harness.skipMulligan();
+            Player aiPlayer = harness.getPlayer1();
+            GameData gameData = harness.getGameData();
+            harness.addToBattlefield(aiPlayer, new Swamp());
+            harness.addToBattlefield(aiPlayer, new Mountain());
+            harness.addToBattlefield(aiPlayer, new TreasonousOgre());
+            BondOfAgony bond = new BondOfAgony();
+            harness.setHand(aiPlayer, List.of(bond));
+            harness.setLife(aiPlayer, 19);
+            harness.forceActivePlayer(aiPlayer);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            RandomAiDecisionEngine engine = createEngine(harness, aiPlayer, new Random(seed) {
+                @Override
+                public int nextInt(int bound) {
+                    return bound - 1;
+                }
+            });
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+            assertThat(gameData.stack).anyMatch(entry -> entry.getCard() == bond && entry.getXValue() == 5);
+            // Four {R} for 12 life, and 5 life for X.
+            assertThat(gameData.getLife(aiPlayer.getId())).isEqualTo(2);
+        }
     }
 
     private RandomAiDecisionEngine createAlwaysActivateEngine(

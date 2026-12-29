@@ -314,6 +314,18 @@ class AiManaAbilityPaymentTest {
     }
 
     @Test
+    @CardUsed(TreasonousOgre.class)
+    @DisplayName("Mana abilities leave the life the spell itself takes")
+    void leavesTheLifeTheSpellTakes() {
+        put(new TreasonousOgre());
+        harness.setLife(player, 7);
+
+        assertThat(manaManager.canPay(gd, player.getId(), due("{R}{R}").besidesLife(1), Set.of())).isFalse();
+        assertThat(manaManager.canPay(gd, player.getId(), due("{R}").besidesLife(3), Set.of())).isTrue();
+        assertThat(manaManager.canPay(gd, player.getId(), due("{R}").besidesLife(4), Set.of())).isFalse();
+    }
+
+    @Test
     @CardUsed(ManaConfluence.class)
     @DisplayName("A land that costs the last life isn't tapped")
     void sparesTheLastLife() {

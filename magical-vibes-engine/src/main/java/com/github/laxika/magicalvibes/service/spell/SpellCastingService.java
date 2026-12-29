@@ -11779,15 +11779,25 @@ public class SpellCastingService {
 
     /**
      * Refuses a payment of {@code charge} the caster hasn't the mana for, spent as {@code permissions} let it, naming
-     * what makes it cost more and the mana it takes ({@link ManaDue}); none for a spell no mana can be spent on.
+     * what makes it cost more and the mana it takes, with the life it takes besides ({@link ManaDue}); none for a spell
+     * no mana can be spent on.
      */
     private NotEnoughManaException notEnoughSpellMana(GameData gameData, UUID playerId, SpellManaCharge charge,
                                                       PricedMana priced, ManaSpendPermissions permissions) {
         ManaDue due = !priced.payable() || charge.spell().isRequiresNoMana() ? null
                 : ManaDue.of(manaOwed(gameData, playerId, charge, priced), priced.xValue(),
                         priced.genericChange().getAsInt() - charge.delvedMana(),
-                        charge.convokeContributions(), paidFor(gameData, playerId, charge), permissions);
+                        charge.convokeContributions(), paidFor(gameData, playerId, charge), permissions)
+                        .besidesLife(charge.otherLifeOwed() + announcedPhyrexianLife(gameData, playerId, charge, priced)
+                                + checkNonManaAlternative(gameData, playerId, charge, priced.alternative()));
         return new NotEnoughManaException(shortOf(gameData, playerId, charge, priced), due);
+    }
+
+    /** The life its caster chose to pay for Phyrexian symbols of {@code charge} (CR 601.2b), 0 while they made no choice. */
+    private int announcedPhyrexianLife(GameData gameData, UUID playerId, SpellManaCharge charge, PricedMana priced) {
+        return charge.phyrexianLifeCount() == null ? 0 : 2 * priced.symbolsPaidByLife()
+                + phyrexianLifePayment(gameData, playerId, new ManaPaidFor.Spell(charge.spell()), priced.cost(),
+                charge.phyrexianLifeCount() - priced.symbolsPaidByLife(), priced.xValue(), 0);
     }
 
     /**

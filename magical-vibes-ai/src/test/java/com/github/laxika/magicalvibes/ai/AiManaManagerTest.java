@@ -110,14 +110,14 @@ class AiManaManagerTest {
     /** A spell cast whose card the payment doesn't need. */
 
     private static ManaDue castOf(String manaCost) {
-        return new ManaDue(manaCost, false, 0, new ManaPaidFor.Spell(new Card()), null);
+        return new ManaDue(manaCost, false, 0, new ManaPaidFor.Spell(new Card()), null, 0);
     }
 
     /** Taps for a spell only mana of creatures can be spent on. */
     private void tapForCreatureSpell(String cost, AiManaManager.ManaTapAction action) {
         Card spell = new Card();
         spell.setRequiresCreatureMana(true);
-        manager.tapSourcesPaying(gd, player1Id, new ManaDue(cost, false, 0, new ManaPaidFor.Spell(spell), null), action,
+        manager.tapSourcesPaying(gd, player1Id, new ManaDue(cost, false, 0, new ManaPaidFor.Spell(spell), null, 0), action,
                 Set.of());
     }
 
@@ -1712,7 +1712,7 @@ class AiManaManagerTest {
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
             // Cost is {2}{G} but modifier is -1, so effective cost is {1}{G} = 2 total
             // We have 1G + 1C = 2 total, which should be enough
-            manager.tapSourcesPaying(gd, player1Id, new ManaDue("{2}{G}", false, -1, new ManaPaidFor.Spell(new Card()), null),
+            manager.tapSourcesPaying(gd, player1Id, new ManaDue("{2}{G}", false, -1, new ManaPaidFor.Spell(new Card()), null, 0),
                     action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());

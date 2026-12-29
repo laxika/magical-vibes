@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaDue;
@@ -65,6 +66,8 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
@@ -86,6 +89,7 @@ import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -126,6 +130,7 @@ public class CastCostQuestions {
     @Autowired @Lazy private CastTargetSupport castTargetSupport;
     @Autowired @Lazy private PotentialManaService potentialManaService;
     @Autowired @Lazy private GameQueryService gameQueryService;
+    @Autowired @Lazy private AmountEvaluationService amountEvaluationService;
     @Autowired @Lazy private PredicateEvaluationService predicateEvaluationService;
     @Autowired(required = false) @Lazy private ManaSpendRules manaSpendRules;
 
@@ -1366,7 +1371,7 @@ public class CastCostQuestions {
         Set<UUID> named = new HashSet<>(request.convokeCreatureIds());
         request.costPayments().forEach(payment -> named.addAll(payment.permanentIds()));
         return new CardCostReduction(ManaDue.of(total.mana(), total.x(), total.additionalGeneric(), List.of(), paidFor,
-                context.permissions()), reductionPerCard, named);
+                context.permissions()).besidesLife(leastLife(gameData, playerId, cast)), reductionPerCard, named);
     }
 
     /**
@@ -1468,9 +1473,11 @@ public class CastCostQuestions {
      * mana, of which permanents tapped for {@code keywords}, those of convoke and improvise the spell has, may pay a part.
      * {@code x} is the X announced for an {X} of that cost, 0 without one: its mana is among {@code additionalGeneric},
      * but may have to be of certain colors ({@link Card#getXColorRestrictions}). {@code spell} is what the mana is spent
-     * on: the half or face the announced mode chose, or the card itself while none is.
+     * on: the half or face the announced mode chose, or the card itself while none is. {@code life} is the life the cast
+     * takes besides, which the abilities making that mana must leave (CR 119.4); that of Phyrexian symbols isn't counted.
      */
-    public record LeastPayment(Card spell, Set<Keyword> keywords, ManaCost mana, int additionalGeneric, int x) {
+    public record LeastPayment(Card spell, Set<Keyword> keywords, ManaCost mana, int additionalGeneric, int x,
+                               int life) {
     }
 
     /**
@@ -1489,7 +1496,68 @@ public class CastCostQuestions {
         generic -= castingCostService.maximumDelveReduction(gameData, playerId, face, mana, generic);
         return new LeastPayment(asChosen(gameData, playerId, cast), tappingKeywords(gameData, playerId, cast),
                 gameQueryService.canPayBlackManaWithLife(gameData, playerId) ? mana.withBlackManaAsPhyrexian() : mana,
-                generic, total.mana().hasX() ? total.x() : 0);
+                generic, total.mana().hasX() ? total.x() : 0, leastLife(gameData, playerId, cast));
+    }
+
+    /**
+     * The least life the costs of {@code cast} as announced so far take besides Phyrexian mana (CR 601.2f): its own
+     * additional costs with their X, an "[A] or [B]" one paid with life once that side is announced or while neither
+     * another object nor its mana side is counted for it ({@link #unannouncedMana}), those of its kicker and buyback, its
+     * alternative cost's, and what its targets cost.
+     */
+    private int leastLife(GameData gameData, UUID playerId, Cast cast) {
+        Card face = cast.face();
+        CastRequest request = cast.request();
+        int x = CastAnnouncer.announcedX(cast.physicalCard(), face, request);
+        List<CardEffect> costs = additionalSpellCostService.peek(gameData, playerId, face).extractedCosts();
+        Map<Integer, Integer> sides = costs.stream().noneMatch(AnyOfCost.class::isInstance) ? Map.of()
+                : CastCosts.additionalObjects(castCosts.additionalCosts(gameData, playerId, face),
+                request.costPayments()).sides();
+        int life = face.getAdditionalLifeCostPerTarget() * chosenTargets(request).size()
+                + castingCostService.getTargetingLifeTax(gameData, playerId, request.targetId(), request.targetIds());
+        for (int position = 0; position < costs.size(); position++) {
+            CardEffect cost = costs.get(position);
+            if (cost instanceof AnyOfCost anyOf) {
+                cost = sides.containsKey(position) ? anyOf.alternatives().get(sides.get(position))
+                        : lifeSideOwed(gameData, playerId, face, anyOf);
+            }
+            if (cost instanceof PayLifeCost paid) {
+                life += Math.max(0, paid.amount() instanceof Fixed(int amount) ? amount
+                        : amountEvaluationService.evaluateCost(gameData, paid.amount(), playerId, null, x));
+            }
+        }
+        KickerEffect kicker = request.kicked() ? gameData.kickerOf(face) : null;
+        if (kicker != null && kicker.hasLifeCost()) {
+            life += kicker.lifeCost().fixedAmount();
+        }
+        BuybackEffect buyback = request.buyback() ? CastCosts.buybackOf(face) : null;
+        if (buyback != null && buyback.hasLifeCost()) {
+            life += buyback.lifeCost().fixedAmount();
+        }
+        HandAlternativeCost alternative = cast.alternative();
+        if (alternative != null && alternative.cast() != null) {
+            life += alternative.cast().getCost(LifeCastingCost.class).map(LifeCastingCost::amount).orElse(0);
+        }
+        if (alternative != null && alternative.nonManaCost() instanceof PayLifeEqualToSpellManaValueCost) {
+            life += gameData.manaValueOf(face);
+        }
+        return life;
+    }
+
+    /** The life side of {@code cost}, not announced yet, when its caster can pay it and no side taking objects. */
+    private CostEffect lifeSideOwed(GameData gameData, UUID playerId, Card face, AnyOfCost cost) {
+        CostEffect life = null;
+        for (CostEffect side : cost.alternatives()) {
+            if (side instanceof PayManaCost
+                    || !additionalSpellCostService.alternativeSatisfiable(gameData, playerId, face, side, false)) {
+                continue;
+            }
+            if (!(side instanceof PayLifeCost)) {
+                return null;
+            }
+            life = side;
+        }
+        return life;
     }
 
     /** {@code cast} of its card's back face when its mode is the one that chooses it ({@link CastAnnouncer#selectsFace}). */
