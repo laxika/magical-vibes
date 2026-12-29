@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
@@ -2605,6 +2606,27 @@ public class StackEntry {
             }
         }
         return targetCardIds == null ? List.of() : targetCardIds;
+    }
+
+    /**
+     * The target cards of {@code group}, one of the target groups {@code effect} takes: where it takes several ("target
+     * creature card and up to one target land card"), those chosen for that one alone, each being a legal target only as
+     * its own group says (CR 608.2b).
+     */
+    public List<UUID> getTargetCardIdsOf(CardSubject.TargetGraveyardCards group, CardEffect effect) {
+        List<CardSubject.TargetGraveyardCards> own = effect.graveyardTargets();
+        List<UUID> ofEffect = getTargetCardIdsForEffect(effect);
+        if (own.size() < 2) {
+            return ofEffect;
+        }
+        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(effectsToResolve, giftPromised);
+        int first = Collections.indexOfSubList(groups, own);
+        int index = own.indexOf(group);
+        if (first < 0 || index < 0 || groups.size() != targetCardGroupSizes.size()) {
+            return ofEffect;
+        }
+        int from = targetCardGroupSizes.subList(0, first + index).stream().mapToInt(Integer::intValue).sum();
+        return targetCardIds.subList(from, from + targetCardGroupSizes.get(first + index));
     }
 
     public void setSacrificedCard(Card sacrificedCard) {

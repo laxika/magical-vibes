@@ -33,9 +33,9 @@ import com.github.laxika.magicalvibes.cards.k.KayasGuile;
 import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -3452,11 +3452,10 @@ class MediumAiDecisionEngineTest {
         spell.setName("Inspired Return");
         spell.setType(CardType.SORCERY);
         spell.setManaCost("{4}{B}{B}");
-        spell.addSpellEffect(new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
-                List.of(creature, creature),
-                List.of(GraveyardChoiceDestination.BATTLEFIELD, GraveyardChoiceDestination.BATTLEFIELD),
-                List.of(1, 0),
-                true));
+        spell.addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.allOf(
+                Subjects.targetGraveyardCards(creature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly(),
+                Subjects.targetGraveyardCards(creature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)
+                        .otherThanEarlierTargets())));
         spell.addSpellEffect(new DrawCardEffect(2));
         return spell;
     }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchParts;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
@@ -3414,6 +3415,28 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             StackEntry onForest = entry(player1, forest.getId(), null);
             assertThat(subjects.cards(gd, onForest, EFFECT,
                     Subjects.targetCard(creature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Of several target groups moved together, each card is named only while its own group's text describes it")
+        void severalTargetGroupsOfGraveyardCards() {
+            Card forest = new Forest();
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player1, List.of(forest, bears));
+            CardSubject both = Subjects.allOf(
+                    Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
+                            GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly(),
+                    Subjects.targetGraveyardCards(new CardTypePredicate(CardType.LAND),
+                            GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1));
+            CardEffect effect = new PutCardsIntoHandEffect(both);
+            StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Two groups", List.of(effect));
+
+            entry.setTargetCardIds(List.of(bears.getId(), forest.getId()));
+            entry.setTargetCardGroupSizes(List.of(1, 1));
+            assertThat(subjects.cards(gd, entry, effect, both)).containsExactly(bears, forest);
+
+            entry.setTargetCardIds(List.of(forest.getId(), bears.getId()));
+            assertThat(subjects.cards(gd, entry, effect, both)).isEmpty();
         }
 
         @Test

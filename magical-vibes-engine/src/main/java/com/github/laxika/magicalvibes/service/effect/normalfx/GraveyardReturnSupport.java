@@ -79,7 +79,6 @@ import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -1999,24 +1998,6 @@ public class GraveyardReturnSupport {
 
         handleCreatureEtbAndLegendRule(gameData, controllerId, permanent, card);
         return permanent;
-    }
-
-    /**
-     * Puts {@code cards}, still in {@code controllerId}'s graveyard, onto the battlefield under that player's control as
-     * one entry batch: every card's pre-entry and Aura host choices are made while all of them are still there, then
-     * they enter as one event (CR 603.6a). A card that can't enter from a graveyard stays there. {@code riders} is the
-     * return whose riders each card carries ({@link GraveyardReturnRidersHandler}), or {@code null} for none.
-     */
-    public void returnOwnGraveyardCardsTogether(GameData gameData, UUID controllerId, List<Card> cards,
-                                                boolean enterTapped, CardEffect riders) {
-        if (cards.isEmpty()) {
-            return;
-        }
-        battlefieldEntryBatchSupport.begin(gameData, cards.stream()
-                .map(card -> new BattlefieldEntryCard(controllerId, controllerId, card, Zone.GRAVEYARD, null)
-                        .withTapped(enterTapped)
-                        .withReturnRiders(riders == null ? null : GraveyardReturnRiders.of(riders)))
-                .toList());
     }
 
     /**

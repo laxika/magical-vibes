@@ -60,15 +60,17 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         return declaresTarget() ? TargetSpec.benign(TargetPredicates.player()) : TargetSpec.NONE;
     }
 
-    /** The cards in graveyards the spell targets that this subject names, or some of ("the rest"); {@code null} for none. */
-    default TargetGraveyardCards targetGraveyardCards() {
-        return null;
+    /**
+     * The target groups of cards in graveyards this subject names, or some of ("the rest"), as an effect's
+     * {@link CardEffect#graveyardTargets()}; empty for none.
+     */
+    default List<TargetGraveyardCards> targetGraveyardCards() {
+        return List.of();
     }
 
-    /** {@link #targetGraveyardCards()} of {@code cards} as an effect's {@link CardEffect#graveyardTargets()}. */
+    /** {@link #targetGraveyardCards()} of {@code cards}; none for {@code null}. */
     static List<TargetGraveyardCards> graveyardTargetsOf(CardSubject cards) {
-        TargetGraveyardCards targets = cards == null ? null : cards.targetGraveyardCards();
-        return targets == null ? List.of() : List.of(targets);
+        return cards == null ? List.of() : cards.targetGraveyardCards();
     }
 
     /** Whether this subject can name cards in a hand or library that no step revealed (CR 400.2). */
@@ -544,7 +546,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         }
 
         @Override
-        public TargetGraveyardCards targetGraveyardCards() {
+        public List<TargetGraveyardCards> targetGraveyardCards() {
             return cards.targetGraveyardCards();
         }
 
@@ -561,7 +563,8 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
     /**
      * "Cards in your graveyard and/or hand": every card each of {@code subjects} names, in their order, each card once.
-     * None of them declares a target.
+     * None of them declares a target. "Target creature card and up to one target Wizard creature card from your
+     * graveyard" is this of the two target groups.
      *
      * @param subjects the subjects joined, at least two
      */
@@ -575,6 +578,11 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
             if (subjects.stream().anyMatch(CardSubject::declaresTarget)) {
                 throw new IllegalArgumentException("AllOf joins no target subject: " + subjects);
             }
+        }
+
+        @Override
+        public List<TargetGraveyardCards> targetGraveyardCards() {
+            return subjects.stream().flatMap(subject -> subject.targetGraveyardCards().stream()).toList();
         }
 
         @Override
@@ -801,8 +809,8 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         }
 
         @Override
-        public TargetGraveyardCards targetGraveyardCards() {
-            return this;
+        public List<TargetGraveyardCards> targetGraveyardCards() {
+            return List.of(this);
         }
     }
 

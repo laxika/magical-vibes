@@ -4,10 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -36,11 +37,13 @@ public class SurvivorsBond extends Card {
                         ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(nonHumanCreature)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target Human creature card and target non-Human creature card from your graveyard to your hand",
-                        new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
-                                List.of(humanCreature, nonHumanCreature),
-                                List.of(GraveyardChoiceDestination.HAND, GraveyardChoiceDestination.HAND),
-                                List.of(1, 1),
-                                true))
+                        new PutCardsIntoHandEffect(Subjects.allOf(
+                                Subjects.targetGraveyardCards(humanCreature,
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)
+                                        .exactly(),
+                                Subjects.targetGraveyardCards(nonHumanCreature,
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1)
+                                        .exactly())))
         )));
     }
 }

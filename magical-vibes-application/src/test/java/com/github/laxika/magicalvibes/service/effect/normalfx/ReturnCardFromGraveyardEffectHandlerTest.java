@@ -384,27 +384,6 @@ class ReturnCardFromGraveyardEffectHandlerTest {
         verifyNoInteractions(battlefieldEntryService);
     }
 
-    @Test
-    @DisplayName("Cards returned from their owner's graveyard together enter through one entry batch, carrying the return")
-    void ownGraveyardCardsEnterAsOneBatchCarryingTheReturn() {
-        Card first = createCard("First card");
-        Card second = createCard("Second card");
-        gd.playerGraveyards.get(player1Id).addAll(List.of(first, second));
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .build();
-
-        support.returnOwnGraveyardCardsTogether(gd, player1Id, List.of(first, second), true, effect);
-
-        assertThat(enteringBatch()).allSatisfy(entering -> {
-            assertThat(entering.controllerId()).isEqualTo(player1Id);
-            assertThat(entering.zoneOwnerId()).isEqualTo(player1Id);
-            assertThat(entering.tapped()).isTrue();
-            assertThat(entering.returnRiders()).isEqualTo(GraveyardReturnRiders.of(effect));
-        }).extracting(BattlefieldEntryCard::card).containsExactly(first, second);
-        assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(first, second);
-    }
-
     @SuppressWarnings("unchecked")
     private List<BattlefieldEntryCard> enteringBatch() {
         ArgumentCaptor<List<BattlefieldEntryCard>> batch = ArgumentCaptor.forClass(List.class);

@@ -4,10 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.PartySize;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -30,10 +31,8 @@ public class ThwartTheGrave extends Card {
                         new CardSubtypePredicate(CardSubtype.ROGUE),
                         new CardSubtypePredicate(CardSubtype.WARRIOR),
                         new CardSubtypePredicate(CardSubtype.WIZARD)))));
-        addSpellEffect(new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
-                List.of(creature, partyCreature),
-                List.of(GraveyardChoiceDestination.BATTLEFIELD, GraveyardChoiceDestination.BATTLEFIELD),
-                List.of(1, 0),
-                false));
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.allOf(
+                Subjects.targetGraveyardCards(creature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly(),
+                Subjects.targetGraveyardCards(partyCreature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1))));
     }
 }

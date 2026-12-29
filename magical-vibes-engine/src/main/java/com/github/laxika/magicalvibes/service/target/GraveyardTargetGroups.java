@@ -218,8 +218,8 @@ public class GraveyardTargetGroups {
         StackEntry entry = targets.source().onStack();
         List<UUID> current = entry.getTargetCardIds();
         List<UUID> ofGroup = entry.getEffectsToResolve().stream()
-                .filter(effect -> effect.graveyardTargets().equals(List.of(group)))
-                .map(entry::getTargetCardIdsForEffect).findFirst().orElse(List.of());
+                .filter(effect -> effect.graveyardTargets().contains(group))
+                .map(effect -> entry.getTargetCardIdsOf(group, effect)).findFirst().orElse(List.of());
         List<UUID> ids = new ArrayList<>();
         for (int i = 0; i < Math.min(current.size(), cardIds.size()); i++) {
             if (ofGroup.contains(current.get(i))) {

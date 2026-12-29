@@ -11,17 +11,21 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({PullThroughTheWeft.class, GrizzlyBears.class, TormodsCrypt.class,
         Forest.class, Island.class, HolyDay.class})
 class PullThroughTheWeftTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Returns two nonland permanent cards to hand and two lands to the battlefield tapped")
     void returnsUpToTwoNonlandPermanentsToHandAndTwoLandsTapped() {
         Card firstPermanent = new GrizzlyBears();
         Card secondPermanent = new TormodsCrypt();
@@ -34,10 +38,8 @@ class PullThroughTheWeftTest extends BaseCardTest {
         addManaForSpell();
 
         harness.castSorcery(player1, 0, 0);
-        choose(firstPermanent);
-        choose(secondPermanent);
-        choose(firstLand);
-        choose(secondLand);
+        choose(firstPermanent, secondPermanent);
+        choose(firstLand, secondLand);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId)
@@ -53,6 +55,7 @@ class PullThroughTheWeftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("One card of each kind may be chosen")
     void eachTargetGroupIsOptional() {
         Card permanent = new GrizzlyBears();
         Card land = new Forest();
@@ -62,9 +65,7 @@ class PullThroughTheWeftTest extends BaseCardTest {
         addManaForSpell();
 
         harness.castSorcery(player1, 0, 0);
-        chooseNothing();
         choose(permanent);
-        chooseNothing();
         choose(land);
         harness.passBothPriorities();
 
@@ -76,6 +77,7 @@ class PullThroughTheWeftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The first choice offers only nonland permanent cards")
     void targetGroupsOfferOnlyMatchingCards() {
         Card permanent = new GrizzlyBears();
         Card land = new Forest();
@@ -93,6 +95,7 @@ class PullThroughTheWeftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves without targets when your graveyard is empty")
     void canResolveWithNoCardsInOwnGraveyard() {
         Card opposingLand = new Forest();
         Card spell = new PullThroughTheWeft();
@@ -111,6 +114,7 @@ class PullThroughTheWeftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No card has to be chosen though there are some")
     void canDeclineEveryTargetEvenWhenCardsAreAvailable() {
         Card permanent = new GrizzlyBears();
         Card land = new Forest();
@@ -120,8 +124,6 @@ class PullThroughTheWeftTest extends BaseCardTest {
         addManaForSpell();
 
         harness.castSorcery(player1, 0, 0);
-        chooseNothing();
-        chooseNothing();
         chooseNothing();
         chooseNothing();
         harness.passBothPriorities();
@@ -134,6 +136,7 @@ class PullThroughTheWeftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land targets are two different cards from your graveyard")
     void landTargetsAreDistinctAndOnlyFromOwnGraveyard() {
         Card firstLand = new Forest();
         Card secondLand = new Island();
@@ -144,11 +147,11 @@ class PullThroughTheWeftTest extends BaseCardTest {
         addManaForSpell();
 
         harness.castSorcery(player1, 0, 0);
-        choose(firstLand);
-        PendingInteraction.MultiGraveyardChoice secondChoice = gd.interaction
+        PendingInteraction.MultiGraveyardChoice choice = gd.interaction
                 .activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
-        assertThat(secondChoice.validCardIds()).containsExactly(secondLand.getId());
-        choose(secondLand);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(firstLand.getId(), secondLand.getId());
+        assertThatThrownBy(() -> choose(firstLand, firstLand)).isInstanceOf(IllegalStateException.class);
+        choose(firstLand, secondLand);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -160,6 +163,7 @@ class PullThroughTheWeftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land still in the graveyard returns when the other target left it")
     void survivingLandTargetReturnsWhenOtherTargetLeavesGraveyard() {
         Card removedLand = new Forest();
         Card survivingLand = new Island();
@@ -168,8 +172,7 @@ class PullThroughTheWeftTest extends BaseCardTest {
         addManaForSpell();
 
         harness.castSorcery(player1, 0, 0);
-        choose(removedLand);
-        choose(survivingLand);
+        choose(removedLand, survivingLand);
         harness.setGraveyard(player1, List.of(survivingLand));
         harness.setExile(player1, List.of(removedLand));
         harness.passBothPriorities();
@@ -182,8 +185,8 @@ class PullThroughTheWeftTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(removedLand);
     }
 
-    private void choose(Card card) {
-        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+    private void choose(Card... cards) {
+        harness.handleMultipleCardsChosen(player1, Stream.of(cards).map(Card::getId).toList());
     }
 
     private void chooseNothing() {

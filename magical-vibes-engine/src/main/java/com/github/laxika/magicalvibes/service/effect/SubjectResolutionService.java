@@ -1919,7 +1919,7 @@ public class SubjectResolutionService {
             chosenType = new CardSubtypePredicate(entry.getChosenSubtype());
         }
         List<LocatedCard> named = new ArrayList<>();
-        for (UUID cardId : new LinkedHashSet<>(entry.getTargetCardIdsForEffect(effect))) {
+        for (UUID cardId : new LinkedHashSet<>(entry.getTargetCardIdsOf(targets, effect))) {
             LocatedCard found = locate(gameData, cardId, Zone.GRAVEYARD);
             // One that left the graveyard and came back is a new object, no target any more (CR 400.7).
             if (found == null || !owners.contains(found.ownerId())

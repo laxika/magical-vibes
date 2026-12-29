@@ -15,7 +15,8 @@ public class AphettoDredging extends Card {
 
     public AphettoDredging() {
         addSpellEffect(new PutCardsIntoHandEffect(
-                Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3)
+                Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3)
                         .choosing(new Together.OfACreatureTypeOfYourChoice())));
     }
 }
