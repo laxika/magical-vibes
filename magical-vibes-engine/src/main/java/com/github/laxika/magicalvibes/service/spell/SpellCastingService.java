@@ -11350,8 +11350,9 @@ public class SpellCastingService {
      * The mana contributions the selected permanents would make via convoke or improvise. Convoke
      * sources contribute their color when possible; improvise-only artifacts contribute generic
      * mana. They are chosen to pay {@code cost}, the mana of the spell's total cost, with
-     * {@code additionalGeneric} more generic mana (CR 702.51a). Throws if a source is missing, not a
-     * legal source, or already tapped.
+     * {@code additionalGeneric} more generic mana (CR 702.51a), beside the player's mana pool, or beside what
+     * their mana abilities could still add to it when it falls short (CR 601.2g). Throws if a source is
+     * missing, not a legal source, or already tapped.
      */
     private List<ManaColor> collectConvokeContributions(GameData gameData, UUID playerId, Card card,
                                                          List<UUID> convokeCreatureIds,
@@ -11433,6 +11434,10 @@ public class SpellCastingService {
         List<ManaColor> chosen = cost == null ? null
                 : com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport.choose(
                         cost, pool, spellContext(gameData, playerId, card), additionalGeneric, convokeColors);
+        if (chosen == null && cost != null && !card.isRequiresNoMana()) {
+            chosen = castCostQuestions.convokeBesideManaAbilities(gameData, playerId, card, cost, additionalGeneric,
+                    convokeColors);
+        }
         return chosen == null ? contributions : chosen;
     }
 

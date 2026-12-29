@@ -40,12 +40,13 @@ public final class ConvokePaymentSupport {
     private static List<ManaColor> choose(ManaCost cost, ManaPool pool, ManaSpendContext context,
                                           int additionalGenericCost, List<Set<ManaColor>> creatureColors,
                                           boolean mayLeaveOut) {
+        // Every color of each creature at once, more than it pays: the ones the cost has no mana for are left out.
         List<ManaColor> optimistic = new ArrayList<>();
         for (Set<ManaColor> colors : creatureColors) {
             if (colors.isEmpty()) optimistic.add(null);
             else optimistic.addAll(colors);
         }
-        if (!canPay(cost, pool, context, additionalGenericCost, optimistic, mayLeaveOut)) return null;
+        if (!canPay(cost, pool, context, additionalGenericCost, optimistic, true)) return null;
         return choose(cost, pool, context, additionalGenericCost, creatureColors, 0,
                 new ArrayList<>(), new EnumMap<>(ManaColor.class), new HashSet<>(), mayLeaveOut);
     }

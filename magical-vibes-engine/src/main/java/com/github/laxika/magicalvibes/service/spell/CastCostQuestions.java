@@ -1275,6 +1275,20 @@ public class CastCostQuestions {
     }
 
     /**
+     * The mana each permanent tapped for the convoke or improvise of {@code face} pays, {@code null} for generic mana,
+     * when each may pay one of its {@code colors}, so that {@code playerId}'s mana and mana abilities could pay the rest
+     * of {@code cost} with {@code additionalGeneric} more generic mana (CR 601.2g, 702.51a); {@code null} when they
+     * couldn't.
+     */
+    List<ManaColor> convokeBesideManaAbilities(GameData gameData, UUID playerId, Card face, ManaCost cost,
+                                               int additionalGeneric, List<Set<ManaColor>> colors) {
+        ManaPool potential = manaToPay(gameData, playerId, face);
+        CastSource source = gameData.castSourceOf(playerId);
+        return ConvokePaymentSupport.choose(cost, potential, spendContext(gameData, playerId, potential, face,
+                source == null ? null : source.resolution()), additionalGeneric, colors);
+    }
+
+    /**
      * {@code playerId}'s untapped permanents that could be tapped for {@code keywords}: creatures for convoke,
      * artifacts for improvise. Not those {@code request} already taps for a cost of {@code face} or for
      * {@code alternative}, {@code null} without one: they can't be tapped twice (CR 118.3).

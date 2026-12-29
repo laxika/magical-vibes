@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.ai;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import com.github.laxika.magicalvibes.model.effect.GrantConvokeToNextSpellThisTurnEffect;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.cards.f.FlockchaserPhantom;
+import com.github.laxika.magicalvibes.cards.f.Farmstead;
 import com.github.laxika.magicalvibes.cards.v.VizierOfTheMenagerie;
 import com.github.laxika.magicalvibes.cards.i.IcehideGolem;
 import com.github.laxika.magicalvibes.cards.t.TreasonousOgre;
@@ -4749,6 +4755,71 @@ class RandomAiDecisionEngineTest {
             }
             assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(golem);
         }
+    }
+
+    @Test
+    @CardUsed({Farmstead.class, FlockchaserPhantom.class, OrzhovSignet.class, Plains.class, Swamp.class})
+    @DisplayName("Casts a spell with granted convoke, tapping a creature beside a mana source that costs mana")
+    void castsSpellWithGrantedConvokeBesideSignet() {
+        for (int seed = 0; seed < 5; seed++) {
+            GameTestHarness harness = new GameTestHarness();
+            harness.skipMulligan();
+            Player aiPlayer = harness.getPlayer1();
+            GameData gameData = harness.getGameData();
+            harness.addToBattlefield(aiPlayer, new Plains());
+            harness.addToBattlefield(aiPlayer, new Swamp());
+            harness.addToBattlefield(aiPlayer, new OrzhovSignet());
+            Permanent phantom = harness.addToBattlefieldAndReturn(aiPlayer, new FlockchaserPhantom());
+            gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer("Flockchaser Phantom", null, aiPlayer.getId(),
+                    new GrantConvokeToNextSpellThisTurnEffect(), aiPlayer.getId(), Duration.UNTIL_MATCHING_SPELL_CAST));
+            harness.setHand(aiPlayer, List.of(new Farmstead()));
+            harness.forceActivePlayer(aiPlayer);
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            RandomAiDecisionEngine engine = createEngine(harness, aiPlayer, new Random(seed));
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+            assertThat(phantom.isTapped()).as("seed %d", seed).isTrue();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @CardUsed({FlockchaserPhantom.class, Plains.class, Island.class})
+    @DisplayName("A multicolored creature convokes the color its caster's lands can't make")
+    void multicoloredCreatureConvokesTheMissingColor(boolean plains) {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        Player aiPlayer = harness.getPlayer1();
+        harness.addToBattlefield(aiPlayer, plains ? new Plains() : new Island());
+        Permanent phantom = harness.addToBattlefieldAndReturn(aiPlayer, new FlockchaserPhantom());
+        Card spell = new Card();
+        spell.setName("Convoke Test Creature");
+        spell.setType(CardType.CREATURE);
+        spell.setManaCost("{W}{U}");
+        spell.setPower(2);
+        spell.setToughness(2);
+        spell.setKeywords(EnumSet.of(Keyword.CONVOKE));
+        harness.setHand(aiPlayer, List.of(spell));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createEngine(harness, aiPlayer, new Random(0));
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+        assertThat(phantom.isTapped()).isTrue();
     }
 
     private RandomAiDecisionEngine createAlwaysActivateEngine(
