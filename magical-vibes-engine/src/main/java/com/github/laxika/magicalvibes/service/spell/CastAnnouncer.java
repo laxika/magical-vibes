@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -117,6 +118,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -3295,14 +3297,33 @@ public class CastAnnouncer {
         String cost = xCost + (kicker != null && kicker.hasManaCost() ? kicker.cost() : "")
                 + String.join("", repeatedPayments);
         CastSource source = gameData.castSourceOf(playerId);
-        // A price whose {X} is reduced once X is announced (CR 601.2f) lets X go as far beyond the mana as it reduces.
-        int tax = castingCostService.getCastCostModifier(gameData, playerId, costed(physicalCard, face), 0, zone)
-                - (source == null || source.resolution() == null ? 0 : source.resolution().priceXReduction())
-                - laterReduction;
         ManaSpendContext context = castCostQuestions.spendContext(gameData, playerId, potential, face, kicked,
                 source == null ? null : source.resolution());
-        return face.getXColorRestrictions() == null ? new ManaCost(cost).calculateMaxX(potential, context, tax)
-                : new ManaCost(cost).calculateMaxX(potential, context, face.getXColorRestrictions(), tax);
+        Card costed = costed(physicalCard, face);
+        return Math.max(0, greatestPayableX(new ManaCost(cost), potential, context, face.getXColorRestrictions(),
+                x -> castingCostService.getTotalCostChange(gameData, playerId, costed, x, zone, kicked, false, cost, 0)
+                        - laterReduction, Integer.MAX_VALUE));
+    }
+
+    /** An X beyond any threshold a cost change has, whose multiples still fit an int. */
+    private static final int LARGE_X = 1_000_000;
+
+    /**
+     * The greatest X, at most {@code most}, for which {@code potential} pays {@code cost} with {@code changeFor} that X
+     * more generic mana, -1 for none; X spent only in {@code xColors} unless {@code null}. The change is asked for each
+     * X, as the total cost is determined with X announced (CR 601.2b, 601.2f): a minimum total cost (Trinisphere) adds
+     * less the greater X is.
+     */
+    private static int greatestPayableX(ManaCost cost, ManaPool potential, ManaSpendContext context,
+                                        Set<ManaColor> xColors, IntUnaryOperator changeFor, int most) {
+        int reduction = cost.getUnusedReduction()
+                - Math.min(0, Math.min(changeFor.applyAsInt(0), changeFor.applyAsInt(LARGE_X)));
+        int x = Math.min(most, (potential.getTotalAllMana() + reduction) / Math.max(1, cost.getXSymbolCount()));
+        while (x >= 0 && !(xColors == null ? cost.canPay(potential, context, x, changeFor.applyAsInt(x))
+                : cost.canPay(potential, context, x, xColors, changeFor.applyAsInt(x)))) {
+            x--;
+        }
+        return x;
     }
 
     /**
@@ -3328,23 +3349,19 @@ public class CastAnnouncer {
     private int kickerMaxX(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                            KickerEffect kicker, List<String> repeatedPayments, ManaPool potential) {
         CastSource source = gameData.castSourceOf(playerId);
-        ManaCost cost = new ManaCost(paidMana(gameData, face, false, source, physicalCard.getId()) + kicker.cost()
-                + String.join("", repeatedPayments));
-        int tax = castingCostService.getCastCostModifier(gameData, playerId, costed(physicalCard, face), 0, zone);
-        var context = castCostQuestions.spendContext(gameData, playerId, potential, face, true,
+        String paid = paidMana(gameData, face, false, source, physicalCard.getId()) + kicker.cost()
+                + String.join("", repeatedPayments);
+        Card costed = costed(physicalCard, face);
+        ManaSpendContext context = castCostQuestions.spendContext(gameData, playerId, potential, face, true,
                 source == null ? null : source.resolution());
-        if (!kicker.hasXColorRestriction()) {
-            return cost.canPay(potential, context, 0, tax) ? cost.calculateMaxX(potential, context, tax) : -1;
-        }
-        int most = kicker.xUsesEachColorAtMostOnce()
+        int most = !kicker.hasXColorRestriction() ? Integer.MAX_VALUE
+                : kicker.xUsesEachColorAtMostOnce()
                 ? (int) kicker.xColorRestrictions().stream().filter(color -> potential.get(color) > 0).count()
                 : MOST_REPEATS;
-        int payable = -1;
-        while (payable < most
-                && cost.canPay(potential, context, payable + 1, kicker.xColorRestrictions(), tax)) {
-            payable++;
-        }
-        return payable;
+        return greatestPayableX(new ManaCost(paid), potential, context,
+                kicker.hasXColorRestriction() ? kicker.xColorRestrictions() : null,
+                x -> castingCostService.getTotalCostChange(gameData, playerId, costed, x, zone, true, false, paid, 0),
+                most);
     }
 
     /**

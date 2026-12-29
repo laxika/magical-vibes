@@ -1683,7 +1683,8 @@ public class CastCostQuestions {
                 + face.getAdditionalCostPerExtraTarget() * furtherTargets
                 - castingCostService.computeTargetBasedCostReduction(gameData, playerId, face, targets);
         // The additional costs' mana counts toward a minimum total cost, but is priced as mana of its own.
-        int additionalManaValue = new ManaCost(additionalMana).getManaValue();
+        ManaCost additional = new ManaCost(additionalMana);
+        int additionalManaValue = additional.getManaValue() + x * additional.getXSymbolCount();
         int change = castingCostService.getTotalCostChange(gameData, playerId, face, x, cast.zone(), request.kicked(),
                 evidenceCollected, price, targetChange + additionalManaValue) - additionalManaValue
                 - namedReduction(gameData, playerId, cast);

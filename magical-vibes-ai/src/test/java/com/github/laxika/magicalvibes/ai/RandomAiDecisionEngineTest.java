@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.f.Farmstead;
 import com.github.laxika.magicalvibes.cards.v.VizierOfTheMenagerie;
 import com.github.laxika.magicalvibes.cards.i.IcehideGolem;
 import com.github.laxika.magicalvibes.cards.t.TreasonousOgre;
+import com.github.laxika.magicalvibes.cards.t.Trinisphere;
 import com.github.laxika.magicalvibes.cards.b.BondOfAgony;
 import com.github.laxika.magicalvibes.cards.d.DargoTheShipwrecker;
 import com.github.laxika.magicalvibes.cards.g.GlitteringStockpile;
@@ -4529,6 +4530,41 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.stack).singleElement()
                     .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(doomsdayConfluence.getId()));
             // {X}{X}{B} with four Swamps: X = 1, so three Swamps pay for it.
+            assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                    .filteredOn(Permanent::isTapped)
+                    .hasSize(3);
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @DisplayName("Casts Doomsday Confluence with X equal to its number of modes while an opponent controls Trinisphere")
+    @CardUsed({DoomsdayConfluence.class, Swamp.class, Trinisphere.class})
+    void castsChooseXModesSpellUnderMinimumTotalCost() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.addToBattlefield(harness.getPlayer1(), new Trinisphere());
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Swamp());
+        }
+        DoomsdayConfluence doomsdayConfluence = new DoomsdayConfluence();
+        harness.setHand(aiPlayer, List.of(doomsdayConfluence));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(doomsdayConfluence.getId()));
+            // {X}{X}{B} with X = 1 costs three, so Trinisphere adds nothing to it.
             assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
                     .filteredOn(Permanent::isTapped)
                     .hasSize(3);

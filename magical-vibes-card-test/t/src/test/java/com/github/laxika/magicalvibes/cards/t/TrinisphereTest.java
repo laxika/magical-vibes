@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
+import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.c.CrazedGoblin;
 import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
 import com.github.laxika.magicalvibes.cards.d.DeepAnalysis;
 import com.github.laxika.magicalvibes.cards.d.DemonOfFatesDesign;
+import com.github.laxika.magicalvibes.cards.d.DoomsdayConfluence;
 import com.github.laxika.magicalvibes.cards.e.EfficientConstruction;
 import com.github.laxika.magicalvibes.cards.g.GrizzledOutrider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -26,11 +28,13 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ModeEncodings;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -255,6 +259,66 @@ class TrinisphereTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Nested
+    @DisplayName("Announcing X")
+    class AnnouncingX {
+
+        /** The greatest X the prompt for X offers {@code player1} once {@code request} is cast. */
+        private int greatestXOffered(CastRequest.Builder request) {
+            harness.ensurePriority(player1);
+            gs.playCard(gd, player1, request.openSteps(EnumSet.of(CastStep.X, CastStep.TARGETS)).build());
+            return gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue();
+        }
+
+        @Test
+        @CardUsed({Blaze.class})
+        @DisplayName("X may be as much as the mana pays for once the total cost reaches three")
+        void xIsNotHeldToTheMinimumOfASmallerX() {
+            harness.addToBattlefield(player2, new Trinisphere());
+            harness.setHand(player1, List.of(new Blaze()));
+            harness.addMana(player1, ManaColor.RED, 5);
+
+            assertThat(greatestXOffered(CastRequest.forCard(0))).isEqualTo(4);
+            harness.handleXValueChosen(player1, 4);
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(4));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        }
+
+        @Test
+        @CardUsed({DoomsdayConfluence.class})
+        @DisplayName("A spell that chooses X modes can announce as many as its {X}{X} is payable for")
+        void chooseXModes() {
+            harness.addToBattlefield(player2, new Trinisphere());
+            harness.setHand(player1, List.of(new DoomsdayConfluence()));
+            harness.addMana(player1, ManaColor.BLACK, 5);
+            int modes = ModeEncodings.repeatedUpTo(Integer.MAX_VALUE, 3, 1, 1);
+
+            assertThat(greatestXOffered(CastRequest.forCard(0).xValue(modes))).isEqualTo(2);
+            harness.handleXValueChosen(player1, 2);
+
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+            harness.passBothPriorities();
+            assertThat(countPermanents(player1, "Dalek")).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("The X of a kicker counts toward the three")
+        void kickerX() {
+            harness.addToBattlefield(player2, new Trinisphere());
+            harness.addToBattlefield(player2, new FountainOfYouth());
+            harness.setHand(player1, List.of(new ThievingSkydiver()));
+            harness.addMana(player1, ManaColor.BLUE, 4);
+
+            assertThat(greatestXOffered(CastRequest.forCard(0).kicked(true))).isEqualTo(2);
+            harness.handleXValueChosen(player1, 2);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        }
     }
 
     @Nested
