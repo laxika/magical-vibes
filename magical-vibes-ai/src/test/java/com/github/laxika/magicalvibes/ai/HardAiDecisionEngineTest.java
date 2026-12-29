@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
+import com.github.laxika.magicalvibes.cards.b.Blaze;
+import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
+import com.github.laxika.magicalvibes.cards.m.MistmeadowSkulk;
+import com.github.laxika.magicalvibes.cards.w.WinterBlast;
 import com.github.laxika.magicalvibes.cards.t.TalismanOfConviction;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.h.HullbreakerHorror;
@@ -5753,5 +5757,65 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         harness.castArtifact(caster, 0);
         assertThat(harness.getGameData().interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.ColorChoice.class);
+    }
+
+    @Test
+    @CardUsed({WinterBlast.class, MistmeadowSkulk.class, SuntailHawk.class})
+    @DisplayName("Hard AI lowers X when the spell's mana value at a greater X would leave too few legal targets")
+    void lowersXOfXTargetSpellForProtectionFromManaValue() {
+        Player opponent = player2;
+        Player caster = player1;
+        GameData game = gd;
+        pinLibrariesAndHands();
+        Permanent hawk = harness.addToBattlefieldAndReturn(opponent, new SuntailHawk());
+        Permanent skulk = harness.addToBattlefieldAndReturn(opponent, new MistmeadowSkulk());
+        WinterBlast blast = new WinterBlast();
+        harness.setHand(caster, List.of(blast));
+        harness.addMana(caster, ManaColor.GREEN, 3); // X=2 affordable, but mana value 3 can't target the Skulk
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        HardAiDecisionEngine engine = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        engine.setMctsEngine(mcts);
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+        assertThat(game.stack).hasSize(1);
+        assertThat(game.stack.getFirst().getCard()).isSameAs(blast);
+        assertThat(game.stack.getFirst().getXValue()).isEqualTo(1);
+        assertThat(game.stack.getFirst().getTargetId()).isIn(hawk.getId(), skulk.getId());
+    }
+
+    @Test
+    @CardUsed({Blaze.class, MistmeadowSkulk.class})
+    @DisplayName("Hard AI plans an X whose mana value the chosen target has no protection from")
+    void lowersXOfSingleTargetSpellForProtectionFromManaValue() {
+        Player opponent = player2;
+        Player caster = player1;
+        GameData game = gd;
+        pinLibrariesAndHands();
+        Permanent skulk = harness.addToBattlefieldAndReturn(opponent, new MistmeadowSkulk());
+        skulk.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        harness.setHand(caster, List.of(new Blaze()));
+        harness.addMana(caster, ManaColor.RED, 4); // X=3 affordable, but only X=1 can target the Skulk
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        HardAiDecisionEngine engine = createHardAi(player1);
+
+        AiDecisionEngine.SpellCastingPlan plan = engine.buildSpellCastingPlan(game, 0, skulk.getId(), true);
+
+        assertThat(plan).isNotNull();
+        assertThat(plan.targetId()).isEqualTo(skulk.getId());
+        assertThat(plan.xValue()).isEqualTo(1);
     }
 }

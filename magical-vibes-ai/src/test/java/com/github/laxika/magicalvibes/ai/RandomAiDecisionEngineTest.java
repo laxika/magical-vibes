@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
+import com.github.laxika.magicalvibes.cards.m.MistmeadowSkulk;
+import com.github.laxika.magicalvibes.cards.w.WinterBlast;
 import com.github.laxika.magicalvibes.cards.u.UrnOfGodfire;
 import com.github.laxika.magicalvibes.cards.u.UnstableMutation;
 import com.github.laxika.magicalvibes.cards.t.TalismanOfConviction;
@@ -5639,5 +5642,48 @@ class RandomAiDecisionEngineTest {
         } finally {
             watcher.uninstall();
         }
+    }
+
+    @Test
+    @CardUsed({WinterBlast.class, MistmeadowSkulk.class, SuntailHawk.class})
+    @DisplayName("Random AI lowers X when the spell's mana value at a greater X would leave too few legal targets")
+    void lowersXOfXTargetSpellForProtectionFromManaValue() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        Player opponent = harness.getPlayer1();
+        Player caster = harness.getPlayer2();
+        GameData game = harness.getGameData();
+        Permanent hawk = harness.addToBattlefieldAndReturn(opponent, new SuntailHawk());
+        Permanent skulk = harness.addToBattlefieldAndReturn(opponent, new MistmeadowSkulk());
+        WinterBlast blast = new WinterBlast();
+        harness.setHand(caster, List.of(blast));
+        harness.addMana(caster, ManaColor.GREEN, 3); // X=2 affordable, but mana value 3 can't target the Skulk
+        harness.forceActivePlayer(caster);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createEngine(harness, caster, new Random() {
+            @Override
+            public boolean nextBoolean() {
+                return true;
+            }
+
+            @Override
+            public int nextInt(int bound) {
+                return bound - 1; // the greatest X on offer
+            }
+        });
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+        assertThat(game.stack).hasSize(1);
+        assertThat(game.stack.getFirst().getCard()).isSameAs(blast);
+        assertThat(game.stack.getFirst().getXValue()).isEqualTo(1);
+        assertThat(game.stack.getFirst().getTargetId()).isIn(hawk.getId(), skulk.getId());
     }
 }

@@ -2648,10 +2648,10 @@ public abstract class AiDecisionEngine {
                 xValue = Math.max(1, AiUtils.xForTargetManaValue(card,
                         gameQueryService.getPermanentManaValue(gameData, chosen)));
             } else if (hasDefinedX(gameData, card)) {
-                if (isCastingRestrictedAtX(gameData, card, maxX)) return null;
+                if (isCastRestrictedAtX(gameData, card, targetId, multiTargetIds, maxX)) return null;
                 xValue = maxX;
             } else {
-                int smartX = fitXToCastingRestrictions(gameData, card,
+                int smartX = fitXToCastingRestrictions(gameData, card, targetId, multiTargetIds,
                         manaManager.calculateSmartX(gameData, card, targetId, maxX));
                 if (smartX <= 0 || !targetSelector.findsCardsToReturn(gameData, card, aiPlayer.getId(), smartX)) {
                     return null;
@@ -2773,12 +2773,28 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Lowers a chosen X to the largest value from 1 to {@code maxX} that no mana-value casting restriction forbids
-     * (see {@link #isCastingRestrictedAtX}). Returns 0 when every such X is forbidden.
+     * Whether {@code card} can't be cast at these targets with the announced {@code xValue}: a casting restriction
+     * forbids that X ({@link #isCastingRestrictedAtX}), or the mana value it gives the spell makes a chosen target
+     * illegal (Blaze with X 2 can't target Mistmeadow Skulk, CR 202.3e, 702.16b).
      */
-    protected int fitXToCastingRestrictions(GameData gameData, Card card, int maxX) {
+    protected boolean isCastRestrictedAtX(GameData gameData, Card card, UUID targetId, List<UUID> targetIds,
+                                          int xValue) {
+        List<UUID> targets = new ArrayList<>(targetIds != null ? targetIds : List.of());
+        if (targetId != null) {
+            targets.add(targetId);
+        }
+        return isCastingRestrictedAtX(gameData, card, xValue)
+                || !targetSelector.canTargetAllAtX(gameData, card, aiPlayer.getId(), targets, xValue);
+    }
+
+    /**
+     * Lowers a chosen X to the largest value from 1 to {@code maxX} the spell can be cast with at these targets
+     * (see {@link #isCastRestrictedAtX}). Returns 0 when there is no such X.
+     */
+    protected int fitXToCastingRestrictions(GameData gameData, Card card, UUID targetId, List<UUID> targetIds,
+                                            int maxX) {
         for (int x = maxX; x >= 1; x--) {
-            if (!isCastingRestrictedAtX(gameData, card, x)) {
+            if (!isCastRestrictedAtX(gameData, card, targetId, targetIds, x)) {
                 return x;
             }
         }

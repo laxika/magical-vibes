@@ -2448,6 +2448,27 @@ class GameQueryServiceTest {
         }
 
         @Test
+        @DisplayName("counts an X announced ahead of the cast in the source's mana value and puts back an earlier one")
+        void countsXAnnouncedAheadOfCast() {
+            Card targetCard = createCreature("Protected", 1, 1, CardColor.WHITE);
+            targetCard.addStaticEffect(new ProtectionFromManaValueEffect(3));
+            Permanent target = addPermanent(player1Id, targetCard);
+            Card spell = createCreature("X Spell", 1, 1, CardColor.GREEN);
+            spell.setManaCost("{X}{G}");
+
+            assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isFalse();
+            GameQueryService.withSpellCastX(spell.getId(), 2, () -> {
+                assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isTrue();
+                boolean nested = GameQueryService.withSpellCastX(spell.getId(), 1,
+                        () -> gqs.hasProtectionFromSource(gd, target, spell, player2Id));
+                assertThat(nested).isFalse();
+                assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isTrue();
+                return null;
+            });
+            assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isFalse();
+        }
+
+        @Test
         @DisplayName("returns true when source mana value matches chosen parity")
         void returnsTrueFromMatchingManaValueParity() {
             Card targetCard = createCreatureWithStaticEffect("Lavabrink Venturer", 3, 3, CardColor.WHITE,

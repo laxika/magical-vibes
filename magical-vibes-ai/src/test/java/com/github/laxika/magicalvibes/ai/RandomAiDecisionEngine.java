@@ -471,12 +471,12 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     xValue = Math.max(1, AiUtils.xForTargetManaValue(card,
                             gameQueryService.getPermanentManaValue(gameData, chosen)));
                 } else {
-                    // Pick a random X between 1 and maxX that no mana-value casting restriction forbids
+                    // Pick a random X between 1 and maxX that no mana-value casting restriction or target forbids
                     // (Void Winnower stops an {X}{B} spell at X=1 but not at X=2). An X the card's text defines
                     // is not a choice (CR 107.3c).
                     List<Integer> legalXValues = new ArrayList<>();
                     for (int x = hasDefinedX(gameData, card) ? maxX : 1; x <= maxX; x++) {
-                        if (!isCastingRestrictedAtX(gameData, card, x)) {
+                        if (!isCastRestrictedAtX(gameData, card, targetId, multiTargetIds, x)) {
                             legalXValues.add(x);
                         }
                     }

@@ -93,6 +93,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -854,7 +855,7 @@ class AiTargetSelector {
      * Chooses X and the targets of a spell whose target count scales with X. When the spell divides an
      * amount among those X targets, the objects in {@code distributionAssignments} are those targets
      * (CR 601.2d), so X becomes their number — at most {@code preferredXValue}, keeping the first
-     * assigned objects and moving the dropped objects' share onto the last one kept.
+     * assigned objects that are legal targets at that X and moving the dropped objects' share onto the last one kept.
      */
     XScaledTargetSelection chooseXScaledTargets(GameData gameData, Card card, UUID aiPlayerId,
                                                  int preferredXValue,
@@ -862,7 +863,16 @@ class AiTargetSelector {
         if (distributionAssignments == null) {
             return chooseXScaledTargets(gameData, card, aiPlayerId, preferredXValue);
         }
-        Map<UUID, Integer> fitted = fitDistributionToTargetCount(distributionAssignments, preferredXValue);
+        Map<UUID, Integer> fitted = Map.of();
+        for (int xValue = Math.min(preferredXValue, distributionAssignments.size()); xValue >= 1; xValue--) {
+            int announcedX = xValue;
+            Map<UUID, Integer> atX = fitDistributionToTargetCount(distributionAssignments, xValue,
+                    targetId -> canTargetAllAtX(gameData, card, aiPlayerId, List.of(targetId), announcedX));
+            if (atX.size() == xValue) {
+                fitted = atX;
+                break;
+            }
+        }
         if (fitted.isEmpty()) {
             return null;
         }
@@ -874,12 +884,12 @@ class AiTargetSelector {
     }
 
     private static Map<UUID, Integer> fitDistributionToTargetCount(Map<UUID, Integer> assignments,
-                                                                   int maxTargets) {
+                                                                   int maxTargets, Predicate<UUID> legal) {
         Map<UUID, Integer> fitted = new LinkedHashMap<>();
         UUID lastKept = null;
         int dropped = 0;
         for (Map.Entry<UUID, Integer> entry : assignments.entrySet()) {
-            if (fitted.size() < maxTargets) {
+            if (fitted.size() < maxTargets && legal.test(entry.getKey())) {
                 fitted.put(entry.getKey(), entry.getValue());
                 lastKept = entry.getKey();
             } else {
@@ -951,8 +961,36 @@ class AiTargetSelector {
         return chooseMultiTargets(gameData, card, aiPlayerId, null);
     }
 
-    /** Selects multi-target groups using the announced X for X-dependent target filters. */
+    /**
+     * Selects multi-target groups using the announced X for X-dependent target filters and for the mana value the
+     * spell will have on the stack (CR 202.3e), which protection from mana values reads: Winter Blast with X 2 can't
+     * target Mistmeadow Skulk.
+     */
     List<UUID> chooseMultiTargets(GameData gameData, Card card, UUID aiPlayerId, Integer xValue) {
+        return xValue == null ? chooseMultiTargetsAtX(gameData, card, aiPlayerId, null)
+                : GameQueryService.withSpellCastX(card.getId(), xValue,
+                        () -> chooseMultiTargetsAtX(gameData, card, aiPlayerId, xValue));
+    }
+
+    /**
+     * Whether {@code card}, cast with {@code xValue} announced for X, may target every permanent among
+     * {@code targetIds}: X counts toward its mana value on the stack (CR 202.3e), which protection from mana values
+     * reads. Whether they are the kind of target it asks for isn't judged.
+     */
+    boolean canTargetAllAtX(GameData gameData, Card card, UUID aiPlayerId, Collection<UUID> targetIds, int xValue) {
+        List<Permanent> targets = targetIds.stream()
+                .map(targetId -> gameQueryService.findPermanentById(gameData, targetId))
+                .filter(Objects::nonNull)
+                .toList();
+        if (targets.isEmpty()) {
+            return true;
+        }
+        TargetSource spell = targetabilityService.spell(gameData, card, aiPlayerId);
+        return GameQueryService.withSpellCastX(card.getId(), xValue, () -> targets.stream()
+                .allMatch(target -> targetabilityService.reason(gameData, target, spell).isEmpty()));
+    }
+
+    private List<UUID> chooseMultiTargetsAtX(GameData gameData, Card card, UUID aiPlayerId, Integer xValue) {
         List<UUID> preferred = choosePreferredMultiTargets(gameData, card, aiPlayerId, xValue, null);
         if (preferred == null || mayTargetBesideFlagbearers(gameData, card, preferred, aiPlayerId, xValue)) {
             return preferred;
@@ -1664,7 +1702,8 @@ class AiTargetSelector {
                 int x = AiUtils.xForTargetManaValue(card, gameQueryService.getPermanentManaValue(gameData, p));
                 if ((!exactX || x >= 1)
                         && x <= maxAffordableX
-                        && isValidPermanentTarget(gameData, spell, p, x)) {
+                        && isValidPermanentTarget(gameData, spell, p, x)
+                        && canTargetAllAtX(gameData, card, aiPlayerId, List.of(p.getId()), Math.max(1, x))) {
                     result.add(p);
                 }
             }

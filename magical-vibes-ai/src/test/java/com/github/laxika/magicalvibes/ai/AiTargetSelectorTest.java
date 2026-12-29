@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.cards.m.MistmeadowSkulk;
+import com.github.laxika.magicalvibes.cards.w.WinterBlast;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.f.FightForTheThrone;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -1398,6 +1400,27 @@ class AiTargetSelectorTest {
             assertThat(selection).isNotNull();
             assertThat(selection.xValue()).isEqualTo(1);
             assertThat(selection.targetIds()).containsExactly(attacker.getId());
+        }
+
+        @Test
+        @DisplayName("A spell with X counts X in its mana value when a target has protection from mana values")
+        void countsAnnouncedXForProtectionFromManaValue() {
+            Permanent skulk = harness.addToBattlefieldAndReturn(human, new MistmeadowSkulk());
+            WinterBlast blast = new WinterBlast();
+
+            assertThat(targetSelector.canTargetAllAtX(gd, blast, aiPlayer.getId(), List.of(skulk.getId()), 1)).isTrue();
+            assertThat(targetSelector.canTargetAllAtX(gd, blast, aiPlayer.getId(), List.of(skulk.getId()), 2)).isFalse();
+            assertThat(targetSelector.canTargetAllAtX(gd, blast, aiPlayer.getId(), List.of(human.getId()), 2)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Entrancing Melody doesn't offer a creature its mana value at the needed X can't target")
+        void manaValueXTargetExcludesProtectedPermanent() {
+            harness.addToBattlefield(human, new MistmeadowSkulk());
+            Permanent bears = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+
+            assertThat(targetSelector.findValidPermanentTargetsForManaValueX(
+                    gd, new EntrancingMelody(), aiPlayer.getId(), 4)).containsExactly(bears);
         }
 
         @Test

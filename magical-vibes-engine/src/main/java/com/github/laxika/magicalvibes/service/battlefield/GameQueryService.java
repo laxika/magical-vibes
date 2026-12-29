@@ -8926,6 +8926,24 @@ public class GameQueryService {
     }
 
     /**
+     * Runs {@code queries} as though {@code cardId} were being cast with {@code xValue} announced for X
+     * ({@link #beginSpellCastX}), for a choice made before the cast begins. An X already announced is put back after.
+     */
+    public static <T> T withSpellCastX(UUID cardId, int xValue, Supplier<T> queries) {
+        AnnouncedSpellX previous = ANNOUNCED_SPELL_X.get();
+        beginSpellCastX(cardId, xValue);
+        try {
+            return queries.get();
+        } finally {
+            if (previous == null) {
+                endSpellCastX();
+            } else {
+                ANNOUNCED_SPELL_X.set(previous);
+            }
+        }
+    }
+
+    /**
      * The mana value to judge protection from mana values against: a spell being cast counts the X it announced in its
      * mana value (CR 202.3e), and a spell on the stack has its mana value there
      * ({@link GameData#spellManaValueOf(StackEntry)}).
