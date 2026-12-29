@@ -41,6 +41,7 @@ public class UpgradeSupport {
         return covered != null
                 && !covered.getId().equals(enteringPermanent.getId())
                 && gameData.playerBattlefields.getOrDefault(controllerId, List.of()).contains(covered)
+                && !gameData.permanentsEnteringSimultaneously.contains(covered.getId())
                 && gameQueryService.isArtifact(gameData, covered);
     }
 
@@ -65,10 +66,15 @@ public class UpgradeSupport {
         gameData.rulesEvents.retractEntry(enteringPermanent.getId());
     }
 
+    /**
+     * The artifacts the entering permanent may cover. The choice is made before it enters (CR 614.12a), so an artifact
+     * entering together with it isn't on the battlefield yet and can't be covered.
+     */
     private List<Permanent> controlledArtifacts(GameData gameData, UUID controllerId,
                                                 Permanent enteringPermanent) {
         return gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
                 .filter(permanent -> !permanent.getId().equals(enteringPermanent.getId()))
+                .filter(permanent -> !gameData.permanentsEnteringSimultaneously.contains(permanent.getId()))
                 .filter(permanent -> gameQueryService.isArtifact(gameData, permanent))
                 .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .toList();

@@ -671,6 +671,7 @@ public class BattlefieldEntryBatchSupport {
         gameData.collectingSimultaneousCreatureEntryTriggers = true;
         for (Permanent permanent : entered) {
             gameData.pendingEntryBatchAsEntersIds.add(permanent.getId());
+            gameData.permanentsEnteringSimultaneously.add(permanent.getId());
         }
         if (!gameData.entryBatchAsEntersOpen) {
             gameData.entryBatchAsEntersOpen = true;
@@ -712,6 +713,7 @@ public class BattlefieldEntryBatchSupport {
         }
         if (gameData.interaction.isAwaitingInput()) return true;
         gameData.entryBatchAsEntersOpen = false;
+        gameData.permanentsEnteringSimultaneously.clear();
         // An outer event that was already collecting keeps its own window; it closes that one itself.
         if (!gameData.entryBatchAsEntersOuterCollecting) {
             gameData.collectingSimultaneousCreatureEntryTriggers = false;

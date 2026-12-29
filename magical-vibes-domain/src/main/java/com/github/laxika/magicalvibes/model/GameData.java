@@ -842,7 +842,7 @@ public class GameData {
     /** Whether the "one or more enter" event was already being collected when that batch began. */
     public boolean entryBatchAsEntersOuterCollecting;
     /** Permanents put onto the battlefield together whose enter abilities are still being processed. An
-     *  as-enters choice of one of them (Rescuer Sphinx) can't pick another, as they weren't there yet. */
+     *  as-enters choice of one of them (Weaponized Scrap) can't pick another, as they weren't there yet. */
     public final Set<UUID> permanentsEnteringSimultaneously = ConcurrentHashMap.newKeySet();
 
     /** Counts already applied to members of the current simultaneous enchantment creature entry event. */

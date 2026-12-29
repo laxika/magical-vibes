@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
+import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
+import com.github.laxika.magicalvibes.cards.g.Ghostway;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
@@ -10,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -20,7 +23,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({WeaponizedScrap.class, Ornithopter.class, SoulWarden.class, Unsummon.class})
+@CardUsed({WeaponizedScrap.class, Ornithopter.class, SoulWarden.class, Unsummon.class,
+        DarksteelIngot.class, Ghostway.class})
 class WeaponizedScrapTest extends BaseCardTest {
 
     @Test
@@ -170,5 +174,60 @@ class WeaponizedScrapTest extends BaseCardTest {
 
         assertThat(artifact.getCard()).isNotInstanceOf(WeaponizedScrap.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(WeaponizedScrap.class::isInstance);
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("Returning together with the artifact it covered, it covers one that stayed on the battlefield and no card is lost")
+    void coversAnArtifactThatStayedWhenReturningTogetherWithTheCoveredOne() {
+        Permanent stayed = harness.addToBattlefieldAndReturn(player1, new DarksteelIngot());
+        coverOrnithopterThenCastGhostway();
+
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(stayed.getCard()).isInstanceOf(WeaponizedScrap.class);
+        assertThat(stayed.cardsLeavingBattlefield()).hasSize(2)
+                .anyMatch(WeaponizedScrap.class::isInstance)
+                .anyMatch(DarksteelIngot.class::isInstance);
+        assertThat(findPermanents(player1, "Ornithopter")).hasSize(1);
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("It is exiled when the only other artifact enters at the same time as it")
+    void cannotCoverAnArtifactEnteringAtTheSameTime() {
+        coverOrnithopterThenCastGhostway();
+
+        harness.passUntil(player1, TurnStep.END_STEP);
+        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
+                .matches(permanent -> permanent.getCard() instanceof Ornithopter);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).singleElement()
+                .isInstanceOf(WeaponizedScrap.class);
+
+        // Once that entry is over, the artifact that came with it can be covered.
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
+        Permanent ornithopter = gd.playerBattlefields.get(player1.getId()).getFirst();
+        harness.castFromHand(player1, new WeaponizedScrap(), "{4}");
+        harness.passBothPriorities();
+        assertThat(ornithopter.getCard()).isInstanceOf(WeaponizedScrap.class);
+    }
+
+    /** Covers an Ornithopter with a Weaponized Scrap and exiles both cards until the next end step. */
+    private void coverOrnithopterThenCastGhostway() {
+        Permanent covered = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        harness.castFromHand(player1, new WeaponizedScrap(), "{4}");
+        harness.passBothPriorities();
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handlePermanentChosen(player1, covered.getId());
+        }
+        harness.castFromHand(player1, new Ghostway(), "{2}{W}");
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
     }
 }
