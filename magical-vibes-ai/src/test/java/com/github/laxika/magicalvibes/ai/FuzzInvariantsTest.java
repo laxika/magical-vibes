@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.cards.s.Shahrazad;
 import com.github.laxika.magicalvibes.cards.t.ThousandYearStorm;
 import com.github.laxika.magicalvibes.cards.t.TimeSidewalk;
 import com.github.laxika.magicalvibes.cards.w.Werewhat;
+import com.github.laxika.magicalvibes.cards.z.ZoneOfFlame;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -357,6 +358,20 @@ class FuzzInvariantsTest {
     void faceDownAuraCardAttachedToNothingIsLegal() {
         Permanent cloaked = harness.addToBattlefieldAndReturn(player1, aura("Cloaked Aura"));
         cloaked.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("An aura that enchants a zone stays on the battlefield without a host")
+    void zoneAuraAttachedToNothingIsLegal() {
+        harness.castFromHand(player1, new ZoneOfFlame(), "{4}{R}{R}{R}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .singleElement()
+                .satisfies(zone -> assertThat(zone.isAttached()).isFalse());
         assertThat(checkTwice()).isNull();
     }
 

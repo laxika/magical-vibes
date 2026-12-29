@@ -490,7 +490,9 @@ final class FuzzInvariants {
      * to an existing object or player, and attached equipment's host must exist. An aura's
      * object may also be a card in a graveyard or hand, because Auras such as Spellweaver
      * Volute ("Enchant instant card in a graveyard") enchant cards outside the battlefield
-     * (CR 702.5a). Attachment <em>legality</em> (enchant restrictions, protection) is
+     * (CR 702.5a). An Aura with "Enchant zone" (Zone of Flame) enchants a zone, which is neither an
+     * object nor a player, so it has no host to point at and the engine's sweep leaves it alone too.
+     * Attachment <em>legality</em> (enchant restrictions, protection) is
      * deliberately not re-checked here — that would duplicate {@code AuraAttachmentService}
      * and drift; this only catches attachments the SBA sweep lost track of entirely.
      * Aura and Equipment status is read from effective characteristics, because a face-down
@@ -526,6 +528,9 @@ final class FuzzInvariants {
                 UUID attachedTo = p.getAttachedTo();
                 if (isAura) {
                     if (attachedTo == null) {
+                        if (p.getCard().isEnchantZone()) {
+                            continue;
+                        }
                         problems.add("aura " + p.getCard().getName() + " (" + p.getId()
                                 + ") is on the battlefield attached to nothing");
                     } else if (!auraHostIds.contains(attachedTo)) {
