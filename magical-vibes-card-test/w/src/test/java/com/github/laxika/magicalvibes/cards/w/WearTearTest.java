@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -341,5 +342,19 @@ class WearTearTest extends BaseCardTest {
                         new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST))));
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Wear");
+    }
+
+    @Test
+    @DisplayName("A cast from your hand that asks for its half offers both halves fused")
+    void offersBothHalvesFusedFromYourHand() {
+        harness.addToBattlefield(player2, new FountainOfYouth());
+        harness.addToBattlefield(player2, new AngelicChorus());
+        harness.setHand(player1, List.of(new WearTear()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.beginCast(player1, CastStart.fromHand(0));
+
+        assertThat(harness.optionLabels(player1)).hasSize(3);
     }
 }

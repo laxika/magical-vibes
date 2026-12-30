@@ -888,8 +888,8 @@ public class CastAnnouncer {
         if (resolution != null && !resolution.allows(face)) {
             return false;
         }
-        if (face == SpellFace.CARD && !(card.hasKeyword(Keyword.FUSE) && source instanceof CastSource.Hand hand
-                && playerId.equals(hand.ownerId()))) {
+        if (face == SpellFace.CARD && !(card.hasKeyword(Keyword.FUSE) && (source instanceof CastSource.OwnHand
+                || source instanceof CastSource.Hand hand && playerId.equals(hand.ownerId())))) {
             return false;
         }
         Card characteristics = characteristics(card, face);
