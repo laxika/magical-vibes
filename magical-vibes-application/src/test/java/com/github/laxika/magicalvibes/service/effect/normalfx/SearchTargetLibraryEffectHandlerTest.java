@@ -22,6 +22,8 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,6 +74,7 @@ class SearchTargetLibraryEffectHandlerTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, mock(ConditionEvaluationService.class));
         LibrarySearchSupport support = new LibrarySearchSupport(gameLogService,
                 InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService),
                 gameQueryService);

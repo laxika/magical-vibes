@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.IgnoreLegendRuleEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreLegendRuleWhenExactlyTwoSameNameEffect;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -113,17 +114,20 @@ public class LegendRuleService {
      * two permanents with its source's name.
      */
     private Exemptions exemptions(GameData gameData) {
-        List<GameQueryService.ActiveStaticEffect<IgnoreLegendRuleEffect>> ignores =
-                gameQueryService.activeStaticEffects(gameData, IgnoreLegendRuleEffect.class);
+        List<StaticAbilitiesInForce.InForce<IgnoreLegendRuleEffect>> ignores =
+                gameQueryService.staticAbilitiesInForce().all(gameData, IgnoreLegendRuleEffect.class);
         Set<UUID> exactlyTwo = new HashSet<>();
-        for (GameQueryService.ActiveStaticEffect<IgnoreLegendRuleWhenExactlyTwoSameNameEffect> active
-                : gameQueryService.activeStaticEffects(gameData, IgnoreLegendRuleWhenExactlyTwoSameNameEffect.class)) {
-            List<String> names = gameQueryService.namesOf(gameData, active.source());
+        for (StaticAbilitiesInForce.InForce<IgnoreLegendRuleWhenExactlyTwoSameNameEffect> active
+                : gameQueryService.staticAbilitiesInForce().all(gameData, IgnoreLegendRuleWhenExactlyTwoSameNameEffect.class)) {
+            if (active.permanent() == null) {
+                continue;
+            }
+            List<String> names = gameQueryService.namesOf(gameData, active.permanent());
             List<UUID> named = new ArrayList<>();
             for (UUID playerId : gameData.orderedPlayerIds) {
                 for (Permanent perm : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
                     if (CardNames.share(gameQueryService.namesOf(gameData, perm), names)
-                            && gameQueryService.staticSubjectNames(gameData, active.source(), active.controllerId(),
+                            && gameQueryService.staticSubjectNames(gameData, active.permanent(), active.controllerId(),
                             playerId, perm, active.effect().counted())) {
                         named.add(perm.getId());
                     }
@@ -137,7 +141,7 @@ public class LegendRuleService {
     }
 
     /** The exemptions {@link #exemptions} found, asked about one permanent at a time. */
-    private record Exemptions(List<GameQueryService.ActiveStaticEffect<IgnoreLegendRuleEffect>> ignores,
+    private record Exemptions(List<StaticAbilitiesInForce.InForce<IgnoreLegendRuleEffect>> ignores,
                               Set<UUID> exactlyTwo) {
 
         /**
@@ -147,7 +151,7 @@ public class LegendRuleService {
          */
         boolean exempts(GameData gameData, Permanent permanent, UUID controllerId, GameQueryService gameQueryService) {
             return exactlyTwo.contains(permanent.getId()) || ignores.stream().anyMatch(active ->
-                    gameQueryService.staticSubjectNames(gameData, active.source(), active.controllerId(), controllerId,
+                    gameQueryService.staticSubjectNames(gameData, active.permanent(), active.controllerId(), controllerId,
                             permanent, active.effect().permanents()))
                     || gameData.floatingEffectsOnPlayer(controllerId, IgnoreLegendRuleEffect.class).stream()
                     .anyMatch(floating -> gameQueryService.staticSubjectNames(gameData, null, controllerId,

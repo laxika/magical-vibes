@@ -75,6 +75,7 @@ import lombok.extern.slf4j.Slf4j;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -909,10 +910,9 @@ public class CombatAttackService {
      * creature attacks and carried out at once; its "when you do" is a triggered ability linked to it.
      */
     private void queueExertAsItAttacks(GameData gameData, UUID playerId, Permanent attacker) {
-        if (gameQueryService.getActiveStaticEffects(gameData, attacker).stream()
-                .anyMatch(effect -> effect instanceof ExertAsItAttacksEffect exert && (exert.condition() == null
-                        || conditionEvaluationService.isMet(gameData, exert.condition(),
-                        ConditionContext.forPermanent(attacker, playerId))))) {
+        if (gameQueryService.staticAbilitiesInForce().of(gameData, attacker, ExertAsItAttacksEffect.class).stream()
+                .anyMatch(exert -> exert.condition() == null || conditionEvaluationService.isMet(gameData,
+                        exert.condition(), ConditionContext.forPermanent(attacker, playerId)))) {
             GameText.ObjectRef attackerRef = FaceDownVisibility.ref(gameData, attacker);
             GameText question = GameText.builder().text("Exert ").ref(attackerRef).text(" as it attacks?").build();
             gameData.queueMayAbilityForPlayer(attackerRef, playerId,
@@ -1186,7 +1186,7 @@ public class CombatAttackService {
             for (int idx : attackable) {
                 own.put(idx, attackLegalityService.attackRequirements(gameData, battlefield.get(idx)));
             }
-            for (var active : gameQueryService.activeStaticEffects(gameData, OpponentsMustAttackControllerEffect.class)) {
+            for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, OpponentsMustAttackControllerEffect.class)) {
                 if (active.controllerId().equals(playerId)) {
                     continue;
                 }
@@ -1200,17 +1200,17 @@ public class CombatAttackService {
                         .forEach(planeswalker -> targets.add(planeswalker.getId()));
                 attackWithOne.add(new AttackWithOne(active.controllerId(), targets));
             }
-            for (var active : gameQueryService.activeStaticEffects(gameData,
+            for (var active : gameQueryService.staticAbilitiesInForce().all(gameData,
                     CreaturesWithCounterAttackTogetherEffect.class)) {
                 attackTogether.add(new AttackTogether(matching(active, active.effect().attackers()),
                         matching(active, active.effect().required())));
             }
         }
 
-        private Set<Integer> matching(GameQueryService.ActiveStaticEffect<?> requirement, PermanentPredicate filter) {
+        private Set<Integer> matching(StaticAbilitiesInForce.InForce<?> requirement, PermanentPredicate filter) {
             FilterContext context = FilterContext.of(gameData)
-                    .withSourceCardId(requirement.source().getCard().getId())
-                    .withSourcePermanentId(requirement.source().getId())
+                    .withSourceCardId(requirement.cardId())
+                    .withSourcePermanentId(requirement.sourceId())
                     .withSourceControllerId(requirement.controllerId());
             return attackable.stream().filter(idx -> predicateEvaluationService.matchesPermanentPredicate(
                     battlefield.get(idx), filter, context)).collect(Collectors.toSet());

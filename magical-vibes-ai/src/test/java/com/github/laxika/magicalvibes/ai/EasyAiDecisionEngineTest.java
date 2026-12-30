@@ -233,6 +233,8 @@ import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -283,8 +285,7 @@ class EasyAiDecisionEngineTest {
 
     @BeforeEach
     void setUp() {
-        Mockito.lenient().when(gameQueryService.computeStaticBonus(any(), any()))
-                .thenReturn(GameQueryService.StaticBonus.NONE);
+        ActiveStaticEffectStubs.stub(gameQueryService, Mockito.mock(ConditionEvaluationService.class));
         UUID gameId = UUID.randomUUID();
         aiPlayer = new Player(UUID.randomUUID(), "AI");
         Player opponent = new Player(UUID.randomUUID(), "Opponent");

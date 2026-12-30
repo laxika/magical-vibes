@@ -344,7 +344,7 @@ public class BoardEvaluator {
         double bonus = 0;
         List<Permanent> controllerBattlefield = gameData.playerBattlefields.getOrDefault(controllerId, List.of());
 
-        for (CardEffect effect : perm.getCard().getStaticEffects()) {
+        for (CardEffect effect : gameQueryService.staticAbilitiesInForce().of(gameData, perm, CardEffect.class)) {
             StaticBoostReading nominal = StaticBoostReading.of(amountEvaluationService, gameData, effect, perm,
                     controllerId);
             if (nominal != null) {

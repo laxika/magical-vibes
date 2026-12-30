@@ -229,8 +229,7 @@ class GameQueryServiceTest {
     @Test
     @DisplayName("Conditional extra land plays count only while their condition holds, and only for their controller")
     void conditionalExtraLandPlaysRequireTheirConditionAndApplyOnlyToTheirController() {
-        var landPlayPermissionService = new com.github.laxika.magicalvibes.service.effect.LandPlayPermissionService(
-                new StaticEffectConditionResolver(conditionEvaluationService));
+        var landPlayPermissionService = new com.github.laxika.magicalvibes.service.effect.LandPlayPermissionService();
         ReflectionTestUtils.setField(landPlayPermissionService, "gameQueryService", gqs);
         ReflectionTestUtils.setField(gqs, "landPlayPermissionService", landPlayPermissionService);
         var condition = new com.github.laxika.magicalvibes.model.condition.ControllerTurn();
@@ -240,19 +239,12 @@ class GameQueryServiceTest {
         gd.playerBattlefields.get(player1Id).add(new Permanent(card));
 
         when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(false);
-        assertThat(conditionalLandPlays(landPlayPermissionService, player1Id)).isZero();
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1Id)).isEqualTo(1);
         when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(true);
-        assertThat(conditionalLandPlays(landPlayPermissionService, player1Id)).isEqualTo(1);
-        assertThat(conditionalLandPlays(landPlayPermissionService, player2Id)).isZero();
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1Id)).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2Id)).isEqualTo(1);
         gd.playerBattlefields.get(player1Id).clear();
-        assertThat(conditionalLandPlays(landPlayPermissionService, player1Id)).isZero();
-    }
-
-    /** The land plays {@code playerId} has on top of the ones that depend on no condition. */
-    private int conditionalLandPlays(
-            com.github.laxika.magicalvibes.service.effect.LandPlayPermissionService landPlayPermissionService,
-            UUID playerId) {
-        return landPlayPermissionService.getMaxLandsThisTurn(gd, playerId) - gd.getMaxLandsThisTurn(playerId);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1Id)).isEqualTo(1);
     }
 
     @Test

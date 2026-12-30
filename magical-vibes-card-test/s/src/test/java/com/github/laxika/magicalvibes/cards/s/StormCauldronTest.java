@@ -25,8 +25,8 @@ class StormCauldronTest extends BaseCardTest {
     void raisesLandPlayLimitForEachPlayer() {
         harness.addToBattlefield(player1, new StormCauldron());
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(2);
     }
 
     @Test
@@ -35,8 +35,8 @@ class StormCauldronTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StormCauldron());
         harness.addToBattlefield(player2, new StormCauldron());
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(3);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(3);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(3);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(3);
     }
 
     @Test

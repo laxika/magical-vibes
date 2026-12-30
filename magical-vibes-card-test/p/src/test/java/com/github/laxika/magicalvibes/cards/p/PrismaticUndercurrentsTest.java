@@ -46,8 +46,8 @@ class PrismaticUndercurrentsTest extends BaseCardTest {
     void grantsControllerAnAdditionalLandPlay() {
         harness.addToBattlefield(player1, new PrismaticUndercurrents());
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     @Test
@@ -127,7 +127,7 @@ class PrismaticUndercurrentsTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(5);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     private void castPrismaticUndercurrents() {

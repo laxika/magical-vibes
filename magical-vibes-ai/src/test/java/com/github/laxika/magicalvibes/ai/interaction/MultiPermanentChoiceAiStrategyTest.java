@@ -30,6 +30,9 @@ import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import org.mockito.Mockito;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -65,6 +68,7 @@ class MultiPermanentChoiceAiStrategyTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, Mockito.mock(ConditionEvaluationService.class));
         aiPlayerId = UUID.randomUUID();
         opponentId = UUID.randomUUID();
         gameData = new GameData(UUID.randomUUID(), "test", aiPlayerId, "AI");

@@ -277,12 +277,9 @@ public class TargetabilityService {
     /** The restrictions on what may target {@code target}: its own, granted ones, and those its attachments impose. */
     private String restrictionReason(GameData gameData, Permanent target, TargetSource source) {
         UUID targetControllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        List<CardEffect> own = gameQueryService.getActiveStaticEffects(gameData, target, targetControllerId);
-        String reason = restrictionReason(gameData, own, targetControllerId, source);
-        if (reason == null) {
-            reason = restrictionReason(gameData,
-                    gameQueryService.computeStaticBonus(gameData, target).grantedEffects(), targetControllerId, source);
-        }
+        String reason = restrictionReason(gameData,
+                gameQueryService.staticAbilitiesInForce().of(gameData, target, targetControllerId, CardEffect.class),
+                targetControllerId, source);
         if (reason != null) {
             return reason;
         }
@@ -406,7 +403,7 @@ public class TargetabilityService {
         }
         return gameData.floatingPlayerEffects(playerId, IgnoreOpponentHexproofEffect.class).stream()
                 .anyMatch(effect -> matches.test((IgnoreOpponentHexproofEffect) effect))
-                || gameQueryService.activeStaticEffects(gameData, playerId, IgnoreOpponentHexproofEffect.class).stream()
+                || gameQueryService.staticAbilitiesInForce().controlledBy(gameData, playerId, IgnoreOpponentHexproofEffect.class).stream()
                 .anyMatch(active -> matches.test(active.effect()));
     }
 

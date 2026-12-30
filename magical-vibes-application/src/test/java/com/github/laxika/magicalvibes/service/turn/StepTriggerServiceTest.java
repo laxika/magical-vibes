@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
@@ -209,6 +210,7 @@ class StepTriggerServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, org.mockito.Mockito.mock(ConditionEvaluationService.class));
         // A query scope runs its queries; these tests have no layered pass to share.
         lenient().when(gameQueryService.withQueryScope(any(GameData.class), any()))
                 .thenAnswer(invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(1)).get());
@@ -1356,7 +1358,7 @@ class StepTriggerServiceTest {
             auraPerm.setAttachedTo(targetPerm.getId());
             gd.playerBattlefields.get(player1Id).add(auraPerm);
 
-            when(gameQueryService.findPermanentController(gd, targetPerm.getId())).thenReturn(player2Id);
+            lenient().when(gameQueryService.findPermanentController(gd, targetPerm.getId())).thenReturn(player2Id);
 
             sut.handleUpkeepTriggers(gd);
 

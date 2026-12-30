@@ -30,7 +30,7 @@ class SongOfCreationTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> "Forest".equals(permanent.getCard().getName())))
                 .hasSize(2);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     @Test

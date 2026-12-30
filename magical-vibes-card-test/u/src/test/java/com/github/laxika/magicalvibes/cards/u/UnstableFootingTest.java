@@ -7,8 +7,10 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
+import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -65,7 +67,7 @@ class UnstableFootingTest extends BaseCardTest {
     void preventionLockClearedAtEndOfTurn() {
         gd.addShield(new DamageCantBePreventedEffect());
 
-        new com.github.laxika.magicalvibes.service.turn.TurnCleanupService(null)
+        GameTestEngineContext.get().getBean(TurnCleanupService.class)
                 .resetEndOfTurnModifiers(gd);
 
         assertThat(gd.damageCantBePreventedThisTurn()).isFalse();

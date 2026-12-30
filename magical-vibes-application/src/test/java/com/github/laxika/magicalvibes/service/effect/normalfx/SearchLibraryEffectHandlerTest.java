@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
@@ -55,8 +54,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 
 /**
  * Behavioural coverage for {@link SearchLibraryEffectHandler} and the {@link LibrarySearchSupport} it
@@ -91,6 +93,7 @@ class SearchLibraryEffectHandlerTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, mock(ConditionEvaluationService.class));
         var registry = InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService);
         support = new LibrarySearchSupport(gameLogService, registry, gameQueryService);
         ReflectionTestUtils.setField(support, "predicateEvaluationService", predicateEvaluationService);
@@ -154,12 +157,9 @@ class SearchLibraryEffectHandlerTest {
 
     private Permanent addArbiterToBattlefield(UUID playerId) {
         Card arbiterCard = createCard("Leonin Arbiter");
-        CantSearchLibrariesEffect restriction = new CantSearchLibrariesEffect();
-        arbiterCard.addStaticEffect(restriction);
+        arbiterCard.addStaticEffect(new CantSearchLibrariesEffect());
         Permanent arbiter = new Permanent(arbiterCard);
         gd.playerBattlefields.get(playerId).add(arbiter);
-        when(gameQueryService.activeStaticEffects(gd, CardEffect.class)).thenReturn(
-                List.of(new GameQueryService.ActiveStaticEffect<CardEffect>(restriction, arbiter, playerId)));
         return arbiter;
     }
 

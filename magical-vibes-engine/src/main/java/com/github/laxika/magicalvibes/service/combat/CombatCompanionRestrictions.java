@@ -31,9 +31,8 @@ public class CombatCompanionRestrictions {
 
     /** The restrictions on {@code creature} for an attack ({@code attacking}) or a block. */
     public List<CantAttackOrBlockAloneEffect> restrictions(GameData gameData, Permanent creature, boolean attacking) {
-        return Stream.concat(gameQueryService.getActiveStaticEffects(gameData, creature).stream()
-                                .filter(CantAttackOrBlockAloneEffect.class::isInstance)
-                                .map(CantAttackOrBlockAloneEffect.class::cast),
+        return Stream.concat(gameQueryService.staticAbilitiesInForce().of(gameData, creature,
+                                CantAttackOrBlockAloneEffect.class).stream(),
                         gameQueryService.attachedPermanentRestrictions(gameData, creature,
                                 CantAttackOrBlockAloneEffect.class).stream())
                 .filter(restriction -> attacking ? restriction.restrictsAttacking() : restriction.restrictsBlocking())

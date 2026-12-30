@@ -63,7 +63,7 @@ class HearthhullTheWorldseedTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         harness.assertInGraveyard(player1, "Forest");
 

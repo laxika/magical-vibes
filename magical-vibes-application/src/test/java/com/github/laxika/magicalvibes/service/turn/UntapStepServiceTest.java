@@ -1,4 +1,5 @@
 package com.github.laxika.magicalvibes.service.turn;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -34,6 +35,7 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
@@ -62,8 +64,6 @@ class UntapStepServiceTest {
     private GameQueryService gameQueryService;
     @Mock
     private PredicateEvaluationService predicateEvaluationService;
-    @Mock
-    private ConditionEvaluationService conditionEvaluationService;
 
     @Mock
     private GameLogService gameLogService;
@@ -75,7 +75,7 @@ class UntapStepServiceTest {
     private DayNightService dayNightService;
     @Spy
     private UntapPreventionSupport untapPreventionSupport =
-            new UntapPreventionSupport(org.mockito.Mockito.mock(ConditionEvaluationService.class));
+            new UntapPreventionSupport();
 
     // Real support so untapPermanent actually untaps; its trigger service is an inert mock.
     @Spy
@@ -91,6 +91,8 @@ class UntapStepServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, org.mockito.Mockito.mock(ConditionEvaluationService.class));
+        ReflectionTestUtils.setField(untapPreventionSupport, "gameQueryService", gameQueryService);
         lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
         org.mockito.Mockito.lenient().when(gameQueryService.asTextChanged(org.mockito.ArgumentMatchers.any(),
@@ -113,7 +115,7 @@ class UntapStepServiceTest {
         gd.playerManaPools.put(player2Id, new ManaPool());
         // A real subject resolver over its own query mock, which finds permanents on gd's battlefields.
         GameQueryService subjectQueries = org.mockito.Mockito.mock(GameQueryService.class);
-        org.springframework.test.util.ReflectionTestUtils.setField(sut, "subjectResolutionService",
+        ReflectionTestUtils.setField(sut, "subjectResolutionService",
                 new SubjectResolutionService(subjectQueries, predicateEvaluationService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class)));
         org.mockito.Mockito.lenient().when(subjectQueries.findPermanentById(org.mockito.ArgumentMatchers.any(),
@@ -443,8 +445,6 @@ class UntapStepServiceTest {
             card.addStaticEffect(new MayNotUntapDuringUntapStepEffect());
             Permanent perm = addPermanent(player1Id, card);
             perm.tap();
-            when(gameQueryService.hasActiveStaticEffect(gd, perm, MayNotUntapDuringUntapStepEffect.class))
-                    .thenReturn(true);
 
             sut.untapPermanents(gd, player1Id);
 
@@ -577,7 +577,6 @@ class UntapStepServiceTest {
             Card matrixCard = createCardWithName("Storage Matrix");
             matrixCard.addStaticEffect(new StorageMatrixEffect());
             Permanent matrix = addPermanent(player1Id, matrixCard);
-            when(gameQueryService.hasActiveStaticEffect(gd, matrix, StorageMatrixEffect.class)).thenReturn(true);
             addPermanent(player1Id, createCardWithName("Grizzly Bears")).tap();
 
             assertThat(sut.storageMatrixRestrictionApplies(gd, player1Id)).isTrue();

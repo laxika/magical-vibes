@@ -50,7 +50,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardStaticEffect;
 import com.github.laxika.magicalvibes.model.effect.WrappedStackStaticEffect;
@@ -3878,14 +3877,16 @@ public class LayerSystemService {
         }
         StaticEffectHandler handler = staticEffectRegistry.getHandler(grant.staticEffect());
         if (handler == null) {
-            if (grant.staticEffect() instanceof ToxicEffect) {
-                CharacteristicState sourceState = board.states().get(source.permanent().getId());
-                if (sourceState != null) {
-                    sourceState.addStaticEffect(grant.staticEffect(), instance.timestamp());
-                    board.recordGrantedEffect(source.permanent().getId(), provenanceSourceName(gameData, instance),
-                            grant.staticEffect());
-                    board.l56Touched().add(source.permanent().getId());
-                }
+            if (staticEffectRegistry.getSelfHandler(grant.staticEffect()) != null) {
+                return;
+            }
+            // No layer applies such an ability: whoever asks the source for it does (toxic, a cleanup rule).
+            CharacteristicState sourceState = board.states().get(source.permanent().getId());
+            if (sourceState != null) {
+                sourceState.addStaticEffect(grant.staticEffect(), instance.timestamp());
+                board.recordGrantedEffect(source.permanent().getId(), provenanceSourceName(gameData, instance),
+                        grant.staticEffect());
+                board.l56Touched().add(source.permanent().getId());
             }
             return;
         }

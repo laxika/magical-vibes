@@ -56,7 +56,7 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
                 .containsEntry(second.getId(), player1.getId());
         assertThat(ExilePlayPermissions.cardsWithDuration(gd, Duration.UNTIL_END_OF_TURN))
                 .contains(top.getId(), second.getId());
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
     }
 
     @Test
@@ -73,7 +73,7 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(top.getId());
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -100,7 +100,7 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
     }
 
     @Test
@@ -115,7 +115,7 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(top);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
     }
 
     @Test
@@ -135,8 +135,8 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(top, second);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentsTop);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     @Test
@@ -201,7 +201,7 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second);
         assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKeys(first.getId(), second.getId());
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -222,7 +222,7 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second, third, fourth);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(3);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(3);
     }
     private Permanent addSwordReady(com.github.laxika.magicalvibes.model.Player player) {
         return harness.addToBattlefieldAndReturn(player, new SwordOfForgeAndFrontier());

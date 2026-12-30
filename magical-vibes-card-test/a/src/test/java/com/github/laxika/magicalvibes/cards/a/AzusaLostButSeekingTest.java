@@ -22,8 +22,8 @@ class AzusaLostButSeekingTest extends BaseCardTest {
     void grantsControllerOnlyTwoExtraLandPlays() {
         harness.addToBattlefield(player1, new AzusaLostButSeeking());
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(3);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(3);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     @Test
@@ -61,11 +61,11 @@ class AzusaLostButSeekingTest extends BaseCardTest {
     @DisplayName("Without Azusa on the battlefield the limit returns to one land")
     void limitReturnsToOneWhenAzusaLeaves() {
         harness.addToBattlefield(player1, new AzusaLostButSeeking());
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(3);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(3);
 
         gd.playerBattlefields.get(player1.getId()).clear();
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
     }
 
     @Test

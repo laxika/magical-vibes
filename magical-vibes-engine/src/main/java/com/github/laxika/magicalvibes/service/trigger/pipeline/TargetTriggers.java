@@ -1406,16 +1406,8 @@ public class TargetTriggers {
         if (!entry.isSingleTarget() || entry.isNonTargeting()) {
             return;
         }
-        Permanent[] randomizer = new Permanent[1];
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if (randomizer[0] == null
-                    && !gameQueryService.hasLostAllAbilities(gameData, permanent)
-                    && permanent.getCard().getStaticEffects().stream()
-                    .anyMatch(ChooseTargetsAtRandomEffect.class::isInstance)) {
-                randomizer[0] = permanent;
-            }
-        });
-        if (randomizer[0] == null) {
+        var randomizers = gameQueryService.staticAbilitiesInForce().all(gameData, ChooseTargetsAtRandomEffect.class);
+        if (randomizers.isEmpty()) {
             return;
         }
         UUID currentTarget = targetRedirectionSupport.onlyTarget(entry);
@@ -1428,6 +1420,6 @@ public class TargetTriggers {
             return;
         }
         gameLogService.append(gameData, GameLog.cardTextCard(
-                randomizer[0].getCard(), " chooses the target of ", entry.getCard(), " at random."));
+                randomizers.getFirst().card(), " chooses the target of ", entry.getCard(), " at random."));
     }
 }

@@ -241,7 +241,7 @@ public final class AiCombatTax {
             return battlefield.stream().map(Permanent::getId).collect(Collectors.toSet());
         }
         Set<UUID> spared = new HashSet<>(tax.creatures().stream().map(Permanent::getId).toList());
-        if (tax.creatures().stream().flatMap(creature -> creature.getCard().getStaticEffects().stream())
+        if (tax.creatures().stream().flatMap(creature -> gameQueryService.combatCostEffects(gameData, creature).stream())
                 .anyMatch(effect -> effect instanceof CantAttackOrBlockUnlessPaysEffect unless
                         && unless.cost() != null && unless.cost().tappedPermanentCount() != null)) {
             battlefield.stream().filter(permanent -> gameQueryService.isCreature(gameData, permanent))

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -55,6 +57,7 @@ class AttachmentTriggersTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, org.mockito.Mockito.mock(ConditionEvaluationService.class));
         attachmentTriggers = new AttachmentTriggers(abilities, gameQueryService, playerInputService,
                 chooseCardNameHandler, effectResolutionService);
         controllerId = UUID.randomUUID();
@@ -73,8 +76,6 @@ class AttachmentTriggersTest {
             aura.setAttachedTo(enchanted.getId());
             when(gameQueryService.findPermanentById(gameData, enchanted.getId())).thenReturn(enchanted);
             when(gameQueryService.findPermanentController(gameData, aura.getId())).thenReturn(controllerId);
-            when(gameQueryService.getActiveStaticEffects(gameData, aura))
-                    .thenReturn(List.copyOf(aura.getCard().getStaticEffects()));
 
             attachmentTriggers.auraEnteredAttached(gameData, aura);
 
@@ -121,8 +122,6 @@ class AttachmentTriggersTest {
             Permanent artifact = attachedArtifact(List.of());
             when(gameQueryService.hasEffectiveSubtype(gameData, artifact, CardSubtype.EQUIPMENT)).thenReturn(true);
             when(gameQueryService.findPermanentController(gameData, artifact.getId())).thenReturn(controllerId);
-            when(gameQueryService.getActiveStaticEffects(gameData, artifact))
-                    .thenReturn(List.copyOf(artifact.getCard().getStaticEffects()));
 
             attachmentTriggers.equipmentBecameAttached(gameData, artifact, null);
 

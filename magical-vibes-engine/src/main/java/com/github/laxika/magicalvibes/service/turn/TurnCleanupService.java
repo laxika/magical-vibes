@@ -7,15 +7,12 @@ import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DamagePersistenceEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentCreatureDamagePersistenceEffect;
 import com.github.laxika.magicalvibes.model.effect.NoMaximumHandSizeEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersHaveNoMaximumHandSizeEffect;
@@ -31,6 +28,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 
@@ -38,7 +36,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -63,7 +60,6 @@ import java.util.UUID;
 public class TurnCleanupService {
 
     private final CreatureControlService creatureControlService;
-    private final ThreadLocal<Boolean> checkingGrantedHandSizeEffects = ThreadLocal.withInitial(() -> false);
     private final ThreadLocal<Boolean> computingMaxHandSize = ThreadLocal.withInitial(() -> false);
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -137,36 +133,14 @@ public class TurnCleanupService {
         gameData.rulesEvents.occur(new TurnEvent.Cleanup(gameData.activePlayerId));
 
         List<DamagePersistence> persistences = new ArrayList<>();
-        gameData.forEachPermanent((playerId, p) -> {
-            for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, p, playerId)) {
-                if (effect instanceof OpponentCreatureDamagePersistenceEffect persistence) {
-                    persistences.add(new DamagePersistence(p, playerId, persistence.creatures()));
-                }
-            }
-        });
-
-        synchronized (gameData.floatingEffects) {
-            for (FloatingContinuousEffect fe : gameData.floatingEffects) {
-                if (fe.effect() instanceof GrantStaticEffectToSourceEffect grant
-                        && grant.staticEffect() instanceof OpponentCreatureDamagePersistenceEffect persistence) {
-                    Permanent source = gameQueryService.findPermanentById(gameData, fe.sourcePermanentId());
-                    if (source != null) {
-                        persistences.add(new DamagePersistence(source,
-                                gameQueryService.findPermanentController(gameData, source.getId()),
-                                persistence.creatures()));
-                    }
-                }
-            }
+        for (var active : staticAbilities().all(gameData, OpponentCreatureDamagePersistenceEffect.class)) {
+            persistences.add(new DamagePersistence(active.permanent(), active.controllerId(), active.effect().creatures()));
         }
 
         gameData.forEachPermanent((playerId, p) -> {
             // CR 514.2 — remove all damage marked on permanents during cleanup step
-            List<CardEffect> activeStaticEffects =
-                    new ArrayList<>(gameQueryService.getActiveStaticEffects(gameData, p, playerId));
-            activeStaticEffects.addAll(gameQueryService.getGrantedEffects(gameData, p));
-            boolean damagePersists = !gameData.losesAllAbilitiesByEffect(p)
-                    && activeStaticEffects.stream().anyMatch(DamagePersistenceEffect.class::isInstance);
-            if (!damagePersists && !persistences.isEmpty() && isCreatureForCleanup(gameData, p)) {
+            boolean damagePersists = staticAbilities().has(gameData, p, DamagePersistenceEffect.class);
+            if (!damagePersists && !persistences.isEmpty() && gameQueryService.isCreature(gameData, p)) {
                 damagePersists = persistences.stream().anyMatch(persistence -> gameQueryService.staticSubjectNames(
                         gameData, persistence.source(), persistence.controllerId(), playerId, p,
                         persistence.creatures(), SubjectResolutionService.StaticReads.knownCreature()));
@@ -217,10 +191,8 @@ public class TurnCleanupService {
         }
     }
 
-    private boolean isCreatureForCleanup(GameData gameData, Permanent permanent) {
-        return gameQueryService == null
-                ? permanent.getCard().hasType(CardType.CREATURE)
-                : gameQueryService.isCreature(gameData, permanent);
+    private StaticAbilitiesInForce staticAbilities() {
+        return gameQueryService.staticAbilitiesInForce();
     }
 
     /**
@@ -232,7 +204,7 @@ public class TurnCleanupService {
      * @param gameData the current game state to modify
      */
     public void drainManaPools(GameData gameData) {
-        if (gameQueryService.activeStaticEffects(gameData, PreventManaDrainEffect.class).stream()
+        if (staticAbilities().all(gameData, PreventManaDrainEffect.class).stream()
                 .anyMatch(active -> active.effect().color() == null)) {
             return;
         }
@@ -240,8 +212,8 @@ public class TurnCleanupService {
         for (UUID playerId : gameData.orderedPlayerIds) {
             ManaPool manaPool = gameData.playerManaPools.get(playerId);
             if (manaPool != null) {
-                ManaColor replacementColor = gameQueryService
-                        .activeStaticEffects(gameData, playerId, ReplaceManaDrainWithColorlessEffect.class).stream()
+                ManaColor replacementColor = staticAbilities()
+                        .controlledBy(gameData, playerId, ReplaceManaDrainWithColorlessEffect.class).stream()
                         .map(active -> active.effect().replacementColor())
                         .findFirst()
                         .orElse(null);
@@ -257,8 +229,8 @@ public class TurnCleanupService {
 
     private Set<ManaColor> protectedManaColors(GameData gameData, UUID playerId) {
         EnumSet<ManaColor> protectedColors = EnumSet.noneOf(ManaColor.class);
-        for (GameQueryService.ActiveStaticEffect<PreventManaDrainEffect> active
-                : gameQueryService.activeStaticEffects(gameData, playerId, PreventManaDrainEffect.class)) {
+        for (StaticAbilitiesInForce.InForce<PreventManaDrainEffect> active
+                : staticAbilities().controlledBy(gameData, playerId, PreventManaDrainEffect.class)) {
             if (active.effect().color() != null) {
                 protectedColors.add(active.effect().color());
             }
@@ -312,21 +284,9 @@ public class TurnCleanupService {
         int maxHandSize = 7;
         List<HandSizeModifier> modifiers = new ArrayList<>();
         int order = 0;
-        for (UUID otherPlayerId : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(otherPlayerId);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                List<CardEffect> staticEffects = nested
-                        ? unconditionalPrintedStaticEffects(gameData, perm)
-                        : gameQueryService.getActiveStaticEffects(gameData, perm, otherPlayerId);
-                for (CardEffect effect : staticEffects) {
-                    if (effect instanceof SetControllerMaximumHandSizeEffect change
-                            && SubjectResolutionService.namesPlayer(gameData, perm, otherPlayerId, playerId,
-                            change.players())) {
-                        modifiers.add(new HandSizeModifier(change, perm, perm.getTimestamp(), order++, otherPlayerId));
-                    }
-                }
-            }
+        for (HandSizeChange active : handSizeChanges(gameData, playerId, nested)) {
+            modifiers.add(new HandSizeModifier(active.effect(), active.source(), active.stamp().timestamp(), order++,
+                    active.controllerId()));
         }
         synchronized (gameData.floatingEffects) {
             for (FloatingContinuousEffect floatingEffect : gameData.floatingEffects) {
@@ -396,24 +356,10 @@ public class TurnCleanupService {
 
     private HandSizeStamp latestHandSizeSettingStamp(GameData gameData, UUID playerId, boolean nested) {
         HandSizeStamp latest = null;
-        for (UUID otherPlayerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(otherPlayerId);
-            if (battlefield == null) continue;
-            for (Permanent perm : battlefield) {
-                List<CardEffect> staticEffects = nested
-                        ? unconditionalPrintedStaticEffects(gameData, perm)
-                        : gameQueryService.getActiveStaticEffects(gameData, perm, otherPlayerId);
-                for (CardEffect effect : staticEffects) {
-                    if (effect instanceof SetControllerMaximumHandSizeEffect change
-                            && change.change() == SetControllerMaximumHandSizeEffect.Change.SET
-                            && SubjectResolutionService.namesPlayer(gameData, perm, otherPlayerId, playerId,
-                            change.players())) {
-                        HandSizeStamp stamp = new HandSizeStamp(perm.getTimestamp(), handSizePosition(gameData, perm));
-                        if (latest == null || stamp.isNewerThan(latest)) {
-                            latest = stamp;
-                        }
-                    }
-                }
+        for (HandSizeChange active : handSizeChanges(gameData, playerId, nested)) {
+            if (active.effect().change() == SetControllerMaximumHandSizeEffect.Change.SET
+                    && (latest == null || active.stamp().isNewerThan(latest))) {
+                latest = active.stamp();
             }
         }
         synchronized (gameData.floatingEffects) {
@@ -431,13 +377,46 @@ public class TurnCleanupService {
         return latest;
     }
 
-    private List<CardEffect> unconditionalPrintedStaticEffects(GameData gameData, Permanent perm) {
-        if (perm.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, perm)) {
-            return List.of();
+    /** A static change of a player's maximum hand size; {@code source} is {@code null} for a plane's or an emblem's. */
+    private record HandSizeChange(SetControllerMaximumHandSizeEffect effect, Permanent source, UUID controllerId,
+                                  HandSizeStamp stamp) {
+    }
+
+    /**
+     * The static maximum hand size changes that name {@code playerId}. A {@code nested} query, inside a condition that
+     * asks about maximum hand size, judges no condition again: it sees only the unconditional printed ones.
+     */
+    private List<HandSizeChange> handSizeChanges(GameData gameData, UUID playerId, boolean nested) {
+        List<HandSizeChange> changes = new ArrayList<>();
+        if (nested) {
+            gameData.forEachPermanent((controllerId, permanent) -> {
+                if (permanent.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
+                    return;
+                }
+                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                    if (effect instanceof SetControllerMaximumHandSizeEffect change) {
+                        changes.add(new HandSizeChange(change, permanent, controllerId, stamp(gameData, permanent)));
+                    }
+                }
+            });
+        } else {
+            for (var active : staticAbilities().all(gameData, SetControllerMaximumHandSizeEffect.class)) {
+                changes.add(new HandSizeChange(active.effect(), active.permanent(), active.controllerId(),
+                        stamp(gameData, active)));
+            }
         }
-        return perm.getCard().getStaticEffects().stream()
-                .filter(effect -> !(effect instanceof ConditionalEffect))
-                .toList();
+        changes.removeIf(change -> !SubjectResolutionService.namesPlayer(gameData, change.source(),
+                change.controllerId(), playerId, change.effect().players()));
+        return changes;
+    }
+
+    private HandSizeStamp stamp(GameData gameData, Permanent permanent) {
+        return new HandSizeStamp(permanent.getTimestamp(), handSizePosition(gameData, permanent));
+    }
+
+    private HandSizeStamp stamp(GameData gameData, StaticAbilitiesInForce.InForce<?> active) {
+        return active.permanent() != null ? stamp(gameData, active.permanent())
+                : new HandSizeStamp(active.timestamp(), Integer.MAX_VALUE);
     }
 
     private record HandSizeModifier(SetControllerMaximumHandSizeEffect effect, Permanent source, long timestamp, int order,
@@ -470,14 +449,6 @@ public class TurnCleanupService {
                 : gameData.floatingEffectsOnPlayer(playerId, GrantNoMaximumHandSizeEffect.class)) {
             stamps.add(new HandSizeStamp(grant.timestamp(), Integer.MAX_VALUE));
         }
-        synchronized (gameData.emblems) {
-            for (var emblem : gameData.emblems) {
-                if (playerId.equals(emblem.controllerId())
-                        && emblem.staticEffects().stream().anyMatch(NoMaximumHandSizeEffect.class::isInstance)) {
-                    stamps.add(new HandSizeStamp(emblem.timestamp(), Integer.MAX_VALUE));
-                }
-            }
-        }
         List<Permanent> own = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         synchronized (gameData.floatingEffects) {
             for (FloatingContinuousEffect floating : gameData.floatingEffects) {
@@ -488,64 +459,25 @@ public class TurnCleanupService {
                 }
             }
         }
-        for (Map.Entry<UUID, List<Permanent>> battlefield : gameData.playerBattlefields.entrySet()) {
-            for (Permanent perm : battlefield.getValue()) {
-                boolean controlled = playerId.equals(battlefield.getKey());
-                if (gameQueryService.getActiveStaticEffects(gameData, perm, battlefield.getKey()).stream()
-                        .anyMatch(effect -> effect instanceof PlayersHaveNoMaximumHandSizeEffect
-                                || controlled && effect instanceof NoMaximumHandSizeEffect)) {
-                    stamps.add(new HandSizeStamp(perm.getTimestamp(), handSizePosition(gameData, perm)));
-                }
-            }
+        for (var active : staticAbilities().all(gameData, PlayersHaveNoMaximumHandSizeEffect.class)) {
+            stamps.add(stamp(gameData, active));
         }
-        addGrantedNoMaximumHandSizeStamps(gameData, own, stamps);
-        if (gameData.planechase != null) {
-            for (var planarObject : gameData.planechase.faceUp) {
-                if (planarObject.getCard().getStaticEffects().stream()
-                        .anyMatch(PlayersHaveNoMaximumHandSizeEffect.class::isInstance)) {
-                    stamps.add(new HandSizeStamp(planarObject.getTimestamp(), Integer.MAX_VALUE));
-                }
-            }
+        for (var active : staticAbilities().controlledBy(gameData, playerId, NoMaximumHandSizeEffect.class)) {
+            HandSizeStamp stamp = stamp(gameData, active);
+            stamps.add(active.permanent() == null ? stamp
+                    : new HandSizeStamp(grantedAbilityTimestamp(gameData, active.permanent()), stamp.position()));
         }
         return stamps.stream().reduce((first, second) -> second.isNewerThan(first) ? second : first).orElse(null);
     }
 
     /**
-     * Adds the permanents another object's static ability gives "you have no maximum hand size" (Nerd Rage). Computing
-     * a static bonus can evaluate a condition that asks about maximum hand size: that nested query still sees the
-     * effects themselves, but doesn't compute bonuses again.
-     */
-    private void addGrantedNoMaximumHandSizeStamps(GameData gameData, List<Permanent> own,
-                                                   List<HandSizeStamp> stamps) {
-        if (checkingGrantedHandSizeEffects.get()) {
-            return;
-        }
-        checkingGrantedHandSizeEffects.set(true);
-        try {
-            for (Permanent perm : own) {
-                GameQueryService.StaticBonus staticBonus = gameQueryService.computeStaticBonus(gameData, perm);
-                if (staticBonus != null && staticBonus.grantedEffects().stream()
-                        .anyMatch(NoMaximumHandSizeEffect.class::isInstance)) {
-                    stamps.add(new HandSizeStamp(grantedAbilityTimestamp(gameData, perm), handSizePosition(gameData, perm)));
-                }
-            }
-        } finally {
-            checkingGrantedHandSizeEffects.remove();
-        }
-    }
-
-    /**
-     * The timestamp of the "no maximum hand size" ability granted to {@code host}: its own, or that of the Aura or
-     * Equipment that grants it when that is later (CR 613.7a).
+     * The timestamp of {@code host}'s newest "no maximum hand size" ability: its own, or that of the Aura or Equipment
+     * that grants it one when that is later (CR 613.7a).
      */
     private long grantedAbilityTimestamp(GameData gameData, Permanent host) {
-        return gameData.playerBattlefields.values().stream()
-                .flatMap(List::stream)
-                .filter(attachment -> host.getId().equals(attachment.getAttachedTo()))
-                .filter(attachment -> attachment.getCard().getStaticEffects().stream()
-                        .anyMatch(effect -> effect instanceof GrantEffectEffect grant
-                                && grant.effect() instanceof NoMaximumHandSizeEffect))
-                .mapToLong(Permanent::getTimestamp)
+        return staticAbilities().attachedTo(gameData, host, GrantEffectEffect.class).stream()
+                .filter(active -> active.effect().effect() instanceof NoMaximumHandSizeEffect)
+                .mapToLong(StaticAbilitiesInForce.InForce::timestamp)
                 .reduce(host.getTimestamp(), Math::max);
     }
 }

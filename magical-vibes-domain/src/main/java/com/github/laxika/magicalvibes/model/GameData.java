@@ -42,8 +42,6 @@ import com.github.laxika.magicalvibes.model.effect.SpendAnyManaTypeForNextSpellT
 import com.github.laxika.magicalvibes.model.effect.GrantPayLifeEqualToSpellManaValueForNextSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantConvokeToNextSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerPlaysAdditionalLandEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayersWithChosenPlanarModePlayAdditionalLandEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
@@ -57,7 +55,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
@@ -5683,7 +5680,7 @@ public class GameData {
     /**
      * How many of the lands {@code playerId} may play this turn are used up (CR 305.2): the lands they played and the
      * land drops they gave up by paying {D} ({@link TurnRecords#landDropsPaid}). Compared against
-     * {@link #getMaxLandsThisTurn}.
+     * {@code LandPlayPermissionService.getMaxLandsThisTurn}.
      */
     public int landDropsUsedThisTurn(UUID playerId) {
         if (playerId == null) {
@@ -6373,52 +6370,6 @@ public class GameData {
             stack.addAll(pendingSpellCastCostTriggers);
             pendingSpellCastCostTriggers.clear();
         }
-    }
-
-    /**
-     * Total lands the given player may play this turn: the normal one, plus any granted for the turn
-     * ({@link PlaysAdditionalLandEachTurnEffect} floated on the player), plus one for each
-     * {@link EachPlayerPlaysAdditionalLandEffect} static permanent on any battlefield (Storm Cauldron — symmetric, benefits every player), plus
-     * the {@code amount} of each {@link PlaysAdditionalLandEachTurnEffect} static permanent the player
-     * themselves controls (The Gitrog Monster / Azusa, Lost but Seeking — controller-only). Face-up
-     * planar cards are command-zone sources, so their land-play static effects are included as well.
-     */
-    public int getMaxLandsThisTurn(UUID playerId) {
-        long extraFromStatics = 0;
-        for (UUID pid : orderedPlayerIds) {
-            List<Permanent> battlefield = playerBattlefields.get(pid);
-            if (battlefield == null) continue;
-            for (Permanent perm : battlefield) {
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (effect instanceof EachPlayerPlaysAdditionalLandEffect) {
-                        extraFromStatics = Math.min(Integer.MAX_VALUE, extraFromStatics + 1);
-                    } else if (effect instanceof PlaysAdditionalLandEachTurnEffect additional && pid.equals(playerId)) {
-                        extraFromStatics = Math.min(Integer.MAX_VALUE,
-                                extraFromStatics + additional.amount());
-                    }
-                }
-            }
-        }
-        if (planechase != null) {
-            for (var planar : planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof EachPlayerPlaysAdditionalLandEffect) {
-                        extraFromStatics = Math.min(Integer.MAX_VALUE, extraFromStatics + 1);
-                    } else if (effect instanceof PlayersWithChosenPlanarModePlayAdditionalLandEffect mode
-                            && mode.mode().equals(planar.getChosenModeByPlayer().get(playerId))) {
-                        extraFromStatics = Math.min(Integer.MAX_VALUE, extraFromStatics + 1);
-                    } else if (effect instanceof PlaysAdditionalLandEachTurnEffect additional
-                            && playerId.equals(planechase.controllerId)) {
-                        extraFromStatics = Math.min(Integer.MAX_VALUE,
-                                extraFromStatics + additional.amount());
-                    }
-                }
-            }
-        }
-        long granted = floatingPlayerEffects(playerId, PlaysAdditionalLandEachTurnEffect.class).stream()
-                .mapToLong(effect -> ((PlaysAdditionalLandEachTurnEffect) effect).amount()).sum();
-        long total = 1L + granted + extraFromStatics;
-        return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
     /** The mana value a spell cast this turn had on the stack, including its chosen X (CR 202.3e). */

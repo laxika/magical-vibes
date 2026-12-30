@@ -75,7 +75,7 @@ class KellanInquisitiveProdigyTailTheSuspectTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
         harness.assertNotInGraveyard(player1, "Kellan, Inquisitive Prodigy");

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 
@@ -10,7 +12,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.HasAllCardNamesEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreLegendRuleEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
@@ -69,6 +70,7 @@ class LegendRuleServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, org.mockito.Mockito.mock(ConditionEvaluationService.class));
         lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<java.util.function.Supplier<?>>getArgument(1).get());
         player1Id = UUID.randomUUID();
@@ -88,19 +90,12 @@ class LegendRuleServiceTest {
         lenient().when(gameQueryService.hasEffectiveSupertype(any(), any(), any()))
                 .thenAnswer(invocation -> ((Permanent) invocation.getArgument(1)).getCard()
                         .getSupertypes().contains(invocation.getArgument(2)));
-        // Names and static abilities come from the printed cards: no copy or text-changing effects here.
+        // Names come from the printed cards: no copy effects here.
         lenient().when(gameQueryService.namesOf(any(GameData.class), any(Permanent.class)))
                 .thenAnswer(invocation -> CardNames.of(((Permanent) invocation.getArgument(1)).getCard()));
-        lenient().when(gameQueryService.getActiveStaticEffects(any(), any(Permanent.class)))
-                .thenAnswer(invocation -> ((Permanent) invocation.getArgument(1)).getCard().getStaticEffects());
-        lenient().when(gameQueryService.activeStaticEffects(any(), any(Class.class)))
-                .thenAnswer(invocation -> activeStaticEffects(gd.orderedPlayerIds, invocation.getArgument(1)));
         lenient().when(gameQueryService.staticSubjectNames(any(), any(), any(), any(), any(), any()))
                 .thenAnswer(invocation -> staticSubjectNames(invocation.getArgument(2), invocation.getArgument(3),
                         invocation.getArgument(4), invocation.getArgument(5)));
-        lenient().when(gameQueryService.activeStaticEffects(any(), any(UUID.class), any(Class.class)))
-                .thenAnswer(invocation -> activeStaticEffects(List.of(invocation.<UUID>getArgument(1)),
-                        invocation.getArgument(2)));
     }
 
     /**
@@ -123,21 +118,6 @@ class LegendRuleServiceTest {
             case PermanentAllOfPredicate allOf -> allOf.predicates().stream().allMatch(part -> matches(target, part));
             default -> throw new UnsupportedOperationException(filter.toString());
         };
-    }
-
-    /** The static effects of {@code type} printed on the given players' permanents, as GameQueryService walks them. */
-    private List<GameQueryService.ActiveStaticEffect<CardEffect>> activeStaticEffects(List<UUID> controllerIds,
-                                                                                       Class<?> type) {
-        List<GameQueryService.ActiveStaticEffect<CardEffect>> found = new ArrayList<>();
-        for (UUID controllerId : controllerIds) {
-            for (Permanent permanent : gd.playerBattlefields.get(controllerId)) {
-                permanent.getCard().getStaticEffects().stream()
-                        .filter(type::isInstance)
-                        .forEach(effect -> found.add(
-                                new GameQueryService.ActiveStaticEffect<>(effect, permanent, controllerId)));
-            }
-        }
-        return found;
     }
 
     // ===== Helper methods =====

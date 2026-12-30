@@ -24,11 +24,12 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageAsThoughUnblockedEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageToDefendingCreatureWhenUnblockedEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatDamageAssignmentToDefendingPlayerAndCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatDamageResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.CombatDamageUsesStackEffect;
 import com.github.laxika.magicalvibes.model.effect.DefendingPlayerAssignsCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.FirstestStrikeEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventXDamagePerSourceToControllerAndCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceCombatDamageWithMillEffect;
 import com.github.laxika.magicalvibes.model.effect.TakeInitiativeEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -40,6 +41,7 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -239,16 +241,13 @@ public class CombatDamageService {
                                                            Map<UUID, Integer> assignedDamage) {
         if (!gameQueryService.isDamagePreventable(gameData, true)
                 || gameQueryService.damageCantBePreventedFromSource(gameData, damageSource, true)) return false;
-        for (GameQueryService.ActiveStaticEffect<com.github.laxika.magicalvibes.model.effect.PreventXDamagePerSourceToControllerAndCreaturesEffect> active
-                : gameQueryService.activeStaticEffects(gameData,
-                com.github.laxika.magicalvibes.model.effect.PreventXDamagePerSourceToControllerAndCreaturesEffect.class)) {
+        for (var active : staticAbilities().all(gameData, PreventXDamagePerSourceToControllerAndCreaturesEffect.class)) {
             UUID controllerId = active.controllerId();
-            Permanent preventionSource = active.source();
             var prevention = active.effect();
             if (prevention.creatureSourcesOnly() && !gameQueryService.isCreature(gameData, damageSource)) continue;
             var preventionSources = gameData.combatRecords.sharedPreventionAllocations
                     .computeIfAbsent(damageSource.getId(), ignored -> new LinkedHashMap<>());
-            if (preventionSources.containsKey(preventionSource.getId())) continue;
+            if (preventionSources.containsKey(active.sourceId())) continue;
             Map<UUID, Integer> eligible = new LinkedHashMap<>();
             assignedDamage.forEach((recipientId, amount) -> {
                 Permanent recipient = gameQueryService.findPermanentById(gameData, recipientId);
@@ -261,16 +260,16 @@ public class CombatDamageService {
             });
             int total = eligible.values().stream().mapToInt(Integer::intValue).sum();
             int amount = Math.min(total, Math.max(0, amountEvaluationService.evaluate(gameData,
-                    prevention.amount(), AmountContext.forStaticEffect(preventionSource, controllerId))));
+                    prevention.amount(), AmountContext.forStaticEffect(active.permanent(), controllerId))));
             if (eligible.size() < 2 || amount <= 0) continue;
             Map<UUID, Integer> allocations = new LinkedHashMap<>();
-            preventionSources.put(preventionSource.getId(), allocations);
+            preventionSources.put(active.sourceId(), allocations);
             if (amount >= total) {
                 allocations.putAll(eligible);
             } else {
                 beginSharedCombatPreventionChoice(gameData,
                         new com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice(
-                                preventionSource.getId(), damageSource.getId(), controllerId, amount,
+                                active.sourceId(), damageSource.getId(), controllerId, amount,
                                 new ArrayList<>(eligible.keySet()), eligible));
                 return true;
             }
@@ -385,19 +384,11 @@ public class CombatDamageService {
 
         Card sourceCard = null;
         UUID sourcePermanentId = null;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (gameQueryService.hasActiveStaticEffect(
-                        gameData, permanent,
-                        com.github.laxika.magicalvibes.model.effect.CombatDamageUsesStackEffect.class)) {
-                    sourceCard = permanent.getCard();
-                    sourcePermanentId = permanent.getId();
-                    break;
-                }
+        for (var active : staticAbilities().all(gameData, CombatDamageUsesStackEffect.class)) {
+            if (sourceCard == null) {
+                sourceCard = active.card();
+                sourcePermanentId = active.sourceId();
             }
-            if (sourceCard != null) break;
         }
 
         // "Combat damage uses the stack" (Stack of Paperwork): the assigned damage is one object on the stack, which a
@@ -1265,7 +1256,7 @@ public class CombatDamageService {
         return new CombatantStats(
                 gameQueryService.getEffectiveCombatDamage(gameData, creature),
                 gameQueryService.getLethalDamageThreshold(gameData, creature),
-                gameQueryService.hasActiveStaticEffect(gameData, creature, FirstestStrikeEffect.class),
+                staticAbilities().has(gameData, creature, FirstestStrikeEffect.class),
                 gameData.combatRecords.creaturesInFirstestStrikeStep.contains(creature.getId()),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.FIRST_STRIKE),
                 gameData.combatRecords.creaturesInFirstStrikeStep.contains(creature.getId()),
@@ -1774,7 +1765,7 @@ public class CombatDamageService {
     }
 
     private boolean hasFirstestStrike(GameData gameData, Permanent creature) {
-        return gameQueryService.hasActiveStaticEffect(gameData, creature, FirstestStrikeEffect.class);
+        return staticAbilities().has(gameData, creature, FirstestStrikeEffect.class);
     }
 
     /**
@@ -1783,23 +1774,13 @@ public class CombatDamageService {
      */
     private ReplaceCombatDamageWithMillEffect findCombatDamageMillReplacement(
             GameData gameData, UUID controllerId, Permanent attacker) {
-        List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-        if (bf == null) return null;
-        for (Permanent perm : bf) {
-            if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) {
-                continue;
-            }
-            for (CardEffect effect : gameQueryService.asTextChanged(gameData, perm, perm.getCard().getStaticEffects())) {
-                if (effect instanceof ReplaceCombatDamageWithMillEffect replacement
-                        && predicateEvaluationService.matchesPermanentPredicate(
-                        attacker,
-                        replacement.attackerPredicate(),
-                        FilterContext.of(gameData)
-                                .withSourceCardId(perm.getOriginalCard().getId())
-                                .withSourceControllerId(controllerId)
-                                .withSourcePermanentId(perm.getId()))) {
-                    return replacement;
-                }
+        for (var active : staticAbilities().controlledBy(gameData, controllerId, ReplaceCombatDamageWithMillEffect.class)) {
+            if (predicateEvaluationService.matchesPermanentPredicate(attacker, active.effect().attackerPredicate(),
+                    FilterContext.of(gameData)
+                            .withSourceCardId(active.originalCardId())
+                            .withSourceControllerId(controllerId)
+                            .withSourcePermanentId(active.sourceId()))) {
+                return active.effect();
             }
         }
         return null;
@@ -1824,8 +1805,7 @@ public class CombatDamageService {
     }
 
     private List<CardEffect> combatDamageAssignmentEffects(GameData gameData, Permanent attacker) {
-        List<CardEffect> effects = new ArrayList<>(attacker.getCard().getStaticEffects());
-        effects.addAll(gameQueryService.getGrantedEffects(gameData, attacker));
+        List<CardEffect> effects = new ArrayList<>(staticAbilities().of(gameData, attacker, CardEffect.class));
         UUID attackerControllerId = gameData.findControllerOf(attacker);
         if (attackerControllerId != null) {
             effects.addAll(gameData.floatingPlayerEffects(attackerControllerId,
@@ -1833,31 +1813,15 @@ public class CombatDamageService {
                     CombatDamageAssignmentToDefendingPlayerAndCreaturesEffect.class,
                     AssignCombatDamageToDefendingCreatureWhenUnblockedEffect.class));
         }
-        effects.addAll(attachedAssignAsThoughUnblockedEffects(gameData, attacker, attackerControllerId));
+        // An Aura's own ability (Indomitable Might) is none of the creature's (CR 113.10), so it keeps applying after the
+        // creature loses all its abilities.
+        staticAbilities().attachedTo(gameData, attacker, AssignCombatDamageAsThoughUnblockedEffect.class)
+                .forEach(attached -> effects.add(attached.effect()));
         return effects;
     }
 
-    /**
-     * The {@link AssignCombatDamageAsThoughUnblockedEffect}s that Auras attached to {@code attacker}
-     * carry as their own static abilities (Indomitable Might). They are not abilities of the
-     * creature (CR 113.10), so they keep applying after the creature loses all its abilities, but
-     * not once the Aura itself has lost its abilities or its effects are ignored for the creature's
-     * controller (Volrath's Curse).
-     */
-    private List<CardEffect> attachedAssignAsThoughUnblockedEffects(GameData gameData, Permanent attacker,
-                                                                   UUID attackerControllerId) {
-        List<CardEffect> effects = new ArrayList<>();
-        gameData.forEachPermanent((controllerId, attachment) -> {
-            if (!attachment.isAttached() || !attacker.getId().equals(attachment.getAttachedTo())
-                    || gameData.ignoresEffectOf(attachment.getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, attackerControllerId)
-                    || gameQueryService.hasLostPrintedAbilities(gameData, attachment)) {
-                return;
-            }
-            attachment.getCard().getStaticEffects().stream()
-                    .filter(AssignCombatDamageAsThoughUnblockedEffect.class::isInstance)
-                    .forEach(effects::add);
-        });
-        return effects;
+    private StaticAbilitiesInForce staticAbilities() {
+        return gameQueryService.staticAbilitiesInForce();
     }
 
     private boolean assignsUnblockedDamageToDefendingCreature(GameData gameData, Permanent attacker) {
@@ -2010,8 +1974,7 @@ public class CombatDamageService {
             return false;
         }
         for (Permanent permanent : defBf) {
-            if (gameQueryService.hasActiveStaticEffect(gameData, permanent,
-                    DefendingPlayerAssignsCombatDamageEffect.class)) {
+            if (staticAbilities().has(gameData, permanent, DefendingPlayerAssignsCombatDamageEffect.class)) {
                 return true;
             }
         }

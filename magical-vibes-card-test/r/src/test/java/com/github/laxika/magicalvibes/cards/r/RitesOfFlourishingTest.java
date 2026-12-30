@@ -59,8 +59,8 @@ class RitesOfFlourishingTest extends BaseCardTest {
     void raisesLandPlayLimitForEachPlayer() {
         harness.addToBattlefield(player1, new RitesOfFlourishing());
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(2);
     }
 
     @Test
@@ -87,8 +87,8 @@ class RitesOfFlourishingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RitesOfFlourishing());
         harness.addToBattlefield(player2, new RitesOfFlourishing());
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(3);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(3);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(3);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(3);
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
         advanceToDraw(player1);
@@ -146,8 +146,8 @@ class RitesOfFlourishingTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player2, 0, rites.getId());
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
         assertThatThrownBy(() -> harness.playLand(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);

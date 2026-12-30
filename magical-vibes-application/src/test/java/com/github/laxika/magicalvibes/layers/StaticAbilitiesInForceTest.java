@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.layers;
 
 import com.github.laxika.magicalvibes.cards.f.Frogify;
+import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.g.GiftOfTheDeity;
 import com.github.laxika.magicalvibes.cards.g.GlitteringLion;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.BlitzGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CountAsCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
@@ -30,7 +32,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Frogify.class, GiftOfTheDeity.class, GlitteringLion.class, GrizzlyBears.class, NerdRage.class,
+@CardUsed({AvatarOfMight.class, Frogify.class, GiftOfTheDeity.class, GlitteringLion.class, GrizzlyBears.class, NerdRage.class,
         TheCaldaia.class, WrennAndSix.class})
 class StaticAbilitiesInForceTest extends BaseCardTest {
 
@@ -144,6 +146,29 @@ class StaticAbilitiesInForceTest extends BaseCardTest {
         assertThat(inForce.of(gd, aura, NoMaximumHandSizeEffect.class)).isEmpty();
         assertThat(inForce.grantedTo(gd, lion, PreventDamageEffect.class)).isEmpty();
         assertThat(inForce.grantedTo(gd, lion, NoMaximumHandSizeEffect.class)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A permanent has an ability it was granted until it loses all abilities")
+    void hasGrantedAbility() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        assertThat(inForce.has(gd, bears, NoMaximumHandSizeEffect.class)).isFalse();
+
+        enchant(bears, harness.addToBattlefieldAndReturn(player1, new NerdRage()));
+        assertThat(inForce.has(gd, bears, NoMaximumHandSizeEffect.class)).isTrue();
+
+        enchant(bears, harness.addToBattlefieldAndReturn(player1, new Frogify()));
+        assertThat(inForce.has(gd, bears, NoMaximumHandSizeEffect.class)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Asking for a creature-count ability inside a card's own condition doesn't judge that condition again")
+    void askedFromOwnCondition() {
+        Permanent avatar = harness.addToBattlefieldAndReturn(player1, new AvatarOfMight());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        assertThat(inForce.of(gd, avatar, CardEffect.class)).isEmpty();
+        assertThat(inForce.all(gd, CountAsCreaturesEffect.class)).isEmpty();
     }
 
     @Test

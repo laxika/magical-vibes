@@ -50,7 +50,7 @@ class EscapeToTheWildsTest extends BaseCardTest {
                 .containsEntry(third.getId(), player1.getId())
                 .containsEntry(fourth.getId(), player1.getId())
                 .containsEntry(fifth.getId(), player1.getId());
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
     }
 
     @Test

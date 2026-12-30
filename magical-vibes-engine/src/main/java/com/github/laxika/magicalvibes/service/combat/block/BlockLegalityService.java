@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.effect.AttackOrBlockRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.BlockabilityPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.BlockabilityRestrictionEffect;
@@ -24,8 +23,8 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.service.combat.CombatHelper;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext.GlobalAttackOrBlockRestriction;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext.GlobalBlockRestriction;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext.AttackerRestriction;
@@ -34,7 +33,6 @@ import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.CombatCostPaymentService;
-import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -43,7 +41,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -72,7 +69,6 @@ public class BlockLegalityService {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final ConditionEvaluationService conditionEvaluationService;
-    private final StaticEffectConditionResolver staticEffectConditionResolver;
     private final BlockDenialMessageService blockDenialMessageService;
     private final CombatCostPaymentService combatCostPaymentService;
     private final AmountEvaluationService amountEvaluationService;
@@ -106,64 +102,28 @@ public class BlockLegalityService {
         List<GlobalBlockRestriction> globalBlockRestrictions = new ArrayList<>();
         List<GlobalAttackOrBlockRestriction> globalAttackOrBlockRestrictions = new ArrayList<>();
         List<BlockLegalityContext.TappedBlockPermission> tappedBlockPermissions = new ArrayList<>();
-        Map<UUID, List<Permanent>> attachedByHostId = new HashMap<>();
         Set<Keyword> ignoredLandwalkKeywords = EnumSet.noneOf(Keyword.class);
-        boolean[] allLandwalkIgnored = {false};
-        gameData.forEachPermanent((playerId, source) -> {
-            if (source.isAttached()) {
-                attachedByHostId.computeIfAbsent(source.getAttachedTo(), id -> new ArrayList<>(1)).add(source);
+        boolean allLandwalkIgnored = false;
+        for (var active : staticAbilities().all(gameData, BlockingRestrictionEffect.class)) {
+            addGlobalBlockRestriction(globalBlockRestrictions, active.effect(), sourceContext(gameData, active));
+        }
+        for (var active : staticAbilities().all(gameData, LandwalkIgnoredForBlockingEffect.class)) {
+            if (active.effect().ignoresAllLandwalk()) {
+                allLandwalkIgnored = true;
+            } else {
+                ignoredLandwalkKeywords.add(active.effect().landwalkKeyword());
             }
-            if (!source.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, source)) {
-                for (CardEffect effect : gameQueryService.asTextChanged(
-                        gameData, source, source.getCard().getStaticEffects())) {
-                    if (effect instanceof BlockingRestrictionEffect restriction) {
-                        addGlobalBlockRestriction(globalBlockRestrictions, restriction,
-                                FilterContext.of(gameData)
-                                        .withSourceControllerId(playerId)
-                                        .withSourceCardId(source.getOriginalCard().getId()));
-                    }
-                    if (effect instanceof LandwalkIgnoredForBlockingEffect landwalkEffect) {
-                        if (landwalkEffect.ignoresAllLandwalk()) {
-                            allLandwalkIgnored[0] = true;
-                        } else {
-                            ignoredLandwalkKeywords.add(landwalkEffect.landwalkKeyword());
-                        }
-                    }
-                    if (effect instanceof AttackOrBlockRestrictionEffect restriction
-                            && restriction.globallyCantAttackOrBlock() != null) {
-                        globalAttackOrBlockRestrictions.add(new GlobalAttackOrBlockRestriction(
-                                restriction.globallyCantAttackOrBlock(),
-                                FilterContext.of(gameData)
-                                        .withSourceControllerId(playerId)
-                                        .withSourceCardId(source.getOriginalCard().getId())));
-                    }
-                    if (effect instanceof TappedBlockPermissionEffect permission
-                            && permission.tappedBlockMatcher() != null) {
-                        tappedBlockPermissions.add(new BlockLegalityContext.TappedBlockPermission(
-                                permission,
-                                FilterContext.of(gameData)
-                                        .withSourceControllerId(playerId)
-                                        .withSourceCardId(source.getOriginalCard().getId())));
-                    }
-                }
+        }
+        for (var active : staticAbilities().all(gameData, AttackOrBlockRestrictionEffect.class)) {
+            if (active.effect().globallyCantAttackOrBlock() != null) {
+                globalAttackOrBlockRestrictions.add(new GlobalAttackOrBlockRestriction(
+                        active.effect().globallyCantAttackOrBlock(), sourceContext(gameData, active)));
             }
-        });
-        if (gameData.planechase != null) {
-            UUID planarController = gameData.planechase.controllerId;
-            for (var planar : gameData.planechase.faceUp) {
-                FilterContext filterContext = FilterContext.of(gameData)
-                        .withSourceControllerId(planarController)
-                        .withSourceCardId(planar.getCard().getId());
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof BlockingRestrictionEffect restriction) {
-                        addGlobalBlockRestriction(globalBlockRestrictions, restriction, filterContext);
-                    }
-                    if (effect instanceof AttackOrBlockRestrictionEffect restriction
-                            && restriction.globallyCantAttackOrBlock() != null) {
-                        globalAttackOrBlockRestrictions.add(new GlobalAttackOrBlockRestriction(
-                                restriction.globallyCantAttackOrBlock(), filterContext));
-                    }
-                }
+        }
+        for (var active : staticAbilities().all(gameData, TappedBlockPermissionEffect.class)) {
+            if (active.effect().tappedBlockMatcher() != null) {
+                tappedBlockPermissions.add(new BlockLegalityContext.TappedBlockPermission(
+                        active.effect(), sourceContext(gameData, active)));
             }
         }
         synchronized (gameData.floatingEffects) {
@@ -187,8 +147,18 @@ public class BlockLegalityService {
             }
         }
         return new BlockLegalityContext(gameData, defenders, defenderPlayerId, globalBlockRestrictions,
-                globalAttackOrBlockRestrictions, tappedBlockPermissions, attachedByHostId,
-                defenderCardSubtypes, ignoredLandwalkKeywords, allLandwalkIgnored[0]);
+                globalAttackOrBlockRestrictions, tappedBlockPermissions,
+                defenderCardSubtypes, ignoredLandwalkKeywords, allLandwalkIgnored);
+    }
+
+    private StaticAbilitiesInForce staticAbilities() {
+        return gameQueryService.staticAbilitiesInForce();
+    }
+
+    private static FilterContext sourceContext(GameData gameData, StaticAbilitiesInForce.InForce<?> active) {
+        return FilterContext.of(gameData)
+                .withSourceControllerId(active.controllerId())
+                .withSourceCardId(active.originalCardId());
     }
 
     private void addGlobalBlockRestriction(List<GlobalBlockRestriction> restrictions,
@@ -516,29 +486,12 @@ public class BlockLegalityService {
                 e -> e instanceof EnchantedCreatureCantAttackOrBlockEffect r && r.preventsBlocking())) {
             return true;
         }
-        UUID controllerId = null;
-        if (!creature.isFaceDown() && !gameQueryService.hasLostAllAbilities(gameData, creature)) {
-            List<CardEffect> staticEffects = new ArrayList<>(gameQueryService.asTextChanged(
-                    gameData, creature, creature.getCard().getStaticEffects()));
-            staticEffects.addAll(gameQueryService.getGrantedEffects(gameData, creature));
-            for (CardEffect effect : staticEffects) {
-                Condition unless = effect instanceof BlockingRestrictionEffect restriction
-                        ? restriction.cantBlockUnless()
-                        : null;
-                if (unless == null) {
-                    continue;
-                }
-                if (controllerId == null) {
-                    controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
-                    if (controllerId == null) return false;
-                }
-                if (!conditionEvaluationService.isMet(gameData, unless,
-                        ConditionContext.forPermanent(creature, controllerId))) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        UUID controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
+        return controllerId != null && staticAbilities().of(gameData, creature, controllerId, BlockingRestrictionEffect.class)
+                .stream()
+                .map(BlockingRestrictionEffect::cantBlockUnless)
+                .anyMatch(unless -> unless != null && !conditionEvaluationService.isMet(gameData, unless,
+                        ConditionContext.forPermanent(creature, controllerId)));
     }
 
     private BlockLegalityContext.BlockerFacts blockerFacts(BlockLegalityContext context, Permanent blocker) {
@@ -549,7 +502,6 @@ public class BlockLegalityService {
         GameData gameData = context.gameData;
         boolean unblockable = gameQueryService.hasCantBeBlocked(gameData, attacker);
         boolean landwalkIgnored = context.allLandwalkIgnored;
-        boolean lostPrintedLandwalk = CombatHelper.hasLostPrintedLandwalk(gameData, attacker);
         boolean unblockableForOtherReason = unblockable;
         boolean landwalkUnblockable = false;
         boolean requiresAllDefendingCreaturesToBlock = false;
@@ -557,41 +509,17 @@ public class BlockLegalityService {
         boolean cantBeBlockedByLessPower = false;
         List<AttackerRestriction> restrictions = new ArrayList<>();
         GameQueryService.StaticBonus bonus = gameQueryService.computeStaticBonus(gameData, attacker);
-        if (!attacker.isFaceDown() && !bonus.losesAllAbilities() && !bonus.losesAllNonManaAbilities()
-                && !gameData.losesAllAbilitiesByEffect(attacker)) {
-            for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, attacker)) {
-                if (effect instanceof BlockabilityRestrictionEffect restriction
-                        && !(lostPrintedLandwalk && restriction.unblockableIfDefenderControlsIsLandwalk())) {
-                    restrictions.add(new AttackerRestriction(attacker, restriction));
-                }
-            }
-        }
-        for (CardEffect effect : bonus.grantedEffects()) {
-            if (effect instanceof BlockabilityRestrictionEffect restriction) {
-                restrictions.add(new AttackerRestriction(attacker, restriction));
-            }
+        for (BlockabilityRestrictionEffect restriction
+                : staticAbilities().of(gameData, attacker, BlockabilityRestrictionEffect.class)) {
+            restrictions.add(new AttackerRestriction(attacker, restriction));
         }
         // A resolution's rule about the attacker is no ability of it, so losing abilities leaves it.
         for (FloatingContinuousEffect rule
                 : gameData.floatingEffectsOnPermanent(attacker.getId(), BlockabilityRestrictionEffect.class)) {
             restrictions.add(new AttackerRestriction(attacker, (BlockabilityRestrictionEffect) rule.effect()));
         }
-        for (Permanent source : context.attachedTo(attacker)) {
-            if (!source.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, source)) {
-                for (CardEffect effect : gameQueryService.asTextChanged(
-                        gameData, source, source.getCard().getStaticEffects())) {
-                    if (effect instanceof BlockabilityRestrictionEffect restriction
-                            && (restriction.unblockableIfDefenderControls() != null
-                            || restriction.unblockableWhileDefendingPlayer() != null
-                            || restriction.blockableOnlyBy() != null
-                            || restriction.cantBeBlockedByCreaturesMatching() != null
-                            || restriction.unblockableUnlessAttackingOwnerOrOwnerControlledPermanent()
-                            || restriction.unblockableWhileAttackingAlone()
-                            || restriction.requiresAllDefendingCreaturesToBlock())) {
-                        restrictions.add(new AttackerRestriction(source, restriction));
-                    }
-                }
-            }
+        for (var attached : staticAbilities().attachedTo(gameData, attacker, BlockabilityRestrictionEffect.class)) {
+            restrictions.add(new AttackerRestriction(attached.permanent(), attached.effect()));
         }
         for (AttackerRestriction attackerRestriction : restrictions) {
             BlockabilityRestrictionEffect restriction = attackerRestriction.effect();
@@ -667,7 +595,6 @@ public class BlockLegalityService {
     private BlockLegalityContext.BlockerFacts buildBlockerFacts(BlockLegalityContext context, Permanent blocker) {
         GameData gameData = context.gameData;
         GameQueryService.StaticBonus bonus = gameQueryService.computeStaticBonus(gameData, blocker);
-        List<BlockingRestrictionEffect> attackerFilterRestrictions = null;
         boolean cantBlockStatic = false;
         boolean cantBlockPowerAtLeastOwnToughnessStatic = false;
         boolean blocksShadowAsThoughShadow = false;
@@ -675,110 +602,35 @@ public class BlockLegalityService {
         boolean blocksLandwalkAsThoughNoLandwalk = false;
         List<PermanentPredicate> blocksAsThoughReachForAttackers = new ArrayList<>();
         Integer cantBlockPowerAtLeast = null;
-        if (!bonus.losesAllAbilities() && !gameData.losesAllAbilitiesByEffect(blocker)) {
-            UUID blockerControllerId = gameQueryService.findPermanentController(gameData, blocker.getId());
-            if (!blocker.isFaceDown()) {
-                for (CardEffect effect : gameQueryService.asTextChanged(
-                        gameData, blocker, blocker.getCard().getStaticEffects())) {
-                    effect = staticEffectConditionResolver.resolve(gameData, blocker, blockerControllerId, effect);
-                    if (effect == null) {
-                        continue;
-                    }
-                    if (effect instanceof BlockabilityPermissionEffect permission) {
-                        blocksShadowAsThoughShadow |= permission.blocksShadowAsThoughShadow();
-                        blocksShadowAsThoughNoShadow |= permission.blocksShadowAsThoughNoShadow();
-                        blocksLandwalkAsThoughNoLandwalk |= permission.blocksLandwalkAsThoughNoLandwalk();
-                        addReachPermission(blocksAsThoughReachForAttackers, permission);
-                    }
-                    if (effect instanceof BlockingRestrictionEffect restriction
-                            && restriction.canBlockOnlyAttackersMatching() != null) {
-                        if (attackerFilterRestrictions == null) {
-                            attackerFilterRestrictions = new ArrayList<>(2);
-                        }
-                        attackerFilterRestrictions.add(restriction);
-                    }
-                    if (effect instanceof BlockingRestrictionEffect restriction) {
-                        if (restriction.cantBlock()) {
-                            cantBlockStatic = true;
-                        }
-                        if (restriction.cantBlockCreaturesWithPowerAtLeastOwnToughness()) {
-                            cantBlockPowerAtLeastOwnToughnessStatic = true;
-                        }
-                        Integer threshold = restriction.cantBlockCreaturesWithPowerAtLeast();
-                        if (threshold != null && (cantBlockPowerAtLeast == null || threshold < cantBlockPowerAtLeast)) {
-                            cantBlockPowerAtLeast = threshold;
-                        }
-                    }
-                }
-            }
+        List<BlockingRestrictionEffect> restrictions = new ArrayList<>(
+                staticAbilities().of(gameData, blocker, BlockingRestrictionEffect.class));
+        for (FloatingContinuousEffect rule
+                : gameData.floatingEffectsOnPermanent(blocker.getId(), BlockingRestrictionEffect.class)) {
+            restrictions.add((BlockingRestrictionEffect) rule.effect());
         }
-        synchronized (gameData.floatingEffects) {
-            for (FloatingContinuousEffect floating : gameData.floatingEffects) {
-                if (!blocker.getId().equals(floating.affectedPermanentId())
-                        || !(floating.effect() instanceof BlockingRestrictionEffect restriction)) {
-                    continue;
-                }
-                if (restriction.canBlockOnlyAttackersMatching() != null) {
-                    if (attackerFilterRestrictions == null) {
-                        attackerFilterRestrictions = new ArrayList<>(2);
-                    }
-                    attackerFilterRestrictions.add(restriction);
-                }
-                if (restriction.cantBlock()) {
-                    cantBlockStatic = true;
-                }
-                if (restriction.cantBlockCreaturesWithPowerAtLeastOwnToughness()) {
-                    cantBlockPowerAtLeastOwnToughnessStatic = true;
-                }
-                Integer threshold = restriction.cantBlockCreaturesWithPowerAtLeast();
-                if (threshold != null && (cantBlockPowerAtLeast == null || threshold < cantBlockPowerAtLeast)) {
-                    cantBlockPowerAtLeast = threshold;
-                }
-            }
-        }
-        for (CardEffect effect : bonus.grantedEffects()) {
-            if (effect instanceof BlockabilityPermissionEffect permission) {
-                blocksShadowAsThoughShadow |= permission.blocksShadowAsThoughShadow();
-                blocksShadowAsThoughNoShadow |= permission.blocksShadowAsThoughNoShadow();
-                blocksLandwalkAsThoughNoLandwalk |= permission.blocksLandwalkAsThoughNoLandwalk();
-                addReachPermission(blocksAsThoughReachForAttackers, permission);
-            }
-            if (effect instanceof BlockingRestrictionEffect restriction
-                    && restriction.canBlockOnlyAttackersMatching() != null) {
-                if (attackerFilterRestrictions == null) {
-                    attackerFilterRestrictions = new ArrayList<>(2);
-                }
+        List<BlockingRestrictionEffect> attackerFilterRestrictions = new ArrayList<>();
+        for (BlockingRestrictionEffect restriction : restrictions) {
+            if (restriction.canBlockOnlyAttackersMatching() != null) {
                 attackerFilterRestrictions.add(restriction);
             }
-            if (effect instanceof BlockingRestrictionEffect restriction) {
-                if (restriction.cantBlock()) {
-                    cantBlockStatic = true;
-                }
-                if (restriction.cantBlockCreaturesWithPowerAtLeastOwnToughness()) {
-                    cantBlockPowerAtLeastOwnToughnessStatic = true;
-                }
-                Integer threshold = restriction.cantBlockCreaturesWithPowerAtLeast();
-                if (threshold != null && (cantBlockPowerAtLeast == null || threshold < cantBlockPowerAtLeast)) {
-                    cantBlockPowerAtLeast = threshold;
-                }
+            cantBlockStatic |= restriction.cantBlock();
+            cantBlockPowerAtLeastOwnToughnessStatic |= restriction.cantBlockCreaturesWithPowerAtLeastOwnToughness();
+            Integer threshold = restriction.cantBlockCreaturesWithPowerAtLeast();
+            if (threshold != null && (cantBlockPowerAtLeast == null || threshold < cantBlockPowerAtLeast)) {
+                cantBlockPowerAtLeast = threshold;
             }
         }
-        for (BlockabilityPermissionEffect permission : gameQueryService.collectAuraEffects(
-                gameData, blocker, BlockabilityPermissionEffect.class)) {
+        gameQueryService.collectAuraEffects(gameData, blocker, BlockingRestrictionEffect.class).stream()
+                .filter(restriction -> restriction.canBlockOnlyAttackersMatching() != null)
+                .forEach(attackerFilterRestrictions::add);
+        List<BlockabilityPermissionEffect> permissions = new ArrayList<>(
+                staticAbilities().of(gameData, blocker, BlockabilityPermissionEffect.class));
+        permissions.addAll(gameQueryService.collectAuraEffects(gameData, blocker, BlockabilityPermissionEffect.class));
+        for (BlockabilityPermissionEffect permission : permissions) {
             blocksShadowAsThoughShadow |= permission.blocksShadowAsThoughShadow();
             blocksShadowAsThoughNoShadow |= permission.blocksShadowAsThoughNoShadow();
             blocksLandwalkAsThoughNoLandwalk |= permission.blocksLandwalkAsThoughNoLandwalk();
             addReachPermission(blocksAsThoughReachForAttackers, permission);
-        }
-        List<BlockingRestrictionEffect> auraRestrictions =
-                gameQueryService.collectAuraEffects(gameData, blocker, BlockingRestrictionEffect.class).stream()
-                        .filter(restriction -> restriction.canBlockOnlyAttackersMatching() != null)
-                        .toList();
-        if (!auraRestrictions.isEmpty()) {
-            if (attackerFilterRestrictions == null) {
-                attackerFilterRestrictions = new ArrayList<>(auraRestrictions.size());
-            }
-            attackerFilterRestrictions.addAll(auraRestrictions);
         }
         return new BlockLegalityContext.BlockerFacts(
                 gameQueryService.hasKeyword(blocker, bonus, Keyword.FLYING),
@@ -792,7 +644,7 @@ public class BlockLegalityService {
                         ? List.of() : List.copyOf(blocksAsThoughReachForAttackers),
                 gameQueryService.isArtifact(gameData, blocker),
                 gameQueryService.getEffectiveColors(gameData, blocker),
-                attackerFilterRestrictions == null ? List.of() : attackerFilterRestrictions,
+                attackerFilterRestrictions,
                 cantBlockStatic || gameQueryService.hasAuraWithEffect(gameData, blocker, CantBlockEffect.class)
                         || gameQueryService.hasKeyword(gameData, blocker, Keyword.DECAYED)
                         || hasGlobalCantAttackOrBlockRestriction(context, blocker),

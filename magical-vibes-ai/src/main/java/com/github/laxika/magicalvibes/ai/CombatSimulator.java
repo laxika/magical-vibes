@@ -922,9 +922,9 @@ public class CombatSimulator {
 
     private boolean hasLureEffect(GameData gameData, Permanent attacker) {
         if (gameData.hasFloatingEffectOnPermanent(attacker.getId(), MustBeBlockedByAllCreaturesEffect.class)) return true;
-        boolean hasOnCard = attacker.getCard().getStaticEffects().stream()
-                .anyMatch(MustBeBlockedByAllCreaturesEffect.class::isInstance);
-        if (hasOnCard) return true;
+        if (gameQueryService.staticAbilitiesInForce().has(gameData, attacker, MustBeBlockedByAllCreaturesEffect.class)) {
+            return true;
+        }
         return gameQueryService.hasAuraWithEffect(gameData, attacker, MustBeBlockedByAllCreaturesEffect.class);
     }
 

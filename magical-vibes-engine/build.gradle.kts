@@ -16,4 +16,6 @@ dependencies {
     testFixturesImplementation("org.springframework.boot:spring-boot-starter-jackson")
     testFixturesImplementation("org.junit.jupiter:junit-jupiter")
     testFixturesImplementation("org.assertj:assertj-core")
+    testFixturesImplementation("org.mockito:mockito-core")
+    testFixturesImplementation("org.springframework:spring-test")
 }

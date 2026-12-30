@@ -463,7 +463,6 @@ public class GameQueryService {
      *
      * @param power                     total power modifier from static effects
      * @param toughness                 total toughness modifier from static effects
-     * @param creatureCount              number contributed by the permanent to creature counts
      * @param keywords                  keywords granted by static effects
      * @param protectionColors          protection colors granted by static effects
      * @param removedProtectionColors   protection colors removed by static effects
@@ -482,7 +481,6 @@ public class GameQueryService {
     public record StaticBonus(int power, int toughness, Set<Keyword> keywords, Set<CardColor> protectionColors,
                               Set<CardColor> removedProtectionColors, boolean printedProtectionRemoved,
                               boolean animatedCreature,
-                              int creatureCount,
                               List<ActivatedAbility> grantedActivatedAbilities, List<CardEffect> grantedEffects,
                               Set<CardColor> grantedColors, List<CardSubtype> grantedSubtypes,
                               Set<CardType> grantedCardTypes, Set<CardSupertype> grantedSupertypes,
@@ -491,7 +489,7 @@ public class GameQueryService {
                               int basePowerOverride, int baseToughnessOverride, boolean losesAllAbilities,
                               boolean losesAllNonManaAbilities, boolean ptSwitched, String name,
                               boolean turnFaceUpPrevented, boolean tokenized) {
-        public static final StaticBonus NONE = new StaticBonus(0, 0, Set.of(), Set.of(), Set.of(), false, false, 1,
+        public static final StaticBonus NONE = new StaticBonus(0, 0, Set.of(), Set.of(), Set.of(), false, false,
                 List.of(), List.of(), Set.of(), List.of(), Set.of(), Set.of(), false, false, false, false,
                 Set.of(), false, 0, 0, false, false, false, null, false, false);
 
@@ -505,7 +503,7 @@ public class GameQueryService {
                            boolean cardTypeOverriding, Set<Keyword> removedKeywords,
                            boolean basePTOverridden, Integer basePowerOverride, Integer baseToughnessOverride,
                            boolean losesAllAbilities, boolean ptSwitched) {
-            this(power, toughness, keywords, protectionColors, Set.of(), false, animatedCreature, 1,
+            this(power, toughness, keywords, protectionColors, Set.of(), false, animatedCreature,
                     grantedActivatedAbilities, grantedEffects, grantedColors, grantedSubtypes,
                     grantedCardTypes, grantedSupertypes, colorOverriding, subtypeOverriding,
                     landSubtypeOverriding, cardTypeOverriding, removedKeywords,
@@ -7434,7 +7432,7 @@ public class GameQueryService {
 
         return new StaticBonus(accumulator.getPower(), accumulator.getToughness(), keywords,
                 protectionColors, removedProtectionColors, state != null && state.isPrintedProtectionRemoved(),
-                accumulator.isAnimatedCreature() || isSelfAnimated, accumulator.getCreatureCount(),
+                accumulator.isAnimatedCreature() || isSelfAnimated,
                 grantedActivatedAbilities, grantedEffects, grantedColors,
                 accumulator.getGrantedSubtypes(), accumulator.getGrantedCardTypes(),
                 accumulator.getGrantedSupertypes(), colorOverriding,

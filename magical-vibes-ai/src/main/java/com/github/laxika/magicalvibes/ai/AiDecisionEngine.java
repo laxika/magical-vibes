@@ -1991,12 +1991,7 @@ public abstract class AiDecisionEngine {
         LinkedHashSet<Integer> blockerIndices = assignments.stream()
                 .map(BlockerAssignment::blockerIndex)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        boolean hasTapCost = blockerIndices.stream()
-                .map(defenderBattlefield::get)
-                .flatMap(blocker -> blocker.getCard().getStaticEffects().stream())
-                .anyMatch(effect -> effect instanceof CantAttackOrBlockUnlessPaysEffect unlessPays
-                        && unlessPays.nonManaCostOf(false));
-        if (!hasTapCost) {
+        if (!gameQueryService.staticAbilitiesInForce().any(gameData, CantAttackOrBlockUnlessPaysEffect.class)) {
             return assignments;
         }
 

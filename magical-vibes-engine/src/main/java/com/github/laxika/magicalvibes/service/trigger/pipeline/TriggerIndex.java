@@ -868,10 +868,8 @@ public class TriggerIndex {
         if (!lostAll && !permanent.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
             abilities.addAll(withoutLost(gameData, permanent.getCard().getId(),
                     permanent.getCard().getTriggeredAbilities()));
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof EchoEffect echo) {
-                    abilities.add(KeywordTriggers.echo(echo));
-                }
+            for (EchoEffect echo : gameQueryService.staticAbilitiesInForce().of(gameData, permanent, EchoEffect.class)) {
+                abilities.add(KeywordTriggers.echo(echo));
             }
             blitzAbility(permanent, abilities);
         }

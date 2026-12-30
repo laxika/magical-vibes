@@ -40,13 +40,13 @@ class WayOfTheParadoxTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WayOfTheParadox());
         Permanent chandra = addReadyPlaneswalker(player1, 4);
         int life = gd.playerLifeTotals.get(player1.getId());
-        int maxLands = gd.getMaxLandsThisTurn(player1.getId());
+        int maxLands = gqs.getMaxLandsThisTurn(gd, player1.getId());
 
         harness.activateAbility(player1, indexOf(player1, chandra), null, player2.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(life + 1);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(maxLands + 1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(maxLands + 1);
     }
 
     @Test
@@ -54,13 +54,13 @@ class WayOfTheParadoxTest extends BaseCardTest {
     void opponentLoyaltyAbilityDoesNotTrigger() {
         harness.addToBattlefield(player1, new WayOfTheParadox());
         Permanent chandra = addReadyPlaneswalker(player2, 4);
-        int maxLands = gd.getMaxLandsThisTurn(player1.getId());
+        int maxLands = gqs.getMaxLandsThisTurn(gd, player1.getId());
 
         harness.activateAbility(player2, indexOf(player2, chandra), null, player2.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(maxLands);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(maxLands);
     }
 
     private int indexOf(Player player, Permanent permanent) {

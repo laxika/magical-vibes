@@ -387,8 +387,8 @@ stack entry use the rewritten ability throughout. `ActivatedAbility.asPrinted()`
 source's own and global replacements, so a Mind Bent Celestial Dawn makes the cards in hand the new colour. Such a
 grant (layers 4 and 5) goes on while its source has lost its abilities (layer 6), but not while the source is face down
 or has become a basic land type (CR 305.7).
-(h) `StaticAbilitiesInForce` and `GameQueryService.getActiveStaticEffects` return the active statics already rewritten, and a reader of a card's raw
-static effects (`BlockLegalityService`, `AttackLegalityService`, `CombatHelper`, the casting services) passes them through `GameQueryService.asTextChanged`.
+(h) `StaticAbilitiesInForce` and `GameQueryService.getActiveStaticEffects` return the active statics already rewritten; anything
+that reads a card's raw static effects passes them through `GameQueryService.asTextChanged`.
 Chosen-as-enters colors stay handled by the resolution-time `chosenColor` update. **Known gap**: a reader
 of `getCard().getStaticEffects()` that doesn't ask `asTextChanged` sees the printed words.
 Text changes applied to a spell on the stack rewrite that stack entry's resolving effects immediately.
@@ -1019,7 +1019,8 @@ the printed-effect presence checks in front of `isCreature`'s animation scans, a
 board-wide tap-ability lock check in front of `canActivateManaAbility`'s per-source lock walks), and answers `findPermanentController` from a battlefield index it builds after a few lookups, each answer checked
 against the battlefield it names. A question about static abilities asks
 `StaticAbilitiesInForce` (`all(gameData, type)`, `controlledBy(gameData, playerId, type)`, `of(gameData, permanent, type)`
-for one permanent's, `attachedTo(gameData, host, type)` for its attachments' own) rather than looping over the
+for one permanent's, `has(gameData, permanent, type)` whether it has one, `attachedTo(gameData, host, type)` for its
+attachments' own) rather than looping over the
 battlefields: it gives each effect in force with its permanent (null for a plane's or an emblem's) and its controller, printed
 and granted ones, conditions judged, abilities the permanent lost left out. `InForce.sourceId` is the permanent's or plane's id
 (null for an emblem), `sourceKey` also tells emblems apart, and `conditionContext` is what a condition inside the effect is

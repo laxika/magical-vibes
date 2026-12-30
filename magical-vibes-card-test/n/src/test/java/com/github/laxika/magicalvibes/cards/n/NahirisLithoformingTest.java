@@ -53,7 +53,7 @@ class NahirisLithoformingTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()))
                 .extracting(Card::getName)
                 .containsExactlyInAnyOrder("Forest", "Island");
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(3);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(3);
 
         Permanent ownLand = harness.enterBattlefieldAndReturn(player1, new Mountain());
         Permanent opposingLand = harness.enterBattlefieldAndReturn(player2, new Mountain());
@@ -74,7 +74,7 @@ class NahirisLithoformingTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(land);
         harness.assertInGraveyard(player1, "Mountain");
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName).containsExactly("Forest");
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(4);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(4);
     }
 
     @Test
@@ -107,7 +107,7 @@ class NahirisLithoformingTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(existingLand);
         assertThat(existingLand.isTapped()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
         assertThat(harness.enterBattlefieldAndReturn(player1, new Forest()).isTapped()).isTrue();
         assertThat(harness.enterBattlefieldAndReturn(player1, new ClericOfChillDepths()).isTapped()).isFalse();
     }
@@ -135,10 +135,10 @@ class NahirisLithoformingTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 1);
         harness.castAndResolveSorcery(player1, 0, 2);
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(4);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(4);
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
         assertThat(harness.enterBattlefieldAndReturn(player1, new Mountain()).isTapped()).isFalse();
     }
 

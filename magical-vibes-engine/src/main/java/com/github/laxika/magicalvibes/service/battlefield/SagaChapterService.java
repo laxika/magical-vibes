@@ -93,11 +93,9 @@ public class SagaChapterService {
     }
 
     private boolean hasReadAhead(GameData gameData, UUID controllerId, Permanent sagaPermanent) {
-        return gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
-                .anyMatch(source -> gameQueryService.getActiveStaticEffects(gameData, source).stream()
-                        .anyMatch(effect -> effect instanceof ReadAheadEffect readAhead
-                                && (readAhead.appliesToAllControlledSagas()
-                                || sagaPermanent != null && source.getId().equals(sagaPermanent.getId()))));
+        return gameQueryService.staticAbilitiesInForce().controlledBy(gameData, controllerId, ReadAheadEffect.class).stream()
+                .anyMatch(active -> active.effect().appliesToAllControlledSagas()
+                        || sagaPermanent != null && sagaPermanent.getId().equals(active.sourceId()));
     }
 
     public void addLoreCounterAndTriggerChapter(GameData gameData, Permanent sagaPermanent,

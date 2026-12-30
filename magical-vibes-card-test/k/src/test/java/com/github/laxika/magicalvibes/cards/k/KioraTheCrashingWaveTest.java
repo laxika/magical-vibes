@@ -73,7 +73,7 @@ class KioraTheCrashingWaveTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()))
                 .hasSize(handSizeBefore + 1)
                 .contains(forest);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
     }
 
     @Test

@@ -500,19 +500,7 @@ public class PhasingService {
     }
 
     private boolean permanentsCantPhaseIn(GameData gameData) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent source : battlefield) {
-                if (gameQueryService.hasActiveStaticEffect(
-                        gameData, source, PermanentsCantPhaseInEffect.class)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return gameQueryService.staticAbilitiesInForce().any(gameData, PermanentsCantPhaseInEffect.class);
     }
 
     /**

@@ -188,22 +188,13 @@ public class CombatCostPaymentService {
                 costs.add(unlessPays.cost());
             }
         }
-        gameQueryService.withQueryScope(gameData, () -> {
-            gameData.forEachPermanent((ignored, source) -> {
-                if (source.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, source)) {
-                    return;
-                }
-                for (CardEffect effect : source.getCard().getStaticEffects()) {
-                    if (effect instanceof CantAttackOrBlockUnlessPaysEffect unlessPays
-                            && unlessPays.chargesCreaturesOn(attacking)
-                            && predicateEvaluationService.matchesPermanentPredicate(gameData, creature,
-                            unlessPays.creatures())) {
-                        costs.add(unlessPays.cost());
-                    }
-                }
-            });
-            return null;
-        });
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, CantAttackOrBlockUnlessPaysEffect.class)) {
+            CantAttackOrBlockUnlessPaysEffect unlessPays = active.effect();
+            if (unlessPays.chargesCreaturesOn(attacking) && predicateEvaluationService.matchesPermanentPredicate(
+                    gameData, creature, unlessPays.creatures())) {
+                costs.add(unlessPays.cost());
+            }
+        }
         return costs;
     }
 

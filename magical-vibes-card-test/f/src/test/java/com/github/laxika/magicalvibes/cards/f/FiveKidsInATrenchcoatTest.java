@@ -66,4 +66,18 @@ class FiveKidsInATrenchcoatTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
+
+    @Test
+    @CardUsed(Frogify.class)
+    @DisplayName("Counts as one creature while an Aura makes it lose all abilities")
+    void countsAsOneCreatureUnderFrogify() {
+        var kids = harness.addToBattlefieldAndReturn(player1, new FiveKidsInATrenchcoat());
+        harness.addToBattlefieldAndReturn(player2, new Frogify()).setAttachedTo(kids.getId());
+        harness.setHand(player1, List.of(new CollectiveUnconscious()));
+        harness.addMana(player1, ManaColor.GREEN, 6);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
 }

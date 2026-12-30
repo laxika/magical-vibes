@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.effect.ExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
@@ -102,7 +104,9 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
+import static org.mockito.Mockito.spy;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 
 @ExtendWith(MockitoExtension.class)
 class TargetLegalityServiceTest {
@@ -185,7 +189,9 @@ class TargetLegalityServiceTest {
 
     /** {@code target} has {@code restriction} on what may target it. */
     private void restrict(Permanent target, TargetingRestrictionEffect restriction) {
-        when(gameQueryService.getActiveStaticEffects(eq(gd), eq(target), any())).thenReturn(List.of(restriction));
+        StaticAbilitiesInForce inForce = spy(gameQueryService.staticAbilitiesInForce());
+        doReturn(List.of(restriction)).when(inForce).of(eq(gd), eq(target), any(), eq(CardEffect.class));
+        lenient().doReturn(inForce).when(gameQueryService).staticAbilitiesInForce();
     }
 
     /** {@code target} has protection from {@code color}, whatever kind of source asks. */
@@ -199,6 +205,7 @@ class TargetLegalityServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, org.mockito.Mockito.mock(ConditionEvaluationService.class));
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         lenient().when(gameQueryService.computeStaticBonus(any(), any()))
                 .thenReturn(GameQueryService.StaticBonus.NONE);

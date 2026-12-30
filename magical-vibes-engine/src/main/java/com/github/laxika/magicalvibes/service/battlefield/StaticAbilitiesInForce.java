@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.combat.CombatHelper;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
@@ -83,11 +84,13 @@ public class StaticAbilitiesInForce {
      * @param controllerId "you"
      * @param key          tells the effect from every other one of the answer, and stays the same while its source keeps
      *                     its abilities, so a player who orders effects can name it
+     * @param timestamp    that permanent's, plane's or emblem's
      * @param source       the source in a prompt: a face-down permanent is named only to the players who may look at it
      *                     (CR 708.5)
      */
     public record InForce<T extends CardEffect>(T effect, Permanent permanent, Card card, UUID sourceId,
-                                                UUID controllerId, String key, GameText source) {
+                                                UUID controllerId, String key, long timestamp,
+                                                GameText source) {
 
         /** The id of {@link #card}, {@code null} for an emblem without one. */
         public UUID cardId() {
@@ -134,6 +137,11 @@ public class StaticAbilitiesInForce {
         return !all(gameData, type).isEmpty();
     }
 
+    /** Whether a static effect of {@code type} is in force for {@code permanent}, its own or a granted one. */
+    public boolean has(GameData gameData, Permanent permanent, Class<? extends CardEffect> type) {
+        return !of(gameData, permanent, type).isEmpty();
+    }
+
     /** The static effects of {@code type} in force for {@code permanent}, its own before the granted ones. */
     public <T extends CardEffect> List<T> of(GameData gameData, Permanent permanent, Class<T> type) {
         return of(gameData, permanent, gameQueryService.findPermanentController(gameData, permanent.getId()), type);
@@ -146,7 +154,11 @@ public class StaticAbilitiesInForce {
         if (mayHold) {
             addOfType(own(gameData, permanent, controllerId), type, found);
         } else if (TYPES_VERIFIED) {
-            verifyNone(type, "own", own(gameData, permanent, controllerId));
+            // Without judging conditions: this one may ask from inside one of the permanent's own.
+            List<CardEffect> possible = new ArrayList<>();
+            LayerSystemService.currentCard(gameData, permanent).getStaticEffects()
+                    .forEach(effect -> addPossible(effect, possible));
+            verifyNone(type, "own", possible);
         }
         // Inside a pass the permanent's bonus is at hand; without one, asking for it costs more than the board's types.
         if (layerSystemService.activePass(gameData) != null || anyGrants(gameData, type)) {
@@ -210,6 +222,19 @@ public class StaticAbilitiesInForce {
         verify(type, kind, List.of(), effects.stream().filter(type::isInstance).toList());
     }
 
+    /** Adds what of {@code effect} could apply, whatever its conditions say. */
+    private static void addPossible(CardEffect effect, List<CardEffect> possible) {
+        switch (effect) {
+            case ConditionalEffect conditional -> addPossible(conditional.wrapped(), possible);
+            case EnchantedPermanentConditionalEffect conditional -> {
+                if (conditional.ifMatch() != null) addPossible(conditional.ifMatch(), possible);
+                if (conditional.ifNotMatch() != null) addPossible(conditional.ifNotMatch(), possible);
+            }
+            case SequenceEffect sequence -> sequence.steps().forEach(step -> addPossible(step, possible));
+            default -> possible.add(effect);
+        }
+    }
+
     private <T extends CardEffect> List<InForce<T>> inForce(GameData gameData, UUID playerId, Class<T> type) {
         List<InForce<T>> found = new ArrayList<>();
         List<GameQueryService.ActiveStaticEffect<T>> own = own(gameData, playerId, type);
@@ -231,14 +256,14 @@ public class StaticAbilitiesInForce {
             Emblem emblem = emblems.get(i);
             if (playerId == null || playerId.equals(emblem.controllerId())) {
                 addOfCommandZone(gameData, emblem.sourceCard(), null, emblem.staticEffects(), emblem.controllerId(),
-                        type, "emblem-" + i, emblem.source(), found);
+                        type, "emblem-" + i, emblem.timestamp(), emblem.source(), found);
             }
         }
         if (gameData.planechase != null && (playerId == null || playerId.equals(gameData.planechase.controllerId))) {
             for (PlanarObject plane : gameData.planechase.faceUp) {
                 if (plane.getCard().getStaticEffectTypes().mayHold(type)) {
                     addOfCommandZone(gameData, plane.getCard(), plane.getId(), plane.getCard().getStaticEffects(),
-                            gameData.planechase.controllerId, type, plane.getId().toString(),
+                            gameData.planechase.controllerId, type, plane.getId().toString(), plane.getTimestamp(),
                             GameText.plain(plane.getCard().getName()), found);
                 }
             }
@@ -260,14 +285,14 @@ public class StaticAbilitiesInForce {
                                                      List<T> effects, Class<T> type, List<InForce<T>> found) {
         for (int i = 0; i < effects.size(); i++) {
             found.add(new InForce<>(effects.get(i), permanent, permanent.getCard(), permanent.getId(), controllerId,
-                    key(permanent.getId().toString(), type, i),
+                    key(permanent.getId().toString(), type, i), permanent.getTimestamp(),
                     GameText.of(FaceDownVisibility.ref(gameData, permanent))));
         }
     }
 
     private <T extends CardEffect> void addOfCommandZone(GameData gameData, Card card, UUID sourceId,
                                                          List<CardEffect> effects, UUID controllerId, Class<T> type, String sourceKey,
-                                                         GameText source, List<InForce<T>> found) {
+                                                         long timestamp, GameText source, List<InForce<T>> found) {
         List<CardEffect> active = new ArrayList<>();
         for (CardEffect effect : effects) {
             addActive(gameData, null, card, controllerId, effect, active);
@@ -275,7 +300,8 @@ public class StaticAbilitiesInForce {
         List<T> ofType = new ArrayList<>();
         addOfType(active, type, ofType);
         for (int i = 0; i < ofType.size(); i++) {
-            found.add(new InForce<>(ofType.get(i), null, card, sourceId, controllerId, key(sourceKey, type, i), source));
+            found.add(new InForce<>(ofType.get(i), null, card, sourceId, controllerId, key(sourceKey, type, i),
+                    timestamp, source));
         }
     }
 
@@ -406,6 +432,9 @@ public class StaticAbilitiesInForce {
                 permanent.getId(), LosesStaticAbilitiesEffect.class)) {
             Class<? extends CardEffect> lost = ((LosesStaticAbilitiesEffect) loss.effect()).effectType();
             active.removeIf(effect -> effect.getClass() == lost);
+        }
+        if (CombatHelper.hasLostPrintedLandwalk(gameData, permanent)) {
+            active.removeIf(CharacteristicState::isLandwalk);
         }
         return active;
     }

@@ -37,7 +37,7 @@ class AzusasManyJourneysTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.playLand(player1, 0);
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(3);
         assertThatThrownBy(() -> harness.playLand(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
