@@ -19,7 +19,8 @@ public class ReduceNonHandSpellCastCostEffectHandler implements CostModification
 
     @Override
     public int modifyCost(CostModificationContext context, CardEffect effect, CostModificationSource source) {
-        if (context.sourceZone() == null || context.sourceZone() == Zone.HAND
+        boolean fromOwnHand = context.sourceZone() == Zone.HAND && !context.fromAnotherPlayersHand();
+        if (context.sourceZone() == null || fromOwnHand
                 || !source.controlledBy(context.castingPlayerId())) {
             return 0;
         }

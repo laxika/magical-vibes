@@ -495,13 +495,14 @@ public class CastingCostService {
                     handLeft.remove(handIndex);
                     return gameQueryService.withHand(gameData, handOwnerId, handLeft,
                             () -> castCostModifierOffHand(gameData, playerId, card, snapshot, flashbackCost, xValue,
-                                    false, Zone.HAND, castFaceDown, collectEvidenceCostPaid, kicked, paidManaCost,
-                                    changeOutsideModifiers));
+                                    false, Zone.HAND, !handOwnerId.equals(playerId), castFaceDown,
+                                    collectEvidenceCostPaid, kicked, paidManaCost, changeOutsideModifiers));
                 }
             }
         }
         return castCostModifierOffHand(gameData, playerId, card, snapshot, flashbackCost, xValue, plottingFromHand,
-                sourceZone, castFaceDown, collectEvidenceCostPaid, kicked, paidManaCost, changeOutsideModifiers);
+                sourceZone, gameData.castSourceOf(playerId).isAnotherPlayersHand(playerId), castFaceDown,
+                collectEvidenceCostPaid, kicked, paidManaCost, changeOutsideModifiers);
     }
 
     private static int findPhysicalCardIndex(List<Card> cards, Card spell) {
@@ -523,8 +524,8 @@ public class CastingCostService {
     private int castCostModifierOffHand(
             GameData gameData, UUID playerId, Card card, CostModifierSnapshot snapshot,
             boolean flashbackCost, int xValue, boolean plottingFromHand, Zone sourceZone,
-            boolean castFaceDown, boolean collectEvidenceCostPaid, boolean kicked, String paidManaCost,
-            int changeOutsideModifiers) {
+            boolean fromAnotherPlayersHand, boolean castFaceDown, boolean collectEvidenceCostPaid, boolean kicked,
+            String paidManaCost, int changeOutsideModifiers) {
         // CR 708.4: a cost change applies to a face-down spell by its face-down characteristics, so a tax on white
         // spells (Gloom) doesn't apply to a white morph card cast face down.
         Card spell = castFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card;
@@ -532,7 +533,7 @@ public class CastingCostService {
                 flashbackCost, xValue, plottingFromHand,
                 gameData.castSourceOf(playerId) instanceof CastSource.Command ? Zone.COMMAND : sourceZone, castFaceDown,
                 collectEvidenceCostPaid, kicked, null, false, List.of(), gameData.castCostMinimumManaOffset(),
-                paidManaCost);
+                paidManaCost, fromAnotherPlayersHand);
         GenericCostChange change = determined(gameData, () -> genericCostChange(gameData, playerId, card, snapshot,
                         context), "generic", playerId, card.getId(), flashbackCost, xValue, plottingFromHand, sourceZone,
                 castFaceDown, collectEvidenceCostPaid, kicked);

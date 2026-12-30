@@ -13,13 +13,16 @@ import java.util.UUID;
  * {@code paidManaCost} is the mana of the cost the cast pays rather than its mana cost (an alternative
  * cost, "" for one without mana or a cast without paying its mana cost), or null when it pays its
  * mana cost: a modifier reading the cost the total starts from (a minimum total cost) reads it.
+ * {@code fromAnotherPlayersHand} tells a card in another player's hand, whose {@code sourceZone} is a hand too, from
+ * one cast from the caster's own.
  */
 public record CostModificationContext(GameData gameData, UUID castingPlayerId, Card spell,
                                       boolean flashbackCost, int xValue, boolean plottingFromHand,
                                       Zone sourceZone, boolean castFaceDown,
                                       boolean collectEvidenceCostPaid, boolean kicked,
                                       UUID turnFaceUpPermanentId, boolean blitzCost,
-                                      List<UUID> targetIds, int minimumManaOffset, String paidManaCost) {
+                                      List<UUID> targetIds, int minimumManaOffset, String paidManaCost,
+                                      boolean fromAnotherPlayersHand) {
 
     public CostModificationContext(GameData gameData, UUID castingPlayerId, Card spell,
                                    boolean flashbackCost, int xValue, boolean plottingFromHand,
@@ -29,7 +32,7 @@ public record CostModificationContext(GameData gameData, UUID castingPlayerId, C
                                    List<UUID> targetIds, int minimumManaOffset) {
         this(gameData, castingPlayerId, spell, flashbackCost, xValue, plottingFromHand, sourceZone,
                 castFaceDown, collectEvidenceCostPaid, kicked, turnFaceUpPermanentId, blitzCost,
-                targetIds, minimumManaOffset, null);
+                targetIds, minimumManaOffset, null, false);
     }
 
     public CostModificationContext(GameData gameData, UUID castingPlayerId, Card spell,
