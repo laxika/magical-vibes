@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.TerrorOfThePeaks;
+import com.github.laxika.magicalvibes.cards.d.DuelForDominance;
 import com.github.laxika.magicalvibes.cards.k.KrrikSonOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.s.SilvergillMentor;
 import com.github.laxika.magicalvibes.cards.w.WebOfLifeAndDestiny;
@@ -4846,6 +4848,44 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.stack).anyMatch(entry -> entry.getCard() == bond && entry.getXValue() == 5);
             // Four {R} for 12 life, and 5 life for X.
             assertThat(gameData.getLife(aiPlayer.getId())).isEqualTo(2);
+        }
+    }
+
+    @Test
+    @CardUsed({DuelForDominance.class, Forest.class, GrizzlyBears.class, TerrorOfThePeaks.class})
+    @DisplayName("Does not begin Duel for Dominance at Terror of the Peaks without the 3 life targeting it costs")
+    void doesNotTargetTerrorOfThePeaksWithoutTheLife() {
+        for (int life : List.of(2, 3)) {
+            GameTestHarness harness = new GameTestHarness();
+            harness.skipMulligan();
+            Player aiPlayer = harness.getPlayer1();
+            GameData gameData = harness.getGameData();
+            harness.addToBattlefield(aiPlayer, new Forest());
+            harness.addToBattlefield(aiPlayer, new Forest());
+            harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+            harness.addToBattlefield(harness.getPlayer2(), new TerrorOfThePeaks());
+            DuelForDominance duel = new DuelForDominance();
+            harness.setHand(aiPlayer, List.of(duel));
+            harness.setLife(aiPlayer, life);
+            harness.forceActivePlayer(aiPlayer);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            RandomAiDecisionEngine engine = createEngine(harness, aiPlayer, new Random(0));
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+            if (life < 3) {
+                assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(duel);
+                assertThat(gameData.getLife(aiPlayer.getId())).isEqualTo(life);
+            } else {
+                assertThat(gameData.playerHands.get(aiPlayer.getId())).isEmpty();
+                assertThat(gameData.getLife(aiPlayer.getId())).isZero();
+            }
         }
     }
 

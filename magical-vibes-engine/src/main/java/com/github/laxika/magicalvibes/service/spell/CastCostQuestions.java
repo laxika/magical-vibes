@@ -83,6 +83,7 @@ import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.service.cost.OptionCosts;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -119,6 +120,7 @@ public class CastCostQuestions {
 
     @Autowired @Lazy private AdditionalSpellCostService additionalSpellCostService;
     @Autowired @Lazy private CastingCostService castingCostService;
+    @Autowired @Lazy private OptionCosts optionCosts;
     @Autowired @Lazy private CastPayability castPayability;
     @Autowired @Lazy private CastCosts castCosts;
     @Autowired @Lazy private CastTargetSupport castTargetSupport;
@@ -1434,8 +1436,8 @@ public class CastCostQuestions {
      * its own costs let its caster give up, delve, convoke and improvise. A mana side of an additional cost it hasn't
      * announced is owed when nothing else could pay that cost ({@link #unannouncedMana}). Not payable without a mana
      * cost (CR 118.6), unless something else is paid instead of it, nor when its caster doesn't have the life its
-     * targets cost (CR 119.4). A cast whose mode chooses a modal double-faced card's back face is priced as that face
-     * (CR 712.8c), and one that chooses a land plays it, which costs nothing (CR 305.1).
+     * costs and its targets take ({@link #hasLeastLife}). A cast whose mode chooses a modal double-faced card's back
+     * face is priced as that face (CR 712.8c), and one that chooses a land plays it, which costs nothing (CR 305.1).
      */
     public boolean payableFrom(GameData gameData, UUID playerId, Cast announced, ManaPool pool) {
         Cast cast = withFaceChosen(announced);
@@ -1445,8 +1447,7 @@ public class CastCostQuestions {
         }
         Zone zone = cast.zone() == null ? Zone.HAND : cast.zone();
         if (paidManaCost(gameData, playerId, cast) == null && ownManaCost(gameData, playerId, cast) == null
-                || face.getAdditionalLifeCostPerTarget() * chosenTargets(cast.request()).size()
-                > gameData.getLife(playerId)) {
+                || !hasLeastLife(gameData, playerId, cast)) {
             return false;
         }
         TotalCost total = leastTotalCost(gameData, playerId, cast);
@@ -1507,6 +1508,22 @@ public class CastCostQuestions {
      * alternative cost's, and what its targets cost.
      */
     private int leastLife(GameData gameData, UUID playerId, Cast cast) {
+        return leastLifePayments(gameData, playerId, cast).stream().mapToInt(Integer::intValue).sum();
+    }
+
+    /**
+     * Whether {@code playerId} has the life for each of the {@link #leastLifePayments} of {@code cast} and for all of
+     * them together (CR 119.4), less those something is sacrificed for instead ({@link OptionCosts#lifeTaken}).
+     */
+    private boolean hasLeastLife(GameData gameData, UUID playerId, Cast cast) {
+        List<Integer> payments = leastLifePayments(gameData, playerId, cast);
+        return payments.stream().allMatch(life -> optionCosts.hasLife(gameData, playerId, life))
+                && (payments.size() < 2
+                || optionCosts.hasLife(gameData, playerId, optionCosts.lifeTaken(gameData, playerId, payments)));
+    }
+
+    /** The separate life payments {@link #leastLife} adds up, those of no life left out. */
+    private List<Integer> leastLifePayments(GameData gameData, UUID playerId, Cast cast) {
         Card face = cast.face();
         CastRequest request = cast.request();
         int x = CastAnnouncer.announcedX(cast.physicalCard(), face, request);
@@ -1514,8 +1531,10 @@ public class CastCostQuestions {
         Map<Integer, Integer> sides = costs.stream().noneMatch(AnyOfCost.class::isInstance) ? Map.of()
                 : CastCosts.additionalObjects(castCosts.additionalCosts(gameData, playerId, face),
                 request.costPayments()).sides();
-        int life = face.getAdditionalLifeCostPerTarget() * chosenTargets(request).size()
-                + castingCostService.getTargetingLifeTax(gameData, playerId, request.targetId(), request.targetIds());
+        List<UUID> targets = chosenTargets(request);
+        List<Integer> payments = new ArrayList<>();
+        payments.add(face.getAdditionalLifeCostPerTarget() * targets.size());
+        payments.add(castingCostService.getTargetingLifeTax(gameData, playerId, request.targetId(), targets));
         for (int position = 0; position < costs.size(); position++) {
             CardEffect cost = costs.get(position);
             if (cost instanceof AnyOfCost anyOf) {
@@ -1523,26 +1542,27 @@ public class CastCostQuestions {
                         : lifeSideOwed(gameData, playerId, face, anyOf);
             }
             if (cost instanceof PayLifeCost paid) {
-                life += Math.max(0, paid.amount() instanceof Fixed(int amount) ? amount
+                payments.add(paid.amount() instanceof Fixed(int amount) ? amount
                         : amountEvaluationService.evaluateCost(gameData, paid.amount(), playerId, null, x));
             }
         }
         KickerEffect kicker = request.kicked() ? gameData.kickerOf(face) : null;
         if (kicker != null && kicker.hasLifeCost()) {
-            life += kicker.lifeCost().fixedAmount();
+            payments.add(kicker.lifeCost().fixedAmount());
         }
         BuybackEffect buyback = request.buyback() ? CastCosts.buybackOf(face) : null;
         if (buyback != null && buyback.hasLifeCost()) {
-            life += buyback.lifeCost().fixedAmount();
+            payments.add(buyback.lifeCost().fixedAmount());
         }
         HandAlternativeCost alternative = cast.alternative();
         if (alternative != null && alternative.cast() != null) {
-            life += alternative.cast().life();
+            payments.add(alternative.cast().life());
         }
         if (alternative != null && alternative.nonManaCost() instanceof PayLifeEqualToSpellManaValueCost) {
-            life += gameData.manaValueOf(face);
+            payments.add(gameData.manaValueOf(face));
         }
-        return life;
+        payments.removeIf(life -> life <= 0);
+        return payments;
     }
 
     /** The life side of {@code cost}, not announced yet, when its caster can pay it and no side taking objects. */

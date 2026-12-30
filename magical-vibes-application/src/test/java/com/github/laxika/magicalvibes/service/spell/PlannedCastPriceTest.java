@@ -134,6 +134,49 @@ class PlannedCastPriceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({Shock.class, GrizzlyBears.class, TerrorOfThePeaks.class})
+        @DisplayName("Needs the life the planned target costs, all of it but no more")
+        void targetLifeTax() {
+            Card shock = inHand(new Shock());
+            UUID terror = harness.addToBattlefieldAndReturn(player2, new TerrorOfThePeaks()).getId();
+            UUID bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
+
+            harness.setLife(player1, 2);
+            assertThat(payable(shock, CastRequest.builder().targetId(terror), mana(ManaColor.RED, 1))).isFalse();
+            assertThat(payable(shock, CastRequest.builder().targetId(bears), mana(ManaColor.RED, 1))).isTrue();
+            harness.setLife(player1, 3);
+            assertThat(payable(shock, CastRequest.builder().targetId(terror), mana(ManaColor.RED, 1))).isTrue();
+        }
+
+        @Test
+        @CardUsed({ArcLightning.class, GrizzlyBears.class, TerrorOfThePeaks.class})
+        @DisplayName("Needs the life a target its damage is divided among costs")
+        void dividedDamageLifeTax() {
+            Card volley = inHand(new ArcLightning());
+            UUID terror = harness.addToBattlefieldAndReturn(player2, new TerrorOfThePeaks()).getId();
+            UUID bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
+            CastRequest.Builder divided = CastRequest.builder().damageAssignments(Map.of(bears, 1, terror, 2));
+
+            harness.setLife(player1, 2);
+            assertThat(payable(volley, divided, mana(ManaColor.RED, 3))).isFalse();
+            harness.setLife(player1, 3);
+            assertThat(payable(volley, divided, mana(ManaColor.RED, 3))).isTrue();
+        }
+
+        @Test
+        @CardUsed({BitterTriumph.class, TerrorOfThePeaks.class})
+        @DisplayName("Needs the life of its additional cost and that of its target together")
+        void additionalLifeCostBesideTargetLifeTax() {
+            Card triumph = inHand(new BitterTriumph());
+            UUID terror = harness.addToBattlefieldAndReturn(player2, new TerrorOfThePeaks()).getId();
+
+            harness.setLife(player1, 5);
+            assertThat(payable(triumph, CastRequest.builder().targetId(terror), mana(ManaColor.BLACK, 2))).isFalse();
+            harness.setLife(player1, 6);
+            assertThat(payable(triumph, CastRequest.builder().targetId(terror), mana(ManaColor.BLACK, 2))).isTrue();
+        }
+
+        @Test
         @DisplayName("Counts the mana the planned modes of a spree spell cost")
         void spreeModes() {
             Card steps = inHand(new ThreeStepsAhead());

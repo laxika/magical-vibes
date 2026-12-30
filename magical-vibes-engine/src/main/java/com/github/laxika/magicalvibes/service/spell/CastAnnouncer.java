@@ -2905,8 +2905,8 @@ public class CastAnnouncer {
         int x = Math.max(question.least(), question.most());
         while (x >= question.least() && !castCostQuestions.payableFrom(gameData, playerId,
                 cast.with(withX(cast.request(), x, question.modalX())), pool)) {
-            // Only mana makes a smaller X cheaper.
-            x = question.mana() == null ? -1 : x - 1;
+            // Only mana or life makes a smaller X cheaper.
+            x = question.mana() == null && !question.life() ? -1 : x - 1;
         }
         return OptionalInt.of(x < question.least() ? -1 : x);
     }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.TerrorOfThePeaks;
 import com.github.laxika.magicalvibes.cards.t.TreasonousOgre;
 import com.github.laxika.magicalvibes.cards.b.BondOfAgony;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
@@ -4294,6 +4295,33 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
                 .filteredOn(permanent -> permanent.getCard().hasType(CardType.LAND))
                 .allMatch(permanent -> !permanent.isTapped());
+    }
+
+    @Test
+    @CardUsed({Pacifism.class, TerrorOfThePeaks.class})
+    @DisplayName("Medium AI does not cast at a creature whose targeting life cost it can't pay, and does once it can")
+    void castsAtTerrorOfThePeaksOnlyWithTheLifeForIt() {
+        giveAiPriority();
+        giveAiPlains(2);
+        harness.addToBattlefield(human, new TerrorOfThePeaks());
+        Pacifism pacifism = new Pacifism();
+        harness.setHand(aiPlayer, List.of(pacifism));
+        harness.setLife(aiPlayer, 2);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(pacifism);
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+
+        harness.setLife(aiPlayer, 20);
+        harness.clearPriorityPassed();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == pacifism);
+        assertThat(gd.getLife(aiPlayer.getId())).isEqualTo(17);
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.TerrorOfThePeaks;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
@@ -4049,6 +4051,38 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().hasType(CardType.LAND))
                 .allMatch(permanent -> !permanent.isTapped());
+    }
+
+    @Test
+    @CardUsed({Pacifism.class, TerrorOfThePeaks.class})
+    @DisplayName("Hard AI does not cast at a creature whose targeting life cost it can't pay, and does once it can")
+    void castsAtTerrorOfThePeaksOnlyWithTheLifeForIt() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < 2; i++) {
+            harness.addToBattlefield(player1, plains());
+        }
+        harness.addToBattlefield(player2, new TerrorOfThePeaks());
+        Pacifism pacifism = new Pacifism();
+        harness.setHand(player1, List.of(pacifism));
+        harness.setLife(player1, 2);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(pacifism);
+        assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isTapped);
+
+        harness.setLife(player1, 20);
+        harness.clearPriorityPassed();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == pacifism);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(17);
     }
 
     @Test
