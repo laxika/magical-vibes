@@ -340,7 +340,8 @@ public class PermanentRemovalService {
             if (intent.toGraveyard()) {
                 snapshotEffectiveSubtypes(gameData, target);
             }
-            boolean deathTriggersSuppressed = gameQueryService.areCreatureDeathTriggersSuppressed(gameData, target);
+            boolean deathTriggersSuppressed = gameQueryService.triggerCounts()
+                    .areCreatureDeathTriggersSuppressed(gameData, target);
             Optional<RemovedPermanentInfo> removed =
                     removeFromBattlefield(gameData, target, leavesFor);
             if (removed.isEmpty()) {
@@ -1217,7 +1218,8 @@ public class PermanentRemovalService {
                     }
                 }
                 List<TriggeredAbility> grantedZoneChangeAbilities = grantedZoneChangeAbilities(gameData, target);
-                boolean deathTriggersSuppressed = gameQueryService.areCreatureDeathTriggersSuppressed(gameData, target);
+                boolean deathTriggersSuppressed = gameQueryService.triggerCounts()
+                        .areCreatureDeathTriggersSuppressed(gameData, target);
                 battlefield.remove(target);
                 ZoneChangeCounterSupport.preserve(gameData, target);
                 preserveBlockedStatusWhenBlockerLeaves(gameData, target);

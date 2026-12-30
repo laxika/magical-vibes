@@ -173,7 +173,7 @@ class StaticEffectsInForceTest extends BaseCardTest {
     }
 
     private int additionalTargetTriggers(Permanent creature) {
-        return gqs.countAdditionalTriggeredAbilityTriggersForAllyCreatureBecomesTarget(
+        return gqs.triggerCounts().countAdditionalTriggeredAbilityTriggersForAllyCreatureBecomesTarget(
                 gd, player1.getId(), creature, creature);
     }
 

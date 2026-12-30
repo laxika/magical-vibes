@@ -546,7 +546,8 @@ public class TriggeredAbilityStackService extends StackDoor {
             return false;
         }
         if (request.cause() instanceof TriggerCause.Entered && request.sourcePermanent() != null
-                && gameQueryService.areOpponentPermanentETBTriggersSuppressed(gameData, request.controllerId())) {
+                && gameQueryService.triggerCounts()
+                        .areOpponentPermanentETBTriggersSuppressed(gameData, request.controllerId())) {
             // "Permanents entering the battlefield don't cause abilities of permanents your opponents control to
             // trigger" (Elesh Norn, Mother of Machines).
             return false;
@@ -557,8 +558,8 @@ public class TriggeredAbilityStackService extends StackDoor {
         }
         int copies = options.limit() == TriggerLimit.ONCE_EACH_TURN ? 1
                 : request.sourcePermanent() == null ? 1 + emblemAdditionalTriggers(gameData, request)
-                : 1 + gameQueryService.countAdditionalTriggeredAbilityTriggers(gameData, request.controllerId(),
-                        request.sourcePermanent(), request.attackCaused(), request.cause())
+                : 1 + gameQueryService.triggerCounts().countAdditionalTriggeredAbilityTriggers(gameData,
+                        request.controllerId(), request.sourcePermanent(), request.attackCaused(), request.cause())
                 + eventAdditionalTriggers(gameData, request);
         if (first.randomMode() == null) {
             router.route(first.effects(), copies, null);
@@ -803,12 +804,13 @@ public class TriggeredAbilityStackService extends StackDoor {
     private int eventAdditionalTriggers(GameData gameData, TriggeredAbilityRequest request) {
         int additional = 0;
         if (request.cause() instanceof TriggerCause.Entered entering) {
-            additional += gameQueryService.countETBExtraTriggers(gameData, request.controllerId(),
+            additional += gameQueryService.triggerCounts().countETBExtraTriggers(gameData, request.controllerId(),
                     entering.enteringControllerId(), entering.enteringCard());
         }
         if (request.creatureDying()) {
-            additional += gameQueryService.countAdditionalCreatureDeathTriggeredAbilityTriggers(gameData,
-                    request.controllerId(), request.sourcePermanent());
+            additional += gameQueryService.triggerCounts()
+                    .countAdditionalCreatureDeathTriggeredAbilityTriggers(gameData, request.controllerId(),
+                            request.sourcePermanent());
         }
         return additional;
     }
@@ -820,8 +822,8 @@ public class TriggeredAbilityStackService extends StackDoor {
      */
     private int emblemAdditionalTriggers(GameData gameData, TriggeredAbilityRequest request) {
         return request.emblemAbility() && request.creatureDying()
-                ? gameQueryService.countAdditionalCreatureDeathTriggeredAbilityTriggersForEmblem(gameData,
-                request.controllerId()) : 0;
+                ? gameQueryService.triggerCounts()
+                .countAdditionalCreatureDeathTriggeredAbilityTriggersForEmblem(gameData, request.controllerId()) : 0;
     }
 
     /**

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.service.battlefield.TriggerCounts;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceKind;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -138,6 +139,8 @@ class TriggeredAbilityStackServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(gameQueryService.triggerCounts())
+                .thenReturn(org.mockito.Mockito.mock(TriggerCounts.class));
         stackService = new TriggeredAbilityStackService(conditionEvaluationService, gameQueryService,
                 gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), targetTriggers, amountEvaluationService,
                 predicateEvaluationService, triggerTargetCollector);
@@ -878,7 +881,7 @@ class TriggeredAbilityStackServiceTest {
         Card card = createCreature("Blocker", 1, 1);
         Permanent blocker = new Permanent(card);
         Permanent attacker = new Permanent(createCreature("Attacker", 2, 2));
-        when(gameQueryService.countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, blocker, false, null))
+        when(gameQueryService.triggerCounts().countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, blocker, false, null))
                 .thenReturn(1);
 
         stackService.put(gd, blockRequest(new TriggeredAbility(Triggers.blocks(), new GainLifeEffect(1)),
@@ -1135,7 +1138,7 @@ class TriggeredAbilityStackServiceTest {
         stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.attacks(), new GainLifeEffect(1)), card,
                 creature).causedByAttack().withCause(event));
 
-        verify(gameQueryService).countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, creature, true, event);
+        verify(gameQueryService.triggerCounts()).countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, creature, true, event);
     }
 
     @Test
@@ -1312,7 +1315,7 @@ class TriggeredAbilityStackServiceTest {
                 "watch", ConditionContext.forPermanent(watcher, PLAYER1_ID),
                 TriggeredAbilityRequest.TriggerRecord.NONE).withCause(event));
 
-        verify(gameQueryService).countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, watcher, false, event);
+        verify(gameQueryService.triggerCounts()).countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, watcher, false, event);
     }
 
     @Test
@@ -1332,7 +1335,7 @@ class TriggeredAbilityStackServiceTest {
             assertThat(entry.getTargetId()).isEqualTo(PLAYER1_ID);
             assertThat(entry.isNonTargeting()).isTrue();
         });
-        verify(gameQueryService, never()).countAdditionalTriggeredAbilityTriggers(any(), any(), any(),
+        verify(gameQueryService.triggerCounts(), never()).countAdditionalTriggeredAbilityTriggers(any(), any(), any(),
                 org.mockito.ArgumentMatchers.anyBoolean(), any());
     }
 
@@ -1370,7 +1373,7 @@ class TriggeredAbilityStackServiceTest {
     void manaAbilityResolvesAtOnceForEachTimeItTriggers() {
         Card card = createCreature("Mana Grower", 1, 1);
         Permanent grower = new Permanent(card);
-        when(gameQueryService.countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, grower, false, null))
+        when(gameQueryService.triggerCounts().countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, grower, false, null))
                 .thenReturn(1);
         List<StackEntry> resolved = new ArrayList<>();
 
@@ -1546,7 +1549,7 @@ class TriggeredAbilityStackServiceTest {
         Card entering = createCreature("Newcomer", 1, 1);
         Permanent watcher = new Permanent(card);
         Permanent newcomer = new Permanent(entering);
-        when(gameQueryService.areOpponentPermanentETBTriggersSuppressed(gd, PLAYER1_ID)).thenReturn(true);
+        when(gameQueryService.triggerCounts().areOpponentPermanentETBTriggersSuppressed(gd, PLAYER1_ID)).thenReturn(true);
 
         boolean triggered = stackService.put(gd, new TriggeredAbilityRequest(new TriggeredAbility(
                 Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL), new GainLifeEffect(1)), card,

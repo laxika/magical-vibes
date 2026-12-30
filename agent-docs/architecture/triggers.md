@@ -621,7 +621,7 @@ never builds an entry.
 1. Judge the intervening "if" and wrap each effect (CR 603.4), except an event fact and a mode chosen as it
    triggers (the card writes the "if" into each mode: Jin Sakai); `TriggeringSpellMatches` uses the context's spell.
    Check and mark the limit (CR 603.2h; `limitCreatureId` per creature). Count additional triggers
-   (`countAdditionalTriggeredAbilityTriggers`), one object each (CR 603.3), unless it triggers only once each turn.
+   (`TriggerCounts.countAdditionalTriggeredAbilityTriggers`), one object each (CR 603.3), unless it triggers only once each turn.
 2. Build one entry of the effects as written ("you may" stays, CR 603.5), with the granting permanent, the ability's own
    target filter and `isTriggeredBySourceAttacking`.
 3. Stamp the record whatever the effects are; aim an effect that acts only on a spell or ability at the record's
@@ -1047,7 +1047,8 @@ entry versions.
 
 ## Doublers: `TriggerCause`
 
-The door counts "triggers an additional time" effects (CR 603.2d) from the request's `TriggerCause` (`withCause`):
+The door counts "triggers an additional time" effects (CR 603.2d) from the request's `TriggerCause` (`withCause`), through
+`TriggerCounts` (`GameQueryService.triggerCounts()`), which also says when an event causes no abilities to trigger:
 `Entered` (Panharmonicon), `CreatureDied` (with `withCreatureDying()`, Teysa Karlov), `BecameTarget` (Valiant Emberkin),
 `SpellCastOrCopied` (instant or sorcery), `TurnedFaceUp`, `Drew` and `Damage` (combat damage to a player, one for each
 source, and the permanents dealt damage), the permanents it names looked up as it counts. Attack-caused abilities carry

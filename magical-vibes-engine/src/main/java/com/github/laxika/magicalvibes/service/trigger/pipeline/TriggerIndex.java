@@ -342,7 +342,7 @@ public class TriggerIndex {
      */
     public boolean entryCausesNoTriggers(GameData gameData, ZoneChangeEvent event) {
         return event.to() == Zone.BATTLEFIELD
-                && gameQueryService.areArtifactOrCreatureETBTriggersSuppressed(gameData, event.card());
+                && gameQueryService.triggerCounts().areArtifactOrCreatureETBTriggersSuppressed(gameData, event.card());
     }
 
     /** The cards that entered the battlefield in {@code batch}. */

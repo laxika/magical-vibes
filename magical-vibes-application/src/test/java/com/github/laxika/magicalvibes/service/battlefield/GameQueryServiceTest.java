@@ -132,6 +132,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDoesNotCauseLifeLossEffect;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.service.cast.CastGrants;
+import com.github.laxika.magicalvibes.service.battlefield.TriggerCounts;
 import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.combat.CombatTaxes;
@@ -294,6 +295,8 @@ class GameQueryServiceTest {
         AmountEvaluationService amountEvaluationService = new AmountEvaluationService(evaluator, gqs);
         ReflectionTestUtils.setField(gqs, "amountEvaluationService", amountEvaluationService);
         ReflectionTestUtils.setField(gqs, "castGrants", new CastGrants(gqs, evaluator, amountEvaluationService));
+        ReflectionTestUtils.setField(gqs, "triggerCounts",
+                new TriggerCounts(gqs, conditionEvaluationService, evaluator));
         ReflectionTestUtils.setField(gqs, "protectionRules",
                 new ProtectionRules(gqs, layerSystemService, evaluator));
         ReflectionTestUtils.setField(gqs, "counterReplacements",

@@ -152,11 +152,13 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
      */
     private boolean entryCausesTriggers(GameData gameData, StackEntry entry, List<Permanent> entered) {
         if (entered.isEmpty() || (gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) != null
-                && gameQueryService.areOpponentPermanentETBTriggersSuppressed(gameData, entry.getControllerId()))) {
+                && gameQueryService.triggerCounts()
+                        .areOpponentPermanentETBTriggersSuppressed(gameData, entry.getControllerId()))) {
             return false;
         }
         return entered.stream().anyMatch(permanent ->
-                !gameQueryService.areArtifactOrCreatureETBTriggersSuppressed(gameData, permanent.getCard()));
+                !gameQueryService.triggerCounts()
+                        .areArtifactOrCreatureETBTriggersSuppressed(gameData, permanent.getCard()));
     }
 
     /**

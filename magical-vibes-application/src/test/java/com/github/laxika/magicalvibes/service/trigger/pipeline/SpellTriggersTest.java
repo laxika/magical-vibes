@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
+import com.github.laxika.magicalvibes.service.battlefield.TriggerCounts;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -157,6 +158,8 @@ class SpellTriggersTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(gameQueryService.triggerCounts())
+                .thenReturn(org.mockito.Mockito.mock(TriggerCounts.class));
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
         lenient().when(gameQueryService.castGrants()).thenReturn(castGrants);

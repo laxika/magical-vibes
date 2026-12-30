@@ -105,6 +105,7 @@ class CardImmutabilityArchTest {
             "ActivatedAbilityExecutionService", // records effective keywords on a fresh runtime copy of the sacrificed equipment
             "BattlefieldPlacementService", // as-enters characteristics, Mystic Reflection and token-Aura mana cost on fresh runtime copies
             "GameQueryService", // effective-characteristics and chosen-X snapshots on fresh runtime copies
+            "TriggerCounts", // effective types and subtypes of an entering permanent on a fresh runtime copy
             "MutationSupport", // assembles the fresh merged card and token-status copies for mutate
             "PermanentRemovalService", // last-known-information snapshots on fresh runtime copies
             "CastingPermissionService", // assembles fresh face-down spell characteristics

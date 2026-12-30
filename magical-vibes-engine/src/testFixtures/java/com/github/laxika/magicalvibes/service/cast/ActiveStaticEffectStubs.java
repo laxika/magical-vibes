@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.cast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.service.battlefield.TriggerCounts;
 import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers;
@@ -26,8 +27,8 @@ import static org.mockito.Mockito.lenient;
  * Gives a mocked {@link GameQueryService} a real {@link StaticAbilitiesInForce} over it, so static abilities are read as
  * the application reads them. No permanent is granted an ability, and none has lost its own, unless a test stubs it
  * ({@code hasLostPrintedAbilities}). The other services it hands out ({@link CastGrants}, {@link CombatTaxes},
- * {@link DamageModifiers}, {@link CounterReplacements}, {@link ProtectionRules}) are mocks: a test stubs what it needs
- * of them.
+ * {@link DamageModifiers}, {@link CounterReplacements}, {@link ProtectionRules}, {@link TriggerCounts}) are mocks: a
+ * test stubs what it needs of them.
  */
 public final class ActiveStaticEffectStubs {
 
@@ -45,6 +46,7 @@ public final class ActiveStaticEffectStubs {
         // Stubbed without calling the mock, which may answer already.
         lenient().doReturn(staticAbilitiesInForce).when(gameQueryService).staticAbilitiesInForce();
         lenient().doReturn(Mockito.mock(CastGrants.class)).when(gameQueryService).castGrants();
+        lenient().doReturn(Mockito.mock(TriggerCounts.class)).when(gameQueryService).triggerCounts();
         lenient().doReturn(Mockito.mock(ProtectionRules.class)).when(gameQueryService).protectionRules();
         lenient().doReturn(Mockito.mock(CounterReplacements.class)).when(gameQueryService).counterReplacements();
         lenient().doReturn(Mockito.mock(DamageModifiers.class)).when(gameQueryService).damageModifiers();

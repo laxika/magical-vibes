@@ -204,7 +204,7 @@ public class EtbTriggerService {
     }
 
     public void processFaceDownCreatureETBTriggers(GameData gameData, UUID controllerId, Card card) {
-        if (gameQueryService.areCreatureETBTriggersSuppressed(gameData, card)) {
+        if (gameQueryService.triggerCounts().areCreatureETBTriggersSuppressed(gameData, card)) {
             log.info("Game {} - {} ETB triggers suppressed (creature entering triggers disabled)", gameData.id, card.getName());
             return;
         }
@@ -331,7 +331,7 @@ public class EtbTriggerService {
             sagaChapterService.initializeSaga(gameData, enteringPermanent, enteringPermanent.getCard(), controllerId);
         }
 
-        if (gameQueryService.areArtifactOrCreatureETBTriggersSuppressed(gameData, card)) {
+        if (gameQueryService.triggerCounts().areArtifactOrCreatureETBTriggersSuppressed(gameData, card)) {
             log.info("Game {} - {} ETB triggers suppressed (entering permanent triggers disabled)",
                     gameData.id, card.getName());
             return;
@@ -339,7 +339,7 @@ public class EtbTriggerService {
 
         int stackSizeBeforeEntryAbilities = gameData.stack.size();
         int queuedBeforeEntryAbilities = gameData.pendingInteractions.size();
-        if (!gameQueryService.areOpponentPermanentETBTriggersSuppressed(gameData, controllerId)) {
+        if (!gameQueryService.triggerCounts().areOpponentPermanentETBTriggersSuppressed(gameData, controllerId)) {
             EtbEffectContext entryFacts = new EtbEffectContext(gameData, card, controllerId, wasCastFromHand,
                     kicked, enteringPermanent != null && enteringPermanent.isProwl(),
                     enteringPermanent != null && enteringPermanent.isMadness(),

@@ -122,7 +122,7 @@ class StaticAbilityReaderArchTest {
             Map.entry("the last-known abilities of a permanent that left, whose copy says whether it had lost them "
                     + "(CR 603.10a)", Set.of(
                     "BattlefieldMoveReplacements#collectFromDeparted",
-                    "GameQueryService#areCreatureDeathTriggersSuppressed",
+                    "TriggerCounts#areCreatureDeathTriggersSuppressed",
                     "PermanentCharacteristicPredicateEvaluator#keywordGrantedByAttachment",
                     "PermanentRemovalService#processRemovalCleanup",
                     "TriggerIndex#lookBackConditionalGrants")),
