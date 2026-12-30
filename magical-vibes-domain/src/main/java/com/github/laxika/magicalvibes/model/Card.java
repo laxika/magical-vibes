@@ -525,6 +525,20 @@ public class Card {
     }
 
     /**
+     * Creates an unfrozen copy of this card that is the physical card {@code physicalCard}: it has that card's id and
+     * owner, is a token or conjured only if that card is, and is no copy, whatever this card is.
+     */
+    public Card createRuntimeCopyAs(Card physicalCard) {
+        Card copy = new Card(this, physicalCard.id);
+        copy.ownerId = physicalCard.ownerId;
+        copy.token = physicalCard.token;
+        copy.tokenCard = physicalCard.tokenCard;
+        copy.conjured = physicalCard.conjured;
+        copy.copyScopeId = null;
+        return copy;
+    }
+
+    /**
      * Creates a mutable, fresh-identity duplicate for a conjure effect. The duplicate is a conjured
      * card, never a token, even when this card is a token or a token card.
      */

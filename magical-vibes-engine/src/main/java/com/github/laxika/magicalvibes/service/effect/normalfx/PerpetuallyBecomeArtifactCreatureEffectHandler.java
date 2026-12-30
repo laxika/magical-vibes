@@ -39,7 +39,16 @@ public class PerpetuallyBecomeArtifactCreatureEffectHandler implements NormalEff
 
     private void perpetuallyBecomeArtifactCreature(GameData gameData, Permanent target,
                                                    PerpetuallyBecomeArtifactCreatureEffect change) {
-        Card modifiedCard = target.getCard().createRuntimeCopy();
+        target.changePerpetually(card -> writeArtifactCreature(card, change));
+
+        gameLogService.append(gameData, GameLog.builder()
+                .card(target.getCard())
+                .text(" perpetually becomes an artifact creature with base power and toughness "
+                        + change.power() + "/" + change.toughness() + " and gains haste.")
+                .build());
+    }
+
+    private static void writeArtifactCreature(Card modifiedCard, PerpetuallyBecomeArtifactCreatureEffect change) {
         // CR 205.1b: "becomes an artifact creature" retains all of the object's prior card types.
         Set<CardType> retainedTypes = EnumSet.of(CardType.ARTIFACT);
         retainedTypes.add(modifiedCard.getType());
@@ -55,13 +64,5 @@ public class PerpetuallyBecomeArtifactCreatureEffectHandler implements NormalEff
                 : EnumSet.copyOf(modifiedCard.getKeywords());
         keywords.add(Keyword.HASTE);
         modifiedCard.setKeywords(keywords);
-        modifiedCard.freeze();
-        target.exchangeCard(modifiedCard);
-
-        gameLogService.append(gameData, GameLog.builder()
-                .card(modifiedCard)
-                .text(" perpetually becomes an artifact creature with base power and toughness "
-                        + change.power() + "/" + change.toughness() + " and gains haste.")
-                .build());
     }
 }

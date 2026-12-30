@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.s.SythisHarvestsHand;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.InfiniteReflection;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -19,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({KavaronConsumed.class, GrizzlyBears.class, SolRing.class, SythisHarvestsHand.class})
+@CardUsed({KavaronConsumed.class, GrizzlyBears.class, InfiniteReflection.class, SolRing.class, SythisHarvestsHand.class})
 class KavaronConsumedTest extends BaseCardTest {
 
     @Test
@@ -124,6 +125,36 @@ class KavaronConsumedTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, chosen)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, chosen, Keyword.HASTE)).isTrue();
         harness.assertNotInHand(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A creature that enters as a copy is sacrificed as its own card, perpetually a 4/4 artifact creature")
+    void changesThePhysicalCardOfACopy() {
+        Permanent sythis = addCreatureReady(player2, new SythisHarvestsHand());
+        harness.addToBattlefieldAndReturn(player1, new InfiniteReflection()).setAttachedTo(sythis.getId());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(new KavaronConsumed(), bears));
+        addMana();
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleMayAbilityChosen(player1, true);
+
+        Permanent copy = findPermanent(player1, "Sythis, Harvest's Hand");
+        assertThat(gqs.isArtifact(gd, copy)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(4);
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        Card graveyardCard = gd.playerGraveyards.get(player1.getId()).stream()
+                .filter(card -> card.getId().equals(bears.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(graveyardCard.getName()).isEqualTo("Grizzly Bears");
+        assertThat(graveyardCard.getAdditionalTypes()).containsExactly(CardType.ARTIFACT);
+        assertThat(graveyardCard.getPower()).isEqualTo(4);
     }
 
     @Test

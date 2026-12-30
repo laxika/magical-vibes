@@ -256,6 +256,32 @@ class KarlachRagingTieflingTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Knight")).isZero();
     }
 
+    @Test
+    @DisplayName("A Clone copying Karlach that specializes dies as its own card, specialized")
+    void specializedCloneDiesAsItsOwnPhysicalCard() {
+        addCreatureReady(player2, new KarlachRagingTiefling());
+        var cloneCard = new com.github.laxika.magicalvibes.cards.c.Clone();
+        harness.setHand(player1, List.of(cloneCard, new Plains()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, findPermanent(player2, "Karlach, Raging Tiefling").getId());
+        Permanent clone = findPermanent(player1, "Karlach, Raging Tiefling");
+
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+        harness.activateAbility(player1, 0, 0, null, null);
+        payDiscardIfRequested();
+        resolveAllTriggers();
+        assertThat(clone.getCard().getName()).isEqualTo("Karlach, Tiefling Zealot");
+
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, clone));
+
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .filteredOn(card -> card.getId().equals(cloneCard.getId()))
+                .extracting(Card::getName).containsExactly("Karlach, Tiefling Zealot");
+    }
+
     private Permanent specialize(int abilityIndex, Card discard) {
         Permanent karlach = addCreatureReady(player1, new KarlachRagingTiefling());
         harness.setHand(player1, List.of(discard));

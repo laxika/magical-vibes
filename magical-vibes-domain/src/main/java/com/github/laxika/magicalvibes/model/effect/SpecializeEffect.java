@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * "Specialize {N}" (digital only): the source permanent perpetually becomes its specialized face for {@code color},
  * the color of the card discarded to activate the ability. The face replaces the card the permanent shows and goes
- * with it to other zones; its "when this creature specializes" ability triggers as it specializes.
+ * with it to other zones, also when the permanent is a copy of a card with specialize; its "when this creature specializes" ability triggers as it specializes.
  *
  * <p>A permanent that has specialized, or that became another card since the ability was activated, doesn't
  * specialize. Each card writes its own faces ({@link Faces}), so every face keeps its own Oracle text and

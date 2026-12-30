@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * Specializes the source permanent: a runtime copy of its card, its abilities cleared, gets the face the card writes
- * for the chosen color and replaces the card, and the face's "when this creature specializes" ability goes on the
+ * for the chosen color and replaces the card (a copy's physical card becomes that face too), and the face's "when this creature specializes" ability goes on the
  * stack. A source that left the battlefield, has specialized, or became another card since the ability was
  * activated doesn't specialize.
  */
@@ -43,7 +43,7 @@ public class SpecializeEffectHandler implements NormalEffectHandlerBean {
         Card face = source.getCard().createRuntimeCopy();
         face.clearRulesTextAndAbilities();
         List<CardEffect> whenSpecializes = specialize.faces().writeFace(face, specialize.color());
-        source.exchangeCard(face);
+        source.becomePerpetually(face);
         if (whenSpecializes.isEmpty()) {
             return;
         }

@@ -763,9 +763,8 @@ public class GraveyardReturnSupport {
                 source = entry.getSourcePermanentSnapshot();
             }
             if (source != null) {
-                Card modifiedCard = p.getCard().createRuntimeCopy();
-                modifiedCard.setPower(gameQueryService.getEffectivePower(gameData, source));
-                p.exchangeCard(modifiedCard);
+                int sourcePower = gameQueryService.getEffectivePower(gameData, source);
+                p.changePerpetually(changed -> changed.setPower(sourcePower));
             }
         }
         Set<Keyword> gainedKeywords = effect.grantKeywords() == null ? Set.of()

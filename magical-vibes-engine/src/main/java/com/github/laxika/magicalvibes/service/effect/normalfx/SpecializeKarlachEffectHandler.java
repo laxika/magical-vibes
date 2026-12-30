@@ -76,7 +76,7 @@ public class SpecializeKarlachEffectHandler implements NormalEffectHandlerBean {
         }
 
         if (source != null) {
-            source.exchangeCard(specialized);
+            source.becomePerpetually(specialized);
             enqueueSpecializationTrigger(gameData, specialized, source.getId(), targetFilter,
                     entry.getControllerId(), KarlachRagingTiefling.specializedTrigger(color));
             return;

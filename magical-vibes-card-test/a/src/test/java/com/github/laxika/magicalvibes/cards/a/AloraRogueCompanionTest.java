@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.InfiniteReflection;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -22,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AloraRogueCompanion.class, Forest.class, GrizzlyBears.class, Island.class,
+@CardUsed({AloraRogueCompanion.class, Forest.class, GrizzlyBears.class, InfiniteReflection.class, Island.class,
         Mountain.class, Plains.class, Swamp.class, Unsummon.class})
 class AloraRogueCompanionTest extends BaseCardTest {
 
@@ -264,6 +265,38 @@ class AloraRogueCompanionTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Island");
+    }
+
+    @Test
+    @DisplayName("A creature that became a copy of Alora and specialized stays the same card, specialized, in hand")
+    void specializedCopyReturnsToHandAsItsOwnPhysicalCard() {
+        Permanent alora = addCreatureReady(player2, new AloraRogueCompanion());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Card bearsCard = bears.getOriginalCard();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new InfiniteReflection(), new Forest()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+        harness.castEnchantment(player1, 0, alora.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(bears.getCard().getName()).isEqualTo("Alora, Rogue Companion");
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(bears), 4, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        assertThat(bears.getCard().getName()).isEqualTo("Alora, Cheerful Scout");
+
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        assertThat(gd.playerHands.get(player1.getId())).singleElement().satisfies(card -> {
+            assertThat(card.getId()).isEqualTo(bearsCard.getId());
+            assertThat(card.getName()).isEqualTo("Alora, Cheerful Scout");
+        });
     }
 
     private Permanent addAloraReady() {

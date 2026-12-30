@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 @Getter
@@ -758,13 +759,46 @@ public class Permanent {
         this.card = card;
     }
 
-    /** Replaces the card represented by this permanent while preserving the permanent object and its state. */
+    /**
+     * Replaces the card represented by this permanent, its physical card included, while preserving the permanent
+     * object and its state. An effect that changes the card it is, rather than swapping it for another one, uses
+     * {@link #becomePerpetually} or {@link #changePerpetually}, which keep the identity of its physical card.
+     */
     public void exchangeCard(Card card) {
+        exchangeCards(card, card);
+    }
+
+    /**
+     * Makes this permanent perpetually {@code face}, a new version of the card it shows. When it shows another card
+     * than its physical one (it is a copy), the physical card becomes that face too and keeps its own identity, so
+     * the same card leaves the battlefield later.
+     */
+    public void becomePerpetually(Card face) {
+        exchangeCards(face, face.getId().equals(originalCard.getId()) ? face : face.createRuntimeCopyAs(originalCard));
+    }
+
+    /**
+     * Applies {@code change}, which writes a perpetual change onto a runtime copy, to the card this permanent shows
+     * and to its physical card, when that is another one (it is a copy, or transformed).
+     */
+    public void changePerpetually(Consumer<Card> change) {
+        Card shown = getCard().createRuntimeCopy();
+        change.accept(shown);
+        Card physical = shown;
+        if (!shown.getId().equals(originalCard.getId())) {
+            physical = originalCard.createRuntimeCopy();
+            change.accept(physical);
+        }
+        exchangeCards(shown, physical);
+    }
+
+    private void exchangeCards(Card card, Card physicalCard) {
         card.freeze();
+        physicalCard.freeze();
         this.card = card;
-        this.originalCard = card;
-        if (frontCardWithoutCompanion != null && frontCardWithoutCompanion.getId().equals(card.getId())) {
-            frontCardWithoutCompanion = withoutBackFace(card);
+        this.originalCard = physicalCard;
+        if (frontCardWithoutCompanion != null && frontCardWithoutCompanion.getId().equals(physicalCard.getId())) {
+            frontCardWithoutCompanion = withoutBackFace(physicalCard);
         }
     }
 
