@@ -509,6 +509,9 @@ public class BattlefieldEntryBatchSupport {
             if (tokenEntry == null) {
                 // continueChoices already offered every member its copy replacement before any of them moved.
                 permanent.setCopyEntryResolved(true);
+                // What it is now may itself say who controls it as it enters (Abby, Merciless Soldier).
+                candidate = candidate.withController(battlefieldPlacementService.resolveEnteringController(
+                        gameData, candidate.controllerId(), permanent));
             } else if (cloneService.offersEntryCopy(gameData, candidate.controllerId(), permanent)) {
                 // A token that may enter as a copy is asked that first, as it is placed.
                 ready.add(candidate);

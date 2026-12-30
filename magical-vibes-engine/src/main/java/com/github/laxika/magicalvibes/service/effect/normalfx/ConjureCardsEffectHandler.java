@@ -112,8 +112,8 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                 }
                 if (battlefield) {
                     for (Card card : made) {
-                        UUID controllerId = battlefieldEntryService.resolveEnteringController(
-                                gameData, ownerId, new Permanent(card, Zone.OUTSIDE_GAME));
+                        UUID controllerId = battlefieldEntryService.withGatheredSpecimens(
+                                gameData, ownerId, card);
                         var member = new BattlefieldEntryCard(controllerId, ownerId, card, Zone.OUTSIDE_GAME, null)
                                 .withTapped(tapped).recordingConjure();
                         entering.add(enteringAs == null ? member : member.withEntering(enteringAs));

@@ -1094,10 +1094,17 @@ public class BattlefieldPlacementService {
             return gameQueryService.resolveTokenCreationController(
                     gameData, controllerId, permanent.getCard().hasType(CardType.CREATURE));
         }
-        if (!permanent.getCard().hasType(CardType.CREATURE)) {
-            return controllerId;
-        }
-        return gameQueryService.resolveGatherSpecimensController(gameData, controllerId);
+        return withGatheredSpecimens(gameData, controllerId, permanent.getCard());
+    }
+
+    /**
+     * Who {@code card} is put onto the battlefield under the control of, for {@code controllerId} and once Gather
+     * Specimens applies. What the card itself says of that ("enters under the control of an opponent of your choice")
+     * is settled once, on the permanent it becomes ({@link #resolveEnteringController}).
+     */
+    public UUID withGatheredSpecimens(GameData gameData, UUID controllerId, Card card) {
+        return card.hasType(CardType.CREATURE)
+                ? gameQueryService.resolveGatherSpecimensController(gameData, controllerId) : controllerId;
     }
 
     /**

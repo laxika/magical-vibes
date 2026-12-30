@@ -172,6 +172,11 @@ public class BattlefieldEntryService {
         return placementService.resolveEnteringController(gameData, controllerId, permanent);
     }
 
+    /** See {@link BattlefieldPlacementService#withGatheredSpecimens}. */
+    public UUID withGatheredSpecimens(GameData gameData, UUID controllerId, Card card) {
+        return placementService.withGatheredSpecimens(gameData, controllerId, card);
+    }
+
     public Set<CardType> snapshotEnterTappedTypes(GameData gameData) {
         return placementService.snapshotEnterTappedTypes(gameData);
     }

@@ -107,8 +107,8 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
                 permanent.setFaceDown(faceDown.power(), faceDown.toughness(), faceDown.types(), faceDown.subtypes());
                 permanent.setManifested(faceDown.manifested());
             }
-            UUID controllerId = battlefieldEntryService.resolveEnteringController(
-                    gameData, named == null ? located.ownerId() : named, permanent);
+            UUID controllerId = battlefieldEntryService.withGatheredSpecimens(
+                    gameData, named == null ? located.ownerId() : named, located.card());
             BattlefieldEntryCard entryCard = new BattlefieldEntryCard(
                     controllerId, located.ownerId(), located.card(), located.zone(), null).withTapped(put.tapped());
             if (enteringAs != null || put.controller() != null) {
