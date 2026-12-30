@@ -9,37 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 137. `ReturnCardFromGraveyardEffect` has 89 components, and 35 of them serve a single card
-
-**Status:** open · **Found:** 2026-12-28, architecture survey
-
-**Problem.** 1,072 cards build this record. Counting builder calls, 750 set `targetGraveyard`, 245 `returnAll`, 162 `source`, and
-then use falls away: 35 components are set by exactly one card (`grantCumulativeUpkeepCost`, `createTokensIfSubtype`,
-`enterWithMannequinCounter`, `counterIfExiledCostCardHasSubtype`...) and only 27 by more than five. Ten booleans say where the card
-was before, about a dozen say when it is exiled, sacrificed or returned later, and about 20 say how it enters. Handler, support and
-riders are `ReturnCardFromGraveyardEffectHandler`, `GraveyardReturnSupport` (3,187 lines) and `GraveyardReturnRiders`. The sibling
-`ReturnTargetCardsFromGraveyardToBattlefieldEffect` repeats 23 components, and about 25 more `Return...Graveyard...` records exist.
-
-**Why it matters.** This is the project's own rule (verb, subject, steps) in reverse. The 89 components allow combinations nobody has
-defined, and an entry rule fixed in `PutCardsOntoBattlefieldEffect` has to be fixed again here.
-
-**Proposed direction.** Split it by what it says. Which cards: a `CardSubject` (chosen, targeted, all, random, topmost). When they were
-put there: a `CardPredicate` over the turn history. Where they go: the existing `PutCardsOntoBattlefieldEffect` (with `EnteringAs`) and
-`PutCardsIntoHandEffect`. What happens later: a delayed ability step. What else happens: its own effect after it. Remove the
-single-card components first, since each changes one card, and keep static factories for the common forms so most cards don't change.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 137: dissolve ReturnCardFromGraveyardEffect into a card subject, a move and following steps. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md, architecture/effect-building-blocks.md and architecture/entry.md first. Count again which cards set each
-component. Propose the mapping from every component to a subject, predicate, EnteringAs part, delayed ability or step, naming what
-doesn't exist yet, and show it to me. Then remove components in batches, the single-card ones first: change the card, delete the
-component and its branch in GraveyardReturnSupport, run that card's test. Don't commit.
-```
-
----
-
 ## 141. `GameData` holds 400 fields, and many are one value spread over several of them
 
 **Status:** open · **Found:** 2026-12-28, architecture survey
@@ -352,6 +321,19 @@ agent-docs/ARCHITECTURE.md and architecture/casting-stack.md (costs) first. List
 and what it asks. Show me which handler method would replace each and which should stay. Then move them one question at a time, with the
 card tests of the costs concerned. Don't commit.
 ```
+
+---
+
+## 163. `GraveyardReturnRiders` serves one effect, and `GraveyardReturnSupport` holds what isn't about returning cards
+
+**Found:** 2026-12-30, while finishing refactor 137.
+
+- `GraveyardReturnRiders` and `GraveyardReturnRidersHandler` carry a return's grants through a paused entry. The only handler left that uses them is
+  `ReturnAllCardsExiledWithSourceEffectHandler`. That record has 12 components (filter, face up, keywords, base power and toughness, subtype, counter, tapped, sacrifice, face down, cards);
+  most of them are options `PutCardsOntoBattlefieldEffect` has too. With a subject for "the cards exiled with the source" the cards could use the put effect, and the record,
+  the riders and their field in `BattlefieldEntryCard` could go.
+- `GraveyardReturnSupport` (about 860 lines) still holds the two-pile separations, Truth or Tale's choice, Intrude's Thopter and the "exile a card from your graveyard" choice.
+  None of them returns a card from a graveyard; each belongs with its own effect's handler.
 
 ---
 

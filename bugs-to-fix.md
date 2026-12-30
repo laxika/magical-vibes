@@ -735,3 +735,26 @@ were face up, so it can't be turned face up for it (CR 702.37e). `TurnFaceUpServ
 `GameQueryService.hasLostAllAbilities`, which knows Blood Moon's case but not Blood Sun's. **Fix.** Ask both through one question of
 `GameQueryService` that covers all three ways to lose printed abilities as `hasLostPrintedAbilities` does, without its "face down" answer; test with
 Ashaya, each of the two and a morph creature.
+
+---
+
+## 757. Mana an assisting player pays counts as mana the caster spent for expend
+
+**Found:** 2026-12-30, while folding the mana spent on a spell (refactor 141). Proven with a throwaway test on 6201fcda26b:
+All-Star Kicker cast for {R}{R} and kicked by player 2's {3} makes player 1's Bark-Knuckle Boxer indestructible.
+
+A player expends N by the mana "that player spent this turn to cast spells" (CR 700.14). `CastHistory.manaSpentToCast` sums
+`SpellEvent.AsCast.manaSpent` of the casts a player made, which includes what another player paid through assist
+(CR 702.132a; All-Star Kicker's kicker). So All-Star Kicker kicked with three mana of an opponent makes its caster expend
+4 (Bark-Knuckle Boxer) with two mana of their own, and the assisting player's three are never counted for them.
+The spell's own total is right: "mana was spent to cast it" asks for any player's mana.
+
+---
+
+## 758. The riders of mana an assisting player pays don't apply to the spell
+
+**Found:** 2026-12-30, by reading, while folding the mana spent on a spell (refactor 141). Not proven with a test.
+
+`SpellEvents.applyManaRiders` takes the rider mana kept for the spell from the caster's pool only. Mana with an effect on
+the spell it is spent on (CR 106.6) that the assisting player pays (`SpellCastingService.playAssisted`) stays in
+`ManaPool.spentSpellRiderMana` of that player's pool and its effect is lost. Only All-Star Kicker has assist now.
