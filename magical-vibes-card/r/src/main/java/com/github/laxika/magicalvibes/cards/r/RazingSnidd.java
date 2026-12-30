@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -23,12 +23,11 @@ public class RazingSnidd extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificePermanentsEffect(
                 1, new PermanentIsLandPredicate(), Subjects.eachPlayer()));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ReturnPermanentControlledByPlayerToHandEffect(
-                new PermanentAllOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
-                        new PermanentColorInPredicate(Set.of(CardColor.BLACK, CardColor.RED))
-                )),
-                "black or red creature"
-        ));
+                ReturnToHandEffect.oneChosenBy(Subjects.you(),
+                        new PermanentAllOfPredicate(List.of(
+                                new PermanentIsCreaturePredicate(),
+                                new PermanentColorInPredicate(Set.of(CardColor.BLACK, CardColor.RED))
+                        )),
+                        "a black or red creature you control"));
     }
 }

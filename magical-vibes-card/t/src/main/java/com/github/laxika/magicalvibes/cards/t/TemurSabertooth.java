@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -28,13 +28,13 @@ public class TemurSabertooth extends Card {
     public TemurSabertooth() {
         addActivatedAbility(new ActivatedAbility(false, "{1}{G}",
                 List.of(new MayEffect(SequenceEffect.of(
-                                ReturnPermanentControlledByPlayerToHandEffect.controller(
+                                ReturnToHandEffect.oneChosenBy(Subjects.you(),
                                         new PermanentAllOfPredicate(List.of(
                                                 new PermanentIsCreaturePredicate(),
                                                 new PermanentControlledBySourceControllerPredicate(),
                                                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
                                         )),
-                                        "another creature"),
+                                        "another creature you control"),
                                 new ConditionalEffect(HappenedThisWay.returned(),
                                         new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source()))),
                                 "Return another creature you control to its owner's hand?")),

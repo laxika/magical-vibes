@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -14,9 +15,7 @@ public class CacheRaiders extends Card {
     public CacheRaiders() {
         // At the beginning of your upkeep, return a permanent you control to its owner's hand.
         // Non-targeting choice at resolution; there is always at least this creature to return.
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new ReturnPermanentControlledByPlayerToHandEffect(
-                new PermanentTruePredicate(),
-                "permanent"
-        ));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU), ReturnToHandEffect.oneChosenBy(Subjects.you(),
+                new PermanentTruePredicate(), "a permanent you control"));
     }
 }

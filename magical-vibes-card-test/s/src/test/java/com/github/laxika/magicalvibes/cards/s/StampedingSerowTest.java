@@ -62,9 +62,7 @@ class StampedingSerowTest extends BaseCardTest {
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(serow.getId());
-        harness.handlePermanentChosen(player1, serow.getId());
+        assertThat(gqs.findPermanentById(gd, serow.getId())).isNull();
 
         harness.assertNotOnBattlefield(player1, "Stampeding Serow");
         harness.assertInHand(player1, "Stampeding Serow");
@@ -105,9 +103,7 @@ class StampedingSerowTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, serow.getId());
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(bears.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        assertThat(gqs.findPermanentById(gd, bears.getId())).isNull();
 
         harness.assertInHand(player1, "Stampeding Serow");
         harness.assertInHand(player1, "Grizzly Bears");

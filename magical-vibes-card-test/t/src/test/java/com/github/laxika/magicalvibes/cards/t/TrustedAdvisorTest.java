@@ -162,12 +162,8 @@ class TrustedAdvisorTest extends BaseCardTest {
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(advisor.getId());
+        assertThat(gqs.findPermanentById(gd, advisor.getId())).isNull();
 
-        harness.handlePermanentChosen(player1, advisor.getId());
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Trusted Advisor");
@@ -184,12 +180,8 @@ class TrustedAdvisorTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(advisor);
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(creature.getId());
+        assertThat(gqs.findPermanentById(gd, creature.getId())).isNull();
 
-        harness.handlePermanentChosen(player1, creature.getId());
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Secretkeeper");

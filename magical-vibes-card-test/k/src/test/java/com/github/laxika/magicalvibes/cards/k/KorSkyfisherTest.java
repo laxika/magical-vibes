@@ -35,7 +35,7 @@ class KorSkyfisherTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(islandId, threaderId, skyfisherId);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -60,10 +60,7 @@ class KorSkyfisherTest extends BaseCardTest {
         resolveTriggerToChoice();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(skyfisherId);
-
-        harness.handlePermanentChosen(player1, skyfisherId);
+        assertThat(gqs.findPermanentById(gd, skyfisherId)).isNull();
 
         harness.assertNotOnBattlefield(player1, "Kor Skyfisher");
         harness.assertInHand(player1, "Kor Skyfisher");
@@ -78,8 +75,7 @@ class KorSkyfisherTest extends BaseCardTest {
         resolveTriggerToChoice();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(skyfisherId);
+        assertThat(gqs.findPermanentById(gd, skyfisherId)).isNull();
         harness.assertOnBattlefield(player2, "Cliff Threader");
     }
 
@@ -108,9 +104,7 @@ class KorSkyfisherTest extends BaseCardTest {
         returnSkyfisherInResponse();
         resolveTriggerToChoice();
 
-        assertThat(harness.getGameData().interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(islandId);
-        harness.handlePermanentChosen(player1, islandId);
+        assertThat(gqs.findPermanentById(gd, islandId)).isNull();
 
         harness.assertInHand(player1, "Island");
         harness.assertInHand(player1, "Kor Skyfisher");

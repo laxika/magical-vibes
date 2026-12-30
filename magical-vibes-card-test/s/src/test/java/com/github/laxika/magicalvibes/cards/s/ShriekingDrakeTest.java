@@ -37,7 +37,7 @@ class ShriekingDrakeTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(elementalId, drakeId);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -63,10 +63,7 @@ class ShriekingDrakeTest extends BaseCardTest {
         resolveTriggerToChoice();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(drakeId);
-
-        harness.handlePermanentChosen(player1, drakeId);
+        assertThat(gqs.findPermanentById(gd, drakeId)).isNull();
 
         harness.assertNotOnBattlefield(player1, "Shrieking Drake");
         harness.assertInHand(player1, "Shrieking Drake");
@@ -82,8 +79,7 @@ class ShriekingDrakeTest extends BaseCardTest {
         resolveTriggerToChoice();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(drakeId);
+        assertThat(gqs.findPermanentById(gd, drakeId)).isNull();
         harness.assertOnBattlefield(player2, "Cloud Elemental");
     }
 
@@ -127,9 +123,7 @@ class ShriekingDrakeTest extends BaseCardTest {
 
         resolveTriggerToChoice();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(elemental.getId());
-        harness.handlePermanentChosen(player1, elemental.getId());
+        assertThat(gqs.findPermanentById(gd, elemental.getId())).isNull();
         harness.assertInHand(player1, "Cloud Elemental");
         harness.assertInGraveyard(player1, "Shrieking Drake");
     }

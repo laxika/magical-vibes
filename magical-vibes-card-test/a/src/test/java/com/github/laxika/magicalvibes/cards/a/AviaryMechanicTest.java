@@ -18,8 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AviaryMechanicTest extends BaseCardTest {
 
     @Test
-    @DisplayName("ETB may prompt to return another permanent you control")
-    void etbPromptsOptionalReturn() {
+    @DisplayName("ETB may return another permanent you control")
+    void etbMayReturnAnother() {
         harness.addToBattlefield(player1, new Island());
         UUID islandId = harness.getPermanentId(player1, "Island");
 
@@ -31,21 +31,17 @@ class AviaryMechanicTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         UUID mechanicId = harness.getPermanentId(player1, "Aviary Mechanic");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(islandId);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .doesNotContain(mechanicId);
+        assertThat(gqs.findPermanentById(gd, islandId)).isNull();
+        assertThat(gqs.findPermanentById(gd, mechanicId)).isNotNull();
     }
 
     @Test
     @DisplayName("Accepting the may ability returns the chosen permanent to its owner's hand")
     void acceptingReturnsChosenPermanent() {
         harness.addToBattlefield(player1, new Island());
-        UUID islandId = harness.getPermanentId(player1, "Island");
 
         castAndResolveSpell();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, islandId);
 
         harness.assertNotOnBattlefield(player1, "Island");
         harness.assertInHand(player1, "Island");
@@ -75,9 +71,8 @@ class AviaryMechanicTest extends BaseCardTest {
         castAndResolveSpell();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(islandId)
-                .doesNotContain(turtleId);
+        assertThat(gqs.findPermanentById(gd, islandId)).isNull();
+        assertThat(gqs.findPermanentById(gd, turtleId)).isNotNull();
     }
 
     @Test
@@ -100,9 +95,7 @@ class AviaryMechanicTest extends BaseCardTest {
         castAndResolveSpell();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(otherId);
-        harness.handlePermanentChosen(player1, otherId);
+        assertThat(gqs.findPermanentById(gd, otherId)).isNull();
 
         harness.assertInHand(player1, "Aviary Mechanic");
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
@@ -150,9 +143,7 @@ class AviaryMechanicTest extends BaseCardTest {
         // The first ability's source is gone, so the returned mechanic is a different object (CR 400.7).
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(returnedId);
-        harness.handlePermanentChosen(player1, returnedId);
+        assertThat(gqs.findPermanentById(gd, returnedId)).isNull();
 
         harness.assertNotOnBattlefield(player1, "Aviary Mechanic");
         harness.assertInHand(player1, "Aviary Mechanic");

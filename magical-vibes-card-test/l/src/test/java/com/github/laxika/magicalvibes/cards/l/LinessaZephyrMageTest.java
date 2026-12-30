@@ -46,7 +46,6 @@ class LinessaZephyrMageTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, player2.getId());
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player2, land.getId());
 
         harness.assertNotOnBattlefield(player2, "Dakmor Salvage");
         harness.assertInHand(player2, "Dakmor Salvage");
@@ -65,8 +64,6 @@ class LinessaZephyrMageTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, player2.getId());
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player2, creature.getId());
-        harness.handlePermanentChosen(player2, aura.getId());
 
         harness.assertInHand(player2, "Nessian Courser");
         harness.assertInHand(player2, "Emblem of the Warmind");
@@ -141,10 +138,6 @@ class LinessaZephyrMageTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, player2.getId());
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player2, creature.getId());
-        harness.handlePermanentChosen(player2, artifact.getId());
-        harness.handlePermanentChosen(player2, enchantment.getId());
-        harness.handlePermanentChosen(player2, land.getId());
 
         harness.assertNotOnBattlefield(player2, "Nessian Courser");
         harness.assertNotOnBattlefield(player2, "Coalition Relic");

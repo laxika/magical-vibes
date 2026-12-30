@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.r.ReachOfShadows;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,31 +20,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AmbushKrotiqTest extends BaseCardTest {
 
     @Test
-    @DisplayName("ETB prompts to return another creature you control")
-    void etbPromptsBounceOfAnotherCreature() {
+    @DisplayName("ETB returns another creature you control")
+    void etbReturnsAnotherCreature() {
         harness.addToBattlefield(player1, new FeralKrushok());
         UUID krushokId = harness.getPermanentId(player1, "Feral Krushok");
 
         harness.castFromHand(player1, new AmbushKrotiq(), "{5}{G}");
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
-                .isEqualTo(player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(krushokId);
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+        assertThat(gqs.findPermanentById(gd, krushokId)).isNull();
     }
 
     @Test
     @DisplayName("The chosen creature returns to its owner's hand")
     void chosenCreatureReturnsToHand() {
         addCreatureReady(player1, new FeralKrushok());
-        UUID krushokId = harness.getPermanentId(player1, "Feral Krushok");
 
         harness.castFromHand(player1, new AmbushKrotiq(), "{5}{G}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, krushokId);
 
         harness.assertNotOnBattlefield(player1, "Feral Krushok");
         harness.assertInHand(player1, "Feral Krushok");
@@ -87,9 +79,7 @@ class AmbushKrotiqTest extends BaseCardTest {
         harness.castFromHand(player1, new AmbushKrotiq(), "{5}{G}");
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(otherId);
-        harness.handlePermanentChosen(player1, otherId);
+        assertThat(gqs.findPermanentById(gd, otherId)).isNull();
 
         assertThat(countPermanents(player1, "Ambush Krotiq")).isEqualTo(1);
         assertThat(findPermanent(player1, "Ambush Krotiq").getId()).isNotEqualTo(otherId);
@@ -147,11 +137,9 @@ class AmbushKrotiqTest extends BaseCardTest {
         FeralKrushok borrowed = new FeralKrushok();
         borrowed.setOwnerId(player2.getId());
         harness.addToBattlefield(player1, borrowed);
-        UUID borrowedId = harness.getPermanentId(player1, "Feral Krushok");
 
         harness.castFromHand(player1, new AmbushKrotiq(), "{5}{G}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, borrowedId);
 
         harness.assertNotOnBattlefield(player1, "Feral Krushok");
         harness.assertNotInHand(player1, "Feral Krushok");

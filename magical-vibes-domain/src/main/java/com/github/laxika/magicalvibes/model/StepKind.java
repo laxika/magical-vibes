@@ -196,9 +196,7 @@ package com.github.laxika.magicalvibes.model;
  * rerun before any change); the self sacrifice ({@code departAsStep}), discard (a hand too, {@code DiscardHandEffect};
  * any number, {@code DiscardAnyNumberEffect}, whose number is chosen by a rerun before any change) and
  * gain control ({@code GainControlOfTargetEffect}, never prompting), sacrifice (their prompts add to the result as they are answered, through {@code GameData.discarded} and
- * {@code DestructionSupport.sacrificeTogether}), the chosen return to hand
- * ({@code ReturnPermanentControlledByPlayerToHandEffect}: its {@code BounceCreature} choice adds the returned
- * permanent; {@code ReturnChosenPermanentsToHandEffect}: its answer adds all of them), put counters (a replacement order answered later adds the rest; proliferate, {@code ProliferateEffect}: each answered
+ * {@code DestructionSupport.sacrificeTogether}), put counters (a replacement order answered later adds the rest; proliferate, {@code ProliferateEffect}: each answered
  * proliferate adds the permanents and players it gave counters to) and counter a spell; the chosen hand-card exile ({@code ExileCardFromHandEffect}), the
  * same-name exile ({@code ExileCardsWithSameNameEffect}), the card and random-player choices
  * ({@code ChooseCardEffect}, {@code ChoosePlayerAtRandomEffect}), the revealed-hand choice's exile and keep

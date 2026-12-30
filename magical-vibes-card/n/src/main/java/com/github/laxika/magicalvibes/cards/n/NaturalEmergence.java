@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -21,13 +21,12 @@ import java.util.Set;
 public class NaturalEmergence extends Card {
 
     public NaturalEmergence() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new ReturnPermanentControlledByPlayerToHandEffect(
+        addTrigger(Triggers.enters(ObjectRelation.THIS), ReturnToHandEffect.oneChosenBy(Subjects.you(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsEnchantmentPredicate(),
                         new PermanentColorInPredicate(Set.of(CardColor.RED, CardColor.GREEN))
                 )),
-                "red or green enchantment"
-        ));
+                "a red or green enchantment you control"));
         addStaticEffect(new AllLandsAreCreaturesEffect(
                 2, 2, null, null, Subjects.landsYouControl()));
         addStaticEffect(new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.landsYouControl()));

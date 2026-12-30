@@ -57,11 +57,10 @@ class TimeWipeTest extends BaseCardTest {
     void returnsBorrowedCreatureToOpponentsHand() {
         ParadiseDruid druid = new ParadiseDruid();
         druid.setOwnerId(player2.getId());
-        UUID druidId = addCreatureReady(player1, druid).getId();
+        addCreatureReady(player1, druid);
         addCreatureReady(player2, new Prismite());
 
         castTimeWipe();
-        harness.handlePermanentChosen(player1, druidId);
 
         harness.assertInHand(player2, "Paradise Druid");
         harness.assertNotInHand(player1, "Paradise Druid");
@@ -86,10 +85,9 @@ class TimeWipeTest extends BaseCardTest {
     @Test
     @DisplayName("Must return the only creature you control even when no others remain")
     void returnsOnlyCreatureBeforeFinishingResolution() {
-        UUID prismiteId = addCreatureReady(player1, new Prismite()).getId();
+        addCreatureReady(player1, new Prismite());
 
         castTimeWipe();
-        harness.handlePermanentChosen(player1, prismiteId);
 
         harness.assertInHand(player1, "Prismite");
         harness.assertNotInGraveyard(player1, "Prismite");

@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantExtraLoyaltyActivationTo
 import com.github.laxika.magicalvibes.model.effect.LockTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -37,7 +37,7 @@ public class KaitoDancingShadow extends Card {
                         .withFilter(new PermanentIsCreaturePredicate()),
                 new MayEffect(
                         SequenceEffect.of(
-                                ReturnPermanentControlledByPlayerToHandEffect.choosingOneOf(Subjects.triggeringAll(),
+                                ReturnToHandEffect.oneOf(Subjects.triggeringAll(),
                                         "a creature that dealt combat damage"),
                                 new ConditionalEffect(HappenedThisWay.returned(),
                                         new MayEffect(new GrantExtraLoyaltyActivationToSourceEffect(true),

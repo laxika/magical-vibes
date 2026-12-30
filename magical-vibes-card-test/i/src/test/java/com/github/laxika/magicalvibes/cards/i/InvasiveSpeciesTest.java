@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,8 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class InvasiveSpeciesTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Entering prompts the controller to return another permanent they control")
-    void etbPromptsBounceOfAnotherPermanent() {
+    @DisplayName("Entering returns another permanent its controller controls")
+    void etbReturnsAnotherPermanent() {
         harness.addToBattlefield(player1, new Island());
         UUID islandId = harness.getPermanentId(player1, "Island");
 
@@ -26,23 +25,16 @@ class InvasiveSpeciesTest extends BaseCardTest {
         resolveAllTriggers();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
-                .isEqualTo(player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(islandId);
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+        assertThat(gqs.findPermanentById(gd, islandId)).isNull();
     }
 
     @Test
     @DisplayName("The chosen permanent is returned to its owner's hand")
     void chosenPermanentReturnsToHand() {
         addCreatureReady(player1, new RuneclawBear());
-        UUID bearsId = harness.getPermanentId(player1, "Runeclaw Bear");
 
         harness.castFromHand(player1, new InvasiveSpecies(), "{2}{G}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, bearsId);
 
         harness.assertNotOnBattlefield(player1, "Runeclaw Bear");
         harness.assertInHand(player1, "Runeclaw Bear");
@@ -80,7 +72,6 @@ class InvasiveSpeciesTest extends BaseCardTest {
 
         harness.castFromHand(player1, new InvasiveSpecies(), "{2}{G}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, land.getId());
 
         harness.assertNotOnBattlefield(player1, "Island");
         harness.assertInHand(player1, "Island");
@@ -95,9 +86,7 @@ class InvasiveSpeciesTest extends BaseCardTest {
         harness.castFromHand(player1, new InvasiveSpecies(), "{2}{G}");
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(other.getId());
-        harness.handlePermanentChosen(player1, other.getId());
+        assertThat(gqs.findPermanentById(gd, other.getId())).isNull();
 
         assertThat(findPermanents(player1, "Invasive Species"))
                 .hasSize(1).doesNotContain(other);
@@ -113,7 +102,6 @@ class InvasiveSpeciesTest extends BaseCardTest {
 
         harness.castFromHand(player1, new InvasiveSpecies(), "{2}{G}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, permanent.getId());
 
         harness.assertNotOnBattlefield(player1, "Runeclaw Bear");
         harness.assertInHand(player2, "Runeclaw Bear");

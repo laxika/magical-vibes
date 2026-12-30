@@ -44,11 +44,6 @@ class GruulTurfTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        Permanent turf = gd.playerBattlefields.get(player1.getId()).getFirst();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .containsExactly(turf.getId());
-        harness.handlePermanentChosen(player1, turf.getId());
-
         harness.assertNotOnBattlefield(player1, "Gruul Turf");
         harness.assertInHand(player1, "Gruul Turf");
     }
@@ -85,11 +80,7 @@ class GruulTurfTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        Permanent turf = gd.playerBattlefields.get(player1.getId()).getFirst();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .containsExactly(turf.getId())
-                .doesNotContain(opponentsLand.getId());
-        harness.handlePermanentChosen(player1, turf.getId());
+        assertThat(gqs.findPermanentById(gd, opponentsLand.getId())).isNotNull();
 
         harness.assertNotOnBattlefield(player1, "Gruul Turf");
         harness.assertInHand(player1, "Gruul Turf");

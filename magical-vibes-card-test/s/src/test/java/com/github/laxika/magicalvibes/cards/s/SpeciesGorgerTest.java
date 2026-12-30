@@ -34,7 +34,7 @@ class SpeciesGorgerTest extends BaseCardTest {
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(gorgerId, bearsId);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -55,11 +55,10 @@ class SpeciesGorgerTest extends BaseCardTest {
     @Test
     @DisplayName("With no other creature the Gorger must return itself")
     void aloneReturnsItself() {
-        UUID gorgerId = harness.addToBattlefieldAndReturn(player1, new SpeciesGorger()).getId();
+        harness.addToBattlefield(player1, new SpeciesGorger());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, gorgerId);
 
         harness.assertNotOnBattlefield(player1, "Species Gorger");
         harness.assertInHand(player1, "Species Gorger");
@@ -75,8 +74,7 @@ class SpeciesGorgerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(gorgerId);
+        assertThat(gqs.findPermanentById(gd, gorgerId)).isNull();
         harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 
@@ -123,9 +121,7 @@ class SpeciesGorgerTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).removeIf(p -> p.getId().equals(gorgerId));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(bearsId);
-        harness.handlePermanentChosen(player1, bearsId);
+        assertThat(gqs.findPermanentById(gd, bearsId)).isNull();
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
     }

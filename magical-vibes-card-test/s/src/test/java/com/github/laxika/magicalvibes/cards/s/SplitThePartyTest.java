@@ -83,12 +83,11 @@ class SplitThePartyTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player1.getId());
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).containsExactly(first.getId(), second.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getId)
                 .containsExactly(first.getId());
@@ -111,13 +110,6 @@ class SplitThePartyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
-
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of(stolen.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(stolen.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);

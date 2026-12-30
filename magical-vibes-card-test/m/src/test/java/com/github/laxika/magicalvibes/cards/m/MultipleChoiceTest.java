@@ -37,7 +37,7 @@ class MultipleChoiceTest extends BaseCardTest {
 
     @Test
     void xTwoLetsChosenPlayerReturnCreature() {
-        Permanent bears = harness.addToBattlefieldAndReturn(player2, new SpinedKarok());
+        harness.addToBattlefield(player2, new SpinedKarok());
         harness.setHand(player1, List.of(new MultipleChoice()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -50,10 +50,6 @@ class MultipleChoiceTest extends BaseCardTest {
         assertThat(playerChoice.validPlayerIds()).containsExactlyInAnyOrder(player1.getId(), player2.getId());
 
         harness.handlePermanentChosen(player1, player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
-                .isEqualTo(player2.getId());
-
-        harness.handlePermanentChosen(player2, bears.getId());
 
         assertThat(findPermanents(player2, "Spined Karok")).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).anyMatch(card -> card.getName().equals("Spined Karok"));
@@ -76,7 +72,7 @@ class MultipleChoiceTest extends BaseCardTest {
 
     @Test
     void xFourDoesAllThreeModes() {
-        Permanent bears = harness.addToBattlefieldAndReturn(player2, new SpinedKarok());
+        harness.addToBattlefield(player2, new SpinedKarok());
         harness.setHand(player1, List.of(new MultipleChoice()));
         harness.setLibrary(player1, List.of(new SpinedKarok()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -87,7 +83,6 @@ class MultipleChoiceTest extends BaseCardTest {
                 new InteractionAnswer.ScryOrder(List.of(0), List.of()));
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player2, bears.getId());
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(findPermanents(player2, "Spined Karok")).isEmpty();
@@ -162,7 +157,7 @@ class MultipleChoiceTest extends BaseCardTest {
 
     @Test
     void xTwoCanChooseTheCasterWhoChoosesTheirOwnCreature() {
-        Permanent bears = harness.addToBattlefieldAndReturn(player1, new SpinedKarok());
+        harness.addToBattlefield(player1, new SpinedKarok());
         harness.setHand(player1, List.of(new MultipleChoice()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -170,7 +165,6 @@ class MultipleChoiceTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 2);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
 
         harness.assertNotOnBattlefield(player1, "Spined Karok");
         harness.assertInHand(player1, "Spined Karok");

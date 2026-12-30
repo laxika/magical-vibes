@@ -104,9 +104,7 @@ class ConfoundingConundrumTest extends BaseCardTest {
         Permanent firstLand = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, firstLand.getId());
-        Permanent remainingLand = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, remainingLand.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).contains(forest, mountain);

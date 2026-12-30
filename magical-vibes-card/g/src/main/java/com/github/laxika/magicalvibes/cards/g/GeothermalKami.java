@@ -6,8 +6,9 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -18,8 +19,8 @@ public class GeothermalKami extends Card {
     public GeothermalKami() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
                 SequenceEffect.of(
-                        ReturnPermanentControlledByPlayerToHandEffect.controller(
-                                new PermanentIsEnchantmentPredicate(), "enchantment"),
+                        ReturnToHandEffect.oneChosenBy(Subjects.you(),
+                                new PermanentIsEnchantmentPredicate(), "an enchantment you control"),
                         new ConditionalEffect(HappenedThisWay.returned(), new GainLifeEffect(3))),
                 "Return an enchantment you control to its owner's hand?"));
     }

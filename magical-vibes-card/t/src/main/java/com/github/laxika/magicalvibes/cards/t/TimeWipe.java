@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 @CardRegistration(set = "WAR", collectorNumber = "223")
@@ -20,8 +21,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 public class TimeWipe extends Card {
 
     public TimeWipe() {
-        addSpellEffect(new ReturnPermanentControlledByPlayerToHandEffect(
-                new PermanentIsCreaturePredicate(), "creature"));
+        addSpellEffect(ReturnToHandEffect.oneChosenBy(Subjects.you(),
+                new PermanentIsCreaturePredicate(), "a creature you control"));
         addSpellEffect(DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate()));
     }
 }

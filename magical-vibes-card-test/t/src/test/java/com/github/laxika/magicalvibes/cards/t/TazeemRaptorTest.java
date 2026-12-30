@@ -23,10 +23,7 @@ class TazeemRaptorTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(plainsId);
-
-        harness.handlePermanentChosen(player1, plainsId);
+        assertThat(gqs.findPermanentById(gd, plainsId)).isNull();
 
         harness.assertOnBattlefield(player1, "Tazeem Raptor");
         harness.assertNotOnBattlefield(player1, "Plains");
@@ -59,8 +56,7 @@ class TazeemRaptorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(ownPlainsId);
+        assertThat(gqs.findPermanentById(gd, ownPlainsId)).isNull();
     }
 
     @Test
@@ -102,11 +98,10 @@ class TazeemRaptorTest extends BaseCardTest {
     void returnsLandToItsOwnerRatherThanItsController() {
         Plains land = new Plains();
         land.setOwnerId(player2.getId());
-        UUID landId = harness.addToBattlefieldAndReturn(player1, land).getId();
+        harness.addToBattlefield(player1, land);
         castAndResolveRaptor();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, landId);
 
         harness.assertNotOnBattlefield(player1, "Plains");
         harness.assertInHand(player2, "Plains");

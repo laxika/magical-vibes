@@ -57,9 +57,6 @@ class DoomsdaySpecterTest extends BaseCardTest {
     void etbCanReturnItself() {
         castAndResolveSpell();
 
-        UUID specterId = harness.getPermanentId(player1, "Doomsday Specter");
-        harness.handlePermanentChosen(player1, specterId);
-
         harness.assertInHand(player1, "Doomsday Specter");
         harness.assertNotOnBattlefield(player1, "Doomsday Specter");
     }

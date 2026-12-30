@@ -32,7 +32,7 @@ class DreamStalkerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(lensId, cavalryId, dreamStalkerId);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -57,10 +57,7 @@ class DreamStalkerTest extends BaseCardTest {
         resolveTriggerToChoice();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(dreamStalkerId);
-
-        harness.handlePermanentChosen(player1, dreamStalkerId);
+        assertThat(gqs.findPermanentById(gd, dreamStalkerId)).isNull();
 
         harness.assertNotOnBattlefield(player1, "Dream Stalker");
         harness.assertInHand(player1, "Dream Stalker");
@@ -75,8 +72,7 @@ class DreamStalkerTest extends BaseCardTest {
         resolveTriggerToChoice();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(dreamStalkerId);
+        assertThat(gqs.findPermanentById(gd, dreamStalkerId)).isNull();
         harness.assertOnBattlefield(player2, "Benalish Cavalry");
     }
 
@@ -116,9 +112,7 @@ class DreamStalkerTest extends BaseCardTest {
 
         resolveTriggerToChoice();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(lensId);
-        harness.handlePermanentChosen(player1, lensId);
+        assertThat(gqs.findPermanentById(gd, lensId)).isNull();
         harness.assertInHand(player1, "Prismatic Lens");
         harness.assertNotOnBattlefield(player1, "Prismatic Lens");
         harness.assertInGraveyard(player1, "Dream Stalker");

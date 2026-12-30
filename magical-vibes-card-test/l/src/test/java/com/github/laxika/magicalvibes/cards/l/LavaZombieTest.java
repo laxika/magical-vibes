@@ -40,7 +40,7 @@ class LavaZombieTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .doesNotContain(alphaKavuId);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -51,11 +51,9 @@ class LavaZombieTest extends BaseCardTest {
 
         harness.castFromHand(player1, new LavaZombie(), "{1}{B}{R}");
         resolveAllTriggers();
-        UUID lavaZombieId = harness.getPermanentId(player1, "Lava Zombie");
+        harness.assertInHand(player1, "Lava Zombie");
 
-        assertThat(harness.getGameData().interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
-                .validIds()).containsExactly(lavaZombieId)
-                .doesNotContain(opponentCreature.getId());
+        assertThat(gqs.findPermanentById(gd, opponentCreature.getId())).isNotNull();
     }
 
     @Test
@@ -110,11 +108,6 @@ class LavaZombieTest extends BaseCardTest {
 
         harness.castFromHand(player1, new LavaZombie(), "{1}{B}{R}");
         resolveAllTriggers();
-        UUID lavaZombieId = harness.getPermanentId(player1, "Lava Zombie");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
-                .validIds()).containsExactly(lavaZombieId);
-
-        harness.handlePermanentChosen(player1, lavaZombieId);
 
         harness.assertInHand(player1, "Lava Zombie");
         harness.assertNotOnBattlefield(player1, "Lava Zombie");

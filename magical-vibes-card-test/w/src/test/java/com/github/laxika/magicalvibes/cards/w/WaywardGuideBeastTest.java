@@ -30,15 +30,7 @@ class WaywardGuideBeastTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.validIds()).containsExactly(ownLand.getId());
-
-        harness.handlePermanentChosen(player1, ownLand.getId());
-        harness.passBothPriorities();
-
+        assertThat(gqs.findPermanentById(gd, ownLand.getId())).isNull();
         harness.assertInHand(player1, "Forest");
         harness.assertOnBattlefield(player1, "Canopy Baloth");
         harness.assertOnBattlefield(player2, "Forest");
@@ -103,11 +95,7 @@ class WaywardGuideBeastTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.validIds()).containsExactly(land.getId());
-        harness.handlePermanentChosen(player1, land.getId());
+        assertThat(gqs.findPermanentById(gd, land.getId())).isNull();
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

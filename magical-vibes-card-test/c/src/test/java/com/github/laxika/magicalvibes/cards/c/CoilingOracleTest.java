@@ -75,9 +75,6 @@ class CoilingOracleTest extends BaseCardTest {
         harness.castFromHand(player1, oracle, "{G}{U}");
         resolveAllTriggers();
 
-        assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, findPermanent(player1, chamber.getName()).getId());
-
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard() == chamber)
                 .anyMatch(permanent -> permanent.getCard() == oracle);

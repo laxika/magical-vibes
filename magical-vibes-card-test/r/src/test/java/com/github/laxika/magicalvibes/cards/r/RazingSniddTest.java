@@ -79,7 +79,6 @@ class RazingSniddTest extends BaseCardTest {
 
         castRazingSnidd();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Razing Snidd"));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Razing Snidd");
@@ -135,7 +134,6 @@ class RazingSniddTest extends BaseCardTest {
     void returnsCreatureWhenNeitherPlayerControlsLands() {
         castRazingSnidd();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Razing Snidd"));
 
         harness.assertInHand(player1, "Razing Snidd");
         harness.assertNotOnBattlefield(player1, "Razing Snidd");

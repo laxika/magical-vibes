@@ -43,7 +43,7 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostEventValuePredicate;
@@ -129,7 +129,7 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
                 DiscardEffect.matching(1, Subjects.you(), new CardTypePredicate(CardType.CREATURE)),
                 new ConditionalEffect(HappenedThisWay.discarded(), new QueueReflexiveAbilityEffect(effect)))),
         BOUNCE_THEN(effect -> SequenceEffect.of(
-                ReturnPermanentControlledByPlayerToHandEffect.controller(new PermanentIsCreaturePredicate(), "creature"),
+                ReturnToHandEffect.oneChosenBy(Subjects.you(), new PermanentIsCreaturePredicate(), "a creature"),
                 new ConditionalEffect(HappenedThisWay.returned(), new QueueReflexiveAbilityEffect(effect)))),
         SACRIFICE_THEN(effect -> SequenceEffect.of(
                 new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.you()),

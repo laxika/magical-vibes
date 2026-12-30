@@ -43,7 +43,7 @@ class MarshCrocodileTest extends BaseCardTest {
         assertThat(choice.validIds()).doesNotContain(greenId, redId);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -110,7 +110,6 @@ class MarshCrocodileTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
-
     /**
      * Marsh Crocodile's two abilities are separate objects whose order their controller chooses (CR 603.3b): the
      * discard goes on the stack first, so the return resolves first. Call it before the spell resolves; it resolves
@@ -147,8 +146,6 @@ class MarshCrocodileTest extends BaseCardTest {
         castMarshCrocodile();
         resolveReturnFirst();
 
-        UUID crocodileId = harness.getPermanentId(player1, "Marsh Crocodile");
-        harness.handlePermanentChosen(player1, crocodileId);
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Marsh Crocodile");

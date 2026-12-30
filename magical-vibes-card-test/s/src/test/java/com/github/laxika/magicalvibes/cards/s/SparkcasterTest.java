@@ -60,7 +60,6 @@ class SparkcasterTest extends BaseCardTest {
 
         castSparkcaster(player1.getId());
         resolveUntilPermanentChoice();
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Sparkcaster"));
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
     }
@@ -73,7 +72,6 @@ class SparkcasterTest extends BaseCardTest {
 
         castSparkcaster(planeswalker.getId());
         resolveUntilPermanentChoice();
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Sparkcaster"));
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
         harness.assertInHand(player1, "Sparkcaster");
@@ -117,7 +115,6 @@ class SparkcasterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "2: Sparkcaster's ETB ability");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Sparkcaster"));
 
         harness.assertInHand(player1, "Sparkcaster");
         harness.assertLife(player2, 20);
@@ -142,8 +139,6 @@ class SparkcasterTest extends BaseCardTest {
             harness.passBothPriorities();
         }
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Sparkcaster"));
         harness.assertInHand(player1, "Sparkcaster");
         harness.assertNotOnBattlefield(player1, "Sparkcaster");
     }

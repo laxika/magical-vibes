@@ -28,11 +28,7 @@ class LoyalGryffTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(bears.getId());
-
-        harness.handlePermanentChosen(player1, bears.getId());
+        assertThat(gqs.findPermanentById(gd, bears.getId())).isNull();
 
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Loyal Gryff");
@@ -82,9 +78,7 @@ class LoyalGryffTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(ownCreature.getId());
-        harness.handlePermanentChosen(player1, ownCreature.getId());
+        assertThat(gqs.findPermanentById(gd, ownCreature.getId())).isNull();
 
         harness.assertInHand(player1, "Loyal Gryff");
         harness.assertOnBattlefield(player1, "Loyal Gryff");
@@ -101,7 +95,6 @@ class LoyalGryffTest extends BaseCardTest {
         castAndResolveSpell();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, borrowedCreature.getId());
 
         harness.assertInHand(player2, "Loyal Gryff");
         harness.assertNotInHand(player1, "Loyal Gryff");

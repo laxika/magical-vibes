@@ -85,10 +85,7 @@ class StormSculptorTest extends BaseCardTest {
             UUID sculptorId = harness.getPermanentId(player1, "Storm Sculptor");
             harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                    .containsExactly(sculptorId);
-            harness.handlePermanentChosen(player1, sculptorId);
+            assertThat(gqs.findPermanentById(gd, sculptorId)).isNull();
 
             harness.assertNotOnBattlefield(player1, "Storm Sculptor");
             harness.assertInHand(player1, "Storm Sculptor");
@@ -145,11 +142,8 @@ class StormSculptorTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                    .containsExactly(harness.getPermanentId(player1, "Storm Sculptor"));
-            assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentCreatureId))
-                    .isInstanceOf(IllegalStateException.class);
+            harness.assertInHand(player1, "Storm Sculptor");
+            assertThat(gqs.findPermanentById(gd, opponentCreatureId)).isNotNull();
         }
     }
 

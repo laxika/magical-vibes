@@ -45,7 +45,7 @@ class SawtoothLoonTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(whiteId, blueId, loonId)
                 .doesNotContain(greenId);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -85,10 +85,6 @@ class SawtoothLoonTest extends BaseCardTest {
 
         castAndResolveSpell();
 
-        UUID loonId = harness.getPermanentId(player1, "Sawtooth Loon");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(loonId);
-        harness.handlePermanentChosen(player1, loonId);
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));

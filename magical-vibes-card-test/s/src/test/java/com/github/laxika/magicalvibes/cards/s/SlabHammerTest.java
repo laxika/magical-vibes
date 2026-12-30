@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -27,7 +26,6 @@ class SlabHammerTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Mountain"));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, creature)).isEqualTo(2);
@@ -64,8 +62,7 @@ class SlabHammerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(ownMountainId);
+        assertThat(gqs.findPermanentById(gd, ownMountainId)).isNull();
     }
 
     @Test
@@ -79,7 +76,6 @@ class SlabHammerTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Mountain"));
 
         assertThat(PermanentGrants.powerBoostOf(gd, creature)).isEqualTo(2);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);

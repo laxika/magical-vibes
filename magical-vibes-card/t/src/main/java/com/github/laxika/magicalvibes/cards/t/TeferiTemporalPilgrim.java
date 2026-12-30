@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -50,7 +50,8 @@ public class TeferiTemporalPilgrim extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -12,
                 List.of(
-                        new ReturnPermanentControlledByPlayerToHandEffect(new PermanentTruePredicate(), "permanent"),
+                        ReturnToHandEffect.oneChosenBy(Subjects.targetPlayerDeclaredElsewhere(),
+                                new PermanentTruePredicate(), "a permanent you control"),
                         ShuffleTargetPermanentIntoLibraryEffect.of(Subjects.controlledBy(Subjects.targetPlayer(),
                                 new PermanentNotPredicate(new PermanentIsLandPredicate())))
                 ),

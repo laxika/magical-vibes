@@ -45,11 +45,6 @@ class IzzetBoilerworksTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        Permanent boilerworks = gd.playerBattlefields.get(player1.getId()).getFirst();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .containsExactly(boilerworks.getId());
-        harness.handlePermanentChosen(player1, boilerworks.getId());
-
         harness.assertNotOnBattlefield(player1, "Izzet Boilerworks");
         harness.assertInHand(player1, "Izzet Boilerworks");
     }
@@ -75,11 +70,7 @@ class IzzetBoilerworksTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        Permanent boilerworks = findPermanent(player1, "Izzet Boilerworks");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .containsExactly(boilerworks.getId())
-                .doesNotContain(opposingLand.getId());
-        harness.handlePermanentChosen(player1, boilerworks.getId());
+        assertThat(gqs.findPermanentById(gd, opposingLand.getId())).isNotNull();
 
         harness.assertInHand(player1, "Izzet Boilerworks");
         harness.assertNotOnBattlefield(player1, "Izzet Boilerworks");

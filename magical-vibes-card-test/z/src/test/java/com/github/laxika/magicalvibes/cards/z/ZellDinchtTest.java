@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.z;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -59,10 +58,7 @@ class ZellDinchtTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gameData = harness.getGameData();
-        assertThat(gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(forest.getId());
-
-        harness.handlePermanentChosen(player1, forest.getId());
+        assertThat(gqs.findPermanentById(gd, forest.getId())).isNull();
 
         harness.assertInHand(player1, "Forest");
         assertThat(gameData.playerBattlefields.get(player1.getId()))
@@ -74,14 +70,13 @@ class ZellDinchtTest extends BaseCardTest {
     @DisplayName("Returning a land immediately reduces Zell's power")
     void powerUpdatesWhenLandReturns() {
         Permanent zell = harness.addToBattlefieldAndReturn(player1, new ZellDincht());
-        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
         assertThat(gqs.getEffectivePower(gd, zell)).isEqualTo(1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, forest.getId());
 
         assertThat(gqs.getEffectivePower(gd, zell)).isZero();
     }
@@ -107,13 +102,12 @@ class ZellDinchtTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ZellDincht());
         Forest forestCard = new Forest();
         forestCard.setOwnerId(player2.getId());
-        Permanent forest = harness.addToBattlefieldAndReturn(player1, forestCard);
+        harness.addToBattlefield(player1, forestCard);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
         harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, forest.getId());
 
         harness.assertInHand(player2, "Forest");
         harness.assertNotInHand(player1, "Forest");

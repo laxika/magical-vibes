@@ -125,15 +125,10 @@ class NaturalEmergenceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CloudCover());
 
         harness.castFromHand(player1, new NaturalEmergence(), "{2}{R}{G}");
-        resolveAllTriggers();
-
-        UUID emergenceId = harness.getPermanentId(player1, "Natural Emergence");
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).containsExactly(emergenceId);
+        harness.passBothPriorities();
         assertThat(gqs.isCreature(gd, land)).isTrue();
 
-        harness.handlePermanentChosen(player1, emergenceId);
+        resolveAllTriggers();
 
         harness.assertInHand(player1, "Natural Emergence");
         harness.assertOnBattlefield(player1, "Cloud Cover");
@@ -150,10 +145,7 @@ class NaturalEmergenceTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).containsExactly(eligible.getId());
-        harness.handlePermanentChosen(player1, eligible.getId());
+        assertThat(gqs.findPermanentById(gd, eligible.getId())).isNull();
 
         harness.assertInHand(player1, "Dralnu's Crusade");
         harness.assertInGraveyard(player1, "Natural Emergence");

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.j.JukaiNaturalist;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,9 +23,7 @@ class GeothermalKamiTest extends BaseCardTest {
         castAndResolve();
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(anthem.getId());
-        harness.handlePermanentChosen(player1, anthem.getId());
+        assertThat(gqs.findPermanentById(gd, anthem.getId())).isNull();
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Jukai Naturalist");
@@ -61,12 +58,11 @@ class GeothermalKamiTest extends BaseCardTest {
     @Test
     @DisplayName("Life is gained during the return ability's resolution")
     void lifeGainDoesNotUseASeparateStackEntry() {
-        Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new JukaiNaturalist());
+        harness.addToBattlefield(player1, new JukaiNaturalist());
         harness.setLife(player1, 10);
         castAndResolve();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, enchantment.getId());
 
         harness.assertInHand(player1, "Jukai Naturalist");
         harness.assertLife(player1, 13);
@@ -82,9 +78,7 @@ class GeothermalKamiTest extends BaseCardTest {
         castAndResolve();
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(own.getId());
-        harness.handlePermanentChosen(player1, own.getId());
+        assertThat(gqs.findPermanentById(gd, own.getId())).isNull();
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Jukai Naturalist");
@@ -103,7 +97,6 @@ class GeothermalKamiTest extends BaseCardTest {
         castAndResolve();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, enchantment.getId());
         resolveAllTriggers();
 
         harness.assertInHand(player2, "Jukai Naturalist");

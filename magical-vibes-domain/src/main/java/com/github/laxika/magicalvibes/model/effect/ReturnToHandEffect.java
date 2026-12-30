@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -41,6 +42,8 @@ import java.util.Objects;
  *   <li>{@link #grantingEquipment()} — bounce the Equipment that granted the resolving ability.</li>
  *   <li>{@link #selfSpell()} — the resolving instant or sorcery returns itself to its owner's hand instead of going
  *       to the graveyard; it has no subject.</li>
+ *   <li>{@link #oneChosenBy} / {@link #oneOf} / {@link #chosen} — "return a land you control": a sequence that asks a
+ *       player which as it resolves, then returns those.</li>
  * </ul>
  *
  * <p>A target subject ({@code target()}, or one holding it) declares a benign permanent target with the optional
@@ -155,6 +158,27 @@ public record ReturnToHandEffect(PermanentSubject subject, PermanentPredicate ta
     /** Returns the targeted creatures that have the creature type chosen while casting this spell. */
     public static ReturnToHandEffect targetCreaturesOfChosenType() {
         return new ReturnToHandEffect(Subjects.target(), null, false, true, 0, 0, null, null, 0);
+    }
+
+    /**
+     * "[player] returns [what] to its owner's hand": as it resolves {@code player} chooses one permanent they control
+     * matching {@code filter}, unasked when they control only one, and it returns. Nothing is targeted.
+     *
+     * @param what what is returned, as the prompt says it to that player ("another creature you control")
+     */
+    public static SequenceEffect oneChosenBy(PlayerSubject player, PermanentPredicate filter, String what) {
+        return chosen(ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(player, filter), what + " to return")
+                .chosenBy(player));
+    }
+
+    /** "Return one of them": the controller chooses one of {@code candidates} as it resolves, and it returns. */
+    public static SequenceEffect oneOf(PermanentSubject candidates, String what) {
+        return chosen(ChoosePermanentsEffect.exactly(1, candidates, what + " to return"));
+    }
+
+    /** {@code choice}, then the return of what was chosen, together: "return up to two lands you control". */
+    public static SequenceEffect chosen(ChoosePermanentsEffect choice) {
+        return SequenceEffect.of(choice, new ReturnToHandEffect(Subjects.thisWay(StepKind.CHOOSE)));
     }
 
     public static ReturnToHandEffect self() {

@@ -72,9 +72,7 @@ class LivingTwisterTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(tappedForestId);
-        harness.handlePermanentChosen(player1, tappedForestId);
+        assertThat(gqs.findPermanentById(gd, tappedForestId)).isNull();
 
         harness.assertInHand(player1, "Forest");
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -150,9 +148,7 @@ class LivingTwisterTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(ownForest.getId());
-        harness.handlePermanentChosen(player1, ownForest.getId());
+        assertThat(gqs.findPermanentById(gd, ownForest.getId())).isNull();
 
         harness.assertInHand(player1, "Forest");
         harness.assertOnBattlefield(player1, "Living Twister");
@@ -170,9 +166,7 @@ class LivingTwisterTest extends BaseCardTest {
         harness.tapPermanent(player1, 1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(forest.getId());
-        harness.handlePermanentChosen(player1, forest.getId());
+        assertThat(gqs.findPermanentById(gd, forest.getId())).isNull();
 
         harness.assertInHand(player1, "Forest");
         harness.assertNotOnBattlefield(player1, "Forest");
@@ -219,7 +213,6 @@ class LivingTwisterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, forest.getId());
 
         harness.assertInHand(player2, "Forest");
         harness.assertNotInHand(player1, "Forest");

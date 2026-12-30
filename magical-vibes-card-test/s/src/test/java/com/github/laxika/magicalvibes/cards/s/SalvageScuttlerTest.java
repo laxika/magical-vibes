@@ -18,8 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SalvageScuttlerTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Attacking prompts its controller to return an artifact they control")
-    void attackingPromptsArtifactBounce() {
+    @DisplayName("Attacking returns an artifact its controller controls")
+    void attackingReturnsArtifact() {
         addCreatureReady(player1, new SalvageScuttler());
         UUID artifactId = harness.addToBattlefieldAndReturn(player1, new FireDiamond()).getId();
         UUID opponentArtifactId = harness.addToBattlefieldAndReturn(player2, new FireDiamond()).getId();
@@ -28,23 +28,18 @@ class SalvageScuttlerTest extends BaseCardTest {
         resolveAllTriggers();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
-                .isEqualTo(player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(artifactId)
-                .doesNotContain(opponentArtifactId);
+        assertThat(gqs.findPermanentById(gd, artifactId)).isNull();
+        assertThat(gqs.findPermanentById(gd, opponentArtifactId)).isNotNull();
     }
 
     @Test
     @DisplayName("The chosen artifact is returned to its owner's hand")
     void chosenArtifactReturnsToHand() {
         addCreatureReady(player1, new SalvageScuttler());
-        UUID artifactId = harness.addToBattlefieldAndReturn(player1, new FireDiamond()).getId();
+        harness.addToBattlefield(player1, new FireDiamond());
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, artifactId);
 
         harness.assertNotOnBattlefield(player1, "Fire Diamond");
         harness.assertInHand(player1, "Fire Diamond");
@@ -71,11 +66,10 @@ class SalvageScuttlerTest extends BaseCardTest {
         addCreatureReady(player1, new SalvageScuttler());
         FireDiamond artifact = new FireDiamond();
         artifact.setOwnerId(player2.getId());
-        UUID artifactId = harness.addToBattlefieldAndReturn(player1, artifact).getId();
+        harness.addToBattlefield(player1, artifact);
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, artifactId);
 
         harness.assertNotOnBattlefield(player1, "Fire Diamond");
         harness.assertInHand(player2, "Fire Diamond");

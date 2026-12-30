@@ -65,11 +65,9 @@ class KhalniGemTest extends BaseCardTest {
     @Test
     @DisplayName("ETB with one land returns that land and finishes resolving")
     void etbWithOneLand() {
-        UUID landId = harness.addToBattlefieldAndReturn(player1, new Island()).getId();
+        harness.addToBattlefield(player1, new Island());
         harness.castFromHand(player1, new KhalniGem(), "{4}");
         resolveAllTriggers();
-
-        harness.handleMultiplePermanentsChosen(player1, List.of(landId));
 
         harness.assertInHand(player1, "Island");
         harness.assertOnBattlefield(player1, "Khalni Gem");
@@ -99,9 +97,8 @@ class KhalniGemTest extends BaseCardTest {
         harness.castFromHand(player1, new KhalniGem(), "{4}");
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
-                .containsExactlyInAnyOrder(ashayaId, scuteMobId);
-        harness.handleMultiplePermanentsChosen(player1, List.of(ashayaId, scuteMobId));
+        assertThat(gqs.findPermanentById(gd, ashayaId)).isNull();
+        assertThat(gqs.findPermanentById(gd, scuteMobId)).isNull();
 
         harness.assertInHand(player1, "Ashaya, Soul of the Wild");
         harness.assertInHand(player1, "Scute Mob");
@@ -115,11 +112,9 @@ class KhalniGemTest extends BaseCardTest {
     void returnsLandToOwnerRatherThanController() {
         Island borrowedLand = new Island();
         borrowedLand.setOwnerId(player2.getId());
-        UUID landId = harness.addToBattlefieldAndReturn(player1, borrowedLand).getId();
+        harness.addToBattlefield(player1, borrowedLand);
         harness.castFromHand(player1, new KhalniGem(), "{4}");
         resolveAllTriggers();
-
-        harness.handleMultiplePermanentsChosen(player1, List.of(landId));
 
         harness.assertInHand(player2, "Island");
         harness.assertNotInHand(player1, "Island");

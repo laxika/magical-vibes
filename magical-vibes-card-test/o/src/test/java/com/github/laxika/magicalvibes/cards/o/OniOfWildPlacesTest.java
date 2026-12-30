@@ -96,10 +96,7 @@ class OniOfWildPlacesTest extends BaseCardTest {
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validIds()).containsExactly(oni.getId());
-        harness.handlePermanentChosen(player1, oni.getId());
+        assertThat(gqs.findPermanentById(gd, oni.getId())).isNull();
 
         harness.assertNotOnBattlefield(player1, "Oni of Wild Places");
         harness.assertInHand(player1, "Oni of Wild Places");
@@ -115,10 +112,7 @@ class OniOfWildPlacesTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(oni);
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validIds()).containsExactly(redCreature.getId());
-        harness.handlePermanentChosen(player1, redCreature.getId());
+        assertThat(gqs.findPermanentById(gd, redCreature.getId())).isNull();
 
         harness.assertNotOnBattlefield(player1, "Akki Underling");
         harness.assertInHand(player1, "Akki Underling");

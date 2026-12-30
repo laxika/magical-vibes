@@ -60,12 +60,6 @@ class KeymasterRogueTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        var keymasterId = harness.getPermanentId(player1, "Keymaster Rogue");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(keymasterId);
-
-        harness.handlePermanentChosen(player1, keymasterId);
-
         harness.assertNotOnBattlefield(player1, "Keymaster Rogue");
         harness.assertInHand(player1, "Keymaster Rogue");
     }
@@ -78,11 +72,7 @@ class KeymasterRogueTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        var keymasterId = harness.getPermanentId(player1, "Keymaster Rogue");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(keymasterId)
-                .doesNotContain(prism.getId());
-        harness.handlePermanentChosen(player1, keymasterId);
+        assertThat(gqs.findPermanentById(gd, prism.getId())).isNotNull();
 
         harness.assertInHand(player1, "Keymaster Rogue");
         harness.assertOnBattlefield(player1, "Prophetic Prism");

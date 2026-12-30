@@ -143,11 +143,11 @@ class SelectionCountTest {
         }
 
         @Test
-        @DisplayName("Returning chosen permanents offers at least the effect's minimum")
-        void returnChosenOffersAtLeastTheMinimum() {
+        @DisplayName("A choice of at least a number offers that number and more")
+        void choiceOfAtLeastANumberOffersMore() {
             List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
             var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 3,
-                    new MultiPermanentChoiceContext.ReturnChosenPermanentsToHand(null, 2), "Return");
+                    new MultiPermanentChoiceContext.ChoosePermanents(null, 2), "Choose two or more");
 
             assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 2, 3));
         }

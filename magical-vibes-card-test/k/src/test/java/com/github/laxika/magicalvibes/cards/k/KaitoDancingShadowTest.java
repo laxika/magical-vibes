@@ -75,7 +75,6 @@ class KaitoDancingShadowTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
-            harness.handlePermanentChosen(player1, attacker.getId());
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
         }

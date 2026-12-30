@@ -42,11 +42,8 @@ class WhitemaneLionTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AvenRiftwatcher());
         castLion();
 
-        UUID lionId = harness.getPermanentId(player1, "Whitemane Lion");
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        harness.assertInHand(player1, "Whitemane Lion");
 
-        assertThat(choice.validIds()).containsExactly(lionId);
     }
 
     @Test
@@ -82,9 +79,6 @@ class WhitemaneLionTest extends BaseCardTest {
     void sourceCanBeReturned() {
         castLion();
 
-        UUID lionId = harness.getPermanentId(player1, "Whitemane Lion");
-        harness.handlePermanentChosen(player1, lionId);
-
         harness.assertInHand(player1, "Whitemane Lion");
         harness.assertNotOnBattlefield(player1, "Whitemane Lion");
     }
@@ -95,11 +89,9 @@ class WhitemaneLionTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.END_STEP);
 
-        castLion();
+        harness.castFromHand(player1, new WhitemaneLion(), "{1}{W}");
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-
-        UUID lionId = harness.getPermanentId(player1, "Whitemane Lion");
-        harness.handlePermanentChosen(player1, lionId);
+        resolveAllTriggers();
 
         harness.assertInHand(player1, "Whitemane Lion");
         harness.assertNotOnBattlefield(player1, "Whitemane Lion");
@@ -127,11 +119,7 @@ class WhitemaneLionTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, firstLionId);
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.validIds()).containsExactly(secondLionId);
-        harness.handlePermanentChosen(player1, secondLionId);
+        assertThat(gqs.findPermanentById(gd, secondLionId)).isNull();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         harness.assertNotOnBattlefield(player1, "Whitemane Lion");

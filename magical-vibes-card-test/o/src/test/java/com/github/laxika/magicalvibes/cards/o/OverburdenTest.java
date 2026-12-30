@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.SquirrelWrangler;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,20 +23,13 @@ class OverburdenTest extends BaseCardTest {
     @DisplayName("Overburden entering as a creature triggers its own ability")
     void enteringAsCreatureTriggersOwnAbility() {
         harness.addToBattlefield(player1, new Opalescence());
-        Permanent land = harness.addToBattlefieldAndReturn(player2, new RhysticCave());
+        harness.addToBattlefield(player2, new RhysticCave());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
         harness.castFromHand(player2, new Overburden(), "{1}{U}");
         resolveAllTriggers();
-
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.validIds()).containsExactly(land.getId());
-        harness.handlePermanentChosen(player2, land.getId());
 
         harness.assertInHand(player2, "Rhystic Cave");
         harness.assertNotOnBattlefield(player2, "Rhystic Cave");
@@ -82,13 +74,6 @@ class OverburdenTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new DivingGriffin());
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.validIds()).containsExactly(land.getId());
-        harness.handlePermanentChosen(player1, land.getId());
-
         harness.assertInHand(player1, "Rhystic Cave");
         harness.assertOnBattlefield(player1, "Diving Griffin");
     }
@@ -106,12 +91,7 @@ class OverburdenTest extends BaseCardTest {
         harness.castFromHand(player2, new DivingGriffin(), "{1}{W}{W}");
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.validIds()).containsExactly(player2Land.getId());
-        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.BounceCreature.class);
-
-        harness.handlePermanentChosen(player2, player2Land.getId());
+        assertThat(gqs.findPermanentById(gd, player2Land.getId())).isNull();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(player1Land);
         harness.assertInHand(player2, "Rhystic Cave");
@@ -179,20 +159,13 @@ class OverburdenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Overburden());
         RhysticCave ownedLandCard = new RhysticCave();
         ownedLandCard.setOwnerId(player1.getId());
-        Permanent player2Land = harness.addToBattlefieldAndReturn(player2, ownedLandCard);
+        harness.addToBattlefield(player2, ownedLandCard);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
         harness.castFromHand(player2, new DivingGriffin(), "{1}{W}{W}");
         resolveAllTriggers();
-
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.PermanentChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.validIds()).containsExactly(player2Land.getId());
-
-        harness.handlePermanentChosen(player2, player2Land.getId());
 
         harness.assertNotOnBattlefield(player2, "Rhystic Cave");
         harness.assertInHand(player1, "Rhystic Cave");

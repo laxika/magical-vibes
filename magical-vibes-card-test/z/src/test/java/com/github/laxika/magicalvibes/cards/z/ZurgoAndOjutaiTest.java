@@ -65,7 +65,6 @@ class ZurgoAndOjutaiTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1)));
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, dragon.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(first, dragon.getCard());
@@ -109,7 +108,6 @@ class ZurgoAndOjutaiTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, dragon.getId());
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(onlyCard, dragon.getCard());
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -128,7 +126,6 @@ class ZurgoAndOjutaiTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, dragon.getId());
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(dragon.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(dragon);

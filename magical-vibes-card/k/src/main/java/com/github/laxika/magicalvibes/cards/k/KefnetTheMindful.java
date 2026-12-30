@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
@@ -33,7 +34,8 @@ public class KefnetTheMindful extends Card {
                 List.of(
                         new DrawCardEffect(1),
                         new MayEffect(
-                                new ReturnPermanentControlledByPlayerToHandEffect(new PermanentIsLandPredicate(), "land"),
+                                ReturnToHandEffect.oneChosenBy(Subjects.you(),
+                                        new PermanentIsLandPredicate(), "a land you control"),
                                 "You may return a land you control to its owner's hand."
                         )
                 ),

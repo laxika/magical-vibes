@@ -17,14 +17,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 
@@ -87,34 +84,6 @@ public class BounceSupport {
             permanentRemovalService.removeOrphanedAuras(gameData);
         }
         return returnedControlledNontokens[0];
-    }
-
-    /**
-     * A choice's permanents return as one event (CR 603.10a) and are added to the RETURN step: only those that went to
-     * a hand, not one a replacement exiled instead.
-     */
-    public void returnChosenTogether(GameData gameData, StackEntry entry, List<Permanent> chosen) {
-        Map<UUID, LastKnownCardStats> known = new LinkedHashMap<>();
-        Map<UUID, List<Card>> leaving = new LinkedHashMap<>();
-        for (Permanent permanent : chosen) {
-            known.put(permanent.getId(), ReturnStepSupport.lastKnown(gameData, gameQueryService, permanent));
-            leaving.put(permanent.getId(), List.copyOf(permanent.cardsLeavingBattlefield()));
-        }
-        List<Permanent> returned = new ArrayList<>();
-        departureService.departNow(gameData, DepartureBatch.moving(chosen, Destination.hand()),
-                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
-                    entry.rememberRemovedPermanentController(permanent.getId(), snapshot.controllerId());
-                    if (leftFor == Zone.HAND) {
-                        returned.add(permanent);
-                        gameLogService.append(gameData,
-                                GameLog.cardThen(permanent.getCard(), " is returned to its owner's hand."));
-                    }
-                }));
-        for (Permanent permanent : returned) {
-            entry.addToStep(StepKind.RETURN, ReturnStepSupport.returned(gameData, permanent,
-                    leaving.get(permanent.getId()), known.get(permanent.getId())));
-        }
-        permanentRemovalService.removeOrphanedAuras(gameData);
     }
 
     /**

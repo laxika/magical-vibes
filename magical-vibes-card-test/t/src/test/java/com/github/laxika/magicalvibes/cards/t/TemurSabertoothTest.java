@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -37,10 +36,7 @@ class TemurSabertoothTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).containsExactly(creature.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        assertThat(gqs.findPermanentById(gd, creature.getId())).isNull();
 
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gqs.hasKeyword(gd, sabertooth, Keyword.INDESTRUCTIBLE)).isTrue();
@@ -94,10 +90,7 @@ class TemurSabertoothTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).containsExactly(other.getId());
-        harness.handlePermanentChosen(player1, other.getId());
+        assertThat(gqs.findPermanentById(gd, other.getId())).isNull();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(source);
         harness.assertInHand(player1, "Temur Sabertooth");
@@ -122,7 +115,6 @@ class TemurSabertoothTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, creature.getId());
 
         harness.assertInHand(player2, "Grizzly Bears");
         harness.assertNotInHand(player1, "Grizzly Bears");
@@ -134,14 +126,13 @@ class TemurSabertoothTest extends BaseCardTest {
     void indestructibleExpiresAtEndOfTurn() {
         Permanent sabertooth = harness.addToBattlefieldAndReturn(player1, new TemurSabertooth());
         harness.setHand(player1, List.of());
-        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, creature.getId());
         assertThat(gqs.hasKeyword(gd, sabertooth, Keyword.INDESTRUCTIBLE)).isTrue();
 
         harness.passUntil(player2, TurnStep.UPKEEP);
@@ -162,10 +153,7 @@ class TemurSabertoothTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).containsExactly(other.getId());
-        harness.handlePermanentChosen(player1, other.getId());
+        assertThat(gqs.findPermanentById(gd, other.getId())).isNull();
 
         harness.assertInHand(player1, "Temur Sabertooth");
         assertThat(gqs.hasKeyword(gd, source, Keyword.INDESTRUCTIBLE)).isTrue();

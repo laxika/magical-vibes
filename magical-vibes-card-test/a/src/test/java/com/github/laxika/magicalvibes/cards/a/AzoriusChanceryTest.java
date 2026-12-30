@@ -51,11 +51,6 @@ class AzoriusChanceryTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        Permanent chancery = findPermanent(player1, "Azorius Chancery");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .containsExactly(chancery.getId());
-        harness.handlePermanentChosen(player1, chancery.getId());
-
         harness.assertNotOnBattlefield(player1, "Azorius Chancery");
         harness.assertInHand(player1, "Azorius Chancery");
     }
@@ -120,7 +115,7 @@ class AzoriusChanceryTest extends BaseCardTest {
     @CardUsed(Boomerang.class)
     @DisplayName("Still returns another land when Azorius Chancery leaves the battlefield in response")
     void returnsAnotherLandAfterLeavingInResponse() {
-        Permanent growthChamber = harness.addToBattlefieldAndReturn(player1, new SimicGrowthChamber());
+        harness.addToBattlefield(player1, new SimicGrowthChamber());
         harness.setHand(player1, List.of(new AzoriusChancery(), new Boomerang()));
         harness.addMana(player1, ManaColor.BLUE, 2);
 
@@ -130,10 +125,6 @@ class AzoriusChanceryTest extends BaseCardTest {
         harness.assertInHand(player1, "Azorius Chancery");
 
         harness.passBothPriorities();
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .containsExactly(growthChamber.getId());
-        harness.handlePermanentChosen(player1, growthChamber.getId());
 
         harness.assertInHand(player1, "Simic Growth Chamber");
         harness.assertNotOnBattlefield(player1, "Simic Growth Chamber");

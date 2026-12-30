@@ -149,7 +149,6 @@ class KefnetTheMindfulTest extends BaseCardTest {
     void drawAndReturnEnableAttacking() {
         addCreatureReady(player1, new KefnetTheMindful());
         harness.addToBattlefield(player1, new Island());
-        UUID islandId = harness.getPermanentId(player1, "Island");
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest(),
                 new Forest(), new Forest()));
         harness.setLibrary(player1, List.of(new Forest()));
@@ -159,7 +158,6 @@ class KefnetTheMindfulTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(6);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, islandId);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(7);
 
         harness.setLife(player2, 20);
@@ -196,9 +194,7 @@ class KefnetTheMindfulTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(stolenIsland.getId());
-        harness.handlePermanentChosen(player1, stolenIsland.getId());
+        assertThat(gqs.findPermanentById(gd, stolenIsland.getId())).isNull();
 
         harness.assertInHand(player1, "Forest");
         harness.assertNotInHand(player1, "Island");

@@ -73,14 +73,11 @@ class BloodClockTest extends BaseCardTest {
     @DisplayName("A player who can't pay 2 life isn't asked, and returns a permanent")
     void cannotPayLifeReturnsPermanent() {
         harness.addToBattlefield(player1, new BloodClock());
-        Permanent scout = harness.addToBattlefieldAndReturn(player2, new SakuraTribeScout());
+        harness.addToBattlefield(player2, new SakuraTribeScout());
         harness.setLife(player2, 1);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player2, scout.getId());
 
         harness.assertLife(player2, 1);
         harness.assertInHand(player2, "Sakura-Tribe Scout");
@@ -93,12 +90,11 @@ class BloodClockTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BloodClock());
         Card scoutCard = new SakuraTribeScout();
         scoutCard.setOwnerId(player1.getId());
-        Permanent scout = harness.addToBattlefieldAndReturn(player2, scoutCard);
+        harness.addToBattlefield(player2, scoutCard);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
-        harness.handlePermanentChosen(player2, scout.getId());
 
         harness.assertInHand(player1, "Sakura-Tribe Scout");
         harness.assertNotInHand(player2, "Sakura-Tribe Scout");
@@ -129,10 +125,8 @@ class BloodClockTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(clock.getId())
-                .doesNotContain(opposingScout.getId());
-        harness.handlePermanentChosen(player1, clock.getId());
+        assertThat(gqs.findPermanentById(gd, clock.getId())).isNull();
+        assertThat(gqs.findPermanentById(gd, opposingScout.getId())).isNotNull();
 
         harness.assertLife(player1, 20);
         harness.assertInHand(player1, "Blood Clock");

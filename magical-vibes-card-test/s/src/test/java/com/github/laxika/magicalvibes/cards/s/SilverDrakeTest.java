@@ -37,7 +37,7 @@ class SilverDrakeTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(whiteCreature.getId(), blueCreature.getId(), silverDrakeId)
                 .doesNotContain(greenCreature.getId(), nonCreature.getId(), opponentBlueCreature.getId());
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -65,10 +65,7 @@ class SilverDrakeTest extends BaseCardTest {
         UUID silverDrakeId = harness.getPermanentId(player1, "Silver Drake");
         resolveTriggerToChoice();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(silverDrakeId);
-
-        harness.handlePermanentChosen(player1, silverDrakeId);
+        assertThat(gqs.findPermanentById(gd, silverDrakeId)).isNull();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(silverDrakeId));
@@ -104,9 +101,7 @@ class SilverDrakeTest extends BaseCardTest {
 
         resolveTriggerToChoice();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(blueCreature.getId());
-        harness.handlePermanentChosen(player1, blueCreature.getId());
+        assertThat(gqs.findPermanentById(gd, blueCreature.getId())).isNull();
         harness.assertInHand(player1, "Stormscape Familiar");
         harness.assertNotOnBattlefield(player1, "Stormscape Familiar");
         harness.assertInGraveyard(player1, "Silver Drake");

@@ -44,7 +44,7 @@ class CavernHarpyTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(blueId, blackId, harpyId);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -63,9 +63,6 @@ class CavernHarpyTest extends BaseCardTest {
     @DisplayName("Choosing Cavern Harpy itself returns it to its owner's hand")
     void chosenSelfReturnsToHand() {
         castAndResolveSpell();
-
-        UUID harpyId = harness.getPermanentId(player1, "Cavern Harpy");
-        harness.handlePermanentChosen(player1, harpyId);
 
         harness.assertInHand(player1, "Cavern Harpy");
         harness.assertNotOnBattlefield(player1, "Cavern Harpy");
@@ -158,9 +155,7 @@ class CavernHarpyTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Sea Snidd");
 
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(blueId);
-        harness.handlePermanentChosen(player1, blueId);
+        assertThat(gqs.findPermanentById(gd, blueId)).isNull();
 
         harness.assertInHand(player1, "Sea Snidd");
         harness.assertNotOnBattlefield(player1, "Sea Snidd");

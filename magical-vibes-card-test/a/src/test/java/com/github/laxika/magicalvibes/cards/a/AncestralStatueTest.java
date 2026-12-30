@@ -57,12 +57,6 @@ class AncestralStatueTest extends BaseCardTest {
     void canReturnItself() {
         castAncestralStatue();
 
-        UUID statueId = harness.getPermanentId(player1, "Ancestral Statue");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(statueId);
-
-        harness.handlePermanentChosen(player1, statueId);
-
         harness.assertInHand(player1, "Ancestral Statue");
         harness.assertNotOnBattlefield(player1, "Ancestral Statue");
     }
@@ -110,9 +104,7 @@ class AncestralStatueTest extends BaseCardTest {
 
         destroyStatueInResponseToItsTrigger();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(bear.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        assertThat(gqs.findPermanentById(gd, bear.getId())).isNull();
 
         harness.assertInHand(player1, "Dragon-Scarred Bear");
         harness.assertInGraveyard(player1, "Ancestral Statue");

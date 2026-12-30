@@ -43,7 +43,7 @@ class ShivanWurmTest extends BaseCardTest {
         assertThat(choice.validIds()).containsExactlyInAnyOrder(greenId, redId, wurmId);
         assertThat(choice.validIds()).doesNotContain(blueId, opponentRedId);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -70,11 +70,6 @@ class ShivanWurmTest extends BaseCardTest {
 
         castShivanWurm();
         resolveAllTriggers();
-
-        UUID wurmId = harness.getPermanentId(player1, "Shivan Wurm");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(wurmId);
-        harness.handlePermanentChosen(player1, wurmId);
 
         harness.assertInHand(player1, "Shivan Wurm");
         harness.assertNotOnBattlefield(player1, "Shivan Wurm");

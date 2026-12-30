@@ -58,14 +58,6 @@ class OrzhovBasilicaTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        Permanent basilica = findPermanent(player1, "Orzhov Basilica");
-        GameData gd = harness.getGameData();
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(basilica.getId());
-
-        harness.handlePermanentChosen(player1, basilica.getId());
-
         harness.assertOnBattlefield(player1, "Orzhov Signet");
         harness.assertNotOnBattlefield(player1, "Orzhov Basilica");
         harness.assertInHand(player1, "Orzhov Basilica");
@@ -79,13 +71,7 @@ class OrzhovBasilicaTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        Permanent basilica = findPermanent(player1, "Orzhov Basilica");
         GameData gd = harness.getGameData();
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(basilica.getId());
-
-        harness.handlePermanentChosen(player1, basilica.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(opponentShrine);
         harness.assertInHand(player1, "Orzhov Basilica");
@@ -124,7 +110,7 @@ class OrzhovBasilicaTest extends BaseCardTest {
     @Test
     @DisplayName("The return trigger still resolves after Basilica leaves the battlefield")
     void returnsLandAfterSourceLeavesBattlefield() {
-        Permanent shrine = harness.addToBattlefieldAndReturn(player1, new GodlessShrine());
+        harness.addToBattlefield(player1, new GodlessShrine());
         harness.setHand(player1, List.of(new OrzhovBasilica()));
         harness.playLand(player1, 0);
         Permanent basilica = findPermanent(player1, "Orzhov Basilica");
@@ -132,7 +118,6 @@ class OrzhovBasilicaTest extends BaseCardTest {
                 .removePermanentToHand(gd, basilica));
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, shrine.getId());
 
         harness.assertNotOnBattlefield(player1, "Godless Shrine");
         harness.assertInHand(player1, "Godless Shrine");

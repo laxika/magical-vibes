@@ -54,9 +54,7 @@ class RoaringPrimadoxTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(primadox.getId());
-        harness.handlePermanentChosen(player1, primadox.getId());
+        assertThat(gqs.findPermanentById(gd, primadox.getId())).isNull();
 
         harness.assertInHand(player1, "Roaring Primadox");
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -88,9 +86,7 @@ class RoaringPrimadoxTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).add(primadox.getCard());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(creature.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        assertThat(gqs.findPermanentById(gd, creature.getId())).isNull();
 
         harness.assertInHand(player1, "Primal Huntbeast");
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

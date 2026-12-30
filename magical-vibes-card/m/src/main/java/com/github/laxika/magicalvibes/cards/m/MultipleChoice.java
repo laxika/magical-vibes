@@ -15,12 +15,12 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+
 import java.util.List;
 import java.util.Set;
 
@@ -34,9 +34,8 @@ public class MultipleChoice extends Card {
                 exactXOrAtLeastFour(2), new MayEffect(
                         SequenceEffect.of(
                                 new ChoosePlayerEffect(Subjects.eachPlayer(), "a player"),
-                                ReturnPermanentControlledByPlayerToHandEffect.byPlayer(
-                                        Subjects.playersThisWay(StepKind.CHOOSE),
-                                        new PermanentIsCreaturePredicate(), "creature")),
+                                ReturnToHandEffect.oneChosenBy(Subjects.playersThisWay(StepKind.CHOOSE),
+                                        new PermanentIsCreaturePredicate(), "a creature you control")),
                         "Choose a player to return a creature?")));
         addSpellEffect(new ConditionalEffect(
                 exactXOrAtLeastFour(3), new CreateTokenEffect(

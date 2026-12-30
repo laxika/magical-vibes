@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -19,8 +19,8 @@ public class Stonecloaker extends Card {
 
     public Stonecloaker() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ReturnPermanentControlledByPlayerToHandEffect(
-                        new PermanentIsCreaturePredicate(), "creature"));
+                ReturnToHandEffect.oneChosenBy(Subjects.you(),
+                        new PermanentIsCreaturePredicate(), "a creature you control"));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)));
     }

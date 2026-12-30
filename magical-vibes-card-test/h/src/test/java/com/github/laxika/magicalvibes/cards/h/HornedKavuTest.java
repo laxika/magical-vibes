@@ -41,7 +41,7 @@ class HornedKavuTest extends BaseCardTest {
         assertThat(choice.validIds()).containsExactlyInAnyOrder(goblinId, familiarId, kavuId);
         assertThat(choice.validIds()).doesNotContain(merfolkId);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -90,12 +90,6 @@ class HornedKavuTest extends BaseCardTest {
         castHornedKavu();
         harness.passBothPriorities();
 
-        UUID kavuId = harness.getPermanentId(player1, "Horned Kavu");
-        assertThat(harness.getGameData().interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
-                .validIds()).containsExactly(kavuId);
-
-        harness.handlePermanentChosen(player1, kavuId);
-
         harness.assertInHand(player1, "Horned Kavu");
         harness.assertNotOnBattlefield(player1, "Horned Kavu");
     }
@@ -111,9 +105,7 @@ class HornedKavuTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, kavu));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(familiarId);
-        harness.handlePermanentChosen(player1, familiarId);
+        assertThat(gqs.findPermanentById(gd, familiarId)).isNull();
 
         harness.assertInHand(player1, "Thornscape Familiar");
         harness.assertInHand(player1, "Horned Kavu");

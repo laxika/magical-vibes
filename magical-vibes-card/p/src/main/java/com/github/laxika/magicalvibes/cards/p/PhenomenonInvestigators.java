@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -46,9 +46,9 @@ public class PhenomenonInvestigators extends Card {
                 TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode(DOUBT)),
                 new MayEffect(
                         SequenceEffect.of(
-                                ReturnPermanentControlledByPlayerToHandEffect.choosingOneOf(Subjects.ownedBy(
+                                ReturnToHandEffect.oneOf(Subjects.ownedBy(
                                         Subjects.you(), new PermanentNotPredicate(new PermanentIsLandPredicate())),
-                                        "nonland permanent you own"),
+                                        "a nonland permanent you own"),
                                 new ConditionalEffect(HappenedThisWay.returned(), new DrawCardEffect())),
                         "Return a nonland permanent you own to your hand?"));
     }

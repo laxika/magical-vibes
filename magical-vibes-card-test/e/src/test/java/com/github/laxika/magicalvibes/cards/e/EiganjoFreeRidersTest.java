@@ -84,9 +84,7 @@ class EiganjoFreeRidersTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(freeRiders.getId());
-        harness.handlePermanentChosen(player1, freeRiders.getId());
+        assertThat(gqs.findPermanentById(gd, freeRiders.getId())).isNull();
 
         harness.assertNotOnBattlefield(player1, "Eiganjo Free-Riders");
         harness.assertInHand(player1, "Eiganjo Free-Riders");
@@ -104,9 +102,7 @@ class EiganjoFreeRidersTest extends BaseCardTest {
                 harness.getPermanentRemovalService().removePermanentToHand(gd, freeRiders));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(whiteCreature.getId());
-        harness.handlePermanentChosen(player1, whiteCreature.getId());
+        assertThat(gqs.findPermanentById(gd, whiteCreature.getId())).isNull();
 
         harness.assertNotOnBattlefield(player1, "Araba Mothrider");
         harness.assertInHand(player1, "Araba Mothrider");

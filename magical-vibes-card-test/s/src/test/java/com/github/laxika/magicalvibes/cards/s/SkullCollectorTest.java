@@ -61,12 +61,11 @@ class SkullCollectorTest extends BaseCardTest {
     @Test
     @DisplayName("The upkeep trigger returns Skull Collector when it is the only black creature")
     void returnsItselfWhenOnlyBlackCreature() {
-        Permanent collector = harness.addToBattlefieldAndReturn(player1, new SkullCollector());
+        harness.addToBattlefield(player1, new SkullCollector());
         harness.addToBattlefield(player1, new HandOfHonor());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, collector.getId());
 
         harness.assertNotOnBattlefield(player1, "Skull Collector");
         harness.assertInHand(player1, "Skull Collector");
@@ -112,7 +111,6 @@ class SkullCollectorTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(collector.getId())).isEqualTo(1);
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, collector.getId());
 
         harness.assertNotOnBattlefield(player1, "Skull Collector");
         harness.assertInHand(player1, "Skull Collector");
@@ -122,7 +120,7 @@ class SkullCollectorTest extends BaseCardTest {
     @DisplayName("Each Collector's trigger resolves even after a Collector leaves the battlefield")
     void multipleCollectorsReturnTwoCreatures() {
         harness.setHand(player1, List.of());
-        Permanent first = harness.addToBattlefieldAndReturn(player1, new SkullCollector());
+        harness.addToBattlefield(player1, new SkullCollector());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new SkullCollector());
 
         advanceToUpkeep(player1);
@@ -130,7 +128,6 @@ class SkullCollectorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, second.getId());
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, first.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);

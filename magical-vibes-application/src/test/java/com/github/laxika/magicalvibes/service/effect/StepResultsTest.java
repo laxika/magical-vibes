@@ -78,7 +78,6 @@ import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -1346,8 +1345,8 @@ class StepResultsTest extends BaseCardTest {
             harness.setLife(player1, 10);
 
             StackEntry entry = resolve(player1, null, null,
-                    ReturnPermanentControlledByPlayerToHandEffect.controller(new PermanentIsCreaturePredicate(),
-                            "creature"),
+                    ReturnToHandEffect.oneChosenBy(Subjects.you(),
+                            new PermanentIsCreaturePredicate(), "a creature you control"),
                     ifDone(StepKind.RETURN, new GainLifeEffect(3)));
             harness.assertLife(player1, 10);
             harness.handlePermanentChosen(player1, bears.getId());
@@ -1361,13 +1360,43 @@ class StepResultsTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A mandatory return with one candidate takes it without asking, and \"if you do\" sees it returned")
+        void loneCandidateIsReturnedUnasked() {
+            harness.addToBattlefield(player1, new GrizzlyBears());
+            harness.setLife(player1, 10);
+
+            resolve(player1, null, null,
+                    ReturnToHandEffect.oneChosenBy(Subjects.you(),
+                            new PermanentIsCreaturePredicate(), "a creature you control"),
+                    ifDone(StepKind.RETURN, new GainLifeEffect(3)));
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            harness.assertInHand(player1, "Grizzly Bears");
+            harness.assertLife(player1, 13);
+        }
+
+        @Test
+        @DisplayName("A return of up to one asks even with one candidate, which may be declined")
+        void upToOneAsksAboutALoneCandidate() {
+            harness.addToBattlefield(player1, new GrizzlyBears());
+
+            resolve(player1, null, null, ReturnToHandEffect.chosen(ChoosePermanentsEffect.upTo(1,
+                    Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()),
+                    "up to one creature to return")));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+            harness.handleMultiplePermanentsChosen(player1, List.of());
+            harness.assertOnBattlefield(player1, "Grizzly Bears");
+        }
+
+        @Test
         @DisplayName("With nothing to choose, nothing is returned this way and \"if you do\" does nothing")
         void nothingToReturnIsNoReturn() {
             harness.setLife(player1, 10);
 
             StackEntry entry = resolve(player1, null, null,
-                    ReturnPermanentControlledByPlayerToHandEffect.controller(new PermanentIsCreaturePredicate(),
-                            "creature"),
+                    ReturnToHandEffect.oneChosenBy(Subjects.you(),
+                            new PermanentIsCreaturePredicate(), "a creature you control"),
                     ifDone(StepKind.RETURN, new GainLifeEffect(3)));
 
             assertThat(entry.getResolutionResults().outcome(StepKind.RETURN)).isEqualTo(StepOutcome.NONE);
@@ -1377,21 +1406,20 @@ class StepResultsTest extends BaseCardTest {
         @Test
         @DisplayName("\"If a Bear was returned this way\" judges the returned permanent as it last existed")
         void returnedPermanentIsJudgedAsItLastExisted() {
-            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.addToBattlefield(player1, new GrizzlyBears());
             Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
             harness.setLife(player1, 10);
             CardEffect gainIfBear = new ConditionalEffect(
                     HappenedThisWay.toA(StepKind.RETURN, new PermanentHasSubtypePredicate(CardSubtype.BEAR)),
                     new GainLifeEffect(3));
-            CardEffect returnCreature = ReturnPermanentControlledByPlayerToHandEffect.controller(
-                    new PermanentIsCreaturePredicate(), "creature");
+            CardEffect returnCreature = ReturnToHandEffect.oneChosenBy(Subjects.you(),
+                            new PermanentIsCreaturePredicate(), "a creature you control");
 
             resolve(player1, null, null, returnCreature, gainIfBear);
             harness.handlePermanentChosen(player1, giant.getId());
             harness.assertLife(player1, 10);
 
             resolve(player1, null, null, returnCreature, gainIfBear);
-            harness.handlePermanentChosen(player1, bears.getId());
             harness.assertLife(player1, 13);
         }
 
@@ -1399,13 +1427,14 @@ class StepResultsTest extends BaseCardTest {
         @DisplayName("\"Return one of them\": the controller chooses only among the permanents the subject names")
         void choosingOneOfOffersOnlyTheSubjectsPermanents() {
             Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
             harness.addToBattlefield(player2, new HillGiant());
 
-            resolve(player1, null, null, ReturnPermanentControlledByPlayerToHandEffect.choosingOneOf(
-                    Subjects.ownedBy(Subjects.you(), new PermanentIsCreaturePredicate()), "creature you own"));
+            resolve(player1, null, null, ReturnToHandEffect.oneOf(
+                    Subjects.ownedBy(Subjects.you(), new PermanentIsCreaturePredicate()), "a creature you own"));
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                    .containsExactly(bears.getId());
+                    .containsExactlyInAnyOrder(bears.getId(), giant.getId());
             harness.handlePermanentChosen(player1, bears.getId());
             harness.assertInHand(player1, "Grizzly Bears");
         }

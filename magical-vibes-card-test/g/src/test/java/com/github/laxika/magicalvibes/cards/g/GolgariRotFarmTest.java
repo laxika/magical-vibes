@@ -66,11 +66,6 @@ class GolgariRotFarmTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        Permanent rotFarm = findPermanent(player1, "Golgari Rot Farm");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .containsExactly(rotFarm.getId());
-        harness.handlePermanentChosen(player1, rotFarm.getId());
-
         harness.assertNotOnBattlefield(player1, "Golgari Rot Farm");
         harness.assertInHand(player1, "Golgari Rot Farm");
     }

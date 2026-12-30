@@ -57,11 +57,7 @@ class BorosGarrisonTest extends BaseCardTest {
         Permanent garrison = findPermanent(player1, "Boros Garrison");
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(garrison.getId());
-
-        harness.handlePermanentChosen(player1, garrison.getId());
+        assertThat(gqs.findPermanentById(gd, garrison.getId())).isNull();
 
         harness.assertNotOnBattlefield(player1, "Boros Garrison");
         harness.assertInHand(player1, "Boros Garrison");
@@ -88,10 +84,7 @@ class BorosGarrisonTest extends BaseCardTest {
         Permanent garrison = findPermanent(player1, "Boros Garrison");
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(garrison.getId());
-        harness.handlePermanentChosen(player1, garrison.getId());
+        assertThat(gqs.findPermanentById(gd, garrison.getId())).isNull();
 
         harness.assertInHand(player1, "Boros Garrison");
         harness.assertOnBattlefield(player2, "Mountain");

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -29,22 +28,18 @@ class RescuerChwingaTest extends BaseCardTest {
                 .isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
 
-        GameData gameData = harness.getGameData();
         UUID chwingaId = harness.getPermanentId(player1, "Rescuer Chwinga");
-        assertThat(gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(islandId)
-                .doesNotContain(chwingaId);
+        assertThat(gqs.findPermanentById(gd, islandId)).isNull();
+        assertThat(gqs.findPermanentById(gd, chwingaId)).isNotNull();
     }
 
     @Test
     @DisplayName("Accepting the may ability returns the chosen permanent")
     void acceptingReturnsChosenPermanent() {
         harness.addToBattlefield(player1, new Island());
-        UUID islandId = harness.getPermanentId(player1, "Island");
 
         castAndResolve();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, islandId);
 
         harness.assertNotOnBattlefield(player1, "Island");
         harness.assertInHand(player1, "Island");
@@ -74,9 +69,8 @@ class RescuerChwingaTest extends BaseCardTest {
         castAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(islandId)
-                .doesNotContain(bearsId);
+        assertThat(gqs.findPermanentById(gd, islandId)).isNull();
+        assertThat(gqs.findPermanentById(gd, bearsId)).isNotNull();
     }
 
     @Test
@@ -101,9 +95,7 @@ class RescuerChwingaTest extends BaseCardTest {
 
         castAndResolve();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(earlierId);
-        harness.handlePermanentChosen(player1, earlierId);
+        assertThat(gqs.findPermanentById(gd, earlierId)).isNull();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(earlierChwinga);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -117,11 +109,10 @@ class RescuerChwingaTest extends BaseCardTest {
     void returnsBorrowedPermanentToOwner() {
         Island borrowedIsland = new Island();
         borrowedIsland.setOwnerId(player2.getId());
-        UUID islandId = harness.addToBattlefieldAndReturn(player1, borrowedIsland).getId();
+        harness.addToBattlefield(player1, borrowedIsland);
 
         castAndResolve();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, islandId);
 
         harness.assertNotOnBattlefield(player1, "Island");
         harness.assertNotInHand(player1, "Island");
@@ -133,12 +124,10 @@ class RescuerChwingaTest extends BaseCardTest {
     @DisplayName("Flash allows casting during the opponent's upkeep")
     void canCastDuringOpponentsUpkeep() {
         harness.addToBattlefield(player1, new Island());
-        UUID islandId = harness.getPermanentId(player1, "Island");
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         castAndResolve();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, islandId);
 
         harness.assertOnBattlefield(player1, "Rescuer Chwinga");
         harness.assertInHand(player1, "Island");

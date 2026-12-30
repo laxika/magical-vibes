@@ -35,9 +35,7 @@ class IndoctrinationAttendantTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(chorus.getId());
-        harness.handlePermanentChosen(player1, chorus.getId());
+        assertThat(gqs.findPermanentById(gd, chorus.getId())).isNull();
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Crawling Chorus");
@@ -84,10 +82,9 @@ class IndoctrinationAttendantTest extends BaseCardTest {
 
     @Test
     void miteGivesPoisonAlongsideCombatDamageWithoutATrigger() {
-        Permanent land = harness.addToBattlefieldAndReturn(player1, new Plains());
+        harness.addToBattlefield(player1, new Plains());
         castAndResolve();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, land.getId());
         resolveAllTriggers();
         Permanent mite = findPermanent(player1, "Mite");
         mite.setSummoningSick(false);
@@ -107,10 +104,7 @@ class IndoctrinationAttendantTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Plains());
         castAndResolve();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(land.getId());
-
-        harness.handlePermanentChosen(player1, land.getId());
+        assertThat(gqs.findPermanentById(gd, land.getId())).isNull();
 
         harness.assertInHand(player1, "Plains");
         harness.assertNotOnBattlefield(player1, "Plains");

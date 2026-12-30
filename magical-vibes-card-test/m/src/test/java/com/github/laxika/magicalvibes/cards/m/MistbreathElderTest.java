@@ -23,12 +23,7 @@ class MistbreathElderTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(creature.getId());
-
-        harness.handlePermanentChosen(player1, creature.getId());
+        assertThat(gqs.findPermanentById(gd, creature.getId())).isNull();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(creature.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);
@@ -100,7 +95,6 @@ class MistbreathElderTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
 
         assertThat(gd.playerHands.get(player2.getId())).contains(creature.getCard());
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(creature.getCard());
@@ -117,11 +111,7 @@ class MistbreathElderTest extends BaseCardTest {
         harness.getPermanentRemovalService().removePermanentToHand(gd, elder);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(creature.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        assertThat(gqs.findPermanentById(gd, creature.getId())).isNull();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(elder.getCard(), creature.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(elder, creature);
@@ -136,11 +126,7 @@ class MistbreathElderTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BarkformHarvester());
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(creature.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        assertThat(gqs.findPermanentById(gd, creature.getId())).isNull();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(creature.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(elder).doesNotContain(creature);

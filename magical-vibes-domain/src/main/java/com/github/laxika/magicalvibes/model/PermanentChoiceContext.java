@@ -193,17 +193,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /**
-     * A chosen permanent is returned to its owner's hand. With {@code recordsStep} the choice ends the resolving
-     * entry's RETURN step ({@code ReturnPermanentControlledByPlayerToHandEffect}), so the returned permanent is added
-     * to that step's result.
-     */
-    record BounceCreature(boolean recordsStep) implements PermanentChoiceContext {
-        public BounceCreature() {
-            this(false);
-        }
-    }
-
     record ZndrsplatsJudgmentCreatureChoice(
             List<Selection> remainingSelections,
             List<Selection> chosenSelections,

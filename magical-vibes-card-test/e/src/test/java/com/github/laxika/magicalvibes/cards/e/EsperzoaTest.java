@@ -56,19 +56,16 @@ class EsperzoaTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(esperzoa.getId());
+        assertThat(gqs.findPermanentById(gd, esperzoa.getId())).isNull();
     }
 
     @Test
     @DisplayName("Returns itself when chosen")
     void returnsItselfWhenChosen() {
-        Permanent esperzoa = addCreatureReady(player1, new Esperzoa());
+        addCreatureReady(player1, new Esperzoa());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, esperzoa.getId());
 
         harness.assertNotOnBattlefield(player1, "Esperzoa");
         harness.assertInHand(player1, "Esperzoa");
@@ -103,9 +100,7 @@ class EsperzoaTest extends BaseCardTest {
                 .removePermanentToHand(gd, esperzoa));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(artifact.getId());
-        harness.handlePermanentChosen(player1, artifact.getId());
+        assertThat(gqs.findPermanentById(gd, artifact.getId())).isNull();
         harness.assertInHand(player1, "Kaleidostone");
         harness.assertNotOnBattlefield(player1, "Kaleidostone");
     }

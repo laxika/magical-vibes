@@ -45,11 +45,6 @@ class RakdosCarnariumTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        Permanent carnarium = findPermanent(player1, "Rakdos Carnarium");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .containsExactly(carnarium.getId());
-        harness.handlePermanentChosen(player1, carnarium.getId());
-
         harness.assertNotOnBattlefield(player1, "Rakdos Carnarium");
         harness.assertInHand(player1, "Rakdos Carnarium");
     }
@@ -107,7 +102,6 @@ class RakdosCarnariumTest extends BaseCardTest {
         assertThat(carnarium.isTapped()).isTrue();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, carnarium.getId());
         harness.assertInHand(player1, "Rakdos Carnarium");
         harness.assertNotOnBattlefield(player1, "Rakdos Carnarium");
     }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -25,7 +24,7 @@ class SunkenHopeTest extends BaseCardTest {
     // ===== Triggering during controller's upkeep =====
 
     @Test
-    @DisplayName("Triggers during controller's upkeep and prompts permanent choice")
+    @DisplayName("Triggers during controller's upkeep and returns their only creature")
     void triggersDuringControllersUpkeep() {
         harness.addToBattlefield(player1, new SunkenHope());
         Permanent creature = addCreature(player1);
@@ -33,10 +32,7 @@ class SunkenHopeTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve trigger
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId()).isEqualTo(player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(creature.getId());
-        assertThat(gd.interaction.permanentChoiceContext()).isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+        assertThat(gqs.findPermanentById(gd, creature.getId())).isNull();
     }
 
     @Test
@@ -48,8 +44,6 @@ class SunkenHopeTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve trigger
 
-        harness.handlePermanentChosen(player1, creature.getId());
-
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
@@ -59,7 +53,7 @@ class SunkenHopeTest extends BaseCardTest {
     // ===== Triggering during opponent's upkeep =====
 
     @Test
-    @DisplayName("Triggers during opponent's upkeep and prompts opponent to choose")
+    @DisplayName("Triggers during opponent's upkeep and returns the opponent's only creature")
     void triggersDuringOpponentsUpkeep() {
         harness.addToBattlefield(player1, new SunkenHope());
         Permanent creature = addCreature(player2);
@@ -67,9 +61,7 @@ class SunkenHopeTest extends BaseCardTest {
         advanceToUpkeep(player2);
         harness.passBothPriorities(); // resolve trigger
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId()).isEqualTo(player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(creature.getId());
+        assertThat(gqs.findPermanentById(gd, creature.getId())).isNull();
     }
 
     @Test
@@ -80,8 +72,6 @@ class SunkenHopeTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.passBothPriorities(); // resolve trigger
-
-        harness.handlePermanentChosen(player2, creature.getId());
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInHand(player2, "Grizzly Bears");
@@ -125,7 +115,7 @@ class SunkenHopeTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve trigger
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).containsExactly(creature.getId());
+        assertThat(gqs.findPermanentById(gd, creature.getId())).isNull();
     }
 
     @Test
@@ -175,9 +165,8 @@ class SunkenHopeTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve trigger
 
         // Should prompt player1, not player2
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId()).isEqualTo(player1.getId());
         // Opponent's creature should not be in valid choices
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).doesNotContain(theirCreature.getId());
+        assertThat(gqs.findPermanentById(gd, theirCreature.getId())).isNotNull();
     }
 
     @Test
@@ -190,7 +179,6 @@ class SunkenHopeTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
 
         harness.assertInHand(player2, "Grizzly Bears");
         harness.assertNotInHand(player1, "Grizzly Bears");
@@ -205,9 +193,7 @@ class SunkenHopeTest extends BaseCardTest {
         advanceToUpkeep(player2);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(creature.getId());
-        harness.handlePermanentChosen(player2, creature.getId());
+        assertThat(gqs.findPermanentById(gd, creature.getId())).isNull();
 
         harness.assertNotOnBattlefield(player2, "Troll Ascetic");
         harness.assertInHand(player2, "Troll Ascetic");
@@ -222,7 +208,6 @@ class SunkenHopeTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         Permanent creature = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Grizzly Bears");
@@ -232,13 +217,12 @@ class SunkenHopeTest extends BaseCardTest {
     @DisplayName("The upkeep trigger resolves even after Sunken Hope leaves the battlefield")
     void triggerResolvesAfterSourceLeaves() {
         harness.addToBattlefield(player1, new SunkenHope());
-        Permanent creature = addCreature(player1);
+        addCreature(player1);
         advanceToUpkeep(player1);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToHand(gd, findPermanent(player1, "Sunken Hope")));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
 
         harness.assertInHand(player1, "Sunken Hope");
         harness.assertInHand(player1, "Grizzly Bears");
@@ -259,9 +243,7 @@ class SunkenHopeTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, first.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(second.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        assertThat(gqs.findPermanentById(gd, second.getId())).isNull();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerHands.get(player1.getId()))

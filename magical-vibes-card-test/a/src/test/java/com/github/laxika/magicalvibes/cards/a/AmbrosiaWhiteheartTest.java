@@ -28,10 +28,7 @@ class AmbrosiaWhiteheartTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(island.getId());
-
-        harness.handlePermanentChosen(player1, island.getId());
+        assertThat(gqs.findPermanentById(gd, island.getId())).isNull();
 
         harness.assertInHand(player1, "Island");
         harness.assertOnBattlefield(player1, "Ambrosia Whiteheart");
@@ -118,11 +115,10 @@ class AmbrosiaWhiteheartTest extends BaseCardTest {
     void returnedPermanentGoesToOwnerInsteadOfController() {
         Island borrowedIsland = new Island();
         borrowedIsland.setOwnerId(player2.getId());
-        Permanent island = harness.addToBattlefieldAndReturn(player1, borrowedIsland);
+        harness.addToBattlefield(player1, borrowedIsland);
 
         castAmbrosia();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, island.getId());
 
         harness.assertInHand(player2, "Island");
         harness.assertNotInHand(player1, "Island");
@@ -147,7 +143,7 @@ class AmbrosiaWhiteheartTest extends BaseCardTest {
     @Test
     @DisplayName("The ETB ability still returns a permanent if Ambrosia left the battlefield in response")
     void etbResolvesAfterAmbrosiaLeaves() {
-        Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.addToBattlefield(player1, new Island());
         harness.castFromHand(player1, new AmbrosiaWhiteheart(), "{1}{W}");
         harness.passBothPriorities();
 
@@ -158,7 +154,6 @@ class AmbrosiaWhiteheartTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, island.getId());
 
         harness.assertInHand(player1, "Island");
         harness.assertNotOnBattlefield(player1, "Island");

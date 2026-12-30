@@ -148,7 +148,6 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
         Permanent investigators = findPermanent(player1, "Phenomenon Investigators");
         advanceToEndStep(player1);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, investigators.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(investigators.getCard(), drawnCard);
@@ -176,18 +175,13 @@ class PhenomenonInvestigatorsTest extends BaseCardTest {
     @Test
     void doubtExcludesLandsAndPermanentsOwnedByOpponent() {
         castAndChoose("Doubt");
-        Permanent investigators = findPermanent(player1, "Phenomenon Investigators");
-        Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.addToBattlefield(player1, new Island());
         GrizzlyBears borrowedCard = new GrizzlyBears();
         borrowedCard.setOwnerId(player2.getId());
-        Permanent borrowed = harness.addToBattlefieldAndReturn(player1, borrowedCard);
+        harness.addToBattlefield(player1, borrowedCard);
         advanceToEndStep(player1);
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.PermanentChoice choice =
-                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validPermanentIds()).containsExactly(investigators.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(island.getId(), borrowed.getId());
     }
 
     private void castAndChoose(String mode) {

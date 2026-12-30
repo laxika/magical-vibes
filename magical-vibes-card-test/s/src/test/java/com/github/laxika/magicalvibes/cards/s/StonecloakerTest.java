@@ -25,11 +25,6 @@ class StonecloakerTest extends BaseCardTest {
         harness.castFromHand(player1, stonecloaker, "{2}{W}");
         resolveAllTriggers();
 
-        UUID stonecloakerId = harness.getPermanentId(player1, "Stonecloaker");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .contains(stonecloakerId);
-        harness.handlePermanentChosen(player1, stonecloakerId);
-
         harness.assertInHand(player1, "Stonecloaker");
         resolveAllTriggers();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -100,9 +95,6 @@ class StonecloakerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of());
         resolveAllTriggers();
 
-        UUID stonecloakerId = harness.getPermanentId(player1, "Stonecloaker");
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, stonecloakerId);
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Stonecloaker");

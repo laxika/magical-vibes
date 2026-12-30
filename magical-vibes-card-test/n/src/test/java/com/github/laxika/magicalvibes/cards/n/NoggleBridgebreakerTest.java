@@ -47,9 +47,6 @@ class NoggleBridgebreakerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, land.getId());
-
         harness.assertNotOnBattlefield(player1, "Cascade Bluffs");
         harness.assertInHand(player1, "Cascade Bluffs");
     }
@@ -98,13 +95,10 @@ class NoggleBridgebreakerTest extends BaseCardTest {
     void returnsLandToOwner() {
         CascadeBluffs borrowedCard = new CascadeBluffs();
         borrowedCard.setOwnerId(player2.getId());
-        Permanent borrowedLand = harness.addToBattlefieldAndReturn(player1, borrowedCard);
+        harness.addToBattlefield(player1, borrowedCard);
         castBridgebreaker();
         harness.passBothPriorities();
         harness.passBothPriorities();
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, borrowedLand.getId());
 
         harness.assertNotOnBattlefield(player1, "Cascade Bluffs");
         harness.assertInHand(player2, "Cascade Bluffs");

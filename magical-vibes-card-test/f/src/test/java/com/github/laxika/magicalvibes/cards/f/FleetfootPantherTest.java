@@ -29,7 +29,6 @@ class FleetfootPantherTest extends BaseCardTest {
 
         harness.castFromHand(player1, new FleetfootPanther(), "{1}{G}{W}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Fleetfoot Panther"));
 
         harness.assertInHand(player1, "Fleetfoot Panther");
         harness.assertNotOnBattlefield(player1, "Fleetfoot Panther");
@@ -70,7 +69,7 @@ class FleetfootPantherTest extends BaseCardTest {
         assertThat(choice.validIds()).containsExactlyInAnyOrder(greenId, whiteId, pantherId);
         assertThat(choice.validIds()).doesNotContain(redId, landId, opponentWhiteId);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -108,13 +107,6 @@ class FleetfootPantherTest extends BaseCardTest {
     void sourceCanBeReturnedToItsOwnersHand() {
         harness.castFromHand(player1, new FleetfootPanther(), "{1}{G}{W}");
         resolveAllTriggers();
-
-        UUID pantherId = harness.getPermanentId(player1, "Fleetfoot Panther");
-        assertThat(harness.getGameData().interaction
-                .activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(pantherId);
-
-        harness.handlePermanentChosen(player1, pantherId);
 
         harness.assertInHand(player1, "Fleetfoot Panther");
         harness.assertNotOnBattlefield(player1, "Fleetfoot Panther");

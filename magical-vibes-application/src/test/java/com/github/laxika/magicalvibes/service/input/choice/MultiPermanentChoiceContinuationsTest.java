@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.DepartureBatch;
-import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,9 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.ExileFaceDownPileEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
-import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler;
@@ -36,7 +32,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagemen
 import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutUpToNControlledPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnChosenPermanentsToHandEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -44,7 +39,6 @@ import com.github.laxika.magicalvibes.service.input.PermanentChoiceBattlefieldHa
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -62,7 +56,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @DisplayName("Multi-permanent choice continuations: tap, untap, bounce, counters, attachments and chosen objects")
@@ -98,46 +91,6 @@ class MultiPermanentChoiceContinuationsTest {
     private void awaitSomething() {
         gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(alice.getId(), null, null, null,
                 List.of("A"), "Next"));
-    }
-
-    @Nested
-    @DisplayName("Returning the chosen permanents to hand")
-    class Bounce {
-
-        private PermanentRemovalService permanentRemovalService;
-        private DepartureService departureService;
-        private BounceChosenContinuation continuation;
-
-        @BeforeEach
-        void setUp() {
-            permanentRemovalService = mock(PermanentRemovalService.class);
-            departureService = TestDepartures.moving();
-            continuation = new BounceChosenContinuation(gameQueryService, gameLogService, permanentRemovalService,
-                    departureService);
-        }
-
-        @Test
-        @DisplayName("Choosing no targets returns nothing and the game goes on")
-        void noTargetsReturnNothing() {
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.ReturnTargetPermanentsToHand(), List.of());
-
-            verifyNoInteractions(permanentRemovalService);
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("The chosen permanents are returned together")
-        void chosenPermanentsReturnTogether() {
-            Permanent island = permanent("Island");
-            Permanent forest = permanent("Forest");
-
-            continuation.apply(gameData, alice, new MultiPermanentChoiceContext.ReturnTargetPermanentsToHand(),
-                    List.of(island.getId(), forest.getId()));
-
-            verify(departureService).departNow(eq(gameData),
-                    eq(DepartureBatch.moving(List.of(island, forest), Destination.hand())), any());
-        }
     }
 
     @Nested
@@ -326,7 +279,6 @@ class MultiPermanentChoiceContinuationsTest {
             chooseTwoHandler = mock(ChooseTwoCreaturesByPowerDifferenceEffectHandler.class);
             continuation = new ParkedEntryMultiChoiceContinuation(gameQueryService, chooseTwoHandler,
                     mock(CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler.class),
-                    mock(ReturnChosenPermanentsToHandEffectHandler.class),
                     mock(PhaseOutUpToNControlledPermanentsEffectHandler.class), choosePermanentsHandler);
         }
 
@@ -525,15 +477,6 @@ class MultiPermanentChoiceContinuationsTest {
             assertThat(controllerPick.selectionCount(3).allows(0)).isTrue();
             assertThat(opponentPick.selectionCount(3).allows(0)).isFalse();
             assertThat(opponentPick.selectionCount(3).allows(1)).isTrue();
-        }
-
-        @Test
-        @DisplayName("Returning chosen permanents takes at least the effect's minimum")
-        void returnChosenAtLeastMinimum() {
-            var context = new MultiPermanentChoiceContext.ReturnChosenPermanentsToHand(null, 2);
-
-            assertThat(context.selectionCount(3).allows(1)).isFalse();
-            assertThat(context.selectionCount(3).allows(3)).isTrue();
         }
     }
 }

@@ -64,13 +64,6 @@ class EmancipationAngelTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        UUID angelId = harness.getPermanentId(player1, "Emancipation Angel");
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(angelId);
-
-        harness.handlePermanentChosen(player1, angelId);
-
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(card -> card instanceof EmancipationAngel);
     }
@@ -122,9 +115,7 @@ class EmancipationAngelTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, angel));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(land.getId());
-        harness.handlePermanentChosen(player1, land.getId());
+        assertThat(gqs.findPermanentById(gd, land.getId())).isNull();
         harness.assertInHand(player1, "Plains");
         harness.assertInHand(player1, "Emancipation Angel");
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

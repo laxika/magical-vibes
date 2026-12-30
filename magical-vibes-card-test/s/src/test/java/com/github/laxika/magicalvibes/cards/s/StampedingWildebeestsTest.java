@@ -61,8 +61,7 @@ class StampedingWildebeestsTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).containsExactly(wildebeests.getId());
+        assertThat(gqs.findPermanentById(gd, wildebeests.getId())).isNull();
     }
 
     @Test
@@ -102,12 +101,11 @@ class StampedingWildebeestsTest extends BaseCardTest {
     @Test
     @DisplayName("Returns itself when it is the only green creature")
     void returnsItselfWhenOnlyGreenCreature() {
-        Permanent wildebeests = addCreatureReady(player1, new StampedingWildebeests());
+        addCreatureReady(player1, new StampedingWildebeests());
         addCreatureReady(player1, new RagingGoblin());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, wildebeests.getId());
 
         harness.assertNotOnBattlefield(player1, "Stampeding Wildebeests");
         harness.assertInHand(player1, "Stampeding Wildebeests");
@@ -127,9 +125,7 @@ class StampedingWildebeestsTest extends BaseCardTest {
         harness.assertInHand(player1, "Stampeding Wildebeests");
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(bears.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        assertThat(gqs.findPermanentById(gd, bears.getId())).isNull();
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
     }

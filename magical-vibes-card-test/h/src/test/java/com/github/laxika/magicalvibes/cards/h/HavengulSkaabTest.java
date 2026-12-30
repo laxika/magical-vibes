@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,8 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HavengulSkaabTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Attacking prompts the controller to return another creature they control")
-    void attackingPromptsBounceOfAnotherCreature() {
+    @DisplayName("Attacking returns another creature its controller controls")
+    void attackingReturnsAnotherCreature() {
         addCreatureReady(player1, new HavengulSkaab());
         addCreatureReady(player1, new GrizzlyBears());
         UUID bearsId = harness.getPermanentId(player1, "Grizzly Bears");
@@ -29,13 +28,7 @@ class HavengulSkaabTest extends BaseCardTest {
         resolveAllTriggers();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
-                .isEqualTo(player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(bearsId);
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+        assertThat(gqs.findPermanentById(gd, bearsId)).isNull();
     }
 
     @Test
@@ -43,12 +36,9 @@ class HavengulSkaabTest extends BaseCardTest {
     void chosenCreatureReturnsToHand() {
         addCreatureReady(player1, new HavengulSkaab());
         addCreatureReady(player1, new GrizzlyBears());
-        UUID bearsId = harness.getPermanentId(player1, "Grizzly Bears");
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-
-        harness.handlePermanentChosen(player1, bearsId);
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Grizzly Bears");
@@ -67,8 +57,7 @@ class HavengulSkaabTest extends BaseCardTest {
         resolveAllTriggers();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(bearsId);
+        assertThat(gqs.findPermanentById(gd, bearsId)).isNull();
     }
 
     @Test
@@ -107,9 +96,7 @@ class HavengulSkaabTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(other.getId());
-        harness.handlePermanentChosen(player1, other.getId());
+        assertThat(gqs.findPermanentById(gd, other.getId())).isNull();
 
         assertThat(findPermanents(player1, "Havengul Skaab")).containsExactly(attacker);
         harness.assertInHand(player1, "Havengul Skaab");
@@ -121,11 +108,10 @@ class HavengulSkaabTest extends BaseCardTest {
         addCreatureReady(player1, new HavengulSkaab());
         GrizzlyBears borrowed = new GrizzlyBears();
         borrowed.setOwnerId(player2.getId());
-        var permanent = addCreatureReady(player1, borrowed);
+        addCreatureReady(player1, borrowed);
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, permanent.getId());
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInHand(player2, "Grizzly Bears");

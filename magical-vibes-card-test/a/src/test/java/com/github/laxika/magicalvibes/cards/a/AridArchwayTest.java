@@ -77,9 +77,6 @@ class AridArchwayTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        UUID archwayId = harness.getPermanentId(player1, "Arid Archway");
-        harness.handlePermanentChosen(player1, archwayId);
-
         harness.assertInHand(player1, "Arid Archway");
         harness.assertNotOnBattlefield(player1, "Arid Archway");
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -162,7 +159,6 @@ class AridArchwayTest extends BaseCardTest {
 
         // The first ability's source is gone, so the returned Archway is a different Desert (CR 400.7).
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, returnedArchwayId);
 
         harness.assertInHand(player1, "Arid Archway");
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);

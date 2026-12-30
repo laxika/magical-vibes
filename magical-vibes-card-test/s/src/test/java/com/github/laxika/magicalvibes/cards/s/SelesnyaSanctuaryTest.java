@@ -46,11 +46,6 @@ class SelesnyaSanctuaryTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        Permanent sanctuary = findPermanent(player1, "Selesnya Sanctuary");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .containsExactly(sanctuary.getId());
-        harness.handlePermanentChosen(player1, sanctuary.getId());
-
         harness.assertNotOnBattlefield(player1, "Selesnya Sanctuary");
         harness.assertInHand(player1, "Selesnya Sanctuary");
     }
@@ -89,7 +84,7 @@ class SelesnyaSanctuaryTest extends BaseCardTest {
     @Test
     @DisplayName("The return trigger still resolves after Sanctuary leaves the battlefield")
     void returnsLandAfterSourceLeaves() {
-        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
         harness.setHand(player1, List.of(new SelesnyaSanctuary()));
         harness.playLand(player1, 0);
         Permanent sanctuary = findPermanent(player1, "Selesnya Sanctuary");
@@ -97,10 +92,6 @@ class SelesnyaSanctuaryTest extends BaseCardTest {
         harness.inMutationScope(() ->
                 harness.getPermanentRemovalService().removePermanentToHand(gd, sanctuary));
         harness.passBothPriorities();
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .containsExactly(forest.getId());
-        harness.handlePermanentChosen(player1, forest.getId());
 
         harness.assertInHand(player1, "Forest");
         harness.assertInHand(player1, "Selesnya Sanctuary");

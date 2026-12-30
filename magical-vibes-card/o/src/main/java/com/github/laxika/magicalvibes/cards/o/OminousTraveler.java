@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAnyColorManaToCastEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -44,10 +44,10 @@ public class OminousTraveler extends Card {
                 new PerpetuallyGrantAnyColorManaToCastEffect(Subjects.cardsThisWay(StepKind.CONJURE)),
                 new PerpetuallyGrantAbilitiesEffect(Subjects.cardsThisWay(StepKind.CONJURE),
                         Triggers.youCastThisSpell(),
-                        new ReturnPermanentControlledByPlayerToHandEffect(
+                        ReturnToHandEffect.oneChosenBy(Subjects.you(),
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentNamedPredicate("Ominous Traveler"))),
-                                "creature"))));
+                                "a creature named Ominous Traveler you control"))));
     }
 }

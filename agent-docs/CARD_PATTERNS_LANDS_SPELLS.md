@@ -35,7 +35,7 @@ on what the mana may pay for.
 | Pattern | Reference | Notes |
 |---------|-----------|-------|
 | Counter each opponent spell and ability unless its controller pays | `w/WhirlwindDenial.java` | SPELL `UnlessPaysEffect.forEach(theirs, controllerOf(theirs), new PayManaCost("{N}"), unpaid -> new CounterSpellEffect(GRAVEYARD, unpaid))` with `theirs = spellsAndAbilitiesControlledBy(eachOpponent())` — one question per object in the payers' APNAP order, the unpaid ones countered together |
-| Controller-scoped land animation with first strike | `n/NaturalEmergence.java` | ETB `ReturnPermanentControlledByPlayerToHandEffect` filtered to red or green enchantments + STATIC `AllLandsAreCreaturesEffect(2, 2, null, null, Subjects.landsYouControl())` + `GrantKeywordEffect(FIRST_STRIKE, Subjects.landsYouControl())` |
+| Controller-scoped land animation with first strike | `n/NaturalEmergence.java` | ETB `ReturnToHandEffect.oneChosenBy` filtered to red or green enchantments + STATIC `AllLandsAreCreaturesEffect(2, 2, null, null, Subjects.landsYouControl())` + `GrantKeywordEffect(FIRST_STRIKE, Subjects.landsYouControl())` |
 | Basic land | `f/Forest.java` | nothing: a land's basic land type gives it its "{T}: Add …" ability (CR 305.6), and the engine adds it |
 | Commander-color-scaled life-payment draw land | `w/WarRoom.java` | `{T}` colorless mana ability plus a `{3}, {T}` ability using `new PayLifeCost(new ColorsInCommandersColorIdentity())` before `DrawCardEffect` |
 | Condition-dependent mana land | `r/RiverOfTears.java` | One `{T}` ability with `ConditionalManaEffect(condition, ifMetColor, ifNotMetColor)` when the printed ability replaces one mana color with another based on game state |

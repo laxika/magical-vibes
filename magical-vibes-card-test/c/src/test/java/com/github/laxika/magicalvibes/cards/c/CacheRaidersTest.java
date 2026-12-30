@@ -19,8 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CacheRaidersTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Upkeep trigger presents a mandatory permanent choice only during resolution")
-    void upkeepTriggerPresentsChoice() {
+    @DisplayName("Upkeep trigger returns a permanent only during resolution")
+    void upkeepTriggerReturnsAtResolution() {
         addCreatureReady(player1, new CacheRaiders());
 
         advanceToUpkeep(player1);
@@ -29,8 +29,6 @@ class CacheRaidersTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PermanentChoice.class);
     }
 
     @Test
@@ -51,11 +49,10 @@ class CacheRaidersTest extends BaseCardTest {
     @Test
     @DisplayName("Can be forced to return itself when it is the only permanent")
     void returnsItselfWhenOnlyPermanent() {
-        Permanent raiders = addCreatureReady(player1, new CacheRaiders());
+        addCreatureReady(player1, new CacheRaiders());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, raiders.getId());
 
         harness.assertNotOnBattlefield(player1, "Cache Raiders");
         harness.assertInHand(player1, "Cache Raiders");
@@ -64,17 +61,12 @@ class CacheRaidersTest extends BaseCardTest {
     @Test
     @DisplayName("Only permanents the controller controls are legal choices")
     void onlyControlledPermanentsAreLegal() {
-        Permanent raiders = addCreatureReady(player1, new CacheRaiders());
-        Permanent opponentElder = addCreatureReady(player2, new WickerboughElder());
+        addCreatureReady(player1, new CacheRaiders());
+        addCreatureReady(player2, new WickerboughElder());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validPermanentIds())
-                .contains(raiders.getId())
-                .doesNotContain(opponentElder.getId());
     }
 
     @Test

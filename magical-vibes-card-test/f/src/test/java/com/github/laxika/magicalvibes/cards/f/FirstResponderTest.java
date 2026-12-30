@@ -23,12 +23,7 @@ class FirstResponderTest extends BaseCardTest {
         advanceToEndStep(player1);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(bears.getId());
-
-        harness.handlePermanentChosen(player1, bears.getId());
+        assertThat(gqs.findPermanentById(gd, bears.getId())).isNull();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(bears.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears);
@@ -67,7 +62,6 @@ class FirstResponderTest extends BaseCardTest {
 
         advanceToEndStep(player1);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.playerHands.get(player1.getId())).contains(bears.getCard());
         assertThat(responder.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(7);
@@ -81,7 +75,6 @@ class FirstResponderTest extends BaseCardTest {
 
         advanceToEndStep(player1);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.playerHands.get(player1.getId())).contains(bears.getCard());
         assertThat(responder.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -96,11 +89,7 @@ class FirstResponderTest extends BaseCardTest {
         advanceToEndStep(player1);
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(ownBears.getId());
-        harness.handlePermanentChosen(player1, ownBears.getId());
+        assertThat(gqs.findPermanentById(gd, ownBears.getId())).isNull();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opposingBears);
         assertThat(responder.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

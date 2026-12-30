@@ -46,9 +46,7 @@ class SteelLeafPaladinTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(greenId);
-        harness.handlePermanentChosen(player1, greenId);
+        assertThat(gqs.findPermanentById(gd, greenId)).isNull();
 
         harness.assertInHand(player1, "Alpha Kavu");
         harness.assertNotOnBattlefield(player1, "Alpha Kavu");
@@ -75,7 +73,7 @@ class SteelLeafPaladinTest extends BaseCardTest {
         assertThat(choice.validIds()).containsExactlyInAnyOrder(greenId, whiteId, paladinId);
         assertThat(choice.validIds()).doesNotContain(redId, landId, opponentWhiteId);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -113,12 +111,6 @@ class SteelLeafPaladinTest extends BaseCardTest {
     void sourceCanBeReturnedToItsOwnersHand() {
         harness.castFromHand(player1, new SteelLeafPaladin(), "{4}{G}{W}");
         resolveAllTriggers();
-
-        UUID paladinId = harness.getPermanentId(player1, "Steel Leaf Paladin");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(paladinId);
-
-        harness.handlePermanentChosen(player1, paladinId);
 
         harness.assertInHand(player1, "Steel Leaf Paladin");
         harness.assertNotOnBattlefield(player1, "Steel Leaf Paladin");

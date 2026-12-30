@@ -5,13 +5,11 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -24,7 +22,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnStepSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SoulbondSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -72,7 +69,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.CloneCopy.class,
                 PermanentChoiceContext.CannibalizeChoice.class,
-                PermanentChoiceContext.BounceCreature.class,
                 PermanentChoiceContext.ChampionCreature.class,
                 PermanentChoiceContext.Populate.class,
                 PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary.class,
@@ -89,7 +85,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
         }
         String gone = switch (context) {
             case PermanentChoiceContext.CloneCopy ignored -> "Target creature no longer exists";
-            case PermanentChoiceContext.BounceCreature ignored -> "Target creature no longer exists";
             case PermanentChoiceContext.CannibalizeChoice ignored -> "Chosen creature no longer exists";
             case PermanentChoiceContext.ChampionCreature ignored -> "Chosen creature no longer exists";
             case PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary ignored ->
@@ -116,7 +111,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
                 return cloneCopy(gameData, chosenId);
             }
             case PermanentChoiceContext.CannibalizeChoice ctx -> cannibalize(gameData, chosenId, ctx);
-            case PermanentChoiceContext.BounceCreature ctx -> bounce(gameData, chosenId, ctx);
             case PermanentChoiceContext.ChampionCreature ctx when chosenId == null -> championDeclined(gameData, ctx);
             case PermanentChoiceContext.ChampionCreature ctx -> champion(gameData, chosenId, ctx);
             case PermanentChoiceContext.Populate ctx -> populateSupport.createCopy(gameData, ctx.controllerId(),
@@ -157,29 +151,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
             simultaneousCounterSupport.putOn(gameData,
                     new StackEntry(context.sourceCard(), context.controllerId()), other,
                     CounterType.PLUS_ONE_PLUS_ONE, 2);
-        }
-    }
-
-    /**
-     * Returns the chosen permanent to its owner's hand. A choice that ends a RETURN step adds the returned permanent
-     * and its owner (the player whose hand its card went to) to the parked entry's step result.
-     */
-    private void bounce(GameData gameData, UUID permanentId, PermanentChoiceContext.BounceCreature context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        LastKnownCardStats known = context.recordsStep()
-                ? ReturnStepSupport.lastKnown(gameData, gameQueryService, target) : null;
-        List<Card> leaving = List.copyOf(target.cardsLeavingBattlefield());
-        boolean returned = permanentRemovalService.removePermanentToHand(gameData, target);
-        if (returned) {
-            permanentRemovalService.removeOrphanedAuras(gameData);
-
-            gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " is returned to its owner's hand."));
-            log.info("Game {} - {} returned to owner's hand by bounce effect", gameData.id, target.getCard().getName());
-        }
-
-        StackEntry resolvingEntry = gameData.pendingEffectResolutionEntry;
-        if (returned && context.recordsStep() && resolvingEntry != null) {
-            resolvingEntry.addToStep(StepKind.RETURN, ReturnStepSupport.returned(gameData, target, leaving, known));
         }
     }
 

@@ -57,9 +57,7 @@ class RiptideChimeraTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(chimera.getId());
-        harness.handlePermanentChosen(player1, chimera.getId());
+        assertThat(gqs.findPermanentById(gd, chimera.getId())).isNull();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(chimera.getId()));
@@ -108,9 +106,7 @@ class RiptideChimeraTest extends BaseCardTest {
         gd.playerHands.get(player1.getId()).add(chimera.getCard());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(anthem.getId());
-        harness.handlePermanentChosen(player1, anthem.getId());
+        assertThat(gqs.findPermanentById(gd, anthem.getId())).isNull();
 
         harness.assertNotOnBattlefield(player1, "Glorious Anthem");
         harness.assertInHand(player1, "Glorious Anthem");

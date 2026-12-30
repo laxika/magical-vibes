@@ -31,12 +31,7 @@ class BlizzardSpecterTest extends BaseCardTest {
         harness.handleListChoice(player1, RETURN_MODE);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.validIds()).containsExactly(target.getId());
-
-        harness.handlePermanentChosen(player2, target.getId());
+        assertThat(gqs.findPermanentById(gd, target.getId())).isNull();
 
         harness.assertInHand(player2, "Boreal Druid");
         harness.assertNotOnBattlefield(player2, "Boreal Druid");

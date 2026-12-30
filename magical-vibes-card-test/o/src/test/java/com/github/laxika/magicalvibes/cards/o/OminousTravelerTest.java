@@ -53,7 +53,7 @@ class OminousTravelerTest extends BaseCardTest {
 
     @Test
     void draftedCardCanUseAnyColorAndReturnsAnOminousTravelerWhenCast() {
-        Permanent traveler = harness.enterBattlefieldAndReturn(player1, new OminousTraveler());
+        harness.enterBattlefieldAndReturn(player1, new OminousTraveler());
         resolveAllTriggers();
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
@@ -65,7 +65,6 @@ class OminousTravelerTest extends BaseCardTest {
         harness.castCreature(player1, draftedIndex);
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, traveler.getId());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, drafted.getName());

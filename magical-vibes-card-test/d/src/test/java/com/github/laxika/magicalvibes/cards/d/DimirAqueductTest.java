@@ -59,11 +59,7 @@ class DimirAqueductTest extends BaseCardTest {
         Permanent aqueduct = findPermanent(player1, "Dimir Aqueduct");
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(aqueduct.getId());
-
-        harness.handlePermanentChosen(player1, aqueduct.getId());
+        assertThat(gqs.findPermanentById(gd, aqueduct.getId())).isNull();
 
         harness.assertNotOnBattlefield(player1, "Dimir Aqueduct");
         harness.assertInHand(player1, "Dimir Aqueduct");
@@ -107,11 +103,8 @@ class DimirAqueductTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(aqueduct.getId()).doesNotContain(opposingLand.getId());
-
-        harness.handlePermanentChosen(player1, aqueduct.getId());
+        assertThat(gqs.findPermanentById(gd, aqueduct.getId())).isNull();
+        assertThat(gqs.findPermanentById(gd, opposingLand.getId())).isNotNull();
 
         harness.assertInHand(player1, "Dimir Aqueduct");
         harness.assertOnBattlefield(player2, "Boros Garrison");

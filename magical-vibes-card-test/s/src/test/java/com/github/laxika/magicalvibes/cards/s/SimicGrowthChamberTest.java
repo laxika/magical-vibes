@@ -58,9 +58,6 @@ class SimicGrowthChamberTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        Permanent chamber = findPermanent(player1, "Simic Growth Chamber");
-        harness.handlePermanentChosen(player1, chamber.getId());
-
         harness.assertNotOnBattlefield(player1, "Simic Growth Chamber");
         harness.assertInHand(player1, "Simic Growth Chamber");
     }
@@ -88,10 +85,7 @@ class SimicGrowthChamberTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(chamber.getId());
-        harness.handlePermanentChosen(player1, chamber.getId());
+        assertThat(gqs.findPermanentById(gd, chamber.getId())).isNull();
 
         harness.assertInHand(player1, "Simic Growth Chamber");
         harness.assertOnBattlefield(player1, "Coiling Oracle");

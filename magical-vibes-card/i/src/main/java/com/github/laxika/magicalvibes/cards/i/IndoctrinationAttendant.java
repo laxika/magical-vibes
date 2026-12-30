@@ -11,8 +11,9 @@ import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -29,8 +30,8 @@ public class IndoctrinationAttendant extends Card {
         addStaticEffect(new ToxicEffect(1));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
                 SequenceEffect.of(
-                        ReturnPermanentControlledByPlayerToHandEffect.controller(
-                                new PermanentNotPredicate(new PermanentIsSourceCardPredicate()), "another permanent"),
+                        ReturnToHandEffect.oneChosenBy(Subjects.you(),
+                                new PermanentNotPredicate(new PermanentIsSourceCardPredicate()), "another permanent you control"),
                         new ConditionalEffect(HappenedThisWay.returned(), miteToken())),
                 "Return another permanent you control to its owner's hand?"));
     }

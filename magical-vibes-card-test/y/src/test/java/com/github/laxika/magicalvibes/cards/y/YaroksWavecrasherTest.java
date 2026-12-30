@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,8 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class YaroksWavecrasherTest extends BaseCardTest {
 
     @Test
-    @DisplayName("ETB prompts to return another creature you control")
-    void etbPromptsBounceOfAnotherCreature() {
+    @DisplayName("ETB returns another creature you control")
+    void etbReturnsAnotherCreature() {
         harness.addToBattlefield(player1, new GreenwoodSentinel());
         harness.castFromHand(player1, new YaroksWavecrasher(), "{3}{U}");
         UUID sentinelId = harness.getPermanentId(player1, "Greenwood Sentinel");
@@ -28,12 +27,7 @@ class YaroksWavecrasherTest extends BaseCardTest {
         resolveAllTriggers();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
-                .isEqualTo(player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(sentinelId);
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
+        assertThat(gqs.findPermanentById(gd, sentinelId)).isNull();
     }
 
     @Test
@@ -41,10 +35,8 @@ class YaroksWavecrasherTest extends BaseCardTest {
     void chosenCreatureReturnsToHand() {
         addCreatureReady(player1, new GreenwoodSentinel());
         harness.castFromHand(player1, new YaroksWavecrasher(), "{3}{U}");
-        UUID sentinelId = harness.getPermanentId(player1, "Greenwood Sentinel");
 
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, sentinelId);
 
         harness.assertNotOnBattlefield(player1, "Greenwood Sentinel");
         harness.assertInHand(player1, "Greenwood Sentinel");
@@ -84,11 +76,9 @@ class YaroksWavecrasherTest extends BaseCardTest {
         sentinel.setOwnerId(player2.getId());
         Permanent sentinelPermanent = harness.addToBattlefieldAndReturn(player1, sentinel);
         setOwnerAndController(sentinelPermanent, player2, player1);
-        UUID sentinelId = sentinelPermanent.getId();
         harness.castFromHand(player1, new YaroksWavecrasher(), "{3}{U}");
 
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, sentinelId);
 
         harness.assertNotOnBattlefield(player1, "Greenwood Sentinel");
         harness.assertInHand(player2, "Greenwood Sentinel");

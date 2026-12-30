@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEf
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseTwoCreaturesByPowerDifferenceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutUpToNControlledPermanentsEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnChosenPermanentsToHandEffectHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -25,7 +24,6 @@ import java.util.UUID;
  * <ul>
  *   <li>two creatures whose power difference decides the effect (exactly two);</li>
  *   <li>artifact or creature tokens the controller controls to copy, each with a different name;</li>
- *   <li>the permanents a {@code ReturnChosenPermanentsToHandEffect} returns (at least its minimum);</li>
  *   <li>up to N matching permanents the controller controls to phase out;</li>
  *   <li>the permanents a {@code ChoosePermanentsEffect} chooses, checked by its handler (minimum, different
  *       qualities, total power, mana to pay for them); when the next player's choice follows, it ends with that
@@ -42,7 +40,6 @@ public class ParkedEntryMultiChoiceContinuation
     private final GameQueryService gameQueryService;
     private final ChooseTwoCreaturesByPowerDifferenceEffectHandler chooseTwoCreaturesByPowerDifferenceEffectHandler;
     private final CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler distinctTokenCopyHandler;
-    private final ReturnChosenPermanentsToHandEffectHandler returnChosenPermanentsToHandEffectHandler;
     private final PhaseOutUpToNControlledPermanentsEffectHandler phaseOutUpToNControlledPermanentsEffectHandler;
     private final ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
 
@@ -50,7 +47,6 @@ public class ParkedEntryMultiChoiceContinuation
     public Set<Class<? extends MultiPermanentChoiceContext>> contextTypes() {
         return Set.of(MultiPermanentChoiceContext.ChooseTwoCreaturesByPowerDifference.class,
                 MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens.class,
-                MultiPermanentChoiceContext.ReturnChosenPermanentsToHand.class,
                 MultiPermanentChoiceContext.PhaseOutUpToNControlledPermanents.class,
                 MultiPermanentChoiceContext.ChoosePermanents.class);
     }
@@ -86,8 +82,6 @@ public class ParkedEntryMultiChoiceContinuation
                     chooseTwoCreaturesByPowerDifferenceEffectHandler.completeChoice(gameData, permanentIds, entry);
             case MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens ignored ->
                     distinctTokenCopyHandler.completeChoice(gameData, permanentIds, entry);
-            case MultiPermanentChoiceContext.ReturnChosenPermanentsToHand ctx ->
-                    returnChosenPermanentsToHandEffectHandler.completeChoice(gameData, entry, permanentIds, ctx);
             case MultiPermanentChoiceContext.PhaseOutUpToNControlledPermanents ctx ->
                     phaseOutUpToNControlledPermanentsEffectHandler.completeChoice(gameData, permanentIds, ctx, entry);
             case MultiPermanentChoiceContext.ChoosePermanents ctx -> {

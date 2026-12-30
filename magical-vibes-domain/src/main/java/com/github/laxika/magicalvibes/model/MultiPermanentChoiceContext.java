@@ -296,21 +296,6 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
     }
 
-    /** The controller returns the chosen permanents to their owners' hands (Resounding Wave cycling trigger). */
-    record ReturnTargetPermanentsToHand() implements MultiPermanentChoiceContext {
-    }
-
-    /** The controller's choice of a {@code ReturnChosenPermanentsToHandEffect}: at least {@code minimum} of the offered. */
-    record ReturnChosenPermanentsToHand(
-            com.github.laxika.magicalvibes.model.effect.ReturnChosenPermanentsToHandEffect effect, int minimum)
-            implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.atLeast(minimum, maxCount);
-        }
-    }
-
     /** Phase out up to N matching permanents controlled by the resolving player. */
     record PhaseOutUpToNControlledPermanents(
             com.github.laxika.magicalvibes.model.effect.PhaseOutUpToNControlledPermanentsEffect effect)
