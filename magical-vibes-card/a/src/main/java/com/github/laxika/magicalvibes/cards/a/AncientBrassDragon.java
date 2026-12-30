@@ -5,9 +5,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -15,11 +16,12 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class AncientBrassDragon extends Card {
 
     public AncientBrassDragon() {
-        ReturnTargetCardsFromGraveyardToBattlefieldEffect reanimateCreatures =
-                new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                        new CardTypePredicate(CardType.CREATURE), 0, false, false,
-                        null, 0, new EventValue(), null, null, null, 0,
-                        GraveyardSearchScope.ALL_GRAVEYARDS, false, false, false, 0, 0);
+        PutCardsOntoBattlefieldEffect reanimateCreatures =
+                new PutCardsOntoBattlefieldEffect(
+                        Subjects.anyNumberOfTargetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
+                                GraveyardSearchScope.ALL_GRAVEYARDS)
+                                .withTotalManaValueAtMost(new EventValue()))
+                        .underControlOf(Subjects.you());
         QueueReflexiveAbilityEffect reanimateAfterRoll =
                 new QueueReflexiveAbilityEffect(reanimateCreatures);
 

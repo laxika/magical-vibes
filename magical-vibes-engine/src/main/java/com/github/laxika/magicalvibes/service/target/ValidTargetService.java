@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.target;
 
 import java.util.stream.Stream;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
-import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -20,6 +19,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.TargetType;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.LinkedCopyScope;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -31,9 +31,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditi
 import com.github.laxika.magicalvibes.model.effect.GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetGraveyardCardCastEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardFromGraveyardOrExileToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.condition.TeamworkCostPaid;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
@@ -544,25 +542,6 @@ public class ValidTargetService {
                 validGraveyardCardIds.addAll(computeValidGraveyardTargets(gameData, card, spellEffects, controllerId, xValue,
                         null));
             }
-            if (card.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_NAMES
-                    && !excludeIds.isEmpty()) {
-                validGraveyardCardIds.removeIf(id -> {
-                    Card candidate = gameQueryService.findCardInGraveyardById(gameData, id);
-                    return candidate != null && !hasDifferentNameFromSelected(gameData, candidate, excludeIds);
-                });
-            }
-            if (card.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_MANA_VALUES
-                    && !excludeIds.isEmpty()) {
-                Set<Integer> selectedManaValues = excludeIds.stream()
-                        .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
-                        .filter(java.util.Objects::nonNull)
-                        .map(gameData::manaValueOf)
-                        .collect(Collectors.toSet());
-                validGraveyardCardIds.removeIf(id -> {
-                    Card candidate = gameQueryService.findCardInGraveyardById(gameData, id);
-                    return candidate != null && selectedManaValues.contains(gameData.manaValueOf(candidate));
-                });
-            }
         }
 
         if (allowedTargets.contains(TargetType.EXILE)) {
@@ -902,8 +881,7 @@ public class ValidTargetService {
                 validGraveyardCardIds.addAll(computeValidGraveyardTargetsForFilter(
                         gameData, sourceCard, graveyardFilter, controllerId, excludeIds,
                         ability.getMultiTargetConstraint(), xValue, ability.getGainLink()));
-                restrictToSharedGraveyard(gameData, ability, positionIndex, alreadySelectedIds,
-                        validGraveyardCardIds);
+                keepToSingleGraveyard(gameData, ability, alreadySelectedIds, validGraveyardCardIds);
                 return new ValidTargetsResponse(validPermanentIds, validPlayerIds, validGraveyardCardIds,
                         ability.getEffectiveMinTargets(effectiveTargetScalingValue),
                         targetLegalityService.getEffectiveMaxTargetsForAbility(
@@ -940,8 +918,7 @@ public class ValidTargetService {
                 validGraveyardCardIds.addAll(computeValidGraveyardTargetsForFilter(
                         gameData, sourceCard, graveyardFilter, controllerId, excludeIds,
                         sourceCard.getMultiTargetConstraint(), null, ability.getGainLink()));
-                restrictToSharedGraveyard(gameData, ability, positionIndex, alreadySelectedIds,
-                        validGraveyardCardIds);
+                keepToSingleGraveyard(gameData, ability, alreadySelectedIds, validGraveyardCardIds);
             } else if (positionFilter instanceof AnyTargetPredicateTargetFilter anyFilter) {
                 // "Target player or planeswalker" position (Chandra, Pyromaster +1): players
                 // matching the filter's player predicate alongside permanents matching its
@@ -977,8 +954,7 @@ public class ValidTargetService {
                 if (unfiltered && effectsAllowGraveyardTargets) {
                     validGraveyardCardIds.addAll(computeValidGraveyardTargets(
                             gameData, sourceCard, targetingEffects, controllerId, xValue, ability.getGainLink()));
-                    restrictToSharedGraveyard(gameData, ability, positionIndex, alreadySelectedIds,
-                            validGraveyardCardIds);
+                    keepToSingleGraveyard(gameData, ability, alreadySelectedIds, validGraveyardCardIds);
                 }
                 if (unfiltered && (effectAllowsPlayerTargets
                         || filterAllowsPlayerTargets && !effectsDeclareTarget)) {
@@ -1223,30 +1199,17 @@ public class ValidTargetService {
                 validExiledCardIds, minTargets, maxTargets, prompt);
     }
 
-    private void restrictToSharedGraveyard(GameData gameData, ActivatedAbility ability, int positionIndex,
-                                           List<UUID> alreadySelectedIds, List<UUID> candidateIds) {
-        if (alreadySelectedIds == null || alreadySelectedIds.isEmpty()) {
+    /** "Two target cards from an opponent's graveyard": once one is selected, only cards of its graveyard go with it. */
+    private void keepToSingleGraveyard(GameData gameData, ActivatedAbility ability, List<UUID> alreadySelectedIds,
+                                       List<UUID> candidateIds) {
+        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(ability.getEffects());
+        if (alreadySelectedIds == null || groups.size() != 1 || !groups.getFirst().singleGraveyard()) {
             return;
         }
-        UUID requiredOwnerId = null;
-        for (CardEffect effect : ability.getEffects()) {
-            if (!(effect instanceof TargetCardGroupEffect groupedEffect)
-                    || !groupedEffect.targetGroupsMustShareGraveyard()
-                    || !groupedEffect.targetGroups().contains(positionIndex)) {
-                continue;
-            }
-            int firstGroup = groupedEffect.targetGroups().getFirst();
-            if (positionIndex > firstGroup && firstGroup < alreadySelectedIds.size()) {
-                requiredOwnerId = gameQueryService.findGraveyardOwnerById(
-                        gameData, alreadySelectedIds.get(firstGroup));
-            }
-            break;
-        }
-        UUID finalRequiredOwnerId = requiredOwnerId;
-        if (finalRequiredOwnerId != null) {
-            candidateIds.removeIf(id -> !finalRequiredOwnerId.equals(
-                    gameQueryService.findGraveyardOwnerById(gameData, id)));
-        }
+        alreadySelectedIds.stream().map(id -> gameQueryService.findGraveyardOwnerById(gameData, id))
+                .filter(java.util.Objects::nonNull).findFirst()
+                .ifPresent(ownerId -> candidateIds.removeIf(id ->
+                        !ownerId.equals(gameQueryService.findGraveyardOwnerById(gameData, id))));
     }
 
     private void enforceFlagbearerTargetChoice(GameData gameData, UUID controllerId,
@@ -1845,32 +1808,10 @@ public class ValidTargetService {
                         && !fitsConstraint(gameData, MultiTargetConstraint.AT_MOST_ONE_INSTANT_AND_ONE_SORCERY, excludeIds, c.getId())) {
                     continue;
                 }
-                if (constraint == MultiTargetConstraint.DIFFERENT_NAMES
-                        && !hasDifferentNameFromSelected(gameData, c, excludeIds)) {
-                    continue;
-                }
-                if (constraint == MultiTargetConstraint.DIFFERENT_MANA_VALUES
-                        && !hasDifferentManaValueFromSelected(gameData, c, excludeIds)) {
-                    continue;
-                }
                 validIds.add(c.getId());
             }
         }
         return validIds;
-    }
-
-    private boolean hasDifferentNameFromSelected(GameData gameData, Card candidate, Set<UUID> excludeIds) {
-        return excludeIds.stream()
-                .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
-                .filter(java.util.Objects::nonNull)
-                .noneMatch(selected -> CardNames.share(selected, candidate));
-    }
-
-    private boolean hasDifferentManaValueFromSelected(GameData gameData, Card candidate, Set<UUID> excludeIds) {
-        return excludeIds.stream()
-                .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
-                .filter(java.util.Objects::nonNull)
-                .noneMatch(selected -> gameData.manaValueOf(selected) == gameData.manaValueOf(candidate));
     }
 
     /** Whether {@code candidateId} may join the targets {@code chosen} so far under {@code constraint}. */
@@ -2013,12 +1954,6 @@ public class ValidTargetService {
         } else if (effect instanceof PlayTargetCardFromGraveyardWithoutPayingManaCostEffect e && e.filter() != null) {
             return predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(), sourceCardId, gameData,
                     c.getOwnerId(), null, gainLink);
-        } else if (effect instanceof PutCardFromOpponentGraveyardOntoBattlefieldEffect e) {
-            return (e.filter() == null || predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(),
-                    sourceCardId, gameData, c.getOwnerId(), null, gainLink))
-                    && (e.maxManaValue() == null || e.checkManaValueOnlyOnResolution()
-                    || gameData.manaValueOf(c) <= amountEvaluationService.evaluate(
-                    gameData, e.maxManaValue(), AmountContext.forCasting(controllerId)));
         } else if (effect instanceof ReturnTargetCardFromGraveyardOrExileToHandEffect e) {
             return predicateEvaluationService.matchesCardPredicateForAbility(c, e.graveyardFilter(), sourceCardId,
                     gameData, c.getOwnerId(), null, gainLink);

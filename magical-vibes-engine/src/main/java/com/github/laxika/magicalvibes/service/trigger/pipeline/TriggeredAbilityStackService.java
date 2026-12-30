@@ -208,19 +208,10 @@ public class TriggeredAbilityStackService extends StackDoor {
     }
 
     /**
-     * The record of {@code candidate}'s ability of its source's own zone change {@code event}, whatever its effects
-     * are: the source as it last existed on the battlefield (its snapshot, how it was cast) and as the triggering
-     * permanent with what was attached to it ("its counters", "that creature", CR 603.10a), its last-known power (the
-     * event value, and at least 0 as the power an amount reads), mana value and controller, the card it left as with
-     * the incarnation it has in its new zone ("return it", "if this card is in your graveyard", CR 400.7: the
-     * graveyard's, or the exile zone's for "is put into exile from the battlefield") and the card its linked ability
-     * exiled (CR 607.2a).
-     */
-    /**
      * {@code record} of a delayed ability about the permanent that moved in {@code event} ("when that creature dies
      * this turn"), whose source is the spell or ability that created it, not that permanent (CR 603.7d, 603.7e): it
      * also names the card the permanent became, in the exile it went to as that exile object (CR 400.7), and the
-     * player who controlled it as it left ("that creature's controller", CR 603.10a).
+     * player who controlled it as it left ("that creature's controller", CR 603.10a) and its owner.
      */
     private TriggeredAbilityRequest.TriggerRecord aboutRecord(GameData gameData,
                                                               TriggeredAbilityRequest.TriggerRecord record,
@@ -232,9 +223,11 @@ public class TriggeredAbilityStackService extends StackDoor {
                 ? gameData.exileEntryVersions.getOrDefault(moved.getId(), 0L) : null;
         LeavingComponents components = LeavingComponents.of(gameData, event);
         UUID controllerId = event.controllerId();
+        UUID ownerId = event.ownerId() != null || moved == null ? event.ownerId() : gameData.ownerOf(moved);
         return entry -> {
             record.stamp(entry);
             components.stamp(entry);
+            entry.setTriggeringPermanentOwnerId(ownerId);
             if (moved != null && entry.getTriggeringCardId() == null) {
                 entry.setTriggeringCardId(moved.getId());
             }
@@ -247,6 +240,15 @@ public class TriggeredAbilityStackService extends StackDoor {
         };
     }
 
+    /**
+     * The record of {@code candidate}'s ability of its source's own zone change {@code event}, whatever its effects
+     * are: the source as it last existed on the battlefield (its snapshot, how it was cast) and as the triggering
+     * permanent with what was attached to it ("its counters", "that creature", CR 603.10a), its last-known power (the
+     * event value, and at least 0 as the power an amount reads), mana value and controller, the card it left as with
+     * the incarnation it has in its new zone ("return it", "if this card is in your graveyard", CR 400.7: the
+     * graveyard's, or the exile zone's for "is put into exile from the battlefield") and the card its linked ability
+     * exiled (CR 607.2a).
+     */
     private TriggeredAbilityRequest.TriggerRecord ownZoneChangeRecord(GameData gameData, TriggerCandidate candidate, ZoneChangeEvent event) {
         Card card = candidate.sourceCard();
         Permanent sourceSnapshot = candidate.sourcePermanent() == null ? null

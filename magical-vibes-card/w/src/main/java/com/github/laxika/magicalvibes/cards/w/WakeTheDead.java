@@ -5,8 +5,14 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.SpellCastTimingRestriction;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "CMM", collectorNumber = "197")
 @CardRegistration(set = "CMM", collectorNumber = "526")
@@ -16,11 +22,10 @@ public class WakeTheDead extends Card {
     public WakeTheDead() {
         setSpellCastTimingRestriction(SpellCastTimingRestriction.OPPONENTS_COMBAT);
 
-        // Return exactly X target creature cards from your graveyard. Each returned creature is
-        // sacrificed at the beginning of the next end step.
-        addSpellEffect(new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                new CardTypePredicate(CardType.CREATURE),
-                0, false, false, null, 0, null, null, null, 0,
-                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, false, false, true));
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(
+                Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new XValue()).exactly()));
+        addSpellEffect(RegisterDelayedStepTriggerEffect.aboutAtNext(Triggers.endStep(ActivePlayer.ANY),
+                Subjects.returnedThisResolution(), new SacrificeSelfEffect(Subjects.triggeringAll())));
     }
 }

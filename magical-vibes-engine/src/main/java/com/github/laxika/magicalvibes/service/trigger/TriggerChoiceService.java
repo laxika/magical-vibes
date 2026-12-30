@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject.TargetGraveyardCards.Together;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
@@ -375,7 +376,9 @@ public class TriggerChoiceService {
                 };
         String limit = choice.maxTotalManaValue() != null
                 ? " with total mana value " + choice.maxTotalManaValue() + " or less"
-                : targets.maxTotalPower() != null ? " with total power " + targets.maxTotalPower() + " or less" : "";
+                : targets.maxTotalPower() != null ? " with total power " + targets.maxTotalPower() + " or less"
+                : targets.together() instanceof Together.WithDifferentNames ? " with different names"
+                : targets.together() instanceof Together.WithDifferentManaValues ? " with different mana values" : "";
         playerInputService.beginTriggerGraveyardChoice(gameData, TriggerTargetLegality.targetChooser(gameData, trigger),
                 cards, maxTargets, choice.minTargets(),
                 choice.maxTotalManaValue(), targets.maxTotalPower(),

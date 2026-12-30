@@ -137,7 +137,7 @@ class GethLordOfTheVaultTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 3, bears.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("mana value must equal X");
+                .hasMessageContaining("with mana value X");
     }
 
     @Test
@@ -154,7 +154,7 @@ class GethLordOfTheVaultTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, bears.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("allowed graveyard");
+                .hasMessageContaining("must be in an opponent's graveyard");
     }
 
     @Test

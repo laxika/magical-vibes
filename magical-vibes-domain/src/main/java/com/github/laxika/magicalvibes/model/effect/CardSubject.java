@@ -695,6 +695,14 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay,
                 }
             }
 
+            /** "Target creature cards with different names" (CR 201.2b). */
+            record WithDifferentNames() implements Together {
+            }
+
+            /** "Target cards with different mana values". */
+            record WithDifferentManaValues() implements Together {
+            }
+
             /** "With total mana value {@code most} or less". */
             record TotalManaValueAtMost(DynamicAmount most) implements Together {
             }
@@ -734,6 +742,16 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay,
         /** "With total power {@code max} or less": the chosen cards' powers add up to no more than that. */
         public TargetGraveyardCards withTotalPowerAtMost(int max) {
             return choosing(new Together.TotalPowerAtMost(max));
+        }
+
+        /** "With total mana value {@code max} or less": the chosen cards' mana values add up to no more than that. */
+        public TargetGraveyardCards withTotalManaValueAtMost(int max) {
+            return withTotalManaValueAtMost(new Fixed(max));
+        }
+
+        /** {@link #withTotalManaValueAtMost(int)}, the most counted as the targets are chosen ("X or less"). */
+        public TargetGraveyardCards withTotalManaValueAtMost(DynamicAmount max) {
+            return choosing(new Together.TotalManaValueAtMost(max));
         }
 
         /** The cards chosen have to be {@code together}. */

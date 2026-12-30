@@ -413,10 +413,10 @@ This index has been split into smaller files for faster lookup. Each file is und
 | graveyard return, reanimate, flashback | CARD_PATTERNS_LANDS_SPELLS.md |
 | each opponent chooses a creature from their graveyard and the chosen cards enter under your control | `d/DredgeTheMire.java` + `ChooseCardEffect.exactly(...).eachChooses(eachOpponent())` + `PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE), false, you(), null)` |
 | reveal the top ten, each opponent chooses a different nonland card to hand, and the rest bottom randomly | `m/ManifoldInsights.java` + `RevealTopCardOfLibraryEffect.topCards(you(), 10)` + `ChooseCardEffect.oneOf(revealedThisWay(nonland), ...).eachChoosesADifferentOne(eachOpponent()).startingWith(NEXT_OPPONENT)` + `PutCardsIntoHandEffect(cardsThisWay(CHOOSE))` + `PutCardsIntoLibraryEffect.onBottomInRandomOrder(revealedThisWay())` |
-| targeted opponent-graveyard reanimation followed by exiling that player's graveyard | `n/NurglesConscription.java` + `ExileGraveyardOfTargetCardOwnerEffect` |
+| targeted opponent-graveyard reanimation followed by exiling that player's graveyard | `n/NurglesConscription.java` + `ExileCardsEffect.cards(cardsInGraveyards(ownersOf(target), null))` |
 | exile any number of graveyard cards with a collective card-type threshold, then return a permanent from among them with a counter | `w/WinterCynicalOpportunist.java` + `ChooseCardEffect.upTo(...).withCardTypesAmongThemAtLeast(4)` |
 | target player's graveyard to bottom in random order | CARD_PATTERNS_CREATURES_ETB.md |
-| exactly three targeted graveyard creatures, randomly return two and bottom the other | `ReturnTargetCardsFromGraveyardToBattlefieldEffect.sinisterWaltz(CardTypePredicate(CREATURE))` | Sinister Waltz (VOC 30) |
+| exactly three targeted graveyard creatures, randomly return two and bottom the other | `ChooseCardEffect.atRandom(targets, …)` + `PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE))` + the rest on the bottom | Sinister Waltz (VOC 30) |
 | modal, choose one, fight, bite | CARD_PATTERNS_LANDS_SPELLS.md |
 | beginning-of-combat modal with a commander-enabled second mode and up-to-two non-targeting counter recipients | `s/SOLDIERMilitaryProgram.java` | commander-gated `ChooseOneEffect` / `ChooseOneEffect.oneOrMore` plus `PutCounterOnChosenPermanentsEffect` |
 | Case, solve, solved | CARD_PATTERNS_PERMANENTS_STATIC.md |

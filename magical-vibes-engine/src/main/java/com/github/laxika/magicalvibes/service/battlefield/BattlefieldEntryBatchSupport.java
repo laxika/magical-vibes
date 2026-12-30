@@ -193,6 +193,9 @@ public class BattlefieldEntryBatchSupport {
                             "Choose what to attach " + enteringCard.getName() + " to.");
                     return;
                 }
+                if (equippable.isEmpty() && staysWhenNotAttached(candidate)) {
+                    continue;
+                }
                 ready.add(equippable.isEmpty() ? candidate : candidate.withAttachment(equippable.getFirst()));
                 continue;
             }
@@ -266,6 +269,12 @@ public class BattlefieldEntryBatchSupport {
         }
         var host = candidate.entering() == null ? null : candidate.entering().host();
         return host == null || !host.limitsOnly() && (host.permanents() == null || host.permanents().isSet());
+    }
+
+    /** Whether the effect that puts {@code candidate} there leaves it where it is unless it enters attached. */
+    private static boolean staysWhenNotAttached(BattlefieldEntryCard candidate) {
+        var host = candidate.entering() == null ? null : candidate.entering().host();
+        return host != null && host.orLeftThere();
     }
 
     /**

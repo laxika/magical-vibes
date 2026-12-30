@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPowerAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -33,8 +33,9 @@ public class GracefulRestoration extends Card {
                         new GraveyardCardPredicateTargetFilter(creature, ownGraveyard)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return up to two target creature cards with power 2 or less from your graveyard to the battlefield",
-                        List.of(ReturnTargetCardsFromGraveyardToBattlefieldEffect.withTargetBounds(
-                                smallCreature, 2, 0)))
+                        List.of(new PutCardsOntoBattlefieldEffect(
+                                Subjects.targetGraveyardCards(smallCreature,
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2))))
         )));
     }
 }

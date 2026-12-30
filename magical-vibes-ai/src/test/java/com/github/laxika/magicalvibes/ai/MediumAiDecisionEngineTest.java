@@ -37,7 +37,6 @@ import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -3618,8 +3617,8 @@ class MediumAiDecisionEngineTest {
         spell.setName("Inspired Waltz");
         spell.setType(CardType.SORCERY);
         spell.setManaCost("{4}{B}");
-        spell.addSpellEffect(ReturnTargetCardsFromGraveyardToBattlefieldEffect.withTargetBounds(
-                new CardTypePredicate(CardType.CREATURE), 3, 3));
+        spell.addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.targetGraveyardCards(
+                new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3).exactly()));
         spell.addSpellEffect(new DrawCardEffect(2));
         return spell;
     }

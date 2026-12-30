@@ -25,13 +25,27 @@ import java.util.Objects;
  * @param maxTargets        how many can be chosen, when no target group says so
  * @param dynamicMaxTargets how many can be chosen when that is counted as the ability goes on the stack, or {@code null}
  * @param maxTotalManaValue the most mana value they may have together, or {@code null}
- * @param maxTotalPower     the most power they may have together, or {@code null}
- * @param singleGraveyard   whether all of them come from one graveyard
+ * @param group             the subject that names them, or {@code null} when the effect declares them itself
  * @param ofTargetPlayer    whether they are in the graveyard of the player the instruction before targets
  */
 public record TriggerGraveyardTargets(List<CardPredicate> predicates, GraveyardSearchScope scope, int minTargets,
                                       int maxTargets, DynamicAmount dynamicMaxTargets, DynamicAmount maxTotalManaValue,
-                                      Integer maxTotalPower, boolean singleGraveyard, boolean ofTargetPlayer) {
+                                      CardSubject.TargetGraveyardCards group, boolean ofTargetPlayer) {
+
+    /** The most power they may have together, or {@code null}. */
+    public Integer maxTotalPower() {
+        return group == null ? null : group.maxTotalPower();
+    }
+
+    /** Whether all of them come from one graveyard. */
+    public boolean singleGraveyard() {
+        return ofTargetPlayer || group != null && group.singleGraveyard();
+    }
+
+    /** What the cards chosen have to have together, or {@code null}. */
+    public CardSubject.TargetGraveyardCards.Together together() {
+        return group == null ? null : group.together();
+    }
 
     /**
      * The graveyard cards {@code effects} restricted by {@code targetFilter} target, or {@code null} when a permanent or
@@ -53,10 +67,10 @@ public record TriggerGraveyardTargets(List<CardPredicate> predicates, GraveyardS
         predicates.removeIf(Objects::isNull);
         GraveyardSearchScope scope = filter != null ? filter.scope() : described.scope();
         return described == null
-                ? new TriggerGraveyardTargets(predicates, scope, 1, 1, null, null, null, false, false)
+                ? new TriggerGraveyardTargets(predicates, scope, 1, 1, null, null, null, false)
                 : new TriggerGraveyardTargets(predicates, scope, described.minTargets(), described.maxTargets(),
-                described.dynamicMaxTargets(), described.maximumManaValue(), described.maximumPower(),
-                described.singleGraveyard(), false);
+                described.dynamicMaxTargets(), described.maximumManaValue(), described.group(),
+                false);
     }
 
     /** The cards {@code effect} targets in the graveyard of the player it targets, or {@code null}. */
@@ -65,7 +79,7 @@ public record TriggerGraveyardTargets(List<CardPredicate> predicates, GraveyardS
             if (group.ofTargetPlayer()) {
                 return new TriggerGraveyardTargets(group.filter() == null ? List.of() : List.of(group.filter()),
                         group.scope(), group.minTargets(), group.maxTargets(),
-                        group.max() instanceof Fixed ? null : group.max(), null, group.maxTotalPower(), true, true);
+                        group.max() instanceof Fixed ? null : group.max(), null, group, true);
             }
         }
         return null;

@@ -9,8 +9,4 @@ import java.util.List;
 public interface TargetCardGroupEffect extends CardEffect {
 
     List<Integer> targetGroups();
-
-    default boolean targetGroupsMustShareGraveyard() {
-        return false;
-    }
 }

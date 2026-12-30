@@ -5145,7 +5145,7 @@ class RandomAiDecisionEngineTest {
 
     @Test
     @CardUsed({AllSunsDawn.class, Swamp.class, Shock.class, GrizzlyBears.class, Forest.class})
-    @DisplayName("Random AI casts All Suns' Dawn with one card of each color from a graveyard that also holds lands")
+    @DisplayName("Random AI casts All Suns' Dawn with at most one card of each color from a graveyard that also holds lands")
     void castsAllSunsDawnWithTargetsOfTheRightColors() {
         GameTestHarness harness = new GameTestHarness();
         harness.skipMulligan();
@@ -5155,8 +5155,10 @@ class RandomAiDecisionEngineTest {
             harness.addToBattlefield(aiPlayer, new Forest());
         }
         Shock red = new Shock();
+        Shock otherRed = new Shock();
         GrizzlyBears green = new GrizzlyBears();
-        harness.setGraveyard(aiPlayer, List.of(new Swamp(), new Swamp(), red, new Shock(), green, new GrizzlyBears()));
+        GrizzlyBears otherGreen = new GrizzlyBears();
+        harness.setGraveyard(aiPlayer, List.of(new Swamp(), new Swamp(), red, otherRed, green, otherGreen));
         AllSunsDawn allSunsDawn = new AllSunsDawn();
         harness.setHand(aiPlayer, List.of(allSunsDawn));
         harness.forceActivePlayer(aiPlayer);
@@ -5165,7 +5167,11 @@ class RandomAiDecisionEngineTest {
 
         FuzzLogWatcher watcher = FuzzLogWatcher.install();
         try {
-            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+            RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            for (int i = 0; i < 5 && gameData.interaction.activeInteraction() != null; i++) {
+                engine.handleEvent(AiDecisionKind.INTERACTION);
+            }
 
             assertThat(watcher.drainFailures()).isEmpty();
         } finally {
@@ -5174,7 +5180,11 @@ class RandomAiDecisionEngineTest {
 
         assertThat(gameData.stack).singleElement().satisfies(spell -> {
             assertThat(spell.getCard()).isSameAs(allSunsDawn);
-            assertThat(spell.getTargetIds()).containsExactly(red.getId(), green.getId());
+            assertThat(spell.getTargetCardIds()).isSubsetOf(red.getId(), otherRed.getId(), green.getId(), otherGreen.getId())
+                    .doesNotContainSequence(red.getId(), otherRed.getId())
+                    .doesNotContainSequence(otherRed.getId(), red.getId())
+                    .doesNotContainSequence(green.getId(), otherGreen.getId())
+                    .doesNotContainSequence(otherGreen.getId(), green.getId());
         });
     }
 

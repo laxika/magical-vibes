@@ -49,9 +49,7 @@ import java.util.UUID;
  * ("pay 5 life or pay {2}", or the one a permanent adds) no payment announces a side of pays its mana.
  * {@code chosenCounterTypes} are the kinds of counter a counter-removal cost removes, one
  * per permanent the permission's counter-removal cost names (its {@link CostKey.Group#PERMISSION} part) in order, as far as they are chosen: a cast stopped to ask for the
- * next kind is made again with it added (CR 601.2h). {@code chosenTargetGroups} are the target groups, by index, the
- * first of {@code targetIds} were chosen for, as far as the caster was asked: a graveyard card that fits several "up to
- * one" groups (All Suns' Dawn's red and green card) is a target of the one its caster names (CR 601.2c). {@code assist} is the player who helps pay an assist cost and what
+ * next kind is made again with it added (CR 601.2h). {@code assist} is the player who helps pay an assist cost and what
  * they pay, {@code null} until the caster is asked (CR 702.132a). {@code targetChoosingOpponentId} is the opponent its
  * caster had choose the spell's target among their own permanents ("target creature of an opponent's choice they
  * control"), {@code null} until they chose it and for any other spell.
@@ -75,7 +73,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                           List<String> repeatedAdditionalCosts, boolean buyback, CardSubtype beholdChosenSubtype,
                           CardSubtype chosenCreatureType, UUID chosenAdditionalCostObjectId, boolean giftPromised, CardType chosenGraveyardType,
                           List<CostPayment> costPayments,
-                          List<CounterType> chosenCounterTypes, List<Integer> chosenTargetGroups, CastAssist assist,
+                          List<CounterType> chosenCounterTypes, CastAssist assist,
                           UUID targetChoosingOpponentId, Set<CastStep> openSteps,
                                 List<ChoiceContext.PlannedCounters> costCounters, Boolean asNamedCard,
                           List<List<UUID>> graveyardTargets) {
@@ -90,7 +88,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         repeatedAdditionalCosts = copyOrEmpty(repeatedAdditionalCosts);
         costPayments = CostPayment.normalize(costPayments);
         chosenCounterTypes = copyOrEmpty(chosenCounterTypes);
-        chosenTargetGroups = copyOrEmpty(chosenTargetGroups);
         openSteps = openSteps == null || openSteps.isEmpty() ? Set.of()
                 : Collections.unmodifiableSet(EnumSet.copyOf(openSteps));
     }
@@ -176,7 +173,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private CardType chosenGraveyardType;
         private List<CostPayment> costPayments = List.of();
         private List<CounterType> chosenCounterTypes = List.of();
-        private List<Integer> chosenTargetGroups = List.of();
         private CastAssist assist;
         private UUID targetChoosingOpponentId;
         private Set<CastStep> openSteps = Set.of();
@@ -215,7 +211,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             chosenGraveyardType = request.chosenGraveyardType;
             costPayments = request.costPayments;
             chosenCounterTypes = request.chosenCounterTypes;
-            chosenTargetGroups = request.chosenTargetGroups;
             assist = request.assist;
             targetChoosingOpponentId = request.targetChoosingOpponentId;
             openSteps = request.openSteps;
@@ -399,11 +394,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             return this;
         }
 
-        public Builder chosenTargetGroups(List<Integer> chosenTargetGroups) {
-            this.chosenTargetGroups = chosenTargetGroups;
-            return this;
-        }
-
         public Builder chosenCounterTypes(List<CounterType> chosenCounterTypes) {
             this.chosenCounterTypes = chosenCounterTypes;
             return this;
@@ -444,7 +434,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                     libraryOwnerId, convokeCreatureIds, phyrexianLifeCount, waterbendPaid, kicked,
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
-                    costPayments, chosenCounterTypes, chosenTargetGroups, assist,
+                    costPayments, chosenCounterTypes, assist,
                     targetChoosingOpponentId, openSteps, costCounters, asNamedCard,
                     graveyardTargets);
         }

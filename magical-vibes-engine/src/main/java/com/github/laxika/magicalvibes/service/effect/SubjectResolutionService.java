@@ -2,12 +2,7 @@ package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -23,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.CardHasGreatestAmongCardsPred
 import com.github.laxika.magicalvibes.model.filter.CardCouldEnchantPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsAmongCardsPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenCardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasTypeChosenThisResolutionPredicate;
@@ -1247,8 +1241,10 @@ public class SubjectResolutionService {
         CardPredicate filter = bindResolutionFilter(gameData, entry, effect, in.filter());
         List<LocatedCard> named = new ArrayList<>();
         for (UUID ownerId : players(gameData, entry, effect, in.owners())) {
-            for (Card card : List.copyOf(gameData.playerGraveyards.getOrDefault(ownerId, List.of()))) {
-                if (!card.isPlainToken() && cardMatches(gameData, entry, card, ownerId, filter)) {
+            List<Card> cards = List.copyOf(gameData.playerGraveyards.getOrDefault(ownerId, List.of()));
+            CardPredicate matching = bindCouldEnchant(gameData, entry, effect, ownerId, cards, filter, false);
+            for (Card card : cards) {
+                if (!card.isPlainToken() && cardMatches(gameData, entry, card, ownerId, matching)) {
                     named.add(new LocatedCard(card, Zone.GRAVEYARD, ownerId));
                 }
             }
@@ -3410,6 +3406,20 @@ public class SubjectResolutionService {
         return filterContext;
     }
 
+    /** The owner of a card targeted in a graveyard, also once an earlier step has moved it from there. */
+    private UUID ownerOfTargetCard(GameData gameData, UUID cardId) {
+        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
+        if (graveyardOwnerId != null) {
+            return graveyardOwnerId;
+        }
+        Permanent returned = gameQueryService.findPermanentByCardId(gameData, cardId);
+        if (returned != null && returned.getEnteredFromGraveyardOwnerId() != null) {
+            return returned.getEnteredFromGraveyardOwnerId();
+        }
+        Card card = gameQueryService.findCardById(gameData, cardId);
+        return card == null ? null : gameData.ownerOf(card);
+    }
+
     private List<UUID> players(Context ctx, PlayerSubject subject) {
         GameData gameData = ctx.gameData();
         List<UUID> players = switch (subject) {
@@ -3429,6 +3439,12 @@ public class SubjectResolutionService {
             }
             case PlayerSubject.ControllerOf controllerOf -> controllers(ctx, controllerOf.permanent());
             case PlayerSubject.OwnerOf ownerOf -> owners(ctx, ownerOf.permanent());
+            case PlayerSubject.OwnersOfCards(CardSubject.TargetGraveyardCards targets) -> ctx.entry()
+                    .getTargetCardIdsOf(targets, ctx.effect()).stream()
+                    .map(cardId -> ownerOfTargetCard(gameData, cardId))
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
             case PlayerSubject.OwnersOfCards owners -> locatedCards(gameData, ctx.entry(), ctx.effect(), owners.cards())
                     .stream()
                     .map(LocatedCard::ownerId)

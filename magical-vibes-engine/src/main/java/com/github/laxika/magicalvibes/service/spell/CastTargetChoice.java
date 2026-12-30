@@ -33,9 +33,6 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardFromExileToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardFromGraveyardOrExileToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
@@ -728,19 +725,6 @@ public class CastTargetChoice {
             targetIds = assignment.orderedTargetIds();
             modalTargetGroupSizes = assignment.groupSizes();
         }
-        if (!wasModal && targetId == null && modalGroups.size() > 1 && !targetIds.isEmpty()
-                && modalGroups.stream().allMatch(group -> group.getMinTargets() == 0 && group.getMaxTargets() == 1
-                && group.getFilter() instanceof GraveyardCardPredicateTargetFilter)) {
-            var graveyardAssignment = targetGroupAssignmentService.assignOptionalGraveyardGroups(
-                    gameData, card, targetIds, effectiveXValue, ctx.request().chosenTargetGroups());
-            if (graveyardAssignment.isPresent()) {
-                if (graveyardAssignment.get().assignment() == null) {
-                    throw new CastStoppedForTargetGroup(card, graveyardAssignment.get());
-                }
-                targetIds = graveyardAssignment.get().assignment().orderedTargetIds();
-                modalTargetGroupSizes = graveyardAssignment.get().assignment().groupSizes();
-            }
-        }
         if (!wasModal && targetId == null && modalGroups.size() == 2 && !targetIds.isEmpty()
                 && modalGroups.getFirst().getFilter() instanceof GraveyardCardPredicateTargetFilter
                 != modalGroups.getLast().getFilter() instanceof GraveyardCardPredicateTargetFilter) {
@@ -985,21 +969,6 @@ public class CastTargetChoice {
         return entry;
     }
 
-    /**
-     * Thrown by a cast stopped, before it pays anything, to ask which target group a graveyard card that fits several
-     * is chosen for (CR 601.2c).
-     */
-    static final class CastStoppedForTargetGroup extends RuntimeException {
-        final transient Card card;
-        final transient TargetGroupAssignmentService.GraveyardGroups question;
-
-        CastStoppedForTargetGroup(Card card, TargetGroupAssignmentService.GraveyardGroups question) {
-            super(null, null, false, false);
-            this.card = card;
-            this.question = question;
-        }
-    }
-
     List<UUID> graveyardTargetIds(GameData gameData, UUID primaryTargetId, List<UUID> declaredTargetIds) {
         List<UUID> graveyardTargetIds = new ArrayList<>();
         for (UUID targetId : declaredTargetIds) {
@@ -1014,18 +983,6 @@ public class CastTargetChoice {
             graveyardTargetIds.add(primaryTargetId);
         }
         return graveyardTargetIds;
-    }
-
-    /** What the caster reads for the target group at {@code index}: the color or card type its filter asks for. */
-    static String targetGroupLabel(TargetFilter filter, int index) {
-        CardPredicate predicate = filter instanceof GraveyardCardPredicateTargetFilter graveyard
-                ? graveyard.predicate() : null;
-        String quality = switch (predicate) {
-            case CardColorPredicate color -> color.color().name();
-            case CardTypePredicate type -> type.cardType().name();
-            case null, default -> "Target " + (index + 1);
-        };
-        return quality.charAt(0) + quality.substring(1).toLowerCase(java.util.Locale.ROOT);
     }
 
     private int effectiveMinTargetsForEffects(Card card, List<CardEffect> effects, int xValue,

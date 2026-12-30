@@ -31,7 +31,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagemen
 import com.github.laxika.magicalvibes.service.effect.normalfx.JuxtaposeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PsychicBattleSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ToymakersTrapEffectHandler;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceBattlefieldHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -404,7 +403,6 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
             choosePermanentsEffectHandler = mock(ChoosePermanentsEffectHandler.class);
             continuation = new FlowStepChoiceContinuation(mock(BattlefieldEntryBatchSupport.class),
                     mock(InventoryManagementEffectHandler.class),
-                    mock(ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler.class),
                     choosePermanentsEffectHandler, mock(JuxtaposeSupport.class),
                     provider(resolutionCostPaymentService));
         }

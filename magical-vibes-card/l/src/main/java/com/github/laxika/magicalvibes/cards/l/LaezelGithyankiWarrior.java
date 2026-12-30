@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -27,7 +28,7 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAnyColorManaToCastEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTiming;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -100,8 +101,10 @@ public class LaezelGithyankiWarrior extends Card {
                     ConjureCardsEffect.duplicateOf(Subjects.cardsThisWay(StepKind.CHOOSE),
                             ConjureDestination.intoHand()),
                     new PerpetuallyGrantAnyColorManaToCastEffect(Subjects.cardsThisWay(StepKind.CONJURE)));
-            case BLACK -> new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                    new CardTypePredicate(CardType.CREATURE), 2, 3);
+            case BLACK -> new PutCardsOntoBattlefieldEffect(
+                    Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
+                            GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2)
+                            .withTotalManaValueAtMost(3));
             case RED -> CreateTokenEffect.whiteSoldier(2);
             case GREEN -> SequenceEffect.of(
                     new PerpetuallyBoostTargetCreatureEffect(Subjects.otherCreaturesYouControl(), 1, 1),

@@ -5,10 +5,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedReturnTargetAndSacrificedCardsEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -93,45 +91,6 @@ public class GraveyardTargetValidators {
         UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(ctx.gameData(), ctx.targetId());
         if (graveyardOwnerId != null && controllerId != null && !graveyardOwnerId.equals(controllerId)) {
             return Optional.of(GameText.plain("Target must be in your graveyard"));
-        }
-        return Optional.empty();
-    }
-
-    @ValidatesTarget(PutCardFromOpponentGraveyardOntoBattlefieldEffect.class)
-    public Optional<GameText> validatePutCardFromOpponentGraveyard(TargetValidationContext ctx,
-                                                                   PutCardFromOpponentGraveyardOntoBattlefieldEffect effect) {
-        if (ctx.targetZone() != Zone.GRAVEYARD) {
-            return Optional.of(GameText.plain("Ability requires a graveyard target"));
-        }
-        if (ctx.targetId() == null) {
-            return Optional.of(GameText.plain("Ability requires a target card"));
-        }
-        Card graveyardCard = gameQueryService.findCardInGraveyardById(ctx.gameData(), ctx.targetId());
-        if (graveyardCard == null) {
-            return Optional.of(GameText.plain("Target card not found in any graveyard"));
-        }
-        if (effect.filter() != null
-                && !predicateEvaluationService.matchesCardPredicate(graveyardCard, effect.filter(), null, ctx.gameData())) {
-            String label = CardPredicateUtils.describeFilter(effect.filter());
-            return Optional.of(GameText.plain("Target must be a " + label));
-        }
-        if (effect.requireManaValueEqualsX() && ctx.gameData().manaValueOf(graveyardCard) != ctx.xValue()) {
-            return Optional.of(GameText.plain("Target card's mana value must equal X (" + ctx.xValue() + ")"));
-        }
-        if (effect.maxManaValue() != null && !effect.checkManaValueOnlyOnResolution()) {
-            UUID controllerId = ctx.sourceControllerId() != null
-                    ? ctx.sourceControllerId() : tvs.findSourcePermanentController(ctx);
-            int maxManaValue = amountEvaluationService.evaluate(
-                    ctx.gameData(), effect.maxManaValue(), AmountContext.forCasting(controllerId));
-            if (ctx.gameData().manaValueOf(graveyardCard) > maxManaValue) {
-                return Optional.of(GameText.plain(
-                        "Target card's mana value must be " + maxManaValue + " or less"));
-            }
-        }
-        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(ctx.gameData(), ctx.targetId());
-        UUID controllerId = tvs.findSourcePermanentController(ctx);
-        if (graveyardOwnerId != null && graveyardOwnerId.equals(controllerId)) {
-            return Optional.of(GameText.plain("Target must be in an opponent's graveyard"));
         }
         return Optional.empty();
     }

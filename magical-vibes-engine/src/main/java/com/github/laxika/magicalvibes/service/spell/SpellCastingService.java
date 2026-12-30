@@ -92,7 +92,6 @@ import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -620,23 +619,6 @@ public class SpellCastingService {
                             gameData, player, request.toBuilder().chosenCounterTypes(step.chosen()).build(),
                             attempted)),
                     ChoiceOption.plain(step.options()), counterRemovalPrompt(gameData, step.promptPermanent())));
-            mutationCoordinator.invalidateAllPlayerViews(gameData);
-            return false;
-        } catch (CastTargetChoice.CastStoppedForTargetGroup stopped) {
-            restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
-            Map<String, Integer> groups = new LinkedHashMap<>();
-            for (int group : stopped.question.options()) {
-                groups.put(CastTargetChoice.targetGroupLabel(stopped.card.getTargetGroups().get(group).getFilter(),
-                        group), group);
-            }
-            Card target = gameQueryService.findCardInGraveyardById(gameData, stopped.question.askedTargetId());
-            interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction
-                    .ColorChoice(player.getId(), null, null,
-                    new com.github.laxika.magicalvibes.model.ChoiceContext.CastTargetGroupChoice(announcedCast(
-                            gameData, player, request.toBuilder()
-                                    .chosenTargetGroups(stopped.question.chosenGroups()).build(), attempted), groups),
-                    ChoiceOption.plain(List.copyOf(groups.keySet())), GameText.plain("Choose what "
-                    + target.getName() + " is targeted as by " + stopped.card.getName() + ".")));
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return false;
         } catch (CastStoppedForAlternativeCost stopped) {
@@ -2604,20 +2586,6 @@ public class SpellCastingService {
         chosen.add(CounterType.valueOf(kind));
         completeCastAfterCostSacrificeAnswers(gameData,
                 cast.withRequest(cast.request().toBuilder().chosenCounterTypes(chosen).build()));
-    }
-
-    /**
-     * Makes again the cast that stopped to ask which target group its next target is chosen for, with the group
-     * {@code option} names added to the groups chosen so far.
-     */
-    public void completeCastTargetGroupChoice(GameData gameData,
-                                              com.github.laxika.magicalvibes.model.ChoiceContext.CastTargetGroupChoice
-                                                      choice, String option) {
-        GameData.SpellCastReplay cast = choice.cast();
-        List<Integer> chosen = new ArrayList<>(cast.request().chosenTargetGroups());
-        chosen.add(choice.groups().get(option));
-        completeCastAfterCostSacrificeAnswers(gameData,
-                cast.withRequest(cast.request().toBuilder().chosenTargetGroups(chosen).build()));
     }
 
     /**

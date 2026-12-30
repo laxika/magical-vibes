@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.cast.CastStart;
-import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -65,10 +64,6 @@ class AllSunsDawnTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0,
                 List.of(blueCard.getId(), firstNayaCharm.getId(), secondNayaCharm.getId()));
-        harness.handleListChoice(player1, "Red");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).keys())
-                .containsExactly("White", "Green");
-        harness.handleListChoice(player1, "White");
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId()).stream().map(Card::getId))
@@ -86,7 +81,7 @@ class AllSunsDawnTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorcery(player1, 0,
                 List.of(firstWhiteCard.getId(), secondWhiteCard.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("one card for each color");
+                .hasMessageContaining("doesn't target that card");
     }
 
     @Test
@@ -105,6 +100,7 @@ class AllSunsDawnTest extends BaseCardTest {
         Card unselectedCard = new AuriokChampion();
         harness.setGraveyard(player1, List.of(unselectedCard));
         harness.castFromHand(player1, new AllSunsDawn(), "{4}{G}");
+        harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(unselectedCard);
@@ -322,19 +318,20 @@ class AllSunsDawnTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AllSunsDawn()));
         addMana();
 
-        harness.castSorcery(player1, 0, List.of(nayaCharm.getId()));
+        harness.castSorcery(player1, 0);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).keys())
-                .containsExactly("White", "Red", "Green");
-        assertThat(StoppedCastQuestion.of(gd).step()).isEqualTo(StoppedCastQuestion.TARGET_GROUP);
-
-        harness.handleListChoice(player1, "Green");
+        assertThat(offeredCards()).containsExactly(nayaCharm.getId());
+        harness.handleMultipleCardsChosen(player1, List.of());
+        assertThat(offeredCards()).containsExactly(nayaCharm.getId());
+        harness.handleMultipleCardsChosen(player1, List.of());
+        assertThat(offeredCards()).containsExactly(nayaCharm.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(nayaCharm.getId()));
 
         assertThat(gd.stack).singleElement().satisfies(spell -> {
-            assertThat(spell.getTargetGroupSizes()).containsExactly(0, 0, 0, 0, 1);
-            assertThat(spell.getTargetIds()).containsExactly(nayaCharm.getId());
+            assertThat(spell.getTargetCardGroupSizes()).containsExactly(0, 0, 0, 0, 1);
+            assertThat(spell.getTargetCardIds()).containsExactly(nayaCharm.getId());
         });
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).contains(nayaCharm);
@@ -347,19 +344,21 @@ class AllSunsDawnTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(nayaCharm));
         harness.setHand(player1, List.of(new AllSunsDawn()));
         addMana();
-        harness.castSorcery(player1, 0, List.of(nayaCharm.getId()));
-        harness.handleListChoice(player1, "Red");
+        harness.castSorcery(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of(nayaCharm.getId()));
 
         harness.enterBattlefieldAndReturn(player1, new CelestialDawn());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(nayaCharm);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(nayaCharm);
+        harness.assertInGraveyard(player1, "All Suns' Dawn");
     }
 
     @Test
-    @DisplayName("Nothing is asked when a multicolored card has only one color left to be targeted as")
-    void asksNothingWithOnePossibleAssignment() {
+    @DisplayName("Cards named together are each targeted as a color they have")
+    void cardsNamedTogetherAreTargetedAsAColorTheyHave() {
         Card nayaCharm = new NayaCharm();
         Card white = new AuriokChampion();
         Card red = new FeedbackBolt();
@@ -370,8 +369,8 @@ class AllSunsDawnTest extends BaseCardTest {
         harness.castSorcery(player1, 0, List.of(nayaCharm.getId(), white.getId(), red.getId()));
 
         assertThat(gd.stack).singleElement().satisfies(spell -> {
-            assertThat(spell.getTargetGroupSizes()).containsExactly(1, 0, 0, 1, 1);
-            assertThat(spell.getTargetIds()).containsExactly(white.getId(), red.getId(), nayaCharm.getId());
+            assertThat(spell.getTargetCardGroupSizes()).containsExactly(1, 0, 0, 1, 1);
+            assertThat(spell.getTargetCardIds()).containsExactly(white.getId(), red.getId(), nayaCharm.getId());
         });
     }
 
@@ -393,21 +392,20 @@ class AllSunsDawnTest extends BaseCardTest {
 
         assertThat(offeredCards()).containsExactlyInAnyOrder(
                 firstWhite.getId(), secondWhite.getId(), nayaCharm.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstWhite.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(firstWhite.getId()));
         assertThat(offeredCards()).containsExactly(black.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(black.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(black.getId()));
         assertThat(offeredCards()).containsExactly(nayaCharm.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(nayaCharm.getId()));
-        harness.handleListChoice(player1, "Red");
+        harness.handleMultipleCardsChosen(player1, List.of(nayaCharm.getId()));
 
         assertThat(gd.stack).singleElement().satisfies(spell -> {
-            assertThat(spell.getTargetGroupSizes()).containsExactly(1, 0, 1, 1, 0);
-            assertThat(spell.getTargetIds()).containsExactly(firstWhite.getId(), black.getId(), nayaCharm.getId());
+            assertThat(spell.getTargetCardGroupSizes()).containsExactly(1, 0, 1, 1, 0);
+            assertThat(spell.getTargetCardIds()).containsExactly(firstWhite.getId(), black.getId(), nayaCharm.getId());
         });
     }
 
     private List<UUID> offeredCards() {
-        return List.copyOf(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
+        return List.copyOf(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)
                 .validCardIds());
     }
 }

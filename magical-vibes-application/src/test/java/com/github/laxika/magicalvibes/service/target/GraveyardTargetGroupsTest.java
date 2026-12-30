@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.service.target;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.GraveyardTargets.TargetQuestion;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -183,16 +183,17 @@ class GraveyardTargetGroupsTest {
     @Test
     @DisplayName("X target cards with different mana values limit X to the mana values there are")
     void greatestXOfDifferentManaValues() {
-        spell.setMultiTargetConstraint(MultiTargetConstraint.DIFFERENT_MANA_VALUES);
         Card one = card("A", CardType.CREATURE);
         Card alsoOne = card("B", CardType.CREATURE);
         one.setManaCost("{1}");
         alsoOne.setManaCost("{G}");
         put(caster, one, alsoOne);
-        TargetGraveyardCards x = TargetGraveyardCards.upTo(null, OWN, new XValue()).exactly();
+        TargetGraveyardCards x = TargetGraveyardCards.upTo(null, OWN, new XValue()).exactly()
+                .choosing(new Together.WithDifferentManaValues());
 
         assertThat(groups.greatestX(gd, spell(x))).hasValue(1);
-        assertThat(answer(TargetGraveyardCards.upTo(null, OWN, new Fixed(2)), one, alsoOne))
+        assertThat(answer(TargetGraveyardCards.upTo(null, OWN, new Fixed(2))
+                .choosing(new Together.WithDifferentManaValues()), one, alsoOne))
                 .contains("The selected cards must have different mana values");
     }
 
@@ -412,6 +413,42 @@ class GraveyardTargetGroupsTest {
         assertThat(groups.takes(gd, targets, UUID.randomUUID())).isFalse();
         assertThat(groups.takes(gd, ability(TargetGraveyardCards.upTo(CREATURE, GraveyardSearchScope.OPPONENT_GRAVEYARD,
                 new Fixed(1))), own.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("A new target for a spell on the stack has to be one for the group the card it replaces was chosen for")
+    void takesAtAPositionWhatTheGroupOfThatPositionTakes() {
+        Card creature = card("Bear", CardType.CREATURE);
+        Card sorcery = card("Ritual", CardType.SORCERY);
+        put(caster, creature, sorcery);
+        List<CardEffect> effects = List.of(new PutCardsIntoHandEffect(Subjects.allOf(
+                TargetGraveyardCards.upTo(CREATURE, OWN, new Fixed(1)),
+                TargetGraveyardCards.upTo(new CardTypePredicate(CardType.SORCERY), OWN, new Fixed(1)))));
+        StackEntry entry = TestStackDoor.triggered(spell, caster, "Trigger", effects,
+                List.of(creature.getId(), sorcery.getId()));
+        entry.setTargetCardGroupSizes(List.of(1, 1));
+        GraveyardTargets targets = GraveyardTargets.of(entry, effects);
+
+        assertThat(groups.takes(gd, targets, creature.getId(), 0)).isTrue();
+        assertThat(groups.takes(gd, targets, sorcery.getId(), 0)).isFalse();
+        assertThat(groups.takes(gd, targets, creature.getId(), 1)).isFalse();
+        assertThat(groups.takes(gd, targets, sorcery.getId(), 1)).isTrue();
+        assertThat(groups.takes(gd, targets, sorcery.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("Cards that must have different names can't share one")
+    void differentNames() {
+        Card bear = card("Bear", CardType.CREATURE);
+        Card otherBear = card("Bear", CardType.CREATURE);
+        Card elf = card("Elf", CardType.CREATURE);
+        put(caster, bear, otherBear, elf);
+        TargetGraveyardCards two = TargetGraveyardCards.upTo(CREATURE, OWN, new Fixed(2))
+                .choosing(new Together.WithDifferentNames());
+
+        assertThat(answer(two, bear, otherBear)).contains("Chosen cards must have different names");
+        assertThat(answer(two, bear, elf)).isEmpty();
+        assertThat(question(two).cards()).containsExactly(bear, otherBear, elf);
     }
 
     @Test

@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -32,18 +34,12 @@ public class ChampionOfStraySouls extends Card {
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())
                         ))),
-                        new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                                new CardTypePredicate(CardType.CREATURE))
+                        new PutCardsOntoBattlefieldEffect(
+                                Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new XValue()).exactly())
                 ),
-                "{3}{B}{B}, {T}, Sacrifice X other creatures: Return X target creature cards from your graveyard to the battlefield.",
-                null,
-                null,
-                null,
-                null,
-                List.of(),
-                0,
-                100
-        ).withExactXTargets());
+                "{3}{B}{B}, {T}, Sacrifice X other creatures: Return X target creature cards from your graveyard to the battlefield."
+        ));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,

@@ -35,7 +35,7 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (ReturnTargetCardsFromGraveyardToHandEffect) effect;
-        if (e.bargainedBattlefieldMaxManaValue() != null && entry.isKicked()) {
+        if (entry.isKicked()) {
             CardPicks chosen = entry.takeCardPicks(entry.getResolvingEffectIndex());
             if (chosen != null) {
                 returnToHandOrBattlefield(gameData, entry, e, chosen.answer());
@@ -48,8 +48,8 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
                             .findFirst()
                             .orElse(null))
                     .filter(card -> card != null
-                            && (e.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                            card, e.filter(), entry.getSourceObjectCardId(), gameData, entry.getControllerId()))
+                            && (e.targets().filter() == null || predicateEvaluationService.matchesCardPredicate(
+                            card, e.targets().filter(), entry.getSourceObjectCardId(), gameData, entry.getControllerId()))
                             && gameData.manaValueOf(card) <= e.bargainedBattlefieldMaxManaValue()
                             // A card that can't enter can't be the one put onto the battlefield (CR 608.2d).
                             && !graveyardReturnSupport.isCardBlockedFromEnteringFromZone(

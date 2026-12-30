@@ -2020,13 +2020,14 @@ class TargetLegalityServiceTest {
         @DisplayName("Holds a pairwise constraint only for the pairs with a changed target")
         void judgesPairwiseConstraintOnChangedPairs() {
             Card spell = anyTargetSpell(3);
-            spell.setMultiTargetConstraint(com.github.laxika.magicalvibes.model.MultiTargetConstraint.DIFFERENT_NAMES);
+            spell.setMultiTargetConstraint(com.github.laxika.magicalvibes.model.MultiTargetConstraint.SHARE_NO_CREATURE_TYPES);
             Permanent bear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Permanent otherBear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Permanent wolf = addPermanent(player2Id, createCreature("Wolf", CardColor.GREEN));
             Permanent thirdBear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
-            when(gameQueryService.namesOf(eq(gd), any(Permanent.class))).thenAnswer(invocation ->
-                    List.of(invocation.<Permanent>getArgument(1).getCard().getName()));
+            when(gameQueryService.shareCreatureType(eq(gd), any(Permanent.class), any(Permanent.class)))
+                    .thenAnswer(invocation -> invocation.<Permanent>getArgument(1).getCard().getName()
+                            .equals(invocation.<Permanent>getArgument(2).getCard().getName()));
 
             MultiSpellTargetLegality legality = legality(spell, 3);
 
@@ -3000,7 +3001,6 @@ class TargetLegalityServiceTest {
             Card spell = new Card();
             spell.setName("One Per Color");
             spell.setType(CardType.SORCERY);
-            spell.setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_COLOR);
             for (CardColor color : List.of(CardColor.WHITE, CardColor.BLUE)) {
                 spell.target(new GraveyardCardPredicateTargetFilter(new CardColorPredicate(color),
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1);

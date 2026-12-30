@@ -4,9 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -36,7 +37,8 @@ public class IllicitMasquerade extends Card {
                         ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         ExileCardsEffect.cards(Subjects.triggeringCards()),
-                        new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                                otherCreature, 1, false, false)));
+                        new PutCardsOntoBattlefieldEffect(
+                                Subjects.targetGraveyardCards(otherCreature,
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1))));
     }
 }

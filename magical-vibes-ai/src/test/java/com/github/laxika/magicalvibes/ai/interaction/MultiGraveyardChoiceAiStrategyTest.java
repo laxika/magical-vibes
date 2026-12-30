@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.CardPicks;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
@@ -323,6 +324,29 @@ class MultiGraveyardChoiceAiStrategyTest {
         strategy.answer(choiceUpTo(2, new Card(), group, loner, first, second), context());
 
         assertChosen(first.getId(), second.getId());
+    }
+
+    @Test
+    @DisplayName("Takes no second card with a name it has taken for a triggered ability that asks for different names")
+    void takesDifferentNamesForATriggeredAbility() throws Exception {
+        Card boar = new Card();
+        boar.setName("Boar");
+        Card otherBoar = new Card();
+        otherBoar.setName("Boar");
+        Card pig = new Card();
+        pig.setName("Pig");
+        StackEntry trigger = TestStackDoor.triggered(new Card(), aiPlayerId, "Trigger", List.of(
+                new PutCardsOntoBattlefieldEffect(Subjects.targetGraveyardCards(null,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3).choosing(new Together.WithDifferentNames()))));
+        for (Card card : List.of(boar, otherBoar, pig)) {
+            when(gameQueryService.findCardInGraveyardById(gameData, card.getId())).thenReturn(card);
+        }
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(aiPlayerId, List.of(boar, otherBoar, pig), 3,
+                GameText.plain("Choose cards."), 0, null, null, null,
+                new MultiGraveyardChoiceContext.TriggerTargets(trigger)), context());
+
+        assertChosen(boar.getId(), pig.getId());
     }
 
     @Test

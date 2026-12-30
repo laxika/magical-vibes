@@ -35,7 +35,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -474,14 +473,12 @@ public class TriggerTargetLegality {
             return Optional.of(GameText.plain("The total mana value of the targets cannot exceed " + limit));
         }
         TriggerGraveyardTargets graveyard = instruction.graveyardCards();
-        if (graveyard != null && graveyard.maxTotalPower() != null
-                && totalPower(gameData, targetIds) > graveyard.maxTotalPower()) {
-            return Optional.of(GameText.plain("The total power of the targets cannot exceed "
-                    + graveyard.maxTotalPower()));
-        }
-        if (graveyard != null && graveyard.singleGraveyard() && targetIds.stream()
-                .map(id -> gameQueryService.findGraveyardOwnerById(gameData, id)).distinct().count() > 1) {
-            return Optional.of(GameText.plain("All targets must be in a single graveyard"));
+        if (graveyard != null && graveyard.group() != null) {
+            Optional<GameText> apart = targetLegalityService.checkGraveyardCardsTogether(gameData, trigger,
+                    graveyard.group(), limit, targetIds);
+            if (apart.isPresent()) {
+                return apart;
+            }
         }
         return leavesTargets(gameData, trigger, laterRequirements(gameData, trigger, instructions,
                 with.targets().size()), with.targets()) ? Optional.empty()
@@ -583,13 +580,6 @@ public class TriggerTargetLegality {
             Card card = gameQueryService.findCardInGraveyardById(gameData, id);
             return card == null ? 0 : gameData.manaValueOf(card);
         }).sum();
-    }
-
-    private int totalPower(GameData gameData, List<UUID> cardIds) {
-        return cardIds.stream().map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
-                .filter(Objects::nonNull)
-                .map(card -> gameQueryService.getEffectiveCardPower(gameData, card)).filter(Objects::nonNull)
-                .mapToInt(Integer::intValue).sum();
     }
 
     /**

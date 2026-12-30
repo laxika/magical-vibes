@@ -204,8 +204,11 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      *
      * @param limitsOnly whether they only narrow what an Aura may enchant ("only creatures can be enchanted this way"):
      *                   the choice among them is then the game rule's, which "can't be chosen" doesn't limit
+     * @param orLeftThere whether an Equipment that can't be attached to one of them stays where it is, as an Aura does,
+     *                   instead of entering unattached
      */
-    public record AttachedTo(PermanentSubject permanents, PlayerSubject players, boolean limitsOnly) {
+    public record AttachedTo(PermanentSubject permanents, PlayerSubject players, boolean limitsOnly,
+                             boolean orLeftThere) {
 
         public AttachedTo {
             if ((permanents == null) == (players == null)) {
@@ -601,19 +604,27 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
                         as.attackRestriction(), as.attackSide(), as.blocking(), as.countersIf()));
     }
 
+    /**
+     * {@link #attachedTo(PermanentSubject)}, where a card that can't be attached to one of {@code hosts} stays where it is,
+     * an Equipment too: "return Aura and/or Equipment cards to the battlefield attached to enchanted creature".
+     */
+    public PutCardsOntoBattlefieldEffect attachedOrLeftThere(PermanentSubject hosts) {
+        return attachedTo(new AttachedTo(hosts, null, false, true));
+    }
+
     /** These Aura or Equipment cards each entering attached to one of the permanents {@code hosts} names ({@link AttachedTo}). */
     public PutCardsOntoBattlefieldEffect attachedTo(PermanentSubject hosts) {
-        return attachedTo(new AttachedTo(hosts, null, false));
+        return attachedTo(new AttachedTo(hosts, null, false, false));
     }
 
     /** These Aura cards each entering attached to one of the players {@code hosts} names ("attached to you"). */
     public PutCardsOntoBattlefieldEffect attachedTo(PlayerSubject hosts) {
-        return attachedTo(new AttachedTo(null, hosts, false));
+        return attachedTo(new AttachedTo(null, hosts, false, false));
     }
 
     /** These Aura cards each entering attached to one of {@code hosts} alone ("only creatures can be enchanted this way"). */
     public PutCardsOntoBattlefieldEffect enchantingOnly(PermanentSubject hosts) {
-        return attachedTo(new AttachedTo(hosts, null, true));
+        return attachedTo(new AttachedTo(hosts, null, true, false));
     }
 
     private PutCardsOntoBattlefieldEffect attachedTo(AttachedTo host) {

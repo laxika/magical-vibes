@@ -3,11 +3,14 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -17,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ELD", collectorNumber = "186")
 @CardRegistration(set = "ELD", collectorNumber = "377")
@@ -34,9 +36,10 @@ public class DanceOfTheManse extends Card {
         CardAllOfPredicate eligibleCard = new CardAllOfPredicate(List.of(
                 artifactOrNonAuraEnchantment, new CardMaxManaValueXPredicate()));
 
-        addSpellEffect(new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                eligibleCard, new XValue()).withEntryAnimation(
-                new AnimatePermanentsEffect(4, 4, List.of(), Set.of(), null, Set.of(),
-                        Subjects.target(), Duration.PERMANENT), Conditions.xAtLeast(6)));
+        PutCardsOntoBattlefieldEffect returned = new PutCardsOntoBattlefieldEffect(Subjects.targetGraveyardCards(
+                eligibleCard, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new XValue()));
+        addSpellEffect(new ConditionalReplacementEffect(Conditions.xAtLeast(6), returned, returned.enteringWith(
+                new GrantCardTypeEffect(CardType.CREATURE, Subjects.target()),
+                new SetBasePowerToughnessEffect(4, 4, Subjects.target(), Duration.PERMANENT))));
     }
 }

@@ -59,9 +59,6 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.GraveyardReturnRiders;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 
 /**
@@ -366,16 +363,6 @@ public class GraveyardReturnSupport {
                 });
     }
 
-    /**
-     * Destroys each targeted permanent and returns each card actually put into a graveyard this way
-     * to the battlefield under the controller's control. Indestructible or regenerated permanents are
-     * not returned.
-     */
-
-    /**
-     * Returns {@code true} if the given card is currently barred from entering the battlefield from
-     * {@code zone} (e.g. a creature card while Grafdigger's Cage is on the battlefield).
-     */
     /** Whether the card can't be put onto the battlefield face up from {@code zone}. */
     public boolean isCardBlockedFromEnteringFromZone(GameData gameData, Card card, Zone zone) {
         return gameQueryService.cantEnterFaceUp(card)
@@ -398,7 +385,6 @@ public class GraveyardReturnSupport {
                     new GrantSubtypeEffect(grantSubtype, Subjects.target()), permanent.getId(), Duration.PERMANENT);
         }
     }
-
 
     public boolean exileCardFromAnyGraveyard(GameData gameData, UUID cardId, Card card) {
         return exileCardFromAnyGraveyard(gameData, cardId, card, null);
@@ -450,10 +436,6 @@ public class GraveyardReturnSupport {
 
     public record StolenCreatureResult(Permanent permanent, Card card, UUID originalOwnerId) {}
 
-    public StolenCreatureResult stealFromOpponentGraveyard(GameData gameData, StackEntry entry, UUID controllerId) {
-        return stealFromGraveyard(gameData, entry, controllerId, true);
-    }
-
     /**
      * Takes the entry's targeted card out of a graveyard for {@code controllerId} to put onto the
      * battlefield. With {@code opponentOnly} the card must sit in an opponent's graveyard and the
@@ -484,50 +466,6 @@ public class GraveyardReturnSupport {
         permanent.setEnteredFromGraveyardOwnerId(graveyardOwnerId);
         return new StolenCreatureResult(permanent, targetCard, graveyardOwnerId);
     }
-
-    /**
-     * Resolves a {@link PutCardFromOpponentGraveyardOntoBattlefieldEffect} by stealing a targeted
-     * creature from an opponent's graveyard and putting it onto the battlefield under the controller's
-     * control. Optionally enters tapped. If the stack entry has a positive X value, the opponent
-     * also mills that many cards. Fizzles if the target is no longer in an opponent's graveyard.
-     *
-     * @param gameData the current game state
-     * @param entry    the stack entry being resolved (X value determines mill count)
-     * @param effect   the steal-from-opponent effect configuration
-     */
-
-    /**
-     * Resolves an {@link ExileGraveyardCardWithConditionalBonusEffect} by exiling the targeted card
-     * from a graveyard, then conditionally gaining life (if the exiled card is a creature) or
-     * boosting the source permanent (if the exiled card is a noncreature).
-     *
-     * @param gameData the current game state
-     * @param entry    the stack entry being resolved
-     * @param effect   the effect configuration (life gain amount, power/toughness boost amounts)
-     */
-
-    /**
-     * Resolves an {@link ExileCardsEffect} by exiling all cards in the target
-     * player's graveyard. Does nothing beyond logging if the graveyard is already empty.
-     *
-     * @param gameData the current game state
-     * @param entry    the stack entry being resolved (target player ID is in targetId)
-     */
-
-    /**
-     * Resolves an {@link ExileCardsEffect} by exiling all cards from every
-     * opponent's graveyard. Does not affect the controller's graveyard.
-     */
-
-    /**
-     * Resolves an {@link ExileCardsEffect} by forcing the affected
-     * player to exile cards from their own graveyard.
-     * <ul>
-     *   <li>0 cards in graveyard: nothing happens</li>
-     *   <li>1 to count cards: all are auto-exiled</li>
-     *   <li>More than count cards: the player chooses which to exile</li>
-     * </ul>
-     */
 
     /**
      * Sets up a graveyard choice interaction for the player to choose a card to exile.
@@ -589,19 +527,6 @@ public class GraveyardReturnSupport {
                 .mandatory(true)
                 .build());
     }
-
-    /**
-     * Registers a delayed trigger that will return the specified card from its owner's graveyard
-     * to their hand at the beginning of the next end step. The card must still be in the graveyard
-     * when the end step arrives for the return to happen.
-     *
-     * <p>Used by Tiana, Ship's Caretaker.
-     */
-
-    /**
-     * Registers a delayed trigger that will return the source card from its owner's graveyard
-     * to the battlefield transformed at the beginning of the next end step.
-     */
 
     /**
      * Step 1: the separator has assigned cards to Pile 1. Unselected cards form Pile 2.
@@ -719,9 +644,6 @@ public class GraveyardReturnSupport {
 
         List<Card> allCards = new ArrayList<>(state.cards());
         Map<UUID, UUID> cardOwners = new HashMap<>(state.cardOwners());
-
-
-
 
         UUID chooserId = state.controllerChoosesPile() ? controllerId : state.targetPlayerId();
         String chooserName = gameData.playerIdToName.get(chooserId);

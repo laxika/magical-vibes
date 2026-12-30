@@ -34,7 +34,6 @@ import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardInt
 import com.github.laxika.magicalvibes.model.effect.PutTwoOpponentOwnedExiledCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveTimeCounterFromPermanentOrSuspendedCardCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnAurasFromGraveyardAttachedToCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
 import com.github.laxika.magicalvibes.model.effect.RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealXCardsFromHandCost;
@@ -42,7 +41,6 @@ import com.github.laxika.magicalvibes.model.effect.ScrollRackEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SylvanLibraryDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.VerdantMasteryEffect;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -104,8 +102,6 @@ class CardPromptAiAnswersTest {
                 prompt("a card of a pool to cast without paying", 1,
                         upTo(1, new CardChoiceContext.CastOneWithoutPaying())),
                 prompt("a card the step that asked goes on with", forEffect(new BeholdEffect(CardSubtype.DRAGON))),
-                prompt("Auras to return attached to creatures", 3,
-                        upTo(3, forEffect(new ReturnAurasFromGraveyardAttachedToCreaturesEffect()))),
                 prompt("cards drawn this turn to put back or pay life for", 2,
                         upTo(2, forEffect(new SylvanLibraryDrawEffect()))),
                 prompt("a card an opponent owns to put into their graveyard", 1,

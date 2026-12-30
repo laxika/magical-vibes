@@ -34,7 +34,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsE
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -1941,11 +1940,6 @@ class ValidTargetServiceTest {
 
         static Stream<Arguments> graveyardEffectFilterCases() {
             return Stream.of(
-                    Arguments.of(
-                            "PutCardFromOpponentGraveyard filters to artifacts and creatures",
-                            new PutCardFromOpponentGraveyardOntoBattlefieldEffect(),
-                            Set.of("GY Creature", "GY Artifact")
-                    ),
                     Arguments.of(
                             "ExileGraveyardCardWithConditionalBonus allows all card types",
                             new ExileGraveyardCardWithConditionalBonusEffect(3, 1, 1),

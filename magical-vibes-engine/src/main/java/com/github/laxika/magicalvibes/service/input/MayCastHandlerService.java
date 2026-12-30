@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastSpellWithSuspendCostFromHandEffect;
@@ -1788,21 +1787,12 @@ public class MayCastHandlerService {
         return isHandCastPermanentSpell(card) ? List.of() : new ArrayList<>(card.getCastingCostsAndSpellEffects());
     }
 
-    private static com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect
-            xScaledGraveyardReturn(List<CardEffect> spellEffects) {
-        return spellEffects.stream()
-                .filter(com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::isInstance)
-                .map(com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::cast)
-                .filter(com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect::xScaled)
-                .findFirst().orElse(null);
-    }
-
     /**
      * Whether a hand cast of {@code card} with {@code xValue} has no legal target, so it can't be completed
      * (CR 601.2c). Its targets are chosen before its cost is paid (CR 601.2h), so an alternative-cost cast asks this
      * before it pays anything, leaving no payment, and no trigger of one, to reverse (CR 734.1). A permanent spell
-     * other than an Aura chooses none, nor does a spell without targets, one whose targets are all optional, one that
-     * returns X graveyard cards, or a madness divided-damage spell with no damage to divide.
+     * other than an Aura chooses none, nor does a spell without targets, one whose targets are all optional, or a
+     * madness divided-damage spell with no damage to divide.
      */
     private boolean hasNoLegalHandCastTarget(GameData gameData, UUID playerId, Card card, int xValue,
                                              boolean castForMadnessCost) {
@@ -1810,7 +1800,7 @@ public class MayCastHandlerService {
         boolean zeroDividedDamage = castForMadnessCost
                 && EffectResolution.needsDamageDistribution(spellEffects)
                 && dealDividedDamageSupport.damageAssignedToSingleTarget(gameData, spellEffects, playerId, xValue, true) == 0;
-        if (zeroDividedDamage || xScaledGraveyardReturn(spellEffects) != null
+        if (zeroDividedDamage
                 || isHandCastPermanentSpell(card) && !card.isAura()
                 || !EffectResolution.needsTarget(card) && !EffectResolution.needsSpellTarget(card)) {
             return false;

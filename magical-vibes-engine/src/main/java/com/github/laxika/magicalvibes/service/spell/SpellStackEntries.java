@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -258,13 +257,6 @@ public class SpellStackEntries {
             StackEntry kickedEntry = spell.targetId(targetId).targetIds(kickedTargetIds).build();
             kickedEntry.setPrimaryTargetStoredSeparately(false);
             return kickedEntry;
-        } else if (!targetIds.isEmpty()
-                && card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR
-                && needsGraveyardEffectTargeting && targetId == null) {
-            // Each target was assigned the color it was chosen for before anything was paid.
-            StackEntry entry = spell.targetZone(Zone.GRAVEYARD).targetCardIds(targetIds).targetIds(targetIds).build();
-            entry.setTargetGroupSizes(modalTargetGroupSizes);
-            return entry;
         } else if (!targetIds.isEmpty()
                 && (needsGraveyardEffectTargeting || hasBoundGraveyardTargetGroup)
                 && targetId != null) {

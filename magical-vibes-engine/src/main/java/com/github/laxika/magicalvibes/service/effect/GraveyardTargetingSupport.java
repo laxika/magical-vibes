@@ -76,7 +76,7 @@ public final class GraveyardTargetingSupport {
             return group.ofTargetPlayer() ? null : new Target(group.filter(), group.scope(), group.minTargets(),
                     group.maxTargets(), group.max() instanceof Fixed ? null : group.max(),
                     group.together() instanceof Together.TotalManaValueAtMost(DynamicAmount most) ? most : null,
-                    group.maxTotalPower(), group.singleGraveyard());
+                    group);
         }
         if (effect instanceof ExileGraveyardCardWithConditionalBonusEffect exile) {
             return new Target(exile.filter(), exile.graveyardScope(), 1, 1, null);
@@ -104,16 +104,15 @@ public final class GraveyardTargetingSupport {
      * @param dynamicMaxTargets how many it may target when that is counted as the ability goes on the stack, or
      *                          {@code null}
      * @param maximumManaValue  the most mana value they may have together; {@code null} for no limit
-     * @param maximumPower      the most power they may have together; {@code null} for no limit
-     * @param singleGraveyard   whether all of them come from one graveyard
+     * @param group             the subject that names them, or {@code null} when the effect declares them itself
      */
     public record Target(CardPredicate filter, GraveyardSearchScope scope, int minTargets, int maxTargets,
-                         DynamicAmount dynamicMaxTargets, DynamicAmount maximumManaValue, Integer maximumPower,
-                         boolean singleGraveyard) {
+                         DynamicAmount dynamicMaxTargets, DynamicAmount maximumManaValue,
+                         CardSubject.TargetGraveyardCards group) {
 
         private Target(CardPredicate filter, GraveyardSearchScope scope, int minTargets, int maxTargets,
                        DynamicAmount maximumManaValue) {
-            this(filter, scope, minTargets, maxTargets, null, maximumManaValue, null, false);
+            this(filter, scope, minTargets, maxTargets, null, maximumManaValue, null);
         }
     }
 }

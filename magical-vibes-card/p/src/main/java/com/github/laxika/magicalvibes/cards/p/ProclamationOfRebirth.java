@@ -6,7 +6,9 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -22,14 +24,14 @@ public class ProclamationOfRebirth extends Card {
                 new CardMaxManaValuePredicate(1)
         ));
 
-        addSpellEffect(new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                creatureWithManaValueOneOrLess, 3, false, false));
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(
+                Subjects.targetGraveyardCards(creatureWithManaValueOneOrLess,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3)));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,
                 "{5}{W}",
-                List.of(ReturnTargetCardsFromGraveyardToBattlefieldEffect.withTargetBounds(
-                        creatureWithManaValueOneOrLess, 1, 1)),
+                List.of(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(creatureWithManaValueOneOrLess)),
                 "Forecast \u2014 {5}{W}, Reveal this card from your hand: Return target creature card with mana value 1 or less "
                         + "from your graveyard to the battlefield. Activate only during your upkeep and only once each turn.",
                 null,

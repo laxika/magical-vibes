@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -20,8 +21,8 @@ import java.util.List;
 public class NullmageAdvocate extends Card {
 
     public NullmageAdvocate() {
-        ReturnTargetCardsFromGraveyardToHandEffect returnCards =
-                ReturnTargetCardsFromGraveyardToHandEffect.fromOneGraveyard(0, 1);
+        PutCardsIntoHandEffect returnCards = new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                null, GraveyardSearchScope.OPPONENT_GRAVEYARD, 2).exactly().fromASingleGraveyard());
 
         addActivatedAbility(new ActivatedAbility(
                 true,

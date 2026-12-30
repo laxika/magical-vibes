@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 
@@ -19,6 +20,8 @@ public class GethsSummons extends Card {
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
         target(new GraveyardCardPredicateTargetFilter(creatureCards,
                 GraveyardSearchScope.ALL_GRAVEYARDS, 3), 0, 99)
-                .addSpellEffect(ReturnTargetCardsFromGraveyardToBattlefieldEffect.fromAllGraveyards(creatureCards));
+                .addSpellEffect(new PutCardsOntoBattlefieldEffect(
+                        Subjects.anyNumberOfTargetGraveyardCards(creatureCards, GraveyardSearchScope.ALL_GRAVEYARDS))
+                        .underControlOf(Subjects.you()));
     }
 }

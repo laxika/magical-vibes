@@ -438,7 +438,7 @@ describe('CastChoiceService cast in progress', () => {
   it('labels each cast step', () => {
     expect(castStepLabel('PAYMENT')).toBe('activate mana abilities, then pay');
     expect(castStepLabel('TARGETS')).toBe('choose its targets');
-    expect(castStepLabel('TARGET_GROUP')).toBe('choose what a target is chosen as');
+    expect(castStepLabel('COUNTER_TYPE')).toBe('choose the counters to remove');
     expect(castStepLabel('SOMETHING_NEW')).toBe('something new');
   });
 });

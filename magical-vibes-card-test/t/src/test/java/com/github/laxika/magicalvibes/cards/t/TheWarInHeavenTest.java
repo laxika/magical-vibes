@@ -77,8 +77,8 @@ class TheWarInHeavenTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The log says a returned creature becomes an artifact, not a creature with stats")
-    void logSaysTheyBecomeArtifacts() {
+    @DisplayName("A returned creature enters as an artifact too, and the log gives it no stats")
+    void returnedCreatureEntersAsAnArtifact() {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheWarInHeaven());
@@ -91,7 +91,7 @@ class TheWarInHeavenTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
-        assertThat(gameLogContains("Grizzly Bears becomes an artifact")).isTrue();
+        assertThat(gqs.isArtifact(gd, findPermanent(player1, "Grizzly Bears"))).isTrue();
         assertThat(gameLogContains("becomes a 2/2 creature")).isFalse();
     }
 

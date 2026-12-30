@@ -2498,6 +2498,23 @@ public class StackEntry {
         return targetCardIds.subList(from, from + targetCardGroupSizes.get(first + index));
     }
 
+    /** The group the card at {@code position} of the target cards was chosen for, or {@code null} when none is known. */
+    public CardSubject.TargetGraveyardCards getTargetCardGroupAt(int position) {
+        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(effectsToResolve, kicked,
+                giftPromised, teamworkCostPaid);
+        if (position < 0 || groups.size() != targetCardGroupSizes.size()) {
+            return null;
+        }
+        int end = 0;
+        for (int i = 0; i < groups.size(); i++) {
+            end += targetCardGroupSizes.get(i);
+            if (position < end) {
+                return groups.get(i);
+            }
+        }
+        return null;
+    }
+
     public void setSacrificedCard(Card sacrificedCard) {
         this.sacrificedCard = freezeCard(sacrificedCard);
     }

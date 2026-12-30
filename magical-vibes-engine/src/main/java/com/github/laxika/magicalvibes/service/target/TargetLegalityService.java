@@ -51,10 +51,8 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.ExiledCardPredicateTargetFilter;
@@ -599,7 +597,8 @@ public class TargetLegalityService {
         if (allSlotsOptional && optionalSlots == null && targetIds.size() <= perPositionFilters.size()) {
             return Optional.of(GameText.plain("Targets cannot fill the declared target slots"));
         }
-        refusal = checkTargetCardGroupConstraints(gameData, abilityEffects, targetIds);
+        refusal = checkGraveyardTargetGroups(gameData, GraveyardTargets.ofAbility(sourceCard.getId(), playerId,
+                abilityEffects, xValue, ability.getGainLink()), targetIds);
         if (refusal.isPresent()) {
             return refusal;
         }
@@ -653,30 +652,11 @@ public class TargetLegalityService {
         return false;
     }
 
-    private Optional<GameText> checkTargetCardGroupConstraints(GameData gameData, List<CardEffect> effects,
-                                                               List<UUID> targetIds) {
-        for (CardEffect effect : effects) {
-            if (!(effect instanceof TargetCardGroupEffect groupedEffect)
-                    || !groupedEffect.targetGroupsMustShareGraveyard()) {
-                continue;
-            }
-            UUID sharedGraveyardOwnerId = null;
-            for (int group : groupedEffect.targetGroups()) {
-                if (group < 0 || group >= targetIds.size()) {
-                    return Optional.of(GameText.plain("Must select all targets for the effect"));
-                }
-                UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, targetIds.get(group));
-                if (graveyardOwnerId == null) {
-                    return Optional.of(GameText.plain("Target card not found in any graveyard"));
-                }
-                if (sharedGraveyardOwnerId == null) {
-                    sharedGraveyardOwnerId = graveyardOwnerId;
-                } else if (!sharedGraveyardOwnerId.equals(graveyardOwnerId)) {
-                    return Optional.of(GameText.plain("Those cards must be in the same graveyard"));
-                }
-            }
-        }
-        return Optional.empty();
+    /** Judges those of {@code targetIds}, all the targets an ability announces, that are cards, by its groups of them. */
+    private Optional<GameText> checkGraveyardTargetGroups(GameData gameData, GraveyardTargets ability,
+                                                          List<UUID> targetIds) {
+        return ability.groups().isEmpty() ? Optional.empty() : graveyardTargetGroups.refusal(gameData, ability,
+                graveyardTargetGroups.cardsInGraveyards(gameData, null, targetIds));
     }
 
     public Optional<GameText> checkActivatedAbilityTargeting(GameData gameData,
@@ -1683,18 +1663,10 @@ public class TargetLegalityService {
                 }
             }
         }
-        if (constraint != MultiTargetConstraint.AT_MOST_ONE_PER_COLOR) {
-            Optional<GameText> refusal =
-                    checkMultiTargetConstraint(gameData, constraint, targetIds.subList(listStart, targetIds.size()));
-            if (refusal.isPresent()) {
-                return refusal;
-            }
-        }
-        if (isAbility(entry)) {
-            Optional<GameText> refusal = checkTargetCardGroupConstraints(gameData, entry.getEffectsToResolve(), targetIds);
-            if (refusal.isPresent()) {
-                return refusal;
-            }
+        Optional<GameText> refusal =
+                checkMultiTargetConstraint(gameData, constraint, targetIds.subList(listStart, targetIds.size()));
+        if (refusal.isPresent()) {
+            return refusal;
         }
         if (graveyardCardIds.isEmpty()) {
             return Optional.empty();
@@ -1702,6 +1674,17 @@ public class TargetLegalityService {
         UUID targetPlayerId = targetIds.stream().filter(gameData.playerIds::contains).findFirst().orElse(null);
         return graveyardTargetGroups.refusalOfNewTargets(gameData, GraveyardTargets.of(entry,
                 entry.getEffectsToResolve()).ofPlayer(targetPlayerId), graveyardCardIds);
+    }
+
+    /**
+     * Why {@code cardIds} can't be chosen together as the cards {@code entry}, a triggered ability going on the stack,
+     * targets for {@code group}, which may have at most {@code mostManaValue} together ({@code null}: no limit).
+     */
+    public Optional<GameText> checkGraveyardCardsTogether(GameData gameData, StackEntry entry,
+                                                          CardSubject.TargetGraveyardCards group, Integer mostManaValue,
+                                                          List<UUID> cardIds) {
+        return graveyardTargetGroups.refusalTogether(gameData, GraveyardTargets.of(entry, entry.getEffectsToResolve()),
+                group, mostManaValue, cardIds);
     }
 
     private static boolean isAbility(StackEntry entry) {
@@ -1817,7 +1800,7 @@ public class TargetLegalityService {
                     entry.getGainLink()).isEmpty();
         }
         if (entry.getTargetZone() == Zone.GRAVEYARD) {
-            return isTargetableGraveyardCard(gameData, entry, candidateId, effects)
+            return isTargetableGraveyardCard(gameData, entry, candidateId, -1, effects)
                     && (effects.stream().anyMatch(effect ->
                             effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
                     ? isPrimaryTargetLegalOnResolution(gameData, entry, candidateId)
@@ -1904,7 +1887,7 @@ public class TargetLegalityService {
                     entry.getSourcePermanentSnapshot(), entry.getXValue(), false, entry.getGainLink()).isEmpty();
         }
         if (gameQueryService.findCardInGraveyardById(gameData, candidateId) != null) {
-            if (!isTargetableGraveyardCard(gameData, entry, candidateId, effects)) {
+            if (!isTargetableGraveyardCard(gameData, entry, candidateId, -1, effects)) {
                 return false;
             }
             if (filter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
@@ -1967,23 +1950,27 @@ public class TargetLegalityService {
                         entry.getControllerId(), null)).isEmpty();
     }
 
-    /** Whether {@code cardId} is a card in a graveyard the entry's controller may target, for {@code effects}. */
-    private boolean isTargetableGraveyardCard(GameData gameData, StackEntry entry, UUID cardId,
+    /**
+     * Whether {@code cardId} is a card in a graveyard the entry's controller may target at {@code position} of its target
+     * cards ({@code -1}: no particular one), for {@code effects}.
+     */
+    private boolean isTargetableGraveyardCard(GameData gameData, StackEntry entry, UUID cardId, int position,
                                               List<CardEffect> effects) {
         Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
         return card != null && gameQueryService.canGraveyardCardsBeTargeted(gameData)
                 && !gameQueryService.isLandCardTargetRestricted(gameData, card, entry.getControllerId())
-                && isTakenByGraveyardGroup(gameData, entry, cardId, effects);
+                && isTakenByGraveyardGroup(gameData, entry, cardId, position, effects);
     }
 
     /**
      * Whether the target groups of cards in graveyards of {@code effects} may take {@code cardId}, or they say nothing
      * about it: they have none, or another of the effects targets a card in a graveyard on its own.
      */
-    private boolean isTakenByGraveyardGroup(GameData gameData, StackEntry entry, UUID cardId, List<CardEffect> effects) {
+    private boolean isTakenByGraveyardGroup(GameData gameData, StackEntry entry, UUID cardId, int position,
+                                            List<CardEffect> effects) {
         GraveyardTargets groups = GraveyardTargets.of(entry, effects);
         return groups.groups().isEmpty() || effects.stream().anyMatch(TargetLegalityService::targetsGraveyardCardAlone)
-                || graveyardTargetGroups.takes(gameData, groups, cardId);
+                || graveyardTargetGroups.takes(gameData, groups, cardId, position);
     }
 
     /** Whether {@code effect} declares a card in a graveyard as its target, not as one of a group of them. */
@@ -1996,7 +1983,7 @@ public class TargetLegalityService {
         List<CardEffect> naming = entry.getEffectsToResolve().stream()
                 .filter(effect -> entry.getTargetCardIdsForEffect(effect).contains(current)).toList();
         List<CardEffect> effects = naming.isEmpty() ? entry.getEffectsToResolve() : naming;
-        if (!isTargetableGraveyardCard(gameData, entry, candidateId, effects)) {
+        if (!isTargetableGraveyardCard(gameData, entry, candidateId, index, effects)) {
             return false;
         }
         GraveyardCardPredicateTargetFilter groupFilter = graveyardGroupFilter(entry, index);
@@ -2044,7 +2031,7 @@ public class TargetLegalityService {
             return ConstraintPairs.NONE;
         }
         return switch (constraint) {
-            case DISTINCT_TARGETS, SINGLE_GRAVEYARD, DIFFERENT_NAMES, DIFFERENT_MANA_VALUES, SHARE_TOUGHNESS,
+            case DISTINCT_TARGETS, SINGLE_GRAVEYARD, SHARE_TOUGHNESS,
                  SHARE_CREATURE_TYPES, SHARE_NO_CREATURE_TYPES, SHARE_ARTIFACT_CREATURE_OR_LAND_TYPE,
                  SHARE_ARTIFACT_OR_CREATURE_TYPE, SHARE_PERMANENT_TYPE, SHARE_CARD_TYPE, AT_MOST_ONE_PER_CONTROLLER,
                  DIFFERENT_CONTROLLERS,
@@ -2197,14 +2184,6 @@ public class TargetLegalityService {
         boolean giftPromised = layout.giftPromised();
         List<CardEffect> selectedEffects = layout.selectedEffects();
         List<Integer> targetGroupSizes = layout.targetGroupSizes();
-        // Targets not yet laid out over the color groups may stand for any color they are; the constraint check
-        // judges whether they can all be assigned one. Laid out, each must be the color of its own group.
-        if (card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR
-                && (targetGroupSizes == null || targetGroupSizes.isEmpty())) {
-            return checkGraveyardCardTarget(gameData, card, new GraveyardCardPredicateTargetFilter(null,
-                            com.github.laxika.magicalvibes.model.GraveyardSearchScope.CONTROLLERS_GRAVEYARD),
-                    targetId, controllerId, xValue);
-        }
         TargetGroup targetGroup = layout.perPositionGroups().get(position);
         List<CardEffect> groupEffects = selectedEffects.stream()
                 .filter(effect -> card.getEffectTargetIndex(effect) == targetGroup.getIndex())
@@ -2296,12 +2275,6 @@ public class TargetLegalityService {
     private Optional<GameText> checkSpellTargetLayoutConstraints(GameData gameData, Card card, SpellTargetLayout layout,
                                                                  List<UUID> targetIds, boolean includeMultiTargetConstraint) {
         UUID controllerId = layout.controllerId();
-        if (card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR) {
-            if (targetGroupAssignmentService.assignDistinctColors(gameData, targetIds).isEmpty()) {
-                return Optional.of(GameText.plain("Must choose at most one card for each color"));
-            }
-            return Optional.empty();
-        }
         Optional<GameText> refusal =
                 checkAggregateManaValueTargetGroups(gameData, card, targetIds, layout.perPositionGroups(),
                 controllerId, layout.xValue());
@@ -2675,21 +2648,6 @@ public class TargetLegalityService {
             }
             return Optional.empty();
         }
-        if (constraint == MultiTargetConstraint.DIFFERENT_NAMES) {
-            List<List<String>> names = new ArrayList<>();
-            for (UUID targetId : targetIds) {
-                Card card = gameQueryService.findCardInGraveyardById(gameData, targetId);
-                Permanent permanent = card != null ? null : gameQueryService.findPermanentById(gameData, targetId);
-                if (card != null || permanent != null) {
-                    names.add(card != null ? CardNames.of(card) : gameQueryService.namesOf(gameData, permanent));
-                }
-            }
-            // A single target has no other to differ from; of several, each needs a name (CR 201.2b).
-            if (names.size() > 1 && !CardNames.allDifferent(names)) {
-                return Optional.of(GameText.plain("Chosen targets must have different names"));
-            }
-            return Optional.empty();
-        }
         if (constraint == MultiTargetConstraint.CONTROLLED_BY_FIRST_TARGET) {
             return checkControlledByFirstTarget(gameData, targetIds);
         }
@@ -2743,9 +2701,6 @@ public class TargetLegalityService {
         if (constraint == MultiTargetConstraint.AT_MOST_ONE_INSTANT_AND_ONE_SORCERY) {
             return refuseUnless(fitsAtMostOneInstantAndOneSorcery(gameData, targetIds),
                     "Must target at most one instant card and at most one sorcery card");
-        }
-        if (constraint == MultiTargetConstraint.DIFFERENT_MANA_VALUES) {
-            return checkDifferentManaValues(gameData, targetIds);
         }
         if (constraint == MultiTargetConstraint.SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST) {
             return checkSameCreatureOrLandTypeAsFirstAuraHost(gameData, targetIds);
@@ -2810,7 +2765,7 @@ public class TargetLegalityService {
                          AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_ONE_PLANESWALKER_AND_ONE_LAND,
                          AT_MOST_ONE_PER_CONTROLLER, DIFFERENT_CONTROLLERS, ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE,
                          ONE_PER_PLAYER, AT_MOST_ONE_INSTANT_AND_ONE_SORCERY,
-                         DIFFERENT_MANA_VALUES, SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST, SINGLE_GRAVEYARD -> {
+                         SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST, SINGLE_GRAVEYARD -> {
                         // Handled by early returns above.
                     }
                 }
@@ -2917,17 +2872,6 @@ public class TargetLegalityService {
             return false;
         }
         return duals <= (1 - pureInstants) + (1 - pureSorceries);
-    }
-
-    private Optional<GameText> checkDifferentManaValues(GameData gameData, List<UUID> targetIds) {
-        Set<Integer> manaValues = new HashSet<>();
-        for (UUID targetId : targetIds) {
-            Card card = gameQueryService.findCardInGraveyardById(gameData, targetId);
-            if (card != null && !manaValues.add(gameData.manaValueOf(card))) {
-                return Optional.of(GameText.plain("Chosen cards must have different mana values"));
-            }
-        }
-        return Optional.empty();
     }
 
     private Optional<GameText> checkSameCreatureOrLandTypeAsFirstAuraHost(GameData gameData, List<UUID> targetIds) {
@@ -3796,20 +3740,8 @@ public class TargetLegalityService {
                     || gameQueryService.isLandCardTargetRestricted(gameData, card, entry.getControllerId())) {
                 return false;
             }
-            if (position >= 0) {
-                // A positional graveyard target group (Pulsemage Advocate's first three targets) is legal while its
-                // own card is still in a graveyard, regardless of what the other groups' effects want. The scope was
-                // enforced when the target was chosen; a card in a graveyard can't change owner.
-                for (CardEffect candidate : effects) {
-                    if (candidate instanceof ReturnTargetCardsFromGraveyardToHandEffect returnTargets
-                            && position < returnTargets.targetGroups().size()) {
-                        return returnTargets.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                                card, returnTargets.filter(), entry.getSourceObjectCardId(), gameData);
-                    }
-                }
-            }
             GraveyardTargets groups = GraveyardTargets.of(entry, effects);
-            if (graveyardTargetGroups.takes(gameData, groups, cardId)) {
+            if (graveyardTargetGroups.takes(gameData, groups, cardId, position)) {
                 return true;
             }
 

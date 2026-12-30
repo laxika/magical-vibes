@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.g.GuffRewritesHistory;
 import com.github.laxika.magicalvibes.cards.b.BlatantThievery;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.cards.n.NurglesConscription;
 import com.github.laxika.magicalvibes.cards.s.SigurdJarlOfRavensthorpe;
 import com.github.laxika.magicalvibes.cards.u.UrzasSaga;
 import com.github.laxika.magicalvibes.cards.p.PortentTracker;
@@ -109,7 +108,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditi
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -791,11 +789,6 @@ class AiTargetSelectorTest {
     static Stream<Arguments> graveyardEffectFilterCases() {
         return Stream.of(
                 Arguments.of(
-                        "PutCardFromOpponentGraveyard filters to artifacts and creatures",
-                        new PutCardFromOpponentGraveyardOntoBattlefieldEffect(),
-                        Set.of("GY Creature", "GY Artifact")
-                ),
-                Arguments.of(
                         "ExileGraveyardCardWithConditionalBonus allows all card types",
                         new ExileGraveyardCardWithConditionalBonusEffect(3, 1, 1),
                         Set.of("GY Creature", "GY Instant", "GY Sorcery", "GY Artifact", "GY Enchantment", "GY Basic Land")
@@ -836,32 +829,6 @@ class AiTargetSelectorTest {
                 GraveyardSearchScope.OPPONENT_GRAVEYARD)));
 
         List<Card> results = targetSelector.findValidGraveyardTargets(gd, spellCard, aiPlayer.getId());
-
-        assertThat(results).isEmpty();
-    }
-
-    @Test
-    @DisplayName("Nurgle's Conscription only selects creature cards from an opponent's graveyard")
-    void findValidGraveyardTargets_nurglesConscriptionFiltersToCreatures() {
-        setupGraveyardWithAllTypes();
-
-        List<Card> results = targetSelector.findValidGraveyardTargets(
-                gd, new NurglesConscription(), aiPlayer.getId());
-
-        assertThat(results).extracting(Card::getName).containsExactly("GY Creature");
-    }
-
-    @Test
-    @DisplayName("Nurgle's Conscription finds no target when an opponent's graveyard has no creature card")
-    void findValidGraveyardTargets_nurglesConscriptionEmptyWithoutCreature() {
-        harness.setGraveyard(human, List.of(
-                makeGraveyardCard("GY Instant", CardType.INSTANT),
-                makeGraveyardCard("GY Artifact", CardType.ARTIFACT),
-                makeBasicLand("GY Basic Land")
-        ));
-
-        List<Card> results = targetSelector.findValidGraveyardTargets(
-                gd, new NurglesConscription(), aiPlayer.getId());
 
         assertThat(results).isEmpty();
     }
