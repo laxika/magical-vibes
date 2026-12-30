@@ -40,53 +40,6 @@ component and its branch in GraveyardReturnSupport, run that card's test. Don't 
 
 ---
 
-## 138. Costs have two type systems: `CastingCost` records and `CostEffect` with its handlers
-
-**Status:** open · **Found:** 2026-12-28, architecture survey
-
-**Problem.** A cost of an ability or an additional cost of a spell is a `CostEffect`, whose `CostHandler` answers `canPay`,
-`candidates`, `check` and `pay`. The costs of flashback, escape, alternative costs and graveyard permissions are a second sealed family
-in the domain, `CastingCost`, with 18 records and no handler. Most of them repeat a `CostEffect`:
-
-| `CastingCost` | `CostEffect` |
-|---|---|
-| `SacrificePermanentsCost` (42 cards) | `SacrificePermanentCost` |
-| `ExileNCardsFromGraveyardCastingCost` (33) and the X, top and single forms | `ExileCardsFromGraveyardCost` |
-| `ExileCardsFromHandCastingCost` (32) | `ExileCardFromHandCost` |
-| `ReturnPermanentsCost` (23) | `ReturnPermanentToHandCost` |
-| `LifeCastingCost` (19) | `PayLifeCost` |
-| `DiscardCardCastingCost` (12), `DiscardXCardsCastingCost` | `DiscardCardTypeCost`, `DiscardXCardsCost` |
-| `TapUntappedPermanentsCost` (12) | `TapMultiplePermanentsCost` |
-| `ExilePermanentCastingCost` | `ExilePermanentCost` |
-
-`SpellCastingService` therefore checks and pays them by hand (`validateGraveyardCastPermanentSacrificeCosts`,
-`validateFlashbackPermanentSacrificeCosts`, `validateFlashbackTapCost`, `payGraveyardCastAdditionalCosts`, `payAlternateCastingCost`...):
-its `pay...`, `check...` and `validate...` methods come to about 5,500 lines, not all of them about these costs. Some code converts
-between the families, such as `findGrantedDiscardAlternateCast`. Handlers exist, yet `ActivationCosts`,
-`ResolutionCostPaymentService`, `SpellCastingService`, `AdditionalSpellCostService`, `CastCostQuestions` and `CastCosts` still name
-cost types between 58 and 136 times each.
-
-**Why it matters.** Whether a permanent can be sacrificed for a cost, or whether life can be paid, is one rule and is written once per
-family and once per zone. Errors differ by route, and a new cost needs up to six places.
-
-**Proposed direction.** One family. A casting option holds `CostEffect`s, `CastingCost` is deleted, and every caller loops over the
-costs and asks the `CostHandler`. What a caller asks by type today (how to phrase the prompt, which key it is paid under, whether it
-is paid with permanents) becomes a method of the handler, so that adding a cost means adding a record and a handler. Mana stays
-apart: `ManaCastingCost` (286 cards) is the mana part of the option, not a handled cost.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 138: merge the CastingCost family into CostEffect and its CostHandlers. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and architecture/casting-stack.md (costs) first. Map all 18 CastingCost records to a CostEffect, and list each
-difference in how the two are checked, offered and paid (CR 118.9, 601.2b, 601.2h); settle those with the rules. Show me the plan. Then
-move one record at a time: the cards, the handler, and the deletion of its validate and pay methods in SpellCastingService. When the
-family is gone, list the remaining switches over cost types outside the handlers and propose which handler method replaces each.
-Don't commit.
-```
-
----
-
 ## 139. `SpellCastingService` holds every step of a cast
 
 **Status:** in progress · **Found:** 2026-12-28, architecture survey; text corrected 2026-12-29
@@ -130,48 +83,6 @@ Do refactors-to-do.md entry 141, one group per session, starting with the mana s
 (state copying) and architecture/game-state.md first. For the group, list every field, reader, writer and clear, and when its facts stop
 being true. Replace them with one value whose lifetime is explicit, move the methods onto it, and add tests for the lifetime (a
 second cast of the same card, a countered spell, a copied game). Don't commit.
-```
-
----
-
-## 142. Questions about static effects walk the battlefield by hand, and the copies disagree
-
-**Status:** open · **Found:** 2026-12-28, architecture survey
-
-**Problem.** `GameQueryService` (13,939 lines, 523 public methods, used by 1,165 main classes) has a shared reader of static effects in
-force, `activeStaticEffects(gameData, controllerId, type)`, but many methods still loop over the battlefield themselves. The reader
-is also only part of the answer: abilities granted by other objects come from a second method, `grantedStaticEffects`, and face-up
-planes are looped over by hand in 11 places. The grants of
-an alternative way to cast show how these drift apart. All ask "does a permanent I control grant this card X?":
-
-| Method | Skips a source when | Condition checked | Planes |
-|---|---|---|---|
-| `findGrantedMadnessCost` | `hasLostPrintedAbilities` | no | no |
-| `findGrantedProwlAlternateCast`, `...Freerunning...` | `hasLostAllAbilities` | yes | no |
-| `findGrantedBlitzAlternateCast` | `hasLostAllAbilities` | yes | yes, its own loop |
-| `findGrantedEvokeAlternateCast` | `losesAllAbilitiesByEffect` | yes | no |
-| `findGrantedWebSlinging...`, `...Discard...`, `grantedMiracleCosts` | `hasLostPrintedAbilities` (shared reader) | yes | no |
-
-None of them reads an ability the permanent was granted. This is from reading the code; no card that shows it has been tested.
-
-**Why it matters.** Whether an ability is in force is one question, and it has at least three answers here. Unrelated rules also share
-one class: damage multipliers (about 1,300 lines), protection (1,050), counter replacement (970), cast grants (690), combat taxes (500).
-
-**Proposed direction.** First give the reader one form that covers printed and granted abilities, planes and emblems. Move every
-hand-written loop to it, and let an architecture test ban
-`getCard().getStaticEffects()` outside the reader and the layer pass, with a named list of exceptions. Then move each rule area to its
-own service (`DamageModifiers`, `ProtectionRules`, `CounterReplacements`, `CastGrants`, `CombatTaxes`), leaving characteristics and
-lookups in `GameQueryService`.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 142: one reader for static effects in force, then split GameQueryService by rule area. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and LAYER_SYSTEM.md first. Start with the five grant methods in the entry's table: write a failing test for a
-granted ability, a lost ability and a plane where the engine is wrong today, then extend activeStaticEffects and move them to it. List every other
-direct read of getStaticEffects() in the engine and classify it (should use the reader, is part of the layer pass, reads a card not
-in play). Migrate in batches, add the architecture test, and only then move the rule areas out. Check the layerBench numbers before and
-after. Don't commit.
 ```
 
 ---
@@ -428,6 +339,33 @@ Do the refactors-to-do.md entry "What a target slot may name is answered from tw
 agent-docs/ARCHITECTURE.md (targeting) first. List every place that picks between a TargetFilter and a TargetSpec and what each does
 differently. Then write the one function and move them to it, one at a time, with a test for each difference. Last, add the test over all
 cards and judge each card it reports by its Oracle text. Don't commit.
+```
+
+---
+
+## 162. Seven services still name cost types that a `CostHandler` could answer for
+
+**Status:** open · **Found:** 2026-12-30, leftover of entry 138
+
+**Problem.** Every cost is a `CostEffect` with a `CostHandler` that says what can pay it, asks for it, checks it and pays it. Some callers
+still switch over the cost types: `SpellCastingService` names 38 of them, `CastCostQuestions` 25, `AdditionalSpellCostService` and
+`ResolutionCostPaymentService` 22 each, `AbilityActivationService` 18, `CastCosts` 13 and `ActivationCosts` 7. In
+`ResolutionCostPaymentService` the any-of and all-of costs, mana, X, coin flips, the token, draw and life ransoms, discards, poison, damage,
+and counters or opponents picked one at a time have branches of their own, and a cost paid with objects of several zones is refused.
+
+**Why it matters.** A new cost can still need a change outside its record and its handler, and a route that forgets it pays it differently.
+
+**Proposed direction.** List the remaining switches by what they ask, and give the handler a method where the answer belongs to the cost
+(`question`, `ownObjects`, `paidLast` and `sacrificed` are the examples). Leave a branch where the route decides and not the cost, such as
+the mana part and the ransoms that are effects rather than costs, and say so there.
+
+**Prompt to start it:**
+
+```
+Do the refactors-to-do.md entry "Seven services still name cost types that a CostHandler could answer for". Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and architecture/casting-stack.md (costs) first. List every place outside the handlers that names a cost type,
+and what it asks. Show me which handler method would replace each and which should stay. Then move them one question at a time, with the
+card tests of the costs concerned. Don't commit.
 ```
 
 ---

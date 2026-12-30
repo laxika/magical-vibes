@@ -707,9 +707,14 @@ public class ResolutionCostPaymentService {
         String prompt = question.sentence() + ".";
         List<UUID> permanentIds = question.candidates().permanentIds();
         int most = Math.min(question.maximum(), question.candidates().size());
+        List<Card> cards = question.candidates().handCards().isEmpty() ? question.candidates().graveyardCards()
+                : question.candidates().handCards();
+        // One prompt offers objects of one zone; asking for some of the candidates only would hide the others.
+        if ((permanentIds.isEmpty() ? cards.size() : permanentIds.size()) != question.candidates().size()
+                || !question.candidates().stackCards().isEmpty()) {
+            throw new IllegalArgumentException("No resolution-time payment for " + cost);
+        }
         if (permanentIds.isEmpty()) {
-            List<Card> cards = question.candidates().handCards().isEmpty() ? question.candidates().graveyardCards()
-                    : question.candidates().handCards();
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.CardPick(payerId, cards,
                     SelectionCount.atLeast(question.minimum(), most), GameText.plain(prompt),
                     new CardChoiceContext.ResolutionCostPayment(cost, List.of())));
