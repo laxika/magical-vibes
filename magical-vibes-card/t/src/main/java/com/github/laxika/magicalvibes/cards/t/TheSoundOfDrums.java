@@ -4,12 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageFromCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadEquippedCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -29,11 +27,7 @@ public class TheSoundOfDrums extends Card {
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,
                 "{2}{R}",
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .filter(new CardIsSelfPredicate())
-                        .returnAll(true)
-                        .build()),
+                List.of(new PutCardsIntoHandEffect(Subjects.sourceCard())),
                 "{2}{R}: Return this card from your graveyard to your hand."
         ));
     }

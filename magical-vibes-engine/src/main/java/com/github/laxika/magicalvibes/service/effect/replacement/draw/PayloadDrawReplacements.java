@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.ActiveStaticEffect;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -116,24 +116,27 @@ public class PayloadDrawReplacements extends DrawCandidateSource {
      */
     private void collectStatic(GameData gameData, DrawEvent draw, List<DrawReplacement> into) {
         Set<List<Object>> seen = new HashSet<>();
-        for (ActiveStaticEffect<DrawReplacementEffect> active
-                : gameQueryService.activeStaticEffects(gameData, DrawReplacementEffect.class)) {
+        for (InForce<DrawReplacementEffect> active
+                : gameQueryService.staticAbilitiesInForce().all(gameData, DrawReplacementEffect.class)) {
             DrawReplacementEffect effect = active.effect();
-            Permanent source = active.source();
+            Permanent source = active.permanent();
+            if (source == null) {
+                continue;
+            }
             String key = "Draw:" + source.getId();
             if (draw.spent(key) || !applies(gameData, draw.playerId(), active)
                     || !seen.add(List.of(FaceDownVisibility.ref(gameData, source).renderPublic(), active.controllerId(),
                             effect.tiedToItsSource() ? source.getId() : effect))) {
                 continue;
             }
-            into.add(new DrawReplacement(key, label(gameData, source), effect.optional(), effect.optional()
+            into.add(new DrawReplacement(key, active.source(), effect.optional(), effect.optional()
                     ? replaced -> offer(gameData, replaced, key, active)
                     : replaced -> resolveInstead(gameData, replaced, source.getCard(), active.controllerId(),
                             source.getId(), effect.effects(), null, 0)));
         }
     }
 
-    private boolean applies(GameData gameData, UUID drawerId, ActiveStaticEffect<DrawReplacementEffect> active) {
+    private boolean applies(GameData gameData, UUID drawerId, InForce<DrawReplacementEffect> active) {
         DrawReplacementEffect effect = active.effect();
         boolean drawerMatches = switch (effect.drawers()) {
             case SELF -> active.controllerId().equals(drawerId);
@@ -143,7 +146,7 @@ public class PayloadDrawReplacements extends DrawCandidateSource {
         return drawerMatches
                 && !(effect.exceptFirstDrawStepDraw() && isFirstOfDrawStep(gameData, drawerId))
                 && (effect.cycledCard() == null
-                || causedByCyclingOf(gameData, drawerId, active.source(), effect.cycledCard()))
+                || causedByCyclingOf(gameData, drawerId, active.permanent(), effect.cycledCard()))
                 && (!effect.optional() || searchesAllowed(gameData, active.controllerId(), effect));
     }
 
@@ -179,19 +182,19 @@ public class PayloadDrawReplacements extends DrawCandidateSource {
         return entry.getCard();
     }
 
-    private void offer(GameData gameData, DrawEvent draw, String key, ActiveStaticEffect<DrawReplacementEffect> active) {
+    private void offer(GameData gameData, DrawEvent draw, String key, InForce<DrawReplacementEffect> active) {
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                active.source().getCard(),
+                active.card(),
                 draw.playerId(),
                 List.of(new OfferedDrawReplacementEffect(active.effect(), draw, key)),
                 GameText.builder()
                         .text(active.effect().effects().isEmpty() ? "Skip this draw with " : "Replace this draw with ")
-                        .ref(FaceDownVisibility.ref(gameData, active.source()))
+                        .append(active.source())
                         .text("?")
                         .build(),
                 null,
                 null,
-                active.source().getId()));
+                active.sourceId()));
     }
 
     /** The drawing player accepted {@code offer}: its effects happen instead of the draw. */
@@ -223,8 +226,9 @@ public class PayloadDrawReplacements extends DrawCandidateSource {
                 .text(playerName + "'s draw is replaced by ").card(source).text(".")
                 .build());
         log.info("Game {} - {}'s draw is replaced by {}", gameData.id, playerName, source.getName());
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, controllerId,
-                source.getName() + "'s draw replacement", new ArrayList<>(effects), targetId, sourcePermanentId);
+        StackEntry entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, source, controllerId,
+                source.getName() + "'s draw replacement", new ArrayList<>(effects))
+                .targetId(targetId).sourcePermanentId(sourcePermanentId).build();
         entry.setTriggeringPlayerId(draw.playerId());
         Card cycled = cycledCardCausingDraw(gameData, draw.playerId());
         if (cycled != null) {

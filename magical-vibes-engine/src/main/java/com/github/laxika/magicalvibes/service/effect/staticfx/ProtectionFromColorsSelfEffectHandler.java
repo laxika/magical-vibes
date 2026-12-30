@@ -45,7 +45,7 @@ public class ProtectionFromColorsSelfEffectHandler implements StaticEffectHandle
                 : !(protection.subject() instanceof PermanentSubject.Attached)
                         && support.names(context, protection.subject(), null);
         if (names) {
-            accumulator.addProtectionColors(gameQueryService.protectionColorsForStaticEvaluation(
+            accumulator.addProtectionColors(gameQueryService.protectionRules().protectionColorsForStaticEvaluation(
                     context.gameData(), protection, context.source(), context.sourceControllerId()));
         }
     }

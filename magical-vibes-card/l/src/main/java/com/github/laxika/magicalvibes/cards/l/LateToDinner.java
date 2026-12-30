@@ -5,11 +5,10 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
@@ -23,11 +22,7 @@ public class LateToDinner extends Card {
         var creatureCard = new CardTypePredicate(CardType.CREATURE);
         target(new GraveyardCardPredicateTargetFilter(
                 creatureCard, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
-                .addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(creatureCard)
-                        .targetGraveyard(true)
-                        .build())
+                .addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(creatureCard))
                 .addSpellEffect(foodToken());
     }
 

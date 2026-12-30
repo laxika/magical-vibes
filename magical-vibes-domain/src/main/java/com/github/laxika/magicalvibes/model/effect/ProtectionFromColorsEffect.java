@@ -9,7 +9,7 @@ import java.util.Set;
  * Grants protection from colours (CR 702.16a): the colours named, or a colour set judged as it is asked.
  *
  * <p>Which colours a set names depends on the game for every {@link ColorSet} but {@link ColorSet#FIXED}, so the
- * engine reads them through {@code GameQueryService.protectionColors}, judged for the permanent that has the ability
+ * engine reads them through {@code ProtectionRules.protectionColors}, judged for the permanent that has the ability
  * (its chosen colour, its controller's permanents and commanders); {@link #protectionFromColors()} is only the fixed
  * colours.
  *
@@ -133,7 +133,7 @@ public record ProtectionFromColorsEffect(Set<CardColor> colors, PermanentSubject
         return new ProtectionFromColorsEffect(colors, subject, newAuraRemoval, colorSet);
     }
 
-    /** The fixed colours; a colour set judged as asked is read by {@code GameQueryService.protectionColors}. */
+    /** The fixed colours; a colour set judged as asked is read by {@code ProtectionRules.protectionColors}. */
     @Override
     public Set<CardColor> protectionFromColors() {
         return colors;

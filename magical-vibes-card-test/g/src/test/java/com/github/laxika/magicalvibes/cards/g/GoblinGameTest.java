@@ -150,15 +150,20 @@ class GoblinGameTest extends BaseCardTest {
         GameResyncProjectionService resync = GameTestEngineContext.get().getBean(GameResyncProjectionService.class);
         ObjectMapper json = new JacksonConfig().objectMapper();
         assertThat(harness.getConn2().getMessagesContaining("Choose a number")).isNotEmpty();
-        assertThat(harness.getConn2().getMessagesContaining("7341")).isEmpty();
-        assertThat(harness.getConn1().getMessagesContaining("7341")).isEmpty();
-        assertThat(json.writeValueAsString(resync.currentState(gd, player2.getId()))).doesNotContain("7341");
+        assertThat(harness.getConn2().getMessagesContaining("7341")).noneMatch(GoblinGameTest::showsTheNumber);
+        assertThat(harness.getConn1().getMessagesContaining("7341")).noneMatch(GoblinGameTest::showsTheNumber);
+        assertThat(showsTheNumber(json.writeValueAsString(resync.currentState(gd, player2.getId())))).isFalse();
         assertThat(gd.gameLog).noneMatch(line -> line.plainText().contains("7341"));
 
         harness.handleXValueChosen(player2, 2);
 
         assertThat(gd.gameLog).anyMatch(line -> line.plainText().contains("reveals 7341")
                 && line.plainText().contains("reveals 2"));
+    }
+
+    /** Whether {@code message} shows 7341 other than by chance in a random id. */
+    private static boolean showsTheNumber(String message) {
+        return message.replaceAll("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", "id").contains("7341");
     }
 
     @Test

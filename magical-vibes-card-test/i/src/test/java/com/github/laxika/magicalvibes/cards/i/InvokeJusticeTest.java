@@ -134,6 +134,7 @@ class InvokeJusticeTest extends BaseCardTest {
     void returnedAuraChoosesAttachment() {
         Card aura = new IntercessorsArrest();
         Permanent enchanted = harness.addToBattlefieldAndReturn(player2, new AutomatedArtificer());
+        harness.addToBattlefield(player1, new AutomatedArtificer());
         harness.setGraveyard(player1, List.of(aura));
         harness.setHand(player1, List.of(new InvokeJustice()));
         harness.addMana(player1, ManaColor.WHITE, 5);

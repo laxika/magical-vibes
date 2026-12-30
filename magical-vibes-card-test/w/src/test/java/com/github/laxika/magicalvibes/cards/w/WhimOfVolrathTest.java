@@ -50,8 +50,8 @@ class WhimOfVolrathTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, priest, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, priest, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -182,16 +182,16 @@ class WhimOfVolrathTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
         harness.handleListChoice(player1, "BLACK");
 
-        assertThat(gqs.hasProtectionFrom(gd, priest, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, priest, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, priest, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.BLACK)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, priest, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, priest, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -233,8 +233,8 @@ class WhimOfVolrathTest extends BaseCardTest {
         assertThat(handNames(player1)).isEmpty();
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, priest, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, priest, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.RED)).isFalse();
         assertThat(handNames(player1)).containsExactly("Whim of Volrath");
         assertThat(graveyardNames(player1)).isEmpty();
     }

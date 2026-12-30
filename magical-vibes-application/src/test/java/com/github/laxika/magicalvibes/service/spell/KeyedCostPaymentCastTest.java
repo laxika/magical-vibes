@@ -151,7 +151,7 @@ class KeyedCostPaymentCastTest extends BaseCardTest {
     void oneLandTappedForKickerThenSacrificedForOwnCost() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.setHand(player1, List.of(landSacrificingSorcery(
-                KickerEffect.tap(new PermanentIsLandPredicate(), "an untapped land"))));
+                KickerEffect.tap(new PermanentIsLandPredicate(), "land"))));
         harness.addMana(player1, ManaColor.RED, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true)

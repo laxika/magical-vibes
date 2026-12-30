@@ -62,7 +62,7 @@ class WakeTheDeadTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstantForX(player1, 0, 2, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough matching cards in graveyard");
+                .hasMessageContaining("Not enough matching cards in your graveyard");
     }
 
     @Test

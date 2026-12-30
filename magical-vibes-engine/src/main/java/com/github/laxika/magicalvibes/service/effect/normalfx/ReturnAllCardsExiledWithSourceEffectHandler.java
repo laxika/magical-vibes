@@ -159,7 +159,7 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
         if (!permanent.isFaceDown()) {
             applyPermanentCharacteristics(gameData, entry, permanent, effect);
         }
-        return entering.returnRiders().preparedWith(false);
+        return entering.returnRiders().given();
     }
 
     @Override

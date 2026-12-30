@@ -19,7 +19,7 @@ public class ImprovisedClub extends Card {
                         new PermanentIsArtifactPredicate(),
                         new PermanentIsCreaturePredicate()
                 )),
-                "Sacrifice an artifact or creature"
+                "an artifact or creature"
         ));
         addSpellEffect(DealDamageEffect.toAnyTarget(4));
     }

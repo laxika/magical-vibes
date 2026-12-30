@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.effect.LandsOfSubtypeAddExtraManaEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -991,7 +992,7 @@ public class TapTriggers {
     }
 
     private static boolean isTriggeredManaEffect(List<CardEffect> effects) {
-        return effects.stream().noneMatch(effect -> effect.targetSpec().declaredTarget() != null)
+        return effects.stream().noneMatch(EffectResolution::declaresTarget)
                 && effects.stream().anyMatch(TriggeredManaAbilityEffect.class::isInstance);
     }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 
 /**
@@ -30,5 +31,10 @@ public record PayEchoCost(String echoCost, HandCardCost handCardCost, CostEffect
 
     public PayEchoCost(CostEffect cost) {
         this(null, null, cost, null);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

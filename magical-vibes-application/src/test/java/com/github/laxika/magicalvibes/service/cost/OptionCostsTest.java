@@ -6,9 +6,14 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LichsDuelMastery;
 import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -38,7 +43,7 @@ class OptionCostsTest extends BaseCardTest {
     private final Card spell = new GrizzlyBears();
 
     private boolean canPay(CostEffect... costs) {
-        return optionCosts.canPayAll(gd, player1.getId(), spell, List.of(costs), 0);
+        return optionCosts.canPayAll(gd, player1.getId(), spell, List.of(costs));
     }
 
     private String refusal(CostEffect... costs) {
@@ -123,19 +128,22 @@ class OptionCostsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Paying makes one life payment for each life cost and leaves a cost the cast pays itself to the cast")
+    @DisplayName("Paying makes one life payment for each life cost and pays the others beside them")
     void paysEachLifeCostApart() {
         harness.setLife(player1, 10);
-        harness.setHand(player1, List.of(new GrizzlyBears()));
-        List<CostEffect> costs = List.of(new PayLifeCost(3), new DiscardCardCastingCost(), new PayLifeCost(0),
-                new PayLifeCost(2));
+        Card discarded = new GrizzlyBears();
+        harness.setHand(player1, List.of(discarded));
+        List<ChosenCost> costs = List.of(new ChosenCost(new PayLifeCost(3), CostObjects.NONE),
+                new ChosenCost(new DiscardCardTypeCost(null, null), CostObjects.handCards(List.of(discarded))),
+                new ChosenCost(new PayLifeCost(0), CostObjects.NONE),
+                new ChosenCost(new PayLifeCost(2), CostObjects.NONE));
         CostContext context = CostContext.spellCast(gd, player1, spell);
 
-        assertThat(optionCosts.lifePayments(context, ChosenCost.withoutObjects(costs), 0)).containsExactly(3, 2);
-        harness.inMutationScope(() -> optionCosts.pay(context, ChosenCost.withoutObjects(costs), 0));
+        assertThat(optionCosts.lifePayments(context, costs, 0)).containsExactly(3, 2);
+        harness.inMutationScope(() -> optionCosts.pay(context, costs, 0));
 
         harness.assertLife(player1, 5);
-        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 
     private static ChosenCost chosen(CostEffect cost, Permanent... permanents) {
@@ -201,7 +209,7 @@ class OptionCostsTest extends BaseCardTest {
 
         assertThat(canPay(sacrifice, tap)).isTrue();
         assertThat(optionCosts.check(context, costs, 0)).isEmpty();
-        assertThat(optionCosts.sacrificed(costs)).containsExactly(bears.getId());
+        assertThat(optionCosts.sacrificed(context, costs)).containsExactly(bears.getId());
         harness.inMutationScope(() -> optionCosts.pay(context, costs, 0));
 
         assertThat(bears.isTapped()).isTrue();
@@ -220,5 +228,58 @@ class OptionCostsTest extends BaseCardTest {
         assertThat(refusal(2, chosen(sacrificeX, bears))).isNotNull();
         assertThat(refusal(1, chosen(sacrificeX, bears, otherBears))).isNotNull();
         assertThat(refusal(2, chosen(sacrificeX, bears, bears))).isNotNull();
+    }
+
+    @Test
+    @DisplayName("One hand card can't be discarded for one cost and exiled for another")
+    void oneHandCardCantMoveForTwoCosts() {
+        CostEffect discard = new DiscardCardTypeCost(null, null);
+        CostEffect exile = new ExileCardFromHandCost(null, null, 1);
+        Card first = new GrizzlyBears();
+        Card second = new GrizzlyBears();
+        harness.setHand(player1, List.of(first));
+
+        assertThat(canPay(discard)).isTrue();
+        assertThat(canPay(exile)).isTrue();
+        assertThat(canPay(discard, exile)).isFalse();
+
+        harness.setHand(player1, List.of(first, second));
+
+        assertThat(canPay(discard, exile)).isTrue();
+        assertThat(refusal(0, taking(discard, first), taking(exile, first))).isNotNull();
+        assertThat(refusal(0, taking(discard, first), taking(exile, second))).isNull();
+    }
+
+    @Test
+    @DisplayName("Discards that overlap in what they accept are payable when each can take a card of its own")
+    void overlappingDiscardsAreMatched() {
+        CostEffect anyCard = new DiscardCardTypeCost(null, null);
+        CostEffect land = new DiscardCardTypeCost(new CardTypePredicate(CardType.LAND), "land");
+        harness.setHand(player1, List.of(new Forest()));
+
+        assertThat(canPay(anyCard, land)).isFalse();
+
+        harness.setHand(player1, List.of(new Forest(), new GrizzlyBears()));
+
+        assertThat(canPay(anyCard, land)).isTrue();
+        assertThat(canPay(land, land)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A cost with X is payable when some X makes it so")
+    void costWithXIsPayableWithSomeX() {
+        harness.setHand(player1, List.of());
+
+        assertThat(canPay(new DiscardXCardsCost())).isTrue();
+        assertThat(canPay(ExileCardsFromGraveyardCost.x())).isTrue();
+        assertThat(canPay(ExileCardFromHandCost.withManaValueX(null, null))).isFalse();
+
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+
+        assertThat(canPay(ExileCardFromHandCost.withManaValueX(null, null))).isTrue();
+    }
+
+    private static ChosenCost taking(CostEffect cost, Card card) {
+        return new ChosenCost(cost, CostObjects.handCards(List.of(card)));
     }
 }

@@ -148,7 +148,7 @@ class HedgeShredderTest extends BaseCardTest {
 
         harness.castFromHand(player1, new SayItsName(), "{1}{G}");
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Forest")).hasSize(3).allMatch(Permanent::isTapped);
@@ -167,7 +167,7 @@ class HedgeShredderTest extends BaseCardTest {
 
         harness.castFromHand(player2, new SayItsName(), "{1}{G}");
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, false);
+        harness.handleMultipleCardsChosen(player2, List.of());
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Forest")).isEmpty();

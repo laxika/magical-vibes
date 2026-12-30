@@ -222,7 +222,7 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
         Card preview = TokenCardFactory.create(e.token(), power, toughness, entry.getCard().getSetCode());
         Permanent previewPermanent = new Permanent(preview);
         if (!auraAttachmentService.canEnchant(gameData, preview, entry.getControllerId(), target)
-                || gameQueryService.hasProtectionFromSource(gameData, target, previewPermanent)) {
+                || gameQueryService.protectionRules().hasProtectionFromSource(gameData, target, previewPermanent)) {
             return true;
         }
 

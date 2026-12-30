@@ -83,8 +83,8 @@ class MountainYetiTest extends BaseCardTest {
     void hasProtectionFromWhiteOnly() {
         Permanent yeti = harness.addToBattlefieldAndReturn(player1, new MountainYeti());
 
-        assertThat(gqs.hasProtectionFrom(gd, yeti, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, yeti, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, yeti, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, yeti, CardColor.RED)).isFalse();
     }
 
     @Test

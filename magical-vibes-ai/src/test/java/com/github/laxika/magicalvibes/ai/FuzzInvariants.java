@@ -451,20 +451,20 @@ final class FuzzInvariants {
     /** Every battlefield permanent an active legend-rule exemption leaves alone. */
     private Set<UUID> legendRuleExemptPermanentIds(GameData gd) {
         Set<UUID> exempt = new HashSet<>();
-        for (GameQueryService.ActiveStaticEffect<IgnoreLegendRuleEffect> active
-                : gameQueryService.activeStaticEffects(gd, IgnoreLegendRuleEffect.class)) {
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gd, IgnoreLegendRuleEffect.class)) {
             for (UUID pid : gd.orderedPlayerIds) {
                 for (Permanent p : gd.playerBattlefields.getOrDefault(pid, List.of())) {
-                    if (gameQueryService.staticSubjectNames(gd, active.source(), active.controllerId(), pid, p,
+                    if (gameQueryService.staticSubjectNames(gd, active.permanent(), active.controllerId(), pid, p,
                             active.effect().permanents())) {
                         exempt.add(p.getId());
                     }
                 }
             }
         }
-        for (GameQueryService.ActiveStaticEffect<IgnoreLegendRuleWhenExactlyTwoSameNameEffect> active
-                : gameQueryService.activeStaticEffects(gd, IgnoreLegendRuleWhenExactlyTwoSameNameEffect.class)) {
-            String name = gameQueryService.getEffectiveName(gd, active.source());
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .all(gd, IgnoreLegendRuleWhenExactlyTwoSameNameEffect.class)) {
+            String name = active.permanent() == null ? null
+                    : gameQueryService.getEffectiveName(gd, active.permanent());
             if (name == null) {
                 continue;
             }
@@ -472,7 +472,7 @@ final class FuzzInvariants {
             for (UUID pid : gd.orderedPlayerIds) {
                 for (Permanent p : gd.playerBattlefields.getOrDefault(pid, List.of())) {
                     if (name.equals(gameQueryService.getEffectiveName(gd, p))
-                            && gameQueryService.staticSubjectNames(gd, active.source(), active.controllerId(), pid,
+                            && gameQueryService.staticSubjectNames(gd, active.permanent(), active.controllerId(), pid,
                             p, active.effect().counted())) {
                         named.add(p.getId());
                     }

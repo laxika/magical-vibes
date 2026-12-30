@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -15,9 +13,11 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -39,14 +39,10 @@ public class MyojinOfGrimBetrayal extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.INDESTRUCTIBLE),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                                .filter(new CardTypePredicate(CardType.CREATURE))
-                                .returnAll(true)
-                                .fromAnywhereThisTurn(true)
-                                .build()
-                ),
+                        new PutCardsOntoBattlefieldEffect(Subjects.cardsInGraveyards(Subjects.eachPlayer(),
+                                new CardAllOfPredicate(List.of(
+                        new CardTypePredicate(CardType.CREATURE),
+                        CardPutIntoGraveyardPredicate.thisTurn())))).underControlOf(Subjects.you())),
                 "Remove an indestructible counter from Myojin of Grim Betrayal: Put onto the battlefield under your control all creature cards in all graveyards that were put there from anywhere this turn."
         ));
     }

@@ -6,11 +6,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardToGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -37,13 +36,9 @@ public class PropagatorPrimordium extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(3, CounterType.SPORE),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardAllOfPredicate(List.of(
-                                        new CardTypePredicate(CardType.CREATURE),
-                                        new CardSubtypePredicate(CardSubtype.FUNGUS))))
-                                .targetGraveyard(true)
-                                .build()),
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                                new CardTypePredicate(CardType.CREATURE),
+                                new CardSubtypePredicate(CardSubtype.FUNGUS))))),
                 "Remove three spore counters from Propagator Primordium: Return target Fungus creature card from your graveyard to the battlefield."
         ));
     }

@@ -29,7 +29,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.effect.CantBeDestroyedByLethalDamageUnlessSingleSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterLimitEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkersYouControlSurviveZeroLoyaltyEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceToOwnerGraveyardEffect;
@@ -720,15 +719,9 @@ public class StateBasedActionService {
         if (permanent.getCounters().isEmpty()) {
             return;
         }
-        List<CardEffect> effects = new ArrayList<>();
-        if (!gameData.losesAllAbilitiesByEffect(permanent)) {
-            effects.addAll(permanent.getCard().getStaticEffects());
-        }
-        effects.addAll(gameQueryService.getGrantedEffects(gameData, permanent));
-        for (CardEffect effect : effects) {
-            if (effect instanceof CounterLimitEffect limit
-                    && !gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass())
-                    && permanent.getCounterCount(limit.counterType()) > limit.maximum()) {
+        for (CounterLimitEffect limit
+                : gameQueryService.staticAbilitiesInForce().of(gameData, permanent, CounterLimitEffect.class)) {
+            if (permanent.getCounterCount(limit.counterType()) > limit.maximum()) {
                 exceeded.add(new CounterLimit(permanent, limit));
             }
         }
@@ -949,12 +942,8 @@ public class StateBasedActionService {
      */
     private boolean survivesZeroLoyalty(GameData gameData, Permanent p) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, p.getId());
-        if (controllerId == null) {
-            return false;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        return battlefield != null && battlefield.stream().anyMatch(source ->
-                gameQueryService.hasActiveStaticEffect(gameData, source, PlaneswalkersYouControlSurviveZeroLoyaltyEffect.class));
+        return !gameQueryService.staticAbilitiesInForce().controlledBy(gameData, controllerId,
+                PlaneswalkersYouControlSurviveZeroLoyaltyEffect.class).isEmpty();
     }
 
     /**
@@ -969,13 +958,8 @@ public class StateBasedActionService {
         if (!totalLethal) {
             return false;
         }
-        if (gameData.losesAllAbilitiesByEffect(p)
-                || gameQueryService.computeStaticBonus(gameData, p).losesAllAbilities()) {
-            return true;
-        }
-        boolean requiresSingleSource = p.getCard().getStaticEffects().stream()
-                .anyMatch(CantBeDestroyedByLethalDamageUnlessSingleSourceEffect.class::isInstance);
-        if (!requiresSingleSource) {
+        if (!gameQueryService.staticAbilitiesInForce().has(gameData, p,
+                CantBeDestroyedByLethalDamageUnlessSingleSourceEffect.class)) {
             return true;
         }
         // Deathtouch from any single source is lethal damage from that source (CR 704.5h).

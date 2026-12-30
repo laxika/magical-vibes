@@ -326,7 +326,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
                                                     Condition unpreventableWhen, boolean cantRegenerate,
                                                     boolean preventRegenerationWithoutDamage, ExileIfItWouldDie exile,
                                                     boolean recordDamageDealt, ExcessRedirect excessRedirect) {
-        if (dealers != null || dealerCards.declaresTarget()) {
+        if (dealers != null || dealerCards.namesTargets()) {
             throw new IllegalArgumentException("Cards deal the damage without permanent dealers, and declare no "
                     + "target: " + dealerCards);
         }

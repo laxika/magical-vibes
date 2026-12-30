@@ -4,8 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 
 import java.util.List;
 
@@ -14,7 +13,7 @@ public class StalwartValkyrie extends Card {
 
     public StalwartValkyrie() {
         addCastingOption(new AlternateHandCast("{1}{W}", List.of(
-                new ExileCardFromGraveyardCastingCost(new CardTypePredicate(CardType.CREATURE), "creature")
+                ExileCardsFromGraveyardCost.one(CardType.CREATURE)
         )));
     }
 }

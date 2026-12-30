@@ -3,11 +3,10 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -25,11 +24,7 @@ public class LumraBellowOfTheWoods extends Card {
         addStaticEffect(new SetPowerToughnessToAmountEffect(landsYouControl, landsYouControl));
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 new MillEffect(4, Subjects.you()),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardTypePredicate(CardType.LAND))
-                        .returnAll(true)
-                        .enterTapped(true)
-                        .build()));
+                PutCardsOntoBattlefieldEffect.allFromYourGraveyard(new CardTypePredicate(CardType.LAND))
+                        .enteringTapped()));
     }
 }

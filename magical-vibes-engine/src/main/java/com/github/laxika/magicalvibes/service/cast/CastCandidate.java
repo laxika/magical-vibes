@@ -15,10 +15,10 @@ import java.util.UUID;
  * characteristics. {@code zone} is {@link Zone#HAND} for a cast from a hand and {@link Zone#COMMAND} for a commander
  * cast from the command zone; land plays and casts from other zones are judged from the zone they are made from.
  * {@code zoneOwnerId} is the player whose hand, graveyard or library it is in: the caster themselves, or another
- * player whose hand they cast from under Sen Triplets. {@code source} is the cast source a cast from somewhere other
- * than a hand or the command zone names ({@link CastSource}): an effect resolving that makes or allows the cast, a
- * permission to cast from the top of a library or a graveyard permission, which change when the spell may be cast. It
- * is {@code null} for a cast from a hand or the command zone and for what availability judges.
+ * player whose hand they cast from under Sen Triplets. {@code source} is where a cast
+ * under way takes its card from ({@link CastSource}): an effect resolving that makes or allows the cast, a permission to
+ * cast from the top of a library or a graveyard permission change when the spell may be cast. It is {@code null} for
+ * what availability judges.
  *
  * @param playerId    the player who would cast the spell or play the land
  * @param face        the characteristics the spell or land is judged by

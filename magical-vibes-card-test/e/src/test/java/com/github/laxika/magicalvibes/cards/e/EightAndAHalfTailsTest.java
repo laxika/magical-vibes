@@ -38,12 +38,12 @@ class EightAndAHalfTailsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent target = findPermanent(player1, "Llanowar Elves");
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(TurnStep.CLEANUP);
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -57,7 +57,7 @@ class EightAndAHalfTailsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -216,7 +216,7 @@ class EightAndAHalfTailsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, tails.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, tails, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, tails, CardColor.WHITE)).isTrue();
         assertThat(tails.isTapped()).isFalse();
     }
 
@@ -251,7 +251,7 @@ class EightAndAHalfTailsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, land, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, land, CardColor.WHITE)).isTrue();
         assertThat(gqs.getEffectiveColors(gd, land)).isEmpty();
         assertThat(gd.stack).isEmpty();
     }

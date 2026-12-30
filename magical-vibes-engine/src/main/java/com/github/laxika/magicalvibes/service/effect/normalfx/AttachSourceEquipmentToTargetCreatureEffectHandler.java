@@ -53,6 +53,20 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
         return AttachSourceEquipmentToTargetCreatureEffect.class;
     }
 
+    /**
+     * Whether {@code attach} names the permanents to attach and the permanent they would be attached to, none of them a
+     * target, and none of them could be attached to it, so that a player can't choose to do it (CR 608.2d).
+     */
+    boolean cannotAttachAny(GameData gameData, StackEntry entry, AttachSourceEquipmentToTargetCreatureEffect attach) {
+        if (attach.eachToItsHost() || attach.cardHost() != null || attach.playerHost() != null
+                || attach.host().declaresTarget() || attach.equipment().declaresTarget()) {
+            return false;
+        }
+        Permanent host = subjectResolutionService.permanent(gameData, entry, attach, attach.host());
+        return host == null || subjectResolutionService.permanents(gameData, entry, attach, attach.equipment()).stream()
+                .noneMatch(attachment -> equipSupport.canAttach(gameData, attachment, host));
+    }
+
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var attachEffect = (AttachSourceEquipmentToTargetCreatureEffect) effect;

@@ -65,8 +65,8 @@ class AngelicCuratorTest extends BaseCardTest {
         Permanent artifactSource = new Permanent(new IronMyr());
         Permanent nonArtifactSource = new Permanent(new GrizzlyBears());
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, curator, artifactSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, curator, nonArtifactSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, curator, artifactSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, curator, nonArtifactSource)).isFalse();
     }
 
     @Test

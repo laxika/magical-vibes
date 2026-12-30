@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.RecordedCoinFlip;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -339,15 +338,12 @@ public class CoinFlipService {
      * a d20"). The resolving effect is resolved again once answered; {@link #answerPokeyReplacement} keeps the answer.
      */
     private void beginPokeyReplacementChoice(GameData gameData, UUID playerId) {
-        Permanent pokey = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(PokeyTheScallywaggEffect.class::isInstance)
-                        && !gameQueryService.hasLostAllAbilities(gameData, permanent))
-                .findFirst().orElseThrow();
+        var pokey = gameQueryService.staticAbilitiesInForce().controlledBy(gameData, playerId, PokeyTheScallywaggEffect.class)
+                .getFirst();
         gameData.rerunCurrentEffectAfterInteraction = true;
         gameData.pendingMayAbilities.add(new PendingMayAbility(
-                pokey.getCard(), playerId, List.of(new PokeyTheScallywaggEffect()),
-                GameText.plain("Roll a d20 instead of flipping a coin?"), null, null, pokey.getId()));
+                pokey.card(), playerId, List.of(new PokeyTheScallywaggEffect()),
+                GameText.plain("Roll a d20 instead of flipping a coin?"), null, null, pokey.sourceId()));
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.MayAbilityChoice(
                 playerId, GameText.plain("Roll a d20 instead of flipping a coin?"), null));
     }

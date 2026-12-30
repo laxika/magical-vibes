@@ -82,8 +82,8 @@ class GhirapurOrreryTest extends BaseCardTest {
     void raisesLandPlayLimitForEachPlayer() {
         harness.addToBattlefield(player1, new GhirapurOrrery());
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(2);
     }
 
     @Test
@@ -160,14 +160,14 @@ class GhirapurOrreryTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         gd.playerBattlefields.get(player2.getId()).clear();
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(2);
         assertThatThrownBy(() -> harness.playLand(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         gd.playerBattlefields.get(player1.getId()).removeIf(
                 permanent -> permanent.getCard() instanceof GhirapurOrrery);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     @Test

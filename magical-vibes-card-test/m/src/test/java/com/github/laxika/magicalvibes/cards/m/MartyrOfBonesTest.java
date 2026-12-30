@@ -27,7 +27,8 @@ class MartyrOfBonesTest extends BaseCardTest {
     void revealsAndExilesCards() {
         KrovikanScoundrel firstBlackCard = new KrovikanScoundrel();
         GristleGrinner secondBlackCard = new GristleGrinner();
-        harness.setHand(player1, List.of(firstBlackCard, secondBlackCard));
+        Card spareCard = new GristleGrinner();
+        harness.setHand(player1, List.of(firstBlackCard, secondBlackCard, spareCard));
 
         Card firstGraveyardCard = new KrovikanScoundrel();
         Card secondGraveyardCard = new GristleGrinner();
@@ -41,14 +42,15 @@ class MartyrOfBonesTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(firstBlackCard.getId(), secondBlackCard.getId());
+        assertThat(choice.validCardIds())
+                .containsExactly(firstBlackCard.getId(), secondBlackCard.getId(), spareCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstBlackCard.getId(), secondBlackCard.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(martyr);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(martyr.getCard());
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstBlackCard, secondBlackCard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstBlackCard, secondBlackCard, spareCard);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(untouchedCard);
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .containsExactlyInAnyOrder(firstGraveyardCard, secondGraveyardCard);
@@ -76,7 +78,8 @@ class MartyrOfBonesTest extends BaseCardTest {
     @DisplayName("Allows zero targets when X is positive")
     void allowsZeroTargetsWhenXIsPositive() {
         KrovikanScoundrel blackCard = new KrovikanScoundrel();
-        harness.setHand(player1, List.of(blackCard));
+        Card spareCard = new GristleGrinner();
+        harness.setHand(player1, List.of(blackCard, spareCard));
         Card graveyardCard = new GristleGrinner();
         harness.setGraveyard(player2, List.of(graveyardCard));
 
@@ -87,7 +90,7 @@ class MartyrOfBonesTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(blackCard.getId());
+        assertThat(choice.validCardIds()).containsExactly(blackCard.getId(), spareCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(blackCard.getId()));
         harness.passBothPriorities();
@@ -102,7 +105,8 @@ class MartyrOfBonesTest extends BaseCardTest {
     void rejectsNonBlackCardInRevealSelection() {
         KrovikanScoundrel blackCard = new KrovikanScoundrel();
         KjeldoranOutrider nonBlackCard = new KjeldoranOutrider();
-        harness.setHand(player1, List.of(blackCard, nonBlackCard));
+        Card spareCard = new GristleGrinner();
+        harness.setHand(player1, List.of(blackCard, spareCard, nonBlackCard));
 
         Permanent martyr = addCreatureReady(player1, new MartyrOfBones());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -111,7 +115,7 @@ class MartyrOfBonesTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(blackCard.getId());
+        assertThat(choice.validCardIds()).containsExactly(blackCard.getId(), spareCard.getId());
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(nonBlackCard.getId())))
                 .isInstanceOf(IllegalStateException.class)
@@ -124,7 +128,7 @@ class MartyrOfBonesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(martyr);
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(blackCard, nonBlackCard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(blackCard, spareCard, nonBlackCard);
     }
 
     @Test
@@ -203,7 +207,6 @@ class MartyrOfBonesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         activate(martyr, 2, List.of(target.getId()));
-        harness.handleMultipleCardsChosen(player1, List.of(firstBlackCard.getId(), secondBlackCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(martyr);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(martyr.getCard(), target, untouched);
@@ -228,7 +231,6 @@ class MartyrOfBonesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         activate(martyr, 2, List.of(removedTarget.getId(), remainingTarget.getId()));
-        harness.handleMultipleCardsChosen(player1, List.of(firstBlackCard.getId(), secondBlackCard.getId()));
         harness.setGraveyard(player2, List.of(remainingTarget));
         harness.setHand(player2, List.of(removedTarget));
         harness.passBothPriorities();

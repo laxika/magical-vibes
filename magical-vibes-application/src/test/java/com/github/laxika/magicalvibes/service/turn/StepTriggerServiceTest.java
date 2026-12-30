@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
@@ -31,7 +32,6 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Emblem;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -61,7 +61,6 @@ import com.github.laxika.magicalvibes.model.effect.EarthbendTargetLandEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerGainsControlOfSourceCreatureEffect;
 import com.github.laxika.magicalvibes.model.condition.Metalcraft;
@@ -209,6 +208,7 @@ class StepTriggerServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, org.mockito.Mockito.mock(ConditionEvaluationService.class));
         // A query scope runs its queries; these tests have no layered pass to share.
         lenient().when(gameQueryService.withQueryScope(any(GameData.class), any()))
                 .thenAnswer(invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(1)).get());
@@ -992,11 +992,7 @@ class StepTriggerServiceTest {
             card.addTrigger(new TriggerCondition(Triggers.upkeep(ActivePlayer.YOU), AbilityZones.GRAVEYARD),
                     TriggerOptions.DEFAULT,
                     UnlessPaysEffect.youMayPay("{2}{G}",
-                            ReturnCardFromGraveyardEffect.builder()
-                                    .destination(GraveyardChoiceDestination.HAND)
-                                    .filter(new CardTypePredicate(CardType.CREATURE))
-                                    .targetGraveyard(true)
-                                    .build())
+                            PutCardsIntoHandEffect.targetFromYourGraveyard(new CardTypePredicate(CardType.CREATURE)))
                             .withPrompt("Pay {2}{G} to return a creature card?"));
             gd.playerGraveyards.get(player1Id).add(card);
             gd.playerGraveyards.get(player1Id).add(creatureCard());
@@ -1356,7 +1352,7 @@ class StepTriggerServiceTest {
             auraPerm.setAttachedTo(targetPerm.getId());
             gd.playerBattlefields.get(player1Id).add(auraPerm);
 
-            when(gameQueryService.findPermanentController(gd, targetPerm.getId())).thenReturn(player2Id);
+            lenient().when(gameQueryService.findPermanentController(gd, targetPerm.getId())).thenReturn(player2Id);
 
             sut.handleUpkeepTriggers(gd);
 
@@ -2421,7 +2417,7 @@ class StepTriggerServiceTest {
 
         @BeforeEach
         void stubUnmodifiedLoreCounterPlacement() {
-            lenient().when(gameQueryService.replaceCounters(any(), any(Permanent.class), eq(CounterType.LORE),
+            lenient().when(gameQueryService.counterReplacements().replaceCounters(any(), any(Permanent.class), eq(CounterType.LORE),
                     org.mockito.ArgumentMatchers.anyInt(), any(UUID.class),
                     org.mockito.ArgumentMatchers.any(com.github.laxika.magicalvibes.model.CounterCause.class)))
                     .thenAnswer(invocation -> invocation.getArgument(3));
@@ -2764,11 +2760,7 @@ class StepTriggerServiceTest {
         @DisplayName("Queues graveyard-targeted postcombat main triggers for target selection")
         void queuesGraveyardTargetedTrigger() {
             Card card = createCardWithName("Savior of the Small");
-            CardEffect returnEffect = ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .filter(new CardTypePredicate(CardType.CREATURE))
-                    .targetGraveyard(true)
-                    .build();
+            CardEffect returnEffect = PutCardsIntoHandEffect.targetFromYourGraveyard(new CardTypePredicate(CardType.CREATURE));
             card.addTrigger(Triggers.postcombatMainPhase(ActivePlayer.YOU),
                     new ConditionalEffect(new SourceIsTapped(), returnEffect));
             Permanent perm = new Permanent(card);

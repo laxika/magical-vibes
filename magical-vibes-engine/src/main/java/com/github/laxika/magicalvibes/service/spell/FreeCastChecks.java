@@ -58,7 +58,7 @@ public class FreeCastChecks {
     // @Lazy: the casting services ask this one back.
     @Autowired @Lazy private CastPayability castPayability;
     @Autowired @Lazy private CastTargetSupport castTargetSupport;
-    @Autowired @Lazy private SpellCastingService spellCastingService;
+    @Autowired @Lazy private CastModes castModes;
     @Autowired @Lazy private AdditionalSpellCostService additionalSpellCostService;
     @Autowired @Lazy private CastingPermissionService castingPermissionService;
     @Autowired @Lazy private CastingCostService castingCostService;
@@ -114,25 +114,25 @@ public class FreeCastChecks {
      */
     public ModeCount modeCount(GameData gameData, UUID playerId, Card cardToCast, UUID cardId,
                                ChooseOneEffect modal, boolean kicked, Zone zone) {
-        AdditionalSpellCostService.ExtractedCosts additionalCosts =
-                additionalSpellCostService.peek(gameData, playerId, cardToCast);
-        if (additionalCosts.hasNonEscalateCost()
-                && !modalCostsPayable(gameData, playerId, cardToCast, modal, additionalCosts)) {
+        List<CostEffect> additionalCosts = additionalSpellCostService.costsOf(gameData, playerId, cardToCast);
+        EscalateCost escalate = additionalCosts.stream().filter(EscalateCost.class::isInstance)
+                .map(EscalateCost.class::cast).findFirst().orElse(null);
+        if (additionalCosts.stream().anyMatch(cost -> !(cost instanceof EscalateCost))
+                && (escalate != null || !modalCostsPayable(gameData, playerId, cardToCast))) {
             return null;
         }
         boolean additionalModes = additionalModesAllowed(gameData, playerId, modal, kicked);
         ChooseOneEffect modeChoice = additionalModes && modal.anyNumberWhenConditionMet()
                 ? modal.withChoiceCount(0, modal.choicesMax()) : modal;
-        int maximumChoices = additionalCosts.hasEscalate()
-                ? maxEscalateModes(gameData, playerId, cardToCast, additionalCosts, modal, zone)
+        int maximumChoices = escalate != null
+                ? maxEscalateModes(gameData, playerId, cardToCast, escalate, modal, zone)
                 : modal.effectiveChoicesMax(additionalModes);
         if (modal.allModesWhenOptionalCostPaid()) {
             // Paying the optional cost that chooses every mode is the modes step's own answer (CR 601.2b).
             maximumChoices = modal.choicesRequired();
             modeChoice = modal;
         }
-        boolean requiredOrAllModes = additionalCosts.hasEscalate()
-                && additionalCosts.escalateCost().kind() == EscalateCost.Kind.ENTWINE;
+        boolean requiredOrAllModes = escalate != null && escalate.kind() == EscalateCost.Kind.ENTWINE;
         if (modeChoice.choicesRequired() > maximumChoices) {
             return null;
         }
@@ -253,7 +253,7 @@ public class FreeCastChecks {
      * A runtime copy of {@code card} cast with the chosen modes, at most {@code maximumChoices} of them when that is
      * more than the card's own modal allows, by a cast that is {@code kicked} or not: their effects replace the modal,
      * their targets are declared, and a split half takes that half's characteristics. Empty when those modes can't be
-     * chosen ({@code SpellCastingService.checkModalSelection}). {@code castFromOwnHand} says whether the cast is from
+     * chosen ({@code CastModes.checkModalSelection}). {@code castFromOwnHand} says whether the cast is from
      * the owner's hand, where a split card with fuse may cast both halves; {@code null} infers it from whether
      * {@code card} is still in the caster's hand.
      */
@@ -278,12 +278,12 @@ public class FreeCastChecks {
                 effects.set(modalIndex, castModal);
             }
         }
-        additionalSpellCostService.extractAndRemove(gameData, controllerId, runtimeCard, effects, false);
-        if (spellCastingService.checkModalSelection(gameData, controllerId, runtimeCard, effects,
+        AdditionalSpellCostService.takeCosts(effects);
+        if (castModes.checkModalSelection(gameData, controllerId, runtimeCard, effects,
                 modeEncoding.getAsInt(), castFromOwnHand, kicked).isPresent()) {
             return Optional.empty();
         }
-        int effectiveXValue = spellCastingService.prepareModalSpellCast(gameData, controllerId, runtimeCard, effects,
+        int effectiveXValue = castModes.prepareModalSpellCast(gameData, controllerId, runtimeCard, effects,
                 modeEncoding.getAsInt(), castFromOwnHand, kicked);
         return Optional.of(new PreparedModalCast(runtimeCard, effects, effectiveXValue));
     }
@@ -311,16 +311,12 @@ public class FreeCastChecks {
     }
 
     /**
-     * Whether a free cast can cast the modal {@code card} with its additional costs other than escalate: none of them
-     * comes beside escalate, and the caster could pay each now (CR 118.3, 601.2h). A spree or tiered cost is judged by
+     * Whether a free cast can cast the modal {@code card}, which has no escalate, with its additional costs: the caster
+     * could pay each now (CR 118.3, 601.2h). A spree or tiered cost is judged by
      * the modes it would be paid for ({@link #legalNextModeIndices}), and an optional cost that chooses every mode is
      * the modes step's own answer. Teamwork, always optional, never keeps it from being cast.
      */
-    private boolean modalCostsPayable(GameData gameData, UUID playerId, Card card, ChooseOneEffect modal,
-                                      AdditionalSpellCostService.ExtractedCosts costs) {
-        if (costs.hasEscalate()) {
-            return false;
-        }
+    private boolean modalCostsPayable(GameData gameData, UUID playerId, Card card) {
         List<CardEffect> otherCosts = new ArrayList<>(card.getCastingCosts());
         otherCosts.removeIf(FreeCastChecks::isModePricedCost);
         otherCosts.remove(CastPayability.optionalAllModesCost(card));
@@ -396,26 +392,22 @@ public class FreeCastChecks {
      * not a hand, so every card in the caster's hand can be discarded.
      */
     private int maxEscalateModes(GameData gameData, UUID playerId, Card card,
-                                 AdditionalSpellCostService.ExtractedCosts costs, ChooseOneEffect modal, Zone zone) {
-        if (costs.escalateCost().kind() == EscalateCost.Kind.ENTWINE) {
+                                 EscalateCost cost, ChooseOneEffect modal, Zone zone) {
+        if (cost.kind() == EscalateCost.Kind.ENTWINE) {
             int allModes = modal.options().size();
-            return allModes > modal.choicesRequired() && canPayEscalate(gameData, playerId, card, costs, allModes, zone)
+            return allModes > modal.choicesRequired() && canPayEscalate(gameData, playerId, card, cost, allModes, zone)
                     ? allModes : modal.choicesRequired();
         }
         int choicesMax = modal.choicesMax();
         int modes = 1;
-        while (modes < choicesMax && canPayEscalate(gameData, playerId, card, costs, modes + 1, zone)) {
+        while (modes < choicesMax && canPayEscalate(gameData, playerId, card, cost, modes + 1, zone)) {
             modes++;
         }
         return modes;
     }
 
     private boolean canPayEscalate(GameData gameData, UUID playerId, Card card,
-                                   AdditionalSpellCostService.ExtractedCosts costs, int modes, Zone zone) {
-        EscalateCost cost = costs.escalateCost();
-        if (cost == null) {
-            return false;
-        }
+                                   EscalateCost cost, int modes, Zone zone) {
         int payments = additionalSpellCostService.escalatePayments(card, cost, modes);
         if (cost.discards()) {
             return gameData.playerHands.getOrDefault(playerId, List.of()).size() >= payments;

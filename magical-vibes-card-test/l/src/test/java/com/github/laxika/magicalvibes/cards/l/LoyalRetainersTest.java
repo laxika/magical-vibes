@@ -81,7 +81,7 @@ class LoyalRetainersTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("requires a target");
+                .hasMessageContaining("Must choose exactly 1 target");
 
         harness.assertOnBattlefield(player1, "Loyal Retainers");
     }
@@ -98,7 +98,7 @@ class LoyalRetainersTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, 0, null, guanYu.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("allowed graveyard");
+                .hasMessageContaining("your graveyard");
         harness.assertOnBattlefield(player1, "Loyal Retainers");
     }
 

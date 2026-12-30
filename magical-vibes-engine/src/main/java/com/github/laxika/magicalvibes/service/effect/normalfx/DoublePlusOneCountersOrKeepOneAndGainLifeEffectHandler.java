@@ -60,11 +60,11 @@ public class DoublePlusOneCountersOrKeepOneAndGainLifeEffectHandler implements N
 
     private void doubleCounters(GameData gameData, StackEntry entry, Permanent source,
                                 int currentCounters, CardEffect effect) {
-        if (currentCounters <= 0 || gameQueryService.cantHaveCounters(gameData, source)) {
+        if (currentCounters <= 0 || gameQueryService.counterReplacements().cantHaveCounters(gameData, source)) {
             return;
         }
 
-        int placedCounters = currentCounters * (MaroGoneNutsSupport.apply(gameData, effect, 2) - 1);
+        int placedCounters = currentCounters * (MaroGoneNutsSupport.apply(gameQueryService, gameData, effect, 2) - 1);
         simultaneousCounterSupport.put(gameData, entry, List.of(new ChoiceContext.PlannedCounters(source.getId(),
                 CounterType.PLUS_ONE_PLUS_ONE, placedCounters, entry.getControllerId())));
     }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.q;
 
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.cards.v.VampireNoble;
@@ -19,7 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({QueensBayPaladin.class, VampireNoble.class, GrizzlyBears.class, DoublingSeason.class})
+@CardUsed({GrafdiggersCage.class, QueensBayPaladin.class, VampireNoble.class, GrizzlyBears.class, DoublingSeason.class})
 class QueensBayPaladinTest extends BaseCardTest {
 
     @Test
@@ -168,5 +169,23 @@ class QueensBayPaladinTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getId().equals(cardId))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    @DisplayName("If the card can't enter the battlefield, you still lose life equal to its mana value (CR 101.3)")
+    void losesLifeThoughTheCardCannotEnter() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card creature = new VampireNoble();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setLife(player1, 20);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        castPaladin();
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
+        harness.assertLife(player1, 17);
     }
 }

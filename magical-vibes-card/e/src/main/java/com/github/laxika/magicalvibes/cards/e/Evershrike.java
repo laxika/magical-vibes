@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardCouldEnchantPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 
 import java.util.List;
 
@@ -41,7 +41,7 @@ public class Evershrike extends Card {
                                 PutCardsOntoBattlefieldEffect.fromYourHand(
                                         new CardAllOfPredicate(List.of(
                                                 new CardCouldEnchantPredicate(Subjects.returnedThisResolution()),
-                                                new CardManaValueAtMostAmountPredicate(new XValue()))),
+                                                CardStatAmountPredicate.manaValueAtMost(new XValue()))),
                                         "an Aura card with mana value X or less",
                                         put -> put.attachedTo(Subjects.returnedThisResolution())),
                                 new ConditionalEffect(new NotCondition(HappenedThisWay.returned()),

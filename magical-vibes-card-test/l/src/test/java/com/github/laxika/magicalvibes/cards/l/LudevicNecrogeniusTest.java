@@ -62,7 +62,6 @@ class LudevicNecrogeniusTest extends BaseCardTest {
         addTransformMana(1);
 
         harness.activateAbility(player1, 0, 1, null);
-        harness.handleMultipleCardsChosen(player1, List.of(exiledCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(ludevic.isTransformed()).isTrue();
@@ -157,7 +156,6 @@ class LudevicNecrogeniusTest extends BaseCardTest {
         forceMainPhase();
         addTransformMana(1);
         harness.activateAbility(player1, 0, 1, null);
-        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(ludevic.isTransformed()).isFalse();
@@ -187,7 +185,6 @@ class LudevicNecrogeniusTest extends BaseCardTest {
         forceMainPhase();
         addTransformMana(1);
         harness.activateAbility(player1, 0, 1, null);
-        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
         int transformationSequence = ludevic.getTransformationSequence();
 

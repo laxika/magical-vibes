@@ -2,11 +2,16 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -214,6 +219,32 @@ class ShareTheSpoilsTest extends BaseCardTest {
         harness.castFromExile(player1, spell.getId());
         resolveAllTriggers();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A card exiled with it that another effect casts as it resolves doesn't use the turn's permission")
+    void castByAResolvingEffectDoesNotUseThePermission() {
+        GrizzlyBears castByEffect = new GrizzlyBears();
+        GrizzlyBears stillExiled = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(castByEffect, new Forest()));
+        harness.setLibrary(player2, List.of(stillExiled));
+        harness.castFromHand(player1, new ShareTheSpoils(), "{1}{R}");
+        resolveAllTriggers();
+        prepareMainPhase(player1);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        SpellCastingService casting = harness.getSpellCastingService();
+
+        harness.inMutationScope(() -> casting.castDuringResolution(gd, player1,
+                CastRequest.forCard(castByEffect.getId()).build(), casting.resolutionSource(gd, player1.getId(),
+                        castByEffect.getId(), new CastSource.ResolutionCast(false, false,
+                                GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST))));
+
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(castByEffect);
+        resolveAllTriggers();
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castFromExile(player1, stillExiled.getId());
+        assertThat(gd.findExiledCard(stillExiled.getId())).isNull();
     }
 
     private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {

@@ -84,13 +84,16 @@ public class LandPlayLegality {
     }
 
     /**
-     * Whether {@code pool} pays what {@code candidate} costs to play from its zone: nothing for an exiled land a
-     * permission lets be played without paying its mana cost, else that mana cost ({@link #canPayPlayCost}).
+     * Whether {@code pool} pays what {@code candidate} costs to play from its zone: nothing for an exiled land or a
+     * library's top card a permission lets be played without paying its mana cost, else that mana cost
+     * ({@link #canPayPlayCost}).
      */
     private boolean playCostPayable(GameData gameData, CastCandidate candidate, ManaPool pool) {
         return gameData.manaCostOf(candidate.face()) == null
                 || candidate.zone() == Zone.EXILE && castingPermissionService.exileCastIsFree(gameData,
                 candidate.playerId(), candidate.face().getId(), candidate.face())
+                || candidate.zone() == Zone.LIBRARY && castingPermissionService.hasLibraryTopCardFreePlayPermission(
+                gameData, candidate.playerId(), candidate.face())
                 || canPayPlayCost(gameData, candidate.playerId(), candidate.face(), pool);
     }
 

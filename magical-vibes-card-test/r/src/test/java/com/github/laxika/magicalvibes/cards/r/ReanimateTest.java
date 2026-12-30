@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.c.CanopySpider;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.model.Card;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Reanimate.class, CanopySpider.class, DarkRitual.class})
+@CardUsed({GrafdiggersCage.class, GrizzlyBears.class, Reanimate.class, CanopySpider.class, DarkRitual.class})
 class ReanimateTest extends BaseCardTest {
 
     @Test
@@ -133,5 +135,23 @@ class ReanimateTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(other);
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("If the card can't enter the battlefield, you still lose life equal to its mana value (CR 101.3)")
+    void losesLifeThoughTheCardCannotEnter() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new Reanimate()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.setLife(player1, 20);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castAndResolveSorcery(player1, 0, creature.getId());
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
+        harness.assertLife(player1, 18);
     }
 }

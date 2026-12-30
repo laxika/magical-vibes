@@ -77,7 +77,7 @@ class AlienSymbiosisTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must discard exactly 1");
+                .hasMessageContaining("Must discard a card");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
     }
 

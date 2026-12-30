@@ -19,7 +19,7 @@ import java.util.stream.IntStream;
 
 /**
  * Begins the choice to perpetually grant blitz to a creature card in hand without blitz: none of its alternative costs
- * ({@code GameQueryService.handAlternativeCosts}: printed, perpetually gained or granted by a permanent) is blitz.
+ * ({@code CastGrants.handAlternativeCosts}: printed, perpetually gained or granted by a permanent) is blitz.
  */
 @Component
 @RequiredArgsConstructor
@@ -53,7 +53,7 @@ public class ChooseCardFromHandAndApplyPerpetualBlitzEffectHandler implements No
     private boolean isEligible(GameData gameData, StackEntry entry, Card card) {
         return gameQueryService.cardHasType(card, CardType.CREATURE, gameData)
                 && gameData.baseManaCostOf(card) != null
-                && gameQueryService.handAlternativeCosts(gameData, entry.getControllerId(), card, null).stream()
+                && gameQueryService.castGrants().handAlternativeCosts(gameData, entry.getControllerId(), card, null).stream()
                         .noneMatch(cost -> cost.cast().blitz());
     }
 }

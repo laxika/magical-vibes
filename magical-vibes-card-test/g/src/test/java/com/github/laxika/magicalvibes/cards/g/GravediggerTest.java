@@ -154,7 +154,7 @@ class GravediggerTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Trained Armodon");
         assertThat(gd.gameLog)
                 .extracting(GameLogEntry::plainText)
-                .contains("Alice returns Trained Armodon from graveyard to hand.");
+                .contains("Alice puts Trained Armodon from their graveyard into their hand.");
     }
 
     @Test

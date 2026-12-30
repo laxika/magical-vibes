@@ -58,7 +58,7 @@ public class ReturnEnchantedCreatureAndReattachAuraOnDeathEffectHandler implemen
             UUID creatureOwnerId = gameQueryService.findGraveyardOwnerById(gameData, creatureCard.getId());
             permanentRemovalService.removeCardFromGraveyardById(gameData, creatureCard.getId());
             Permanent returned = graveyardReturnSupport.putCardOntoBattlefield(
-                    gameData, creatureOwnerId, creatureCard, null, null, false, false, null);
+                    gameData, creatureOwnerId, creatureCard, false, null);
             if (returnedCreature == null) {
                 returnedCreature = returned;
             }

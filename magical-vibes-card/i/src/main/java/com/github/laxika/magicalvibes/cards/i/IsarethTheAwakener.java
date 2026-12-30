@@ -4,14 +4,15 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect.Resource;
+import com.github.laxika.magicalvibes.model.effect.ExileIfItWouldLeaveEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsEventValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -28,16 +29,13 @@ public class IsarethTheAwakener extends Card {
                 new MayEffect(SequenceEffect.of(
                         EachPlayerPaysAnyManaEffect.byYou(Resource.X_MANA),
                         QueueReflexiveAbilityEffect.withEventValue(
-                                ReturnCardFromGraveyardEffect.builder()
-                                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                        .filter(new CardAllOfPredicate(List.of(
-                                                new CardTypePredicate(CardType.CREATURE),
-                                                new CardManaValueEqualsEventValuePredicate())))
-                                        .targetGraveyard(true)
-                                        .enterWithCounter(CounterType.CORPSE)
-                                        .enterWithCounterCount(1)
-                                        .exileIfLeavesBattlefield(true)
-                                        .build(),
+                                SequenceEffect.of(
+                                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(
+                                                new CardAllOfPredicate(List.of(
+                                                        new CardTypePredicate(CardType.CREATURE),
+                                                        new CardManaValueEqualsEventValuePredicate())))
+                                                .withCounters(CounterType.CORPSE, 1),
+                                        new ExileIfItWouldLeaveEffect(Subjects.returned())),
                                 AmountThisWay.manaPaid())),
                         "Pay {X} to return a creature card with mana value X from your graveyard?"));
     }

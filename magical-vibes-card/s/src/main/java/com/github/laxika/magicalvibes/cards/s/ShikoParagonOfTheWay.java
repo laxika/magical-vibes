@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -27,13 +26,11 @@ public class ShikoParagonOfTheWay extends Card {
         CardPredicate nonlandManaValueAtMostThree = new CardAllOfPredicate(List.of(
                 new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
                 new CardMaxManaValuePredicate(3)));
-        GraveyardSearchScope ownGraveyard = GraveyardSearchScope.CONTROLLERS_GRAVEYARD;
 
-        target(new GraveyardCardPredicateTargetFilter(nonlandManaValueAtMostThree, ownGraveyard))
-                .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        SequenceEffect.of(
-                                ExileCardsEffect.cards(Subjects.targetCard(nonlandManaValueAtMostThree,
-                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
-                                CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))));
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                SequenceEffect.of(
+                        ExileCardsEffect.cards(Subjects.targetCard(nonlandManaValueAtMostThree,
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
+                        CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))));
     }
 }

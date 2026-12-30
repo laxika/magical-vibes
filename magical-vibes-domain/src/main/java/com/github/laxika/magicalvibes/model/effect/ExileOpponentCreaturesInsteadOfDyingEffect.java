@@ -20,7 +20,7 @@ public record ExileOpponentCreaturesInsteadOfDyingEffect(boolean nontokenOnly, b
                                                          CardEffect whenExiledEffect,
                                                          boolean trackWithSource,
                                                          int lifeGainOnExile)
-        implements CardEffect {
+        implements PermanentMoveReplacementEffect {
 
     public ExileOpponentCreaturesInsteadOfDyingEffect(boolean nontokenOnly, boolean addIceCounter) {
         this(nontokenOnly, addIceCounter, null, false, 0);

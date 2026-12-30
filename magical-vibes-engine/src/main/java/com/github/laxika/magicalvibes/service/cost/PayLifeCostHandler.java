@@ -5,9 +5,11 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -63,7 +65,7 @@ public class PayLifeCostHandler implements CostHandler<PayLifeCost> {
 
     @Override
     public boolean canPay(CostContext context, PayLifeCost cost, int xValue) {
-        return canPay(context, cost, xValue, false);
+        return canPay(context, cost, xValue, forManaAbility(context));
     }
 
     /**
@@ -81,7 +83,13 @@ public class PayLifeCostHandler implements CostHandler<PayLifeCost> {
 
     @Override
     public Optional<GameText> check(CostContext context, PayLifeCost cost, int xValue, CostObjects objects) {
-        return check(context, cost, xValue, false);
+        return check(context, cost, xValue, forManaAbility(context));
+    }
+
+    /** Whether the cost is a mana ability's, or a special action's that is written as an ability (CR 605.1a, 116.2). */
+    private static boolean forManaAbility(CostContext context) {
+        return context.ability() != null && (AbilityActivationService.isManaAbility(context.ability())
+                || context.ability().isSpecialAction());
     }
 
     /** {@link #check(CostContext, PayLifeCost, int, CostObjects)} for a mana ability's cost when {@code manaAbility}. */
@@ -117,6 +125,15 @@ public class PayLifeCostHandler implements CostHandler<PayLifeCost> {
             return Optional.of(GameText.plain("Not enough life to pay " + amount + " life (have " + life + ")"));
         }
         return Optional.empty();
+    }
+
+    /** An X as large as the payer's life, none when they can't pay life (CR 119.4, 119.8). */
+    @Override
+    public Optional<XBounds> xBounds(CostContext context, PayLifeCost cost, CostObjects free) {
+        return cost.amount() instanceof XValue
+                ? Optional.of(new XBounds(0, gameQueryService.canPayLifeForCosts(context.gameData(), context.payerId())
+                ? Math.max(0, context.gameData().getLife(context.payerId())) : 0, true))
+                : Optional.empty();
     }
 
     @Override

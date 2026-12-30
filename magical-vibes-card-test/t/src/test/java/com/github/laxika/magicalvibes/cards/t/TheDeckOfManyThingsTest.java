@@ -80,9 +80,6 @@ class TheDeckOfManyThingsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        harness.handleGraveyardCardChosen(player1, 0);
-
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() == returnedCard)
                 .findFirst()
@@ -178,7 +175,6 @@ class TheDeckOfManyThingsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         harness.setHand(player1, List.of(new TurnToFrog()));
         harness.addMana(player1, ManaColor.BLUE, 1);

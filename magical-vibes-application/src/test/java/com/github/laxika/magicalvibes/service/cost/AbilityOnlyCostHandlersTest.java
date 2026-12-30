@@ -278,11 +278,11 @@ class AbilityOnlyCostHandlersTest extends BaseCardTest {
                     false, false);
             CraftMaterialCostHandler craft = (CraftMaterialCostHandler) handler(cost);
 
-            assertThat(craft.candidateCards(activation(source), cost)).extracting(Card::getName)
+            assertThat(craft.mixedCandidates(activation(source), cost)).extracting(Card::getName)
                     .containsExactly("Ornithopter", "Juggernaut");
 
             PaidCost paid = pay(cost, activation(source), 0,
-                    craft.materialsNamed(activation(source), List.of(ornithopter.getCard().getId(), juggernaut.getId())));
+                    new CostObjects(List.of(ornithopter.getId()), List.of(), List.of(juggernaut)));
 
             assertThat(paid.cards()).extracting(Card::getName).containsExactlyInAnyOrder("Ornithopter", "Juggernaut");
             assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -298,8 +298,8 @@ class AbilityOnlyCostHandlersTest extends BaseCardTest {
                     false, false);
 
             assertThat(handler(cost).canPay(activation(source), cost, 0)).isFalse();
-            assertThat(((CraftMaterialCostHandler) handler(cost)).cannotPayMessage(cost))
-                    .isEqualTo("Must have at least 2 artifacts to exile as craft materials");
+            assertThat(handler(cost).cannotPay(activation(source), cost, 0).map(GameText::renderPublic))
+                    .contains("Must have at least 2 artifacts to exile as craft materials");
         }
     }
 }

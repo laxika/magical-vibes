@@ -19,7 +19,7 @@ import java.util.UUID;
 
 /**
  * The question of a cast stopped before paying anything that the active interaction asks: {@code cast} the stopped
- * cast, {@code step} what is asked (a {@link CastStep} name, or {@link #COUNTER_TYPE}, {@link #COUNTER_ORDER}, {@link #TARGET_GROUP},
+ * cast, {@code step} what is asked (a {@link CastStep} name, or {@link #COUNTER_TYPE}, {@link #COUNTER_ORDER},
  * {@link #ALTERNATIVE_COST}, {@link #COST_OBJECT}, {@link #GRAVEYARD_TARGETS} or {@link #DEATH_REPLACEMENT} for a question a cast stops for outside
  * its steps), and {@code cancellable} whether its caster may give the cast up now ({@link CastSessionService#cancel}):
  * not a cast an effect makes them make if able ({@link CastSource.ResolutionCast#mustCast}), nor one asking another
@@ -32,8 +32,6 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
     public static final String COUNTER_TYPE = "COUNTER_TYPE";
     /** The order of the replacements of the counters an additional cost puts (CR 616.1). */
     public static final String COUNTER_ORDER = "COUNTER_ORDER";
-    /** Which "up to one target [quality] card" a graveyard card that fits several is chosen for (CR 601.2c). */
-    public static final String TARGET_GROUP = "TARGET_GROUP";
     /** Which cost a cast an effect makes while it resolves pays (CR 601.2b, 118.9a). */
     public static final String ALTERNATIVE_COST = "ALTERNATIVE_COST";
     /** The object a single sacrifice, discard or behold the cast leaves unnamed takes (CR 601.2b). */
@@ -81,7 +79,7 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
 
     private static StoppedCastQuestion of(GameData.SpellCastReplay cast, String step) {
         CastSource source = cast.castSource();
-        boolean mustCast = source != null && source.resolution() != null && source.resolution().mustCast();
+        boolean mustCast = source.resolution() != null && source.resolution().mustCast();
         return new StoppedCastQuestion(cast, step, !mustCast);
     }
 
@@ -92,7 +90,6 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
                     new StoppedCastQuestion(step.cast(), step.step().name(), false);
             case ChoiceContext.CastStepChoice step -> of(step.cast(), step.step().name());
             case ChoiceContext.CastCounterTypeChoice counter -> of(counter.cast(), COUNTER_TYPE);
-            case ChoiceContext.CastTargetGroupChoice group -> of(group.cast(), TARGET_GROUP);
             case ChoiceContext.PlannedCountersOrder order
                     when order.then() instanceof ChoiceContext.AfterPlannedCounters.CastCost cost ->
                     of(cost.cast(), COUNTER_ORDER);
@@ -135,7 +132,7 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
             face = SpellFace.PROTOTYPED;
         } else if (card.isModalDoubleFaced() && request.xValue() == 1) {
             face = SpellFace.BACK_FACE;
-        } else if (cast.castSource() != null && cast.castSource().resolution() != null
+        } else if (cast.castSource().resolution() != null
                 && cast.castSource().resolution().castsTransformed()) {
             face = SpellFace.TRANSFORMED;
         }

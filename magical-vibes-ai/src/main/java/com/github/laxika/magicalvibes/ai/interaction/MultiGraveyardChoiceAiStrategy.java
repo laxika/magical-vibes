@@ -77,6 +77,12 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         if (allowsAtMostOnePerGraveyard(spellTargets)) {
             validIds = firstCardOfEachGraveyard(validIds, ctx);
         }
+        if (spellTargets != null && interaction.maxCount() == 1) {
+            // The one target card of a spell: the most expensive.
+            validIds = validIds.stream().sorted(Comparator.comparingInt((UUID id) ->
+                    ctx.gameData().manaValueOf(ctx.gameQueryService().findCardInGraveyardById(ctx.gameData(), id)))
+                    .reversed()).toList();
+        }
         return chooseCards(validIds, interaction, ctx);
     }
 
@@ -107,10 +113,11 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             case null, default -> {
             }
         }
-        MultiTargetConstraint constraint = spellTargets == null ? null
-                : spellTargets.spell().card().getMultiTargetConstraint();
-        boolean differentManaValues = constraint == MultiTargetConstraint.DIFFERENT_MANA_VALUES;
-        boolean differentNames = constraint == MultiTargetConstraint.DIFFERENT_NAMES;
+        TriggerGraveyardTargets triggerTargets = triggerTargets(interaction);
+        Together together = spellTargets != null ? spellTargets.asked().group().together()
+                : triggerTargets == null ? null : triggerTargets.together();
+        boolean differentManaValues = together instanceof Together.WithDifferentManaValues;
+        boolean differentNames = together instanceof Together.WithDifferentNames;
         if (!differentManaValues && !differentNames) {
             return applyMaximumTotals(allDifferent(mostValuableFirst(validIds, interaction, ctx), interaction, ctx),
                     interaction, ctx);
@@ -330,12 +337,17 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         return List.of();
     }
 
+    /** The graveyard cards a triggered ability going on the stack asks for with {@code interaction}, or {@code null}. */
+    private static TriggerGraveyardTargets triggerTargets(PendingInteraction.MultiGraveyardChoice interaction) {
+        return interaction.triggerRecord() == null ? null
+                : TriggerTargetLegality.nextInstructionOf(interaction.triggerRecord()).graveyardCards();
+    }
+
     /** Whether the cards, targets of a triggered ability or of a spell, must all come from one graveyard. */
     private static boolean fromSingleGraveyard(PendingInteraction.MultiGraveyardChoice interaction,
                                                SpellTargets spellTargets) {
         if (interaction.triggerRecord() != null) {
-            TriggerGraveyardTargets targets =
-                    TriggerTargetLegality.nextInstructionOf(interaction.triggerRecord()).graveyardCards();
+            TriggerGraveyardTargets targets = triggerTargets(interaction);
             return targets != null && targets.singleGraveyard();
         }
         return spellTargets != null && spellTargets.asked().group().singleGraveyard();

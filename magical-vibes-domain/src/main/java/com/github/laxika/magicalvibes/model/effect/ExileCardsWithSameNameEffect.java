@@ -128,10 +128,12 @@ public record ExileCardsWithSameNameEffect(PermanentSubject permanents, CardSubj
     }
 
     @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(cards);
+    }
+
+    @Override
     public TargetSpec targetSpec() {
-        if (cards instanceof CardSubject.TargetCard target) {
-            return target.targetSpec();
-        }
         if (permanents == null && cards == null && searched.declaresTarget()) {
             return TargetSpec.benign(TargetPredicates.player());
         }

@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.condition.GiantWizardOrSpellDealtDamageToTargetThisTurn;
 import com.github.laxika.magicalvibes.model.condition.TargetCondition;
-import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardManaValueAtLeast;
-import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardManaValueAtMost;
 import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardManaValueEqualsStepAmount;
 import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardMatches;
 import com.github.laxika.magicalvibes.model.condition.TargetManaValueAtMostControllerGraveyardCount;
@@ -127,10 +125,6 @@ final class TargetConditionEvaluator {
             }
             case TargetManaValueAtMostControllerGraveyardCount ignored ->
                     targetManaValueAtMostControllerGraveyardCount(gameData, ctx);
-            case TargetGraveyardCardManaValueAtMost c ->
-                    targetGraveyardCardManaValueAtMost(gameData, ctx, c.maxManaValue());
-            case TargetGraveyardCardManaValueAtLeast c ->
-                    targetGraveyardCardManaValueAtLeast(gameData, ctx, c.minManaValue());
             case TargetGraveyardCardMatches c -> targetGraveyardCardMatches(gameData, ctx, c);
             case TargetGraveyardCardManaValueEqualsStepAmount c ->
                     targetGraveyardCardManaValueEqualsStepAmount(gameData, ctx, c.kind());
@@ -408,13 +402,6 @@ final class TargetConditionEvaluator {
         return gameQueryService.getPermanentManaValue(gameData, target) <= graveyardSize;
     }
 
-    private boolean targetGraveyardCardManaValueAtMost(GameData gameData, ConditionContext ctx, int maxManaValue) {
-        Card target = ctx.targetId() == null
-                ? null
-                : gameQueryService.findCardInGraveyardById(gameData, ctx.targetId());
-        return target != null && gameData.manaValueOf(target) <= maxManaValue;
-    }
-
     /**
      * The graveyard target of the resolving entry whose step results {@code ctx} reads: its target, or the one card a
      * triggered ability targets in a graveyard (kept among its target cards), compared with the step's amount.
@@ -437,19 +424,14 @@ final class TargetConditionEvaluator {
 
     private boolean targetGraveyardCardMatches(GameData gameData, ConditionContext ctx,
                                                TargetGraveyardCardMatches condition) {
-        Card target = ctx.targetId() == null
-                ? null
-                : gameQueryService.findCardInGraveyardById(gameData, ctx.targetId());
+        // The card of a target group is among the entry's target cards, whatever else it targets.
+        StackEntry resolving = ctx.resolvingEntry();
+        UUID targetId = resolving != null && resolving.getTargetCardIds().size() == 1
+                ? resolving.getTargetCardIds().getFirst() : ctx.targetId();
+        Card target = targetId == null ? null : gameQueryService.findCardInGraveyardById(gameData, targetId);
         UUID sourceCardId = ctx.sourceCard() != null ? ctx.sourceCard().getId() : null;
         return target != null && predicateEvaluationService.matchesCardPredicate(
-                target, condition.filter(), sourceCardId, gameData, ctx.controllerId());
-    }
-
-    private boolean targetGraveyardCardManaValueAtLeast(GameData gameData, ConditionContext ctx, int minManaValue) {
-        Card target = ctx.targetId() == null
-                ? null
-                : gameQueryService.findCardInGraveyardById(gameData, ctx.targetId());
-        return target != null && gameData.manaValueOf(target) >= minManaValue;
+                target, conditions.boundCardFilter(gameData, ctx, condition.filter()), sourceCardId, gameData, ctx.controllerId());
     }
 
     /** The context's target player, or the controller of the targeted permanent; {@code null} when there is none. */

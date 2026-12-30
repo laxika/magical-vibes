@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -52,7 +52,7 @@ class NurglesConscriptionTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("creature card");
+                .hasMessageContaining("Not enough matching cards in an opponent's graveyard");
     }
 
     @Test
@@ -63,12 +63,13 @@ class NurglesConscriptionTest extends BaseCardTest {
         Card ownCreature = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(creature, otherCard));
         harness.setGraveyard(player1, List.of(ownCreature));
-        Card spell = new NurglesConscription();
+        harness.setHand(player1, List.of(new NurglesConscription()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
 
-        ValidTargetsResponse response = harness.getValidTargetService()
-                .computeValidTargetsForSpell(gd, spell, player1.getId(), List.of());
+        harness.castInstant(player1, 0);
 
-        assertThat(response.validGraveyardCardIds()).containsExactly(creature.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(creature.getId());
     }
 
     @Test

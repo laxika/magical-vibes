@@ -3,8 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -23,7 +22,7 @@ public class SheoldredWhisperingOne extends Card {
 
     public SheoldredWhisperingOne() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                ReturnCardFromGraveyardEffect.builder().destination(GraveyardChoiceDestination.BATTLEFIELD).filter(new CardTypePredicate(CardType.CREATURE)).targetGraveyard(true).build());
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardTypePredicate(CardType.CREATURE)));
         addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT), new SacrificePermanentsEffect(
                 1, new PermanentIsCreaturePredicate(), Subjects.targetPlayer()));
     }

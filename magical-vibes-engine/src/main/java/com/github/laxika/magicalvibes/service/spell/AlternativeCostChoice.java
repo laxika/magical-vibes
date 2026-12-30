@@ -38,7 +38,7 @@ import java.util.UUID;
  */
 record AlternativeCostChoice(HandAlternativeCost chosenAlternativeCost,
                              HandAlternativeCost.Source chosenAlternativeCostSource,
-                             SpellCastingService.AlternativeCostObjects alternativeObjects,
+                             CastCostPayment.AlternativeCostObjects alternativeObjects,
                              List<UUID> alternateCostSacrificePermanentIds, boolean payingUnprintedAlternativeCost,
                              boolean choosingBattlefieldAlternativeCost, boolean readsCardPrintedAlternativeCost,
                              boolean usingBestowCost, boolean usingGrantedBlitz,

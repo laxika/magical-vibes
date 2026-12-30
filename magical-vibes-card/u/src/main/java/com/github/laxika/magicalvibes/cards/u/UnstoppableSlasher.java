@@ -3,16 +3,13 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.TargetPlayerLifeTotal;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -27,6 +24,8 @@ public class UnstoppableSlasher extends Card {
         addTrigger(Triggers.dies(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.ANY))),
-                ReturnCardFromGraveyardEffect.builder() .destination(GraveyardChoiceDestination.BATTLEFIELD) .filter(new CardIsSelfPredicate()) .source(GraveyardSearchScope.ALL_GRAVEYARDS) .returnAll(true) .underOwnersControl(true) .enterTapped(true) .enterWithCounter(CounterType.STUN) .enterWithCounterCount(2) .build());
+                new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard())
+                        .enteringTapped()
+                        .withCounters(CounterType.STUN, 2));
     }
 }

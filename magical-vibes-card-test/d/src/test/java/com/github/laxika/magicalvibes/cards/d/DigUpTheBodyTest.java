@@ -37,9 +37,8 @@ class DigUpTheBodyTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(
                 creatureAlreadyInGraveyard, milledOne, milledTwo);
-        harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creatureAlreadyInGraveyard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(milledOne, milledTwo, spell);
@@ -48,7 +47,7 @@ class DigUpTheBodyTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the return still mills two cards")
     void decliningReturnStillMills() {
-        Card milledOne = new Forest();
+        Card milledOne = new BackupAgent();
         Card milledTwo = new Forest();
         Card spell = new DigUpTheBody();
         harness.setLibrary(player1, List.of(milledOne, milledTwo));
@@ -56,7 +55,7 @@ class DigUpTheBodyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.castAndResolveInstant(player1, 0);
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(milledOne, milledTwo, spell);
@@ -78,9 +77,9 @@ class DigUpTheBodyTest extends BaseCardTest {
         harness.castInstantWithSacrifice(player1, 0, null, casualtyCreature.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(
@@ -102,12 +101,11 @@ class DigUpTheBodyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.castAndResolveInstant(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.GraveyardChoice.class,
-                        choice -> assertThat(choice.validIndices()).containsExactly(1));
-        harness.handleGraveyardCardChosen(player1, 1);
+                .isInstanceOfSatisfying(PendingInteraction.MultiGraveyardChoice.class,
+                        choice -> assertThat(choice.validCardIds()).containsExactly(creature.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land, spell);
@@ -124,8 +122,7 @@ class DigUpTheBodyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.castAndResolveInstant(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
@@ -143,8 +140,7 @@ class DigUpTheBodyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.castAndResolveInstant(player1, 0);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
@@ -156,7 +152,7 @@ class DigUpTheBodyTest extends BaseCardTest {
         Permanent casualtyCreature = addCreatureReady(player1, new BackupAgent());
         Card first = new Forest();
         Card second = new Forest();
-        Card third = new Forest();
+        Card third = new BackupAgent();
         Card fourth = new Forest();
         Card spell = new DigUpTheBody();
         harness.setLibrary(player1, List.of(first, second, third, fourth));
@@ -167,15 +163,14 @@ class DigUpTheBodyTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(casualtyCreature.getCard());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(casualtyCreature.getCard());
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third, fourth);
 
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second, third, fourth, spell);

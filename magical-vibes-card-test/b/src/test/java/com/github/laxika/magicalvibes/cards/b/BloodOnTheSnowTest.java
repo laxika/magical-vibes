@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.t.TyvarKell;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BloodOnTheSnow.class, GrizzlyBears.class, GloriousAnthem.class,
         LlanowarElves.class, HillGiant.class, TyvarKell.class, Ornithopter.class})
@@ -40,9 +42,6 @@ class BloodOnTheSnowTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(eligible));
 
         harness.assertOnBattlefield(player1, "Glorious Anthem");
         harness.assertOnBattlefield(player1, "Llanowar Elves");
@@ -80,10 +79,7 @@ class BloodOnTheSnowTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 1);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(eligible));
-
+        harness.handleMultipleCardsChosen(player1, List.of(eligible.getId()));
         harness.assertOnBattlefield(player1, "Tyvar Kell");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Tyvar Kell");
@@ -92,16 +88,25 @@ class BloodOnTheSnowTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature it just destroyed is among the cards of which one has to be returned")
     void canReturnCreatureJustDestroyedWithoutGraveyardTargetAtCasting() {
         GrizzlyBears creature = new GrizzlyBears();
         Permanent original = harness.addToBattlefieldAndReturn(player1, creature);
         harness.addToBattlefield(player2, new GrizzlyBears());
+        Card other = new LlanowarElves();
+        harness.setGraveyard(player1, List.of(other));
         harness.setHand(player1, List.of(new BloodOnTheSnow()));
         addBloodMana(2);
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(creature));
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(other.getId(), creature.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.assertInGraveyard(player1, "Llanowar Elves");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -119,7 +124,7 @@ class BloodOnTheSnowTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(eligible));
+        harness.handleMultipleCardsChosen(player1, List.of(eligible.getId()));
         harness.assertOnBattlefield(player1, "Tyvar Kell");
         harness.assertOnBattlefield(player2, "Tyvar Kell");
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -134,7 +139,6 @@ class BloodOnTheSnowTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 1);
 
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(eligible));
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
     }
@@ -148,7 +152,6 @@ class BloodOnTheSnowTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 1);
 
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(planeswalker));
         harness.assertOnBattlefield(player1, "Tyvar Kell");
         harness.assertNotInGraveyard(player1, "Tyvar Kell");
     }
@@ -162,9 +165,6 @@ class BloodOnTheSnowTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.GraveyardChoice choice = (PendingInteraction.GraveyardChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
         harness.assertOnBattlefield(player1, "Ornithopter");
         harness.assertInGraveyard(player1, "Llanowar Elves");
         harness.assertInGraveyard(player1, "Glorious Anthem");
@@ -183,9 +183,6 @@ class BloodOnTheSnowTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.GraveyardChoice choice = (PendingInteraction.GraveyardChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
         harness.assertOnBattlefield(player1, "Hill Giant");
         harness.assertInGraveyard(player1, "Glorious Anthem");
         harness.assertInGraveyard(player2, "Llanowar Elves");

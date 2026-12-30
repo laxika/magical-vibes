@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
@@ -111,13 +112,12 @@ public class CastPayability {
     public static List<CostEffect> nonManaKickerCosts(KickerEffect kicker) {
         List<CostEffect> costs = new ArrayList<>();
         if (kicker.hasSacrificeCost()) {
-            costs.add(kicker.sacrificeCount() > 1
-                    ? SacrificePermanentCost.of(kicker.sacrificeCount(), kicker.sacrificePredicate(),
-                    kicker.sacrificeDescription())
-                    : new SacrificePermanentCost(kicker.sacrificePredicate(), kicker.sacrificeDescription()));
+            costs.add(SacrificePermanentCost.of(Math.max(1, kicker.sacrificeCount()), kicker.sacrificePredicate(),
+                    kicker.sacrificeDescription()));
         }
         if (kicker.hasTapCost()) {
-            costs.add(new TapMultiplePermanentsCost(1, kicker.tapPredicate()));
+            costs.add(new TapMultiplePermanentsCost(1, kicker.tapPredicate())
+                    .withDescription(kicker.tapDescription()));
         }
         if (kicker.hasReturnCost()) {
             costs.add(ReturnPermanentToHandCost.youControl(kicker.returnPredicate(), kicker.returnDescription()));
@@ -136,18 +136,17 @@ public class CastPayability {
 
     /**
      * {@code buyback}'s costs other than its mana, as the additional costs a spell cast with buyback pays (CR 702.27a):
-     * its sacrifice, its discards (a random discard needs as many cards) and its life.
+     * its sacrifice, its discards, chosen or random, and its life.
      */
     public static List<CostEffect> nonManaBuybackCosts(BuybackEffect buyback) {
         List<CostEffect> costs = new ArrayList<>();
         if (buyback.hasSacrificeCost()) {
-            costs.add(buyback.sacrificeCount() > 1
-                    ? SacrificePermanentCost.of(buyback.sacrificeCount(), buyback.sacrificePredicate(),
-                    buyback.sacrificeDescription())
-                    : new SacrificePermanentCost(buyback.sacrificePredicate(), buyback.sacrificeDescription()));
+            costs.add(SacrificePermanentCost.of(buyback.sacrificeCount(), buyback.sacrificePredicate(),
+                    buyback.sacrificeDescription()));
         }
         if (buyback.hasDiscardCost()) {
-            costs.add(new DiscardCardTypeCost(null, "card", buyback.discardCount()));
+            costs.add(buyback.hasRandomDiscardCost() ? new DiscardRandomCardCost(buyback.discardCount())
+                    : new DiscardCardTypeCost(null, null, buyback.discardCount()));
         }
         if (buyback.hasLifeCost()) {
             costs.add(buyback.lifeCost());
@@ -164,18 +163,21 @@ public class CastPayability {
         if (buyback.hasManaCost()) {
             parts.add(buyback.cost());
         }
-        if (buyback.hasLifeCost()) {
-            parts.add(AdditionalSpellCostService.alternativeWords(buyback.lifeCost()));
-        }
-        if (buyback.hasSacrificeCost()) {
-            parts.add("sacrifice " + buyback.sacrificeDescription());
-        }
-        if (buyback.hasDiscardCost()) {
-            int count = buyback.discardCount();
-            parts.add((count == 1 ? "discard a card" : "discard " + count + " cards")
-                    + (buyback.hasRandomDiscardCost() ? " at random" : ""));
-        }
+        nonManaBuybackCosts(buyback).forEach(cost -> parts.add(words(cost)));
         return String.join(", ", parts);
+    }
+
+    /** {@code cost}, one of a kicker's or a buyback's, in words. */
+    private static String words(CostEffect cost) {
+        return switch (cost) {
+            case SacrificePermanentCost sacrifice -> "sacrifice " + sacrifice.exactPhrase();
+            case TapMultiplePermanentsCost tap -> "tap " + tap.phrase(tap.fixedCount());
+            case ReturnPermanentToHandCost toHand -> "return " + toHand.phrase() + " to its owner's hand";
+            case DiscardCardTypeCost discard -> "discard " + discard.cardPhrase();
+            case DiscardRandomCardCost random -> "discard " + (random.count() == 1 ? "a card"
+                    : random.count() + " cards") + " at random";
+            default -> AdditionalSpellCostService.alternativeWords(cost);
+        };
     }
 
     /**
@@ -196,15 +198,7 @@ public class CastPayability {
         if (kicker.hasManaCost()) {
             parts.add(mana);
         }
-        for (CostEffect cost : nonManaKickerCosts(kicker)) {
-            parts.add(switch (cost) {
-                case SacrificePermanentCost sacrifice -> "sacrifice " + sacrifice.description();
-                case TapMultiplePermanentsCost ignored -> "tap " + kicker.tapDescription();
-                case ReturnPermanentToHandCost toHand -> "return " + toHand.description() + " to its owner's hand";
-                case DiscardCardTypeCost ignored -> "discard a " + kicker.discardDescription() + " card";
-                default -> AdditionalSpellCostService.alternativeWords(cost);
-            });
-        }
+        nonManaKickerCosts(kicker).forEach(cost -> parts.add(words(cost)));
         return String.join(", ", parts);
     }
 

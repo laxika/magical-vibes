@@ -64,6 +64,6 @@ public class PutTargetCardFromGraveyardOnTopOrBottomOfLibraryEffectHandler
                 ? GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY
                 : GraveyardChoiceDestination.BOTTOM_OF_OWNERS_LIBRARY;
         graveyardReturnSupport.moveCardToDestination(gameData, ownerId, targetCard, destination,
-                null, null, false);
+                false);
     }
 }

@@ -8,5 +8,5 @@ package com.github.laxika.magicalvibes.model.effect;
  * <p>This is a static effect. The source-control and
  * damage history conditions are judged when the creature would move to a graveyard.
  */
-public record ExileCreaturesDamagedByControlledSourceInsteadOfDyingEffect() implements CardEffect {
+public record ExileCreaturesDamagedByControlledSourceInsteadOfDyingEffect() implements PermanentMoveReplacementEffect {
 }

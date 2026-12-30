@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
@@ -52,6 +53,13 @@ public class RevealCardFromHandCostHandler implements CostHandler<RevealCardFrom
     }
 
     @Override
+    public Optional<CostQuestion> question(CostContext context, RevealCardFromHandCost cost, int xValue) {
+        return Optional.of(CostQuestion.between(cost.optional() ? 0 : 1, 1, candidates(context, cost, xValue),
+                cost.label() == null ? "a card" : CountWords.withArticle(cost.label() + " card"),
+                "to reveal from your hand"));
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, RevealCardFromHandCost cost, int xValue, CostObjects objects) {
         List<Card> chosen = objects.handCards();
         if (chosen.isEmpty() && cost.optional()) {
@@ -72,11 +80,22 @@ public class RevealCardFromHandCostHandler implements CostHandler<RevealCardFrom
         }
         GameData gameData = context.gameData();
         Card revealed = objects.handCards().getFirst();
-        gameLogService.append(gameData, context.endLogLine(GameLog.builder()
-                .text(context.payer().getUsername() + " reveals ").card(revealed).text(" from their hand")).build());
-        cardRevealService.revealToAllPlayers(gameData, context.payerId(), GameEventFact.RevealZone.HAND,
-                List.of(revealed));
+        reveal(context, List.of(revealed), cardRevealService, gameLogService);
         return new PaidCost(List.of(revealed), List.of(), xValueOf(gameData, cost, revealed));
+    }
+
+    /** Reveals {@code cards} of the payer's hand to every player as a cost's payment, each logged. */
+    static void reveal(CostContext context, List<Card> cards, CardRevealService cardRevealService,
+                       GameLogService gameLogService) {
+        if (cards.isEmpty()) {
+            return;
+        }
+        for (Card card : cards) {
+            gameLogService.append(context.gameData(), context.endLogLine(GameLog.builder()
+                    .text(context.payer().getUsername() + " reveals ").card(card).text(" from their hand")).build());
+        }
+        cardRevealService.revealToAllPlayers(context.gameData(), context.payerId(), GameEventFact.RevealZone.HAND,
+                cards);
     }
 
     private Integer xValueOf(GameData gameData, RevealCardFromHandCost cost, Card revealed) {

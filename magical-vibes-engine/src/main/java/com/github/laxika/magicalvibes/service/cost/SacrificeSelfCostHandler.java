@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Pays {@link SacrificeSelfCost}: the cost's source permanent ({@link CostContext#sourcePermanentId}), while it is
@@ -44,6 +45,21 @@ public class SacrificeSelfCostHandler implements CostHandler<SacrificeSelfCost> 
     public CostObjects candidates(CostContext context, SacrificeSelfCost cost, int xValue) {
         Permanent source = source(context);
         return source == null ? CostObjects.NONE : CostObjects.permanents(List.of(source.getId()));
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, SacrificeSelfCost cost, int xValue) {
+        Permanent source = context.sourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(context.gameData(), context.sourcePermanentId());
+        if (source != null && !gameQueryService.canSacrificePermanentForCosts(context.gameData(), source)) {
+            return Optional.of(GameText.plain("Players can't sacrifice this permanent to activate abilities"));
+        }
+        return check(context, cost, xValue, CostObjects.NONE);
+    }
+
+    @Override
+    public List<UUID> sacrificed(CostContext context, SacrificeSelfCost cost, CostObjects objects) {
+        return candidates(context, cost, 0).permanentIds();
     }
 
     @Override

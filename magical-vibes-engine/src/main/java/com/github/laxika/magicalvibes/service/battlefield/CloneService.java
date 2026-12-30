@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -218,7 +217,7 @@ public class CloneService {
     }
 
     public boolean prepareCloneReplacementEffect(GameData gameData, UUID controllerId, Card card, UUID targetId) {
-        return prepareCloneReplacementEffect(gameData, controllerId, card, targetId, 0, false);
+        return prepareCloneReplacementEffect(gameData, controllerId, card, targetId, 0);
     }
 
     public boolean prepareCloneReplacementEffect(GameData gameData, UUID controllerId, Card card, UUID targetId,
@@ -243,7 +242,7 @@ public class CloneService {
         }
 
         boolean prepared = prepareCloneReplacementEffect(
-                gameData, controllerId, card, targetId, xValue, filterXValue, false);
+                gameData, controllerId, card, targetId, xValue, filterXValue);
         if (prepared) {
             gameData.cloneOperation.physicalCard = physicalCard;
             gameData.cloneOperation.transformed = transformed;
@@ -251,13 +250,8 @@ public class CloneService {
         return prepared;
     }
 
-    public boolean prepareCloneReplacementEffect(GameData gameData, UUID controllerId, Card card, UUID targetId,
-                                                 int xValue, boolean landPlay) {
-        return prepareCloneReplacementEffect(gameData, controllerId, card, targetId, xValue, xValue, landPlay);
-    }
-
     private boolean prepareCloneReplacementEffect(GameData gameData, UUID controllerId, Card card, UUID targetId,
-                                                  int xValue, int filterXValue, boolean landPlay) {
+                                                  int xValue, int filterXValue) {
         CopyPermanentOnEnterEffect copyEffect = findCopyEffect(gameData, controllerId, card);
         if (copyEffect == null || entersWithoutPrintedAbilities(gameData, controllerId, card)) return false;
 
@@ -319,7 +313,6 @@ public class CloneService {
                 copyEffect.addVanishingIfCopiedPermanentLacksIt();
         gameData.cloneOperation.entersTapped = copyEffect.entersTapped();
         gameData.cloneOperation.copyUntilEndOfTurn = copyEffect.copyUntilEndOfTurn();
-        gameData.cloneOperation.landPlay = landPlay;
         gameData.cloneOperation.xValue = xValue;
         gameData.cloneOperation.copyCardFilter = copyEffect.cardFilter();
         gameData.cloneOperation.graveyardCopyChoicePending = false;
@@ -513,7 +506,6 @@ public class CloneService {
         boolean addVanishingIfCopiedPermanentLacksIt =
                 gameData.cloneOperation.addVanishingIfCopiedPermanentLacksIt;
         boolean entersTapped = gameData.cloneOperation.entersTapped;
-        boolean landPlay = gameData.cloneOperation.landPlay;
         int xValue = gameData.cloneOperation.xValue;
         List<CloneOperationState.OwedReflexiveAbility> owedAbilities =
                 new ArrayList<>(gameData.cloneOperation.owedReflexiveAbilities);
@@ -559,7 +551,6 @@ public class CloneService {
         gameData.cloneOperation.addVanishingIfCopiedPermanentLacksIt = false;
         gameData.cloneOperation.entersTapped = false;
         gameData.cloneOperation.copyUntilEndOfTurn = false;
-        gameData.cloneOperation.landPlay = false;
         gameData.cloneOperation.xValue = 0;
         gameData.cloneOperation.copyCardFilter = null;
         gameData.cloneOperation.graveyardCopyChoicePending = false;
@@ -713,12 +704,8 @@ public class CloneService {
             }
         }
 
-        Zone landPlayZone = entryRequest != null ? entryRequest.landPlayZone()
-                : !landPlay ? null : perm.getEnteredFromZone() == null ? Zone.HAND : perm.getEnteredFromZone();
         if (resumedEntry != null) {
             battlefieldPlacementService.place(gameData, resumedEntry);
-        } else if (landPlay) {
-            battlefieldEntryService.putLandOntoBattlefield(gameData, controllerId, perm, landPlayZone);
         } else {
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm, copiedEntryX, false);
         }
@@ -747,12 +734,8 @@ public class CloneService {
             log.info("Game {} - {} enters battlefield without copying for {}", gameData.id, enteredCard.getName(), playerName);
         }
 
-        if (landPlayZone != null) {
-            // An entry that paused again for another choice is played once that choice completes it.
-            if (holderId != null) {
-                battlefieldEntryService.processLandETBEffects(gameData, enteredControllerId, perm.getCard());
-                ActionEvents.landPlayed(gameData, controllerId, perm.getCard(), landPlayZone);
-            }
+        if (entryRequest != null && entryRequest.landPlay() != null) {
+            battlefieldEntryService.processLandETBEffects(gameData, enteredControllerId, perm.getCard());
         } else {
             int stackSizeBeforeEtb = gameData.stack.size();
             StackEntry spell = resumedEntry == null ? null : resumedEntry.sourceStackEntry();

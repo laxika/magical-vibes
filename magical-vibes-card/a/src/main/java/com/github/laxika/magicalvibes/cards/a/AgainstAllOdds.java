@@ -3,10 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
@@ -41,11 +40,7 @@ public class AgainstAllOdds extends Card {
                         artifactOrCreatureYouControl),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target artifact or creature card with mana value 3 or less from your graveyard to the battlefield",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .targetGraveyard(true)
-                                .filter(artifactOrCreatureCard)
-                                .build())
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(artifactOrCreatureCard))
         )));
     }
 }

@@ -132,6 +132,7 @@ class SquirmingEmergenceTest extends BaseCardTest {
     void returnsAnAuraAttachedToTheChosenPermanent() {
         Card target = new Petrify();
         var host = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(target, new Forest()));
         harness.setHand(player1, List.of(new SquirmingEmergence()));
         addEmergenceMana();

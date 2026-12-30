@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.BecomeCreatureOutsideBattlefieldEffect;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CantGetCountersEffect;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageFromCreaturesEffect;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers;
 import com.github.laxika.magicalvibes.testutil.DamageEffects;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
@@ -46,7 +48,6 @@ import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffec
 import com.github.laxika.magicalvibes.model.filter.CardSharesColorWithSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -130,6 +131,11 @@ import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDoesNotCauseLifeLossEffect;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
+import com.github.laxika.magicalvibes.service.cast.CastGrants;
+import com.github.laxika.magicalvibes.service.battlefield.TriggerCounts;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
+import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
+import com.github.laxika.magicalvibes.service.combat.CombatTaxes;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -229,8 +235,7 @@ class GameQueryServiceTest {
     @Test
     @DisplayName("Conditional extra land plays count only while their condition holds, and only for their controller")
     void conditionalExtraLandPlaysRequireTheirConditionAndApplyOnlyToTheirController() {
-        var landPlayPermissionService = new com.github.laxika.magicalvibes.service.effect.LandPlayPermissionService(
-                new StaticEffectConditionResolver(conditionEvaluationService));
+        var landPlayPermissionService = new com.github.laxika.magicalvibes.service.effect.LandPlayPermissionService();
         ReflectionTestUtils.setField(landPlayPermissionService, "gameQueryService", gqs);
         ReflectionTestUtils.setField(gqs, "landPlayPermissionService", landPlayPermissionService);
         var condition = new com.github.laxika.magicalvibes.model.condition.ControllerTurn();
@@ -240,19 +245,12 @@ class GameQueryServiceTest {
         gd.playerBattlefields.get(player1Id).add(new Permanent(card));
 
         when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(false);
-        assertThat(conditionalLandPlays(landPlayPermissionService, player1Id)).isZero();
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1Id)).isEqualTo(1);
         when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(true);
-        assertThat(conditionalLandPlays(landPlayPermissionService, player1Id)).isEqualTo(1);
-        assertThat(conditionalLandPlays(landPlayPermissionService, player2Id)).isZero();
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1Id)).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2Id)).isEqualTo(1);
         gd.playerBattlefields.get(player1Id).clear();
-        assertThat(conditionalLandPlays(landPlayPermissionService, player1Id)).isZero();
-    }
-
-    /** The land plays {@code playerId} has on top of the ones that depend on no condition. */
-    private int conditionalLandPlays(
-            com.github.laxika.magicalvibes.service.effect.LandPlayPermissionService landPlayPermissionService,
-            UUID playerId) {
-        return landPlayPermissionService.getMaxLandsThisTurn(gd, playerId) - gd.getMaxLandsThisTurn(playerId);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1Id)).isEqualTo(1);
     }
 
     @Test
@@ -286,6 +284,7 @@ class GameQueryServiceTest {
         ReflectionTestUtils.setField(layerSystemService, "staticEffectRegistry", staticEffectRegistry);
         ReflectionTestUtils.setField(layerSystemService, "gameQueryService", gqs);
         ReflectionTestUtils.setField(gqs, "layerSystemService", layerSystemService);
+        StaticAbilitiesInForceWiring.wire(gqs, layerSystemService, conditionEvaluationService);
         SubjectResolutionService subjectResolutionService = new SubjectResolutionService(gqs, evaluator, null);
         ReflectionTestUtils.setField(layerSystemService, "subjectResolutionService", subjectResolutionService);
         ReflectionTestUtils.setField(gqs, "subjectResolutionService", subjectResolutionService);
@@ -293,8 +292,19 @@ class GameQueryServiceTest {
         ReflectionTestUtils.setField(gqs, "staticEffectConditionResolver",
                 new StaticEffectConditionResolver(
                         conditionEvaluationService));
-        ReflectionTestUtils.setField(gqs, "amountEvaluationService",
-                new AmountEvaluationService(evaluator, gqs));
+        AmountEvaluationService amountEvaluationService = new AmountEvaluationService(evaluator, gqs);
+        ReflectionTestUtils.setField(gqs, "amountEvaluationService", amountEvaluationService);
+        ReflectionTestUtils.setField(gqs, "castGrants", new CastGrants(gqs, evaluator, amountEvaluationService));
+        ReflectionTestUtils.setField(gqs, "triggerCounts",
+                new TriggerCounts(gqs, conditionEvaluationService, evaluator));
+        ReflectionTestUtils.setField(gqs, "protectionRules",
+                new ProtectionRules(gqs, layerSystemService, evaluator));
+        ReflectionTestUtils.setField(gqs, "counterReplacements",
+                new CounterReplacements(gqs, evaluator));
+        ReflectionTestUtils.setField(gqs, "damageModifiers",
+                new DamageModifiers(gqs, null, amountEvaluationService, evaluator));
+        ReflectionTestUtils.setField(gqs, "combatTaxes",
+                new CombatTaxes(gqs, conditionEvaluationService, amountEvaluationService, evaluator));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -734,8 +744,8 @@ class GameQueryServiceTest {
     }
 
     @Nested
-    @DisplayName("activeStaticEffects")
-    class ActiveStaticEffects {
+    @DisplayName("staticAbilitiesInForce")
+    class StaticAbilitiesInForceLists {
 
         @Test
         @DisplayName("lists each matching effect with the permanent that has it and its controller, in turn order")
@@ -747,11 +757,11 @@ class GameQueryServiceTest {
             Permanent second = addPermanent(player2Id, createEnchantmentWithStaticEffect(
                     "Solemnity", new PlayerCantGetPoisonCountersEffect()));
 
-            assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class))
-                    .extracting(GameQueryService.ActiveStaticEffect::source, GameQueryService.ActiveStaticEffect::controllerId)
+            assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class))
+                    .extracting(StaticAbilitiesInForce.InForce::permanent, StaticAbilitiesInForce.InForce::controllerId)
                     .containsExactly(tuple(first, player1Id), tuple(second, player2Id));
-            assertThat(gqs.activeStaticEffects(gd, player2Id, PlayerCantGetPoisonCountersEffect.class))
-                    .extracting(GameQueryService.ActiveStaticEffect::source)
+            assertThat(gqs.staticAbilitiesInForce().controlledBy(gd, player2Id, PlayerCantGetPoisonCountersEffect.class))
+                    .extracting(StaticAbilitiesInForce.InForce::permanent)
                     .containsExactly(second);
         }
 
@@ -763,7 +773,7 @@ class GameQueryServiceTest {
                     "Conditional Ward", new ConditionalEffect(condition, new PlayerCantGetPoisonCountersEffect())));
             when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(false);
 
-            assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class)).isEmpty();
+            assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class)).isEmpty();
         }
 
         @Test
@@ -775,9 +785,9 @@ class GameQueryServiceTest {
             lenient().when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(true);
 
             gqs.withQueryScope(gd, () -> {
-                assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
+                assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
                 clearInvocations(conditionEvaluationService);
-                assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
+                assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
                 verify(conditionEvaluationService, never()).isMet(eq(gd), eq(condition), any());
                 return null;
             });
@@ -791,9 +801,9 @@ class GameQueryServiceTest {
                     "Conditional Ward", new ConditionalEffect(condition, new PlayerCantGetPoisonCountersEffect())));
             when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(true);
 
-            assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
+            assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
             when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(false);
-            assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class)).isEmpty();
+            assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class)).isEmpty();
         }
     }
 
@@ -1577,7 +1587,7 @@ class GameQueryServiceTest {
         void returnsFalseByDefault() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isFalse();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isFalse();
         }
 
         @Test
@@ -1585,7 +1595,7 @@ class GameQueryServiceTest {
         void returnsTrueWithEffect() {
             Permanent perm = addPermanent(player1Id, createCreatureWithStaticEffect("Melira's Keepers", 2, 2, CardColor.GREEN, new CantHaveCountersEffect()));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isTrue();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isTrue();
         }
 
         @Test
@@ -1595,7 +1605,7 @@ class GameQueryServiceTest {
                     (ctx, eff, acc) -> acc.addGrantedEffect(new CantHaveCountersEffect()));
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isTrue();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isTrue();
         }
 
         @Test
@@ -1604,7 +1614,7 @@ class GameQueryServiceTest {
             addPermanent(player2Id, createEnchantmentWithStaticEffect("Solemnity", new CountersCantBePlacedEffect()));
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isTrue();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isTrue();
         }
 
         @Test
@@ -1613,7 +1623,7 @@ class GameQueryServiceTest {
             addPermanent(player1Id, createEnchantmentWithStaticEffect("Solemnity", new CountersCantBePlacedEffect()));
             Permanent perm = addPermanent(player1Id, createArtifact("Angel's Feather"));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isTrue();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isTrue();
         }
 
         @Test
@@ -1622,7 +1632,7 @@ class GameQueryServiceTest {
             addPermanent(player1Id, createEnchantmentWithStaticEffect("Solemnity", new CountersCantBePlacedEffect()));
             Permanent perm = addPermanent(player1Id, createPlaneswalker("Some Planeswalker"));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isFalse();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isFalse();
         }
     }
 
@@ -1756,7 +1766,7 @@ class GameQueryServiceTest {
         @Test
         @DisplayName("returns true by default")
         void returnsTrueByDefault() {
-            assertThat(gqs.canPlayerGetPoisonCounters(gd, player1Id)).isTrue();
+            assertThat(gqs.counterReplacements().canPlayerGetPoisonCounters(gd, player1Id)).isTrue();
         }
 
         @Test
@@ -1764,8 +1774,8 @@ class GameQueryServiceTest {
         void returnsFalseWithCantGetPoisonEffect() {
             addPermanent(player1Id, createCreatureWithStaticEffect("Melira", 2, 2, CardColor.GREEN, new PlayerCantGetPoisonCountersEffect()));
 
-            assertThat(gqs.canPlayerGetPoisonCounters(gd, player1Id)).isFalse();
-            assertThat(gqs.canPlayerGetPoisonCounters(gd, player2Id)).isTrue();
+            assertThat(gqs.counterReplacements().canPlayerGetPoisonCounters(gd, player1Id)).isFalse();
+            assertThat(gqs.counterReplacements().canPlayerGetPoisonCounters(gd, player2Id)).isTrue();
         }
 
         @Test
@@ -1773,8 +1783,8 @@ class GameQueryServiceTest {
         void solemnityBlocksAllPlayers() {
             addPermanent(player1Id, createEnchantmentWithStaticEffect("Solemnity", new CountersCantBePlacedEffect()));
 
-            assertThat(gqs.canPlayerGetPoisonCounters(gd, player1Id)).isFalse();
-            assertThat(gqs.canPlayerGetPoisonCounters(gd, player2Id)).isFalse();
+            assertThat(gqs.counterReplacements().canPlayerGetPoisonCounters(gd, player1Id)).isFalse();
+            assertThat(gqs.counterReplacements().canPlayerGetPoisonCounters(gd, player2Id)).isFalse();
         }
     }
 
@@ -1789,7 +1799,7 @@ class GameQueryServiceTest {
         void returnsFalseByDefault() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.cantHaveMinusOneMinusOneCounters(gd, perm)).isFalse();
+            assertThat(gqs.counterReplacements().cantHaveMinusOneMinusOneCounters(gd, perm)).isFalse();
         }
 
         @Test
@@ -1800,7 +1810,7 @@ class GameQueryServiceTest {
                             CantHaveCountersEffect.ofKind(CounterType.MINUS_ONE_MINUS_ONE)));
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.cantHaveMinusOneMinusOneCounters(gd, perm)).isTrue();
+            assertThat(gqs.counterReplacements().cantHaveMinusOneMinusOneCounters(gd, perm)).isTrue();
         }
     }
 
@@ -1811,7 +1821,7 @@ class GameQueryServiceTest {
         /** How many +1/+1 counters a creature {@code playerId} controls gets when they put {@code count} on it. */
         private int countersPutOnACreatureOf(UUID playerId, int count) {
             Permanent creature = addPermanent(playerId, createCreature("Creature", 2, 2, CardColor.GREEN));
-            return gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, count, playerId);
+            return gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, count, playerId);
         }
 
         @Test
@@ -1840,7 +1850,7 @@ class GameQueryServiceTest {
             Permanent bears = addPermanent(player2Id,
                     createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
 
-            assertThat(gqs.replaceCounters(gd, bears, CounterType.PLUS_ONE_PLUS_ONE, 1, player2Id)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, bears, CounterType.PLUS_ONE_PLUS_ONE, 1, player2Id)).isEqualTo(2);
         }
 
         @Test
@@ -1861,7 +1871,7 @@ class GameQueryServiceTest {
             PermanentGrants.abilityUntilEndOfTurn(gd, scales, StaticAbility.of(new AddOnePlusOneCountersEffect()));
             Permanent entering = new Permanent(createCreature("Creature", 2, 2, CardColor.GREEN));
 
-            assertThat(gqs.replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 1)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 1)).isEqualTo(2);
         }
 
         @Test
@@ -1885,7 +1895,7 @@ class GameQueryServiceTest {
             addPermanent(player1Id, corpsejack);
             Permanent artifact = addPermanent(player1Id, createArtifact("Sol Ring"));
 
-            assertThat(gqs.replaceCounters(gd, artifact, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, artifact, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
         }
 
         @Test
@@ -1896,9 +1906,9 @@ class GameQueryServiceTest {
             Permanent creature = addPermanent(player2Id, createCreature("Creature", 2, 2, CardColor.GREEN));
             Permanent artifact = addPermanent(player2Id, createArtifact("Artifact"));
 
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(2);
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.CHARGE, 1, player1Id)).isEqualTo(1);
-            assertThat(gqs.replaceCounters(gd, artifact, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.CHARGE, 1, player1Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, artifact, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
         }
     }
 
@@ -1918,9 +1928,9 @@ class GameQueryServiceTest {
             Permanent artifact = addPermanent(player1Id, createArtifact("Artifact"));
             Permanent enchantment = addPermanent(player1Id, createEnchantment("Enchantment"));
 
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(2);
-            assertThat(gqs.replaceCounters(gd, artifact, CounterType.CHARGE, 1, player1Id)).isEqualTo(2);
-            assertThat(gqs.replaceCounters(gd, enchantment, CounterType.CHARGE, 1, player1Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, artifact, CounterType.CHARGE, 1, player1Id)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, enchantment, CounterType.CHARGE, 1, player1Id)).isEqualTo(1);
         }
 
         @Test
@@ -1931,13 +1941,13 @@ class GameQueryServiceTest {
             addPermanent(player1Id, marker);
             Permanent creature = addPermanent(player1Id, createCreature("Creature", 2, 2, CardColor.GREEN));
 
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id,
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id,
                     CounterCause.MODULAR_ABILITY))
                     .isEqualTo(2);
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id,
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id,
                     CounterCause.EFFECT))
                     .isEqualTo(1);
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
         }
 
         @ParameterizedTest(name = "{0}")
@@ -1951,7 +1961,7 @@ class GameQueryServiceTest {
             Permanent creature = addPermanent(player1Id, createCreature("Creature", 2, 2, CardColor.GREEN));
             boolean effect = cause == CounterCause.EFFECT || cause == CounterCause.MODULAR_ABILITY;
 
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id, cause))
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id, cause))
                     .isEqualTo(effect ? 2 : 1);
         }
 
@@ -1962,10 +1972,10 @@ class GameQueryServiceTest {
             marker.addStaticEffect(AddOnePlusOneCountersEffect.plusOneForYou());
             addPermanent(player1Id, marker);
 
-            assertThat(gqs.replacePoisonCounters(gd, player1Id, 1, null)).isEqualTo(2);
-            assertThat(gqs.replacePoisonCounters(gd, player2Id, 1, null)).isEqualTo(1);
-            assertThat(gqs.replacePlayerCounters(gd, player1Id, PlayerCounterType.ENERGY, 1, player1Id)).isEqualTo(2);
-            assertThat(gqs.replacePlayerCounters(gd, player2Id, PlayerCounterType.ENERGY, 1, player2Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replacePoisonCounters(gd, player1Id, 1, null)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replacePoisonCounters(gd, player2Id, 1, null)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player1Id, PlayerCounterType.ENERGY, 1, player1Id)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player2Id, PlayerCounterType.ENERGY, 1, player2Id)).isEqualTo(1);
         }
     }
 
@@ -1982,8 +1992,8 @@ class GameQueryServiceTest {
             addPermanent(player1Id, marker);
 
             for (PlayerCounterType kind : PlayerCounterType.values()) {
-                assertThat(gqs.replacePlayerCounters(gd, player2Id, kind, 1, player1Id)).as(kind.name()).isEqualTo(2);
-                assertThat(gqs.replacePlayerCounters(gd, player1Id, kind, 1, player2Id)).as(kind.name()).isEqualTo(1);
+                assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player2Id, kind, 1, player1Id)).as(kind.name()).isEqualTo(2);
+                assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player1Id, kind, 1, player2Id)).as(kind.name()).isEqualTo(1);
             }
         }
 
@@ -1997,12 +2007,12 @@ class GameQueryServiceTest {
             constrictor.addStaticEffect(AddOnePlusOneCountersEffect.plusOneForYou());
             addPermanent(player1Id, constrictor);
 
-            var energy = gqs.playerCounterReplacementsFor(gd, player1Id, PlayerCounterType.ENERGY, player1Id);
+            var energy = gqs.counterReplacements().playerCounterReplacementsFor(gd, player1Id, PlayerCounterType.ENERGY, player1Id);
             assertThat(energy).hasSize(2);
-            assertThat(gqs.counterReplacementOrderMatters(gd, null, 1, energy)).isTrue();
-            assertThat(gqs.applyCounterReplacement(gd, null, 3, energy.getFirst())).isEqualTo(6);
-            assertThat(gqs.playerCounterReplacementsFor(gd, player1Id, PlayerCounterType.POISON, player1Id)).hasSize(1);
-            assertThat(gqs.playerCounterReplacementsFor(gd, player2Id, PlayerCounterType.ENERGY, player2Id)).isEmpty();
+            assertThat(gqs.counterReplacements().counterReplacementOrderMatters(gd, null, 1, energy)).isTrue();
+            assertThat(gqs.counterReplacements().applyCounterReplacement(gd, null, 3, energy.getFirst())).isEqualTo(6);
+            assertThat(gqs.counterReplacements().playerCounterReplacementsFor(gd, player1Id, PlayerCounterType.POISON, player1Id)).hasSize(1);
+            assertThat(gqs.counterReplacements().playerCounterReplacementsFor(gd, player2Id, PlayerCounterType.ENERGY, player2Id)).isEmpty();
         }
 
         @Test
@@ -2013,8 +2023,8 @@ class GameQueryServiceTest {
                     Duration.PERMANENT));
 
             for (PlayerCounterType kind : PlayerCounterType.values()) {
-                assertThat(gqs.replacePlayerCounters(gd, player2Id, kind, 3, player1Id)).as(kind.name()).isZero();
-                assertThat(gqs.replacePlayerCounters(gd, player1Id, kind, 3, player2Id)).as(kind.name()).isEqualTo(3);
+                assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player2Id, kind, 3, player1Id)).as(kind.name()).isZero();
+                assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player1Id, kind, 3, player2Id)).as(kind.name()).isEqualTo(3);
             }
         }
     }
@@ -2263,7 +2273,7 @@ class GameQueryServiceTest {
         void returnsFalseForNullColor() {
             Permanent perm = addPermanent(player1Id, createMirranCrusader());
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, null)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, null)).isFalse();
         }
 
         @Test
@@ -2271,7 +2281,7 @@ class GameQueryServiceTest {
         void returnsFalseWhenNoProtection() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.BLACK)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.BLACK)).isFalse();
         }
 
         @Test
@@ -2279,8 +2289,8 @@ class GameQueryServiceTest {
         void returnsTrueWithProtectionEffect() {
             Permanent perm = addPermanent(player1Id, createMirranCrusader());
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.BLACK)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.GREEN)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.BLACK)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.GREEN)).isTrue();
         }
 
         @Test
@@ -2288,9 +2298,9 @@ class GameQueryServiceTest {
         void returnsFalseForNonProtectedColor() {
             Permanent perm = addPermanent(player1Id, createMirranCrusader());
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.RED)).isFalse();
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.WHITE)).isFalse();
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.RED)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.WHITE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
         }
 
         @Test
@@ -2299,7 +2309,7 @@ class GameQueryServiceTest {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             perm.setChosenColor(CardColor.RED);
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.RED)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.RED)).isFalse();
         }
 
         @Test
@@ -2308,7 +2318,7 @@ class GameQueryServiceTest {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             perm.setChosenColor(CardColor.RED);
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
         }
 
         @Test
@@ -2318,8 +2328,8 @@ class GameQueryServiceTest {
                     (ctx, eff, acc) -> acc.addProtectionColors(EnumSet.of(CardColor.RED)));
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.RED)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.RED)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
         }
 
         @Test
@@ -2329,8 +2339,8 @@ class GameQueryServiceTest {
             swordCard.addStaticEffect(new ProtectionFromColorsEffect(EnumSet.of(CardColor.RED, CardColor.WHITE), Subjects.attachedCreature()));
             Permanent sword = addPermanent(player1Id, swordCard);
 
-            assertThat(gqs.hasProtectionFrom(gd, sword, CardColor.RED)).isFalse();
-            assertThat(gqs.hasProtectionFrom(gd, sword, CardColor.WHITE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, sword, CardColor.RED)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, sword, CardColor.WHITE)).isFalse();
         }
 
         @Test
@@ -2354,9 +2364,9 @@ class GameQueryServiceTest {
                     createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
             sword.setAttachedTo(creature.getId());
 
-            assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
         }
     }
 
@@ -2372,7 +2382,7 @@ class GameQueryServiceTest {
             Permanent target = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             Permanent source = addPermanent(player2Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, source)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, source)).isFalse();
         }
 
         @Test
@@ -2382,7 +2392,7 @@ class GameQueryServiceTest {
             PermanentGrants.protectionFromCardTypeUntilEndOfTurn(gd, target, CardType.ARTIFACT);
             Permanent source = addPermanent(player2Id, createArtifact("Angel's Feather"));
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, source)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, source)).isTrue();
         }
 
         @Test
@@ -2392,7 +2402,7 @@ class GameQueryServiceTest {
             PermanentGrants.protectionFromCardTypeUntilEndOfTurn(gd, target, CardType.ENCHANTMENT);
             Permanent source = addPermanent(player2Id, createArtifact("Angel's Feather"));
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, source)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, source)).isFalse();
         }
 
         @Test
@@ -2403,7 +2413,7 @@ class GameQueryServiceTest {
             Permanent target = addPermanent(player1Id, targetCard);
             Permanent source = addPermanent(player2Id, createCreature("Red Goblin", 1, 1, CardColor.RED));
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, source)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, source)).isTrue();
         }
     }
 
@@ -2420,7 +2430,7 @@ class GameQueryServiceTest {
             Permanent source = addPermanent(player2Id,
                     createCreature("Red Goblin", 1, 1, CardColor.RED));
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, source)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, source)).isFalse();
         }
 
         @Test
@@ -2430,7 +2440,7 @@ class GameQueryServiceTest {
             Permanent source = addPermanent(player2Id,
                     createCreature("Black Knight", 2, 2, CardColor.BLACK));
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, source)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, source)).isTrue();
         }
 
         @Test
@@ -2440,7 +2450,7 @@ class GameQueryServiceTest {
             PermanentGrants.protectionFromCardTypeUntilEndOfTurn(gd, target, CardType.ARTIFACT);
             Permanent source = addPermanent(player2Id, createArtifact("Angel's Feather"));
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, source)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, source)).isTrue();
         }
 
         @Test
@@ -2452,16 +2462,16 @@ class GameQueryServiceTest {
             Card spell = createCreature("X Spell", 1, 1, CardColor.GREEN);
             spell.setManaCost("{X}{G}");
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, spell, player2Id)).isFalse();
             GameQueryService.withSpellCastX(spell.getId(), 2, () -> {
-                assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isTrue();
+                assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, spell, player2Id)).isTrue();
                 boolean nested = GameQueryService.withSpellCastX(spell.getId(), 1,
-                        () -> gqs.hasProtectionFromSource(gd, target, spell, player2Id));
+                        () -> gqs.protectionRules().hasProtectionFromSource(gd, target, spell, player2Id));
                 assertThat(nested).isFalse();
-                assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isTrue();
+                assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, spell, player2Id)).isTrue();
                 return null;
             });
-            assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, spell, player2Id)).isFalse();
         }
 
         @Test
@@ -2477,8 +2487,8 @@ class GameQueryServiceTest {
             Card oddSourceCard = createCreature("Odd Source", 3, 3, CardColor.GREEN);
             oddSourceCard.setManaCost("{2}{G}");
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id, evenSourceCard))).isTrue();
-            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id, oddSourceCard))).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, addPermanent(player2Id, evenSourceCard))).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, addPermanent(player2Id, oddSourceCard))).isFalse();
         }
     }
 
@@ -2500,13 +2510,13 @@ class GameQueryServiceTest {
         void judgesPermanentSourcesByTheirTypes() {
             Permanent target = protectedFrom(nonSpiritCreatures);
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id,
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, addPermanent(player2Id,
                     createCreatureWithSubtypes("Ogre", 2, 2, CardColor.RED, List.of(CardSubtype.OGRE))))).isTrue();
-            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id,
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, addPermanent(player2Id,
                     createCreatureWithSubtypes("Kami", 1, 1, CardColor.GREEN, List.of(CardSubtype.SPIRIT))))).isFalse();
-            assertThat(gqs.hasProtectionFromSource(gd, target,
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target,
                     addPermanent(player2Id, createChangelingCreature("Changeling")))).isFalse();
-            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id, createArtifact("Relic"))))
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, addPermanent(player2Id, createArtifact("Relic"))))
                     .isFalse();
         }
 
@@ -2519,13 +2529,13 @@ class GameQueryServiceTest {
             Card changeling = createChangelingCreature("Changeling");
             Card relic = createArtifact("Relic");
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, ogre)).isTrue();
-            assertThat(gqs.hasProtectionFromSource(gd, target, ogre, null)).isTrue();
-            assertThat(gqs.hasProtectionFromDamageSource(gd, target, ogre, null)).isTrue();
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, kami)).isFalse();
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, changeling)).isFalse();
-            assertThat(gqs.hasProtectionFromDamageSource(gd, target, changeling, null)).isFalse();
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, relic)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, ogre)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, ogre, null)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromDamageSource(gd, target, ogre, null)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, kami)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, changeling)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromDamageSource(gd, target, changeling, null)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, relic)).isFalse();
         }
 
         @Test
@@ -2536,8 +2546,8 @@ class GameQueryServiceTest {
             Card legend = createCreature("Legend", 2, 2, CardColor.BLACK);
             legend.setSupertypes(Set.of(CardSupertype.LEGENDARY));
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, legend)).isTrue();
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, createCreature("Grunt", 2, 2, CardColor.BLACK)))
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, legend)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, createCreature("Grunt", 2, 2, CardColor.BLACK)))
                     .isFalse();
         }
 
@@ -2549,8 +2559,8 @@ class GameQueryServiceTest {
             Permanent tapped = addPermanent(player2Id, createCreature("Tapped", 2, 2, CardColor.RED));
             tapped.tap();
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, tapped.getCard())).isTrue();
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, createCreature("Spell", 2, 2, CardColor.RED)))
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, tapped.getCard())).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, createCreature("Spell", 2, 2, CardColor.RED)))
                     .isFalse();
         }
     }
@@ -2961,7 +2971,7 @@ class GameQueryServiceTest {
                     null,
                     source.getId());
 
-            assertThat(DamageEffects.product(gqs.getDealingSourceDamageMultipliers(gd, entry, null, player2Id)))
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDealingSourceDamageMultipliers(gd, entry, null, player2Id)))
                     .isEqualTo(2);
         }
     }
@@ -2976,8 +2986,8 @@ class GameQueryServiceTest {
             addPermanent(player1Id, createEnchantmentWithStaticEffect(
                     "Divine Presence", new ReplaceDamageAboveThresholdEffect(4, 3)));
 
-            assertThat(gqs.applyDamageReplacementEffects(gd, 4)).isEqualTo(3);
-            assertThat(gqs.applyDamageReplacementEffects(gd, 3)).isEqualTo(3);
+            assertThat(gqs.damageModifiers().applyDamageReplacementEffects(gd, 4)).isEqualTo(3);
+            assertThat(gqs.damageModifiers().applyDamageReplacementEffects(gd, 3)).isEqualTo(3);
         }
     }
 
@@ -2988,7 +2998,7 @@ class GameQueryServiceTest {
         @Test
         @DisplayName("returns 1 by default")
         void returnsOneByDefault() {
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(1);
         }
 
         @Test
@@ -2996,7 +3006,7 @@ class GameQueryServiceTest {
         void returnsTwoForOpponentOfGiselaController() {
             addGisela(player1Id);
 
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(2);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(2);
         }
 
         @Test
@@ -3004,7 +3014,7 @@ class GameQueryServiceTest {
         void returnsOneForOwnController() {
             addGisela(player1Id);
 
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player1Id, null, null, false))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player1Id, null, null, false))).isEqualTo(1);
         }
 
         @Test
@@ -3013,8 +3023,8 @@ class GameQueryServiceTest {
             addGisela(player1Id);
             addGisela(player2Id);
 
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player1Id, null, null, false))).isEqualTo(2);
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(2);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player1Id, null, null, false))).isEqualTo(2);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(2);
         }
 
         @Test
@@ -3023,7 +3033,7 @@ class GameQueryServiceTest {
             addGisela(player1Id);
             addGisela(player1Id);
 
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(4);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(4);
         }
 
         @Test
@@ -3032,11 +3042,11 @@ class GameQueryServiceTest {
             addGisela(player1Id);
             addGisela(player1Id);
 
-            List<GameQueryService.DamageMultiplier> multipliers =
-                    gqs.getDamageToRecipientMultipliers(gd, player2Id, null, null, false);
+            List<DamageModifiers.DamageMultiplier> multipliers =
+                    gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player2Id, null, null, false);
 
             assertThat(multipliers).hasSize(2).allSatisfy(multiplier -> assertThat(multiplier.factor()).isEqualTo(2));
-            assertThat(multipliers.stream().map(GameQueryService.DamageMultiplier::instance).distinct()).hasSize(2);
+            assertThat(multipliers.stream().map(DamageModifiers.DamageMultiplier::instance).distinct()).hasSize(2);
             assertThat(DamageEffects.product(multipliers)).isEqualTo(4);
         }
 
@@ -3046,10 +3056,10 @@ class GameQueryServiceTest {
             addDamageDoubling(player2Id, player1Id);
             addDamageDoubling(player2Id, player1Id);
 
-            List<GameQueryService.DamageMultiplier> multipliers =
-                    gqs.getDamageToRecipientMultipliers(gd, player2Id, null, null, false);
+            List<DamageModifiers.DamageMultiplier> multipliers =
+                    gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player2Id, null, null, false);
 
-            assertThat(multipliers.stream().map(GameQueryService.DamageMultiplier::instance).distinct()).hasSize(2);
+            assertThat(multipliers.stream().map(DamageModifiers.DamageMultiplier::instance).distinct()).hasSize(2);
         }
 
         @Test
@@ -3058,9 +3068,9 @@ class GameQueryServiceTest {
             addPermanent(player1Id, createEnchantmentWithStaticEffect(
                     "Twinflame Tyrant", new DoubleControllerDamageToOpponentsAndTheirPermanentsEffect()));
 
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player2Id, player1Id, null, false))).isEqualTo(2);
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player1Id, player1Id, null, false))).isEqualTo(1);
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player2Id, player2Id, null, false))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player2Id, player1Id, null, false))).isEqualTo(2);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player1Id, player1Id, null, false))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player2Id, player2Id, null, false))).isEqualTo(1);
         }
 
         @Test
@@ -3068,8 +3078,8 @@ class GameQueryServiceTest {
         void includesDelayedDamageDoublingForDamagedPlayer() {
             addDamageDoubling(player2Id, player1Id);
 
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(2);
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player1Id, null, null, false))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(2);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player1Id, null, null, false))).isEqualTo(1);
         }
 
         @Test
@@ -3078,7 +3088,7 @@ class GameQueryServiceTest {
             addDamageDoubling(player2Id, player1Id);
             addDamageDoubling(player2Id, player1Id);
 
-            assertThat(DamageEffects.product(gqs.getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(4);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDamageToRecipientMultipliers(gd, player2Id, null, null, false))).isEqualTo(4);
         }
 
         private void addDamageDoubling(UUID damagedPlayerId, UUID controllerId) {
@@ -3102,20 +3112,19 @@ class GameQueryServiceTest {
                         .fromSources(new PermanentColorInPredicate(Set.of(CardColor.RED)));
 
         private StackEntry spell(Card card, UUID controllerId) {
-            return new StackEntry(StackEntryType.INSTANT_SPELL, card, controllerId, card.getName(),
-                    new ArrayList<>(), null);
+            return new StackEntry(StackEntryType.INSTANT_SPELL, card, controllerId, card.getName(), new ArrayList<>());
         }
 
         private int bonusFromSpell(Card card, UUID controllerId, UUID recipientPlayerId) {
-            return gqs.getAdditionalDamageBonuses(gd, gqs.additionalDamageEvent(spell(card, controllerId), null, card,
+            return gqs.damageModifiers().getAdditionalDamageBonuses(gd, gqs.damageModifiers().additionalDamageEvent(spell(card, controllerId), null, card,
                             controllerId, true, false, recipientPlayerId, null)).stream()
-                    .mapToInt(GameQueryService.DamageBonus::amount).sum();
+                    .mapToInt(DamageModifiers.DamageBonus::amount).sum();
         }
 
         private int combatBonus(Permanent source, UUID controllerId, UUID recipientPlayerId) {
-            return gqs.getAdditionalDamageBonuses(gd, gqs.additionalDamageEvent(null, source, source.getCard(),
+            return gqs.damageModifiers().getAdditionalDamageBonuses(gd, gqs.damageModifiers().additionalDamageEvent(null, source, source.getCard(),
                             controllerId, true, true, recipientPlayerId, null)).stream()
-                    .mapToInt(GameQueryService.DamageBonus::amount).sum();
+                    .mapToInt(DamageModifiers.DamageBonus::amount).sum();
         }
 
         @Test
@@ -3151,12 +3160,12 @@ class GameQueryServiceTest {
                     "Far Fortune", new AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect(1)));
             Card shock = createCreature("Shock", 0, 0, CardColor.RED);
 
-            assertThat(gqs.getAdditionalDamageBonuses(gd, gqs.additionalDamageEvent(spell(shock, player1Id), null,
+            assertThat(gqs.damageModifiers().getAdditionalDamageBonuses(gd, gqs.damageModifiers().additionalDamageEvent(spell(shock, player1Id), null,
                     shock, player1Id, true, false, player2Id, null)))
-                    .extracting(GameQueryService.DamageBonus::instance, GameQueryService.DamageBonus::amount)
-                    .containsExactlyInAnyOrder(
-                            tuple(first.getId() + "/0", 1),
-                            tuple(second.getId() + "/0", 1));
+                    .satisfiesExactly(
+                            bonus -> assertThat(bonus.instance()).startsWith(first.getId().toString()),
+                            bonus -> assertThat(bonus.instance()).startsWith(second.getId().toString()))
+                    .extracting(DamageModifiers.DamageBonus::amount).containsExactly(1, 1);
         }
 
         @Test
@@ -3219,10 +3228,10 @@ class GameQueryServiceTest {
                             .toAnyPermanentOrPlayer()));
             Card redCard = createCreature("Prodigal Pyromancer", 1, 1, CardColor.RED);
             StackEntry ability = new StackEntry(StackEntryType.ACTIVATED_ABILITY, redCard, player2Id,
-                    "Prodigal Pyromancer's ability", new ArrayList<>(), null);
+                    "Prodigal Pyromancer's ability", new ArrayList<>());
 
             assertThat(bonusFromSpell(redCard, player2Id, player2Id)).isEqualTo(1);
-            assertThat(gqs.getAdditionalDamageBonuses(gd, gqs.additionalDamageEvent(ability, null, redCard,
+            assertThat(gqs.damageModifiers().getAdditionalDamageBonuses(gd, gqs.damageModifiers().additionalDamageEvent(ability, null, redCard,
                     player2Id, true, false, player1Id, null))).isEmpty();
             assertThat(combatBonus(addPermanent(player2Id, redCard), player2Id, player1Id)).isZero();
         }
@@ -3260,9 +3269,9 @@ class GameQueryServiceTest {
                             .toAnyPermanentOrPlayer());
             Card shock = createCreature("Shock", 0, 0, CardColor.RED);
 
-            assertThat(gqs.getAdditionalDamageBonuses(gd, gqs.additionalDamageEvent(spell(shock, player1Id), null,
+            assertThat(gqs.damageModifiers().getAdditionalDamageBonuses(gd, gqs.damageModifiers().additionalDamageEvent(spell(shock, player1Id), null,
                     shock, player1Id, true, false, player2Id, null)))
-                    .extracting(GameQueryService.DamageBonus::amount).containsExactly(1, 2);
+                    .extracting(DamageModifiers.DamageBonus::amount).containsExactly(1, 2);
             assertThat(combatBonus(addPermanent(player1Id, shock), player1Id, player2Id)).isZero();
         }
 
@@ -3278,7 +3287,7 @@ class GameQueryServiceTest {
 
             assertThat(combatBonus(redCreature, player1Id, player2Id)).isEqualTo(1);
             assertThat(combatBonus(redCreature, player1Id, player1Id)).isEqualTo(1);
-            assertThat(gqs.getAdditionalDamageBonuses(gd, gqs.additionalDamageEvent(null, redCreature,
+            assertThat(gqs.damageModifiers().getAdditionalDamageBonuses(gd, gqs.damageModifiers().additionalDamageEvent(null, redCreature,
                     redCreature.getCard(), player1Id, true, true, player2Id, bears))).isEmpty();
         }
     }
@@ -3290,7 +3299,7 @@ class GameQueryServiceTest {
         @Test
         @DisplayName("returns 1 by default")
         void returnsOneByDefault() {
-            assertThat(DamageEffects.product(gqs.getEnchantedPlayerDamageMultipliers(gd, player2Id))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getEnchantedPlayerDamageMultipliers(gd, player2Id))).isEqualTo(1);
         }
 
         @Test
@@ -3298,7 +3307,7 @@ class GameQueryServiceTest {
         void returnsTwoWithOneCurse() {
             addCurseEnchanting(player1Id, player2Id);
 
-            assertThat(DamageEffects.product(gqs.getEnchantedPlayerDamageMultipliers(gd, player2Id))).isEqualTo(2);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getEnchantedPlayerDamageMultipliers(gd, player2Id))).isEqualTo(2);
         }
 
         @Test
@@ -3307,7 +3316,7 @@ class GameQueryServiceTest {
             addCurseEnchanting(player1Id, player2Id);
             addCurseEnchanting(player1Id, player2Id);
 
-            assertThat(DamageEffects.product(gqs.getEnchantedPlayerDamageMultipliers(gd, player2Id))).isEqualTo(4);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getEnchantedPlayerDamageMultipliers(gd, player2Id))).isEqualTo(4);
         }
 
         @Test
@@ -3315,7 +3324,7 @@ class GameQueryServiceTest {
         void doesNotApplyToOtherPlayer() {
             addCurseEnchanting(player1Id, player2Id);
 
-            assertThat(DamageEffects.product(gqs.getEnchantedPlayerDamageMultipliers(gd, player1Id))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getEnchantedPlayerDamageMultipliers(gd, player1Id))).isEqualTo(1);
         }
 
         private void addCurseEnchanting(UUID controllerId, UUID enchantedPlayerId) {
@@ -3332,12 +3341,12 @@ class GameQueryServiceTest {
         /** What multiplies the combat damage a creature {@code playerId} controls deals to {@code recipientId}. */
         private int combatMultiplier(UUID playerId, UUID recipientId) {
             Permanent attacker = addPermanent(playerId, createCreature("Attacker", 2, 2, CardColor.GREEN));
-            return DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, attacker, null, recipientId));
+            return DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, attacker, null, recipientId));
         }
 
         /** What multiplies the noncombat damage {@code entry} deals to the opponent of player 1. */
         private int multiplierFor(StackEntry entry) {
-            return DamageEffects.product(gqs.getDealingSourceDamageMultipliers(gd, entry, null, player2Id));
+            return DamageEffects.product(gqs.damageModifiers().getDealingSourceDamageMultipliers(gd, entry, null, player2Id));
         }
 
         @Test
@@ -3353,7 +3362,7 @@ class GameQueryServiceTest {
                     new DoubleControllerDamageEffect(null, true)));
             Permanent gone = new Permanent(createCreature("Attacker", 2, 2, CardColor.GREEN));
 
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, gone, null, player2Id)))
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, gone, null, player2Id)))
                     .isEqualTo(1);
         }
 
@@ -3375,11 +3384,11 @@ class GameQueryServiceTest {
                     new DoubleControllerDamageEffect(null, true)));
             Permanent attacker = addPermanent(player1Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
 
-            List<GameQueryService.DamageMultiplier> multipliers =
-                    gqs.getCombatSourceDamageMultipliers(gd, attacker, null, player2Id);
+            List<DamageModifiers.DamageMultiplier> multipliers =
+                    gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, attacker, null, player2Id);
 
             assertThat(multipliers).hasSize(2);
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, attacker, null, player2Id))).isEqualTo(4);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, attacker, null, player2Id))).isEqualTo(4);
         }
 
         @Test
@@ -3429,8 +3438,8 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id, "Shock",
+                    new ArrayList<>());
 
             assertThat(multiplierFor(entry)).isEqualTo(2);
         }
@@ -3446,8 +3455,8 @@ class GameQueryServiceTest {
             Card greenSpell = new Card();
             greenSpell.setName("Giant Growth");
             greenSpell.setColors(List.of(CardColor.GREEN));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id,
-                    "Giant Growth", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id, "Giant Growth",
+                    new ArrayList<>());
 
             assertThat(multiplierFor(entry)).isEqualTo(1);
         }
@@ -3481,8 +3490,8 @@ class GameQueryServiceTest {
             Card greenSpell = new Card();
             greenSpell.setName("Giant Growth");
             greenSpell.setColors(List.of(CardColor.GREEN));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id,
-                    "Giant Growth", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id, "Giant Growth",
+                    new ArrayList<>());
 
             assertThat(multiplierFor(entry)).isEqualTo(2);
         }
@@ -3498,13 +3507,13 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id, "Shock",
+                    new ArrayList<>());
             assertThat(multiplierFor(entry)).isEqualTo(2);
-            StackEntry opponentsEntry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player2Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry opponentsEntry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player2Id, "Shock",
+                    new ArrayList<>());
             assertThat(DamageEffects.product(
-                    gqs.getDealingSourceDamageMultipliers(gd, opponentsEntry, null, player1Id))).isEqualTo(1);
+                    gqs.damageModifiers().getDealingSourceDamageMultipliers(gd, opponentsEntry, null, player1Id))).isEqualTo(1);
         }
     }
 
@@ -3521,11 +3530,11 @@ class GameQueryServiceTest {
                                     DoubleDamageFromCreaturesEffect.DamageScope.COMBAT_TO_PLAYERS)));
             Permanent creatureTarget = addPermanent(player2Id, createCreature("Creature", 5, 5, CardColor.GREEN));
 
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, source, null, player2Id))).isEqualTo(2);
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, source, creatureTarget, null))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, source, null, player2Id))).isEqualTo(2);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, source, creatureTarget, null))).isEqualTo(1);
             StackEntry ability = TestStackDoor.triggered(source.getCard(), player1Id, "Its ability",
                     new ArrayList<>(), null, source.getId());
-            assertThat(DamageEffects.product(gqs.getDealingSourceDamageMultipliers(gd, ability, null, player2Id)))
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDealingSourceDamageMultipliers(gd, ability, null, player2Id)))
                     .isEqualTo(1);
         }
     }
@@ -3553,10 +3562,10 @@ class GameQueryServiceTest {
             Permanent yourCreature = addPermanent(player1Id, createCreature("Spider", 2, 4, CardColor.GREEN));
             Permanent planeswalker = addPermanent(player1Id, createPlaneswalker("Walker"));
 
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, opponentsCreature, yourCreature, null))).isEqualTo(2);
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, yourCreature, opponentsCreature, null))).isEqualTo(2);
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, opponentsCreature, null, player1Id))).isEqualTo(1);
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, opponentsCreature, planeswalker, null))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, opponentsCreature, yourCreature, null))).isEqualTo(2);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, yourCreature, opponentsCreature, null))).isEqualTo(2);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, opponentsCreature, null, player1Id))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, opponentsCreature, planeswalker, null))).isEqualTo(1);
         }
 
         @Test
@@ -3567,7 +3576,7 @@ class GameQueryServiceTest {
             Permanent artifact = addPermanent(player2Id, createArtifact("Relic"));
             Permanent creature = addPermanent(player1Id, createCreature("Bears", 2, 2, CardColor.GREEN));
 
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, artifact, creature, null))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, artifact, creature, null))).isEqualTo(1);
         }
 
         @Test
@@ -3579,8 +3588,8 @@ class GameQueryServiceTest {
             StackEntry entry = TestStackDoor.triggered(source.getCard(), player1Id, "Source ability",
                     new ArrayList<>(), null, source.getId());
 
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, source, null, player2Id))).isEqualTo(3);
-            assertThat(DamageEffects.product(gqs.getDealingSourceDamageMultipliers(gd, entry, null, player2Id)))
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, source, null, player2Id))).isEqualTo(3);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDealingSourceDamageMultipliers(gd, entry, null, player2Id)))
                     .isEqualTo(1);
         }
 
@@ -3591,8 +3600,8 @@ class GameQueryServiceTest {
             floatOnPermanent(player1Id, MultiplyDamageFromSourcesEffect.multiplying(Subjects.target(), 3)
                     .combatDamageOnly().onlyTo(Subjects.eachOpponent(), null).untilYourNextTurn(), opponentsCreature);
 
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, opponentsCreature, null, player1Id))).isEqualTo(1);
-            assertThat(DamageEffects.product(gqs.getCombatSourceDamageMultipliers(gd, opponentsCreature, null, player2Id))).isEqualTo(3);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, opponentsCreature, null, player1Id))).isEqualTo(1);
+            assertThat(DamageEffects.product(gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, opponentsCreature, null, player2Id))).isEqualTo(3);
         }
 
         @Test
@@ -3605,13 +3614,13 @@ class GameQueryServiceTest {
             StackEntry entry = TestStackDoor.triggered(source.getCard(), player1Id, "Source ability",
                     new ArrayList<>(), null, source.getId());
 
-            assertThat(DamageEffects.product(gqs.getDealingSourceDamageMultipliers(gd, entry, null, player2Id)))
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDealingSourceDamageMultipliers(gd, entry, null, player2Id)))
                     .isEqualTo(2);
-            assertThat(DamageEffects.product(gqs.getDealingSourceDamageMultipliers(gd, entry, creature, player2Id)))
+            assertThat(DamageEffects.product(gqs.damageModifiers().getDealingSourceDamageMultipliers(gd, entry, creature, player2Id)))
                     .isEqualTo(1);
-            assertThat(DamageEffects.product(gqs.getExplicitSourceDamageMultipliers(gd, entry, source, creature,
+            assertThat(DamageEffects.product(gqs.damageModifiers().getExplicitSourceDamageMultipliers(gd, entry, source, creature,
                     player2Id))).isEqualTo(1);
-            assertThat(DamageEffects.product(gqs.getExplicitSourceDamageMultipliers(gd, entry, source, null,
+            assertThat(DamageEffects.product(gqs.damageModifiers().getExplicitSourceDamageMultipliers(gd, entry, source, null,
                     player2Id))).isEqualTo(2);
         }
 
@@ -3622,10 +3631,10 @@ class GameQueryServiceTest {
             floatOnPermanent(player1Id, MultiplyDamageFromSourcesEffect.doubling(Subjects.target()), source);
             floatOnPermanent(player2Id, MultiplyDamageFromSourcesEffect.doubling(Subjects.target()), source);
 
-            List<GameQueryService.DamageMultiplier> multipliers =
-                    gqs.getCombatSourceDamageMultipliers(gd, source, null, player2Id);
+            List<DamageModifiers.DamageMultiplier> multipliers =
+                    gqs.damageModifiers().getCombatSourceDamageMultipliers(gd, source, null, player2Id);
 
-            assertThat(multipliers).extracting(GameQueryService.DamageMultiplier::factor).containsExactly(2, 2);
+            assertThat(multipliers).extracting(DamageModifiers.DamageMultiplier::factor).containsExactly(2, 2);
         }
     }
 
@@ -3639,10 +3648,10 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id, "Shock",
+                    new ArrayList<>());
 
-            assertThat(DamageEffects.total(gqs.getDealingSourceDamageBonuses(gd, entry))).isZero();
+            assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isZero();
         }
 
         @Test
@@ -3658,10 +3667,10 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id, "Shock",
+                    new ArrayList<>());
 
-            assertThat(DamageEffects.total(gqs.getDealingSourceDamageBonuses(gd, entry))).isEqualTo(2);
+            assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isEqualTo(2);
         }
 
         @Test
@@ -3674,10 +3683,10 @@ class GameQueryServiceTest {
             Card greenSpell = new Card();
             greenSpell.setName("Giant Growth");
             greenSpell.setColors(List.of(CardColor.GREEN));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id,
-                    "Giant Growth", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id, "Giant Growth",
+                    new ArrayList<>());
 
-            assertThat(DamageEffects.total(gqs.getDealingSourceDamageBonuses(gd, entry))).isZero();
+            assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isZero();
         }
 
         @Test
@@ -3689,10 +3698,10 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player2Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player2Id, "Shock",
+                    new ArrayList<>());
 
-            assertThat(DamageEffects.total(gqs.getDealingSourceDamageBonuses(gd, entry))).isZero();
+            assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isZero();
         }
 
         @Test
@@ -3706,10 +3715,10 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id, "Shock",
+                    new ArrayList<>());
 
-            assertThat(DamageEffects.total(gqs.getDealingSourceDamageBonuses(gd, entry))).isEqualTo(4);
+            assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isEqualTo(4);
         }
 
         @Test
@@ -3723,7 +3732,7 @@ class GameQueryServiceTest {
             StackEntry entry = TestStackDoor.triggered(ability, player1Id,
                     "Tor Wauki's ability", new ArrayList<>(), null, torWauki.getId());
 
-            assertThat(DamageEffects.total(gqs.getDealingSourceDamageBonuses(gd, entry))).isZero();
+            assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isZero();
         }
 
         @Test
@@ -3737,7 +3746,7 @@ class GameQueryServiceTest {
             StackEntry entry = TestStackDoor.triggered(ability, player1Id,
                     "Shock's ability", new ArrayList<>(), null, UUID.randomUUID());
 
-            assertThat(DamageEffects.total(gqs.getDealingSourceDamageBonuses(gd, entry))).isEqualTo(1);
+            assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isEqualTo(1);
         }
     }
 
@@ -4493,15 +4502,15 @@ class GameQueryServiceTest {
                 new ProtectionFromColorsEffect(Set.of(CardColor.RED)), player1Id,
                 Duration.UNTIL_END_OF_TURN));
 
-            assertThat(gqs.playerHasProtectionFromColor(gd, player1Id, CardColor.RED)).isTrue();
-            assertThat(gqs.playerHasProtectionFromColor(gd, player1Id, CardColor.BLUE)).isFalse();
+            assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1Id, CardColor.RED)).isTrue();
+            assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1Id, CardColor.BLUE)).isFalse();
         }
 
         @Test
         @DisplayName("Returns false for a player with no protection and for a null color")
         void returnsFalseWhenNoProtection() {
-            assertThat(gqs.playerHasProtectionFromColor(gd, player2Id, CardColor.RED)).isFalse();
-            assertThat(gqs.playerHasProtectionFromColor(gd, player1Id, null)).isFalse();
+            assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player2Id, CardColor.RED)).isFalse();
+            assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1Id, null)).isFalse();
         }
     }
 
@@ -4515,8 +4524,8 @@ class GameQueryServiceTest {
             return card;
         }
 
-        private GameQueryService.ProtectionSource uncontrolled(Card card) {
-            return new GameQueryService.ProtectionSource(card, null, null, Set.of(CardColor.GREEN));
+        private ProtectionRules.ProtectionSource uncontrolled(Card card) {
+            return new ProtectionRules.ProtectionSource(card, null, null, Set.of(CardColor.GREEN));
         }
 
         @Test
@@ -4525,9 +4534,9 @@ class GameQueryServiceTest {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
                     new ProtectionFromPlayersEffect(Set.of(player2Id), false), player1Id, Duration.UNTIL_END_OF_TURN));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player2Id))))
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player2Id))))
                     .isEqualTo("the source's owner");
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player1Id)))).isNull();
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player1Id)))).isNull();
         }
 
         @Test
@@ -4536,7 +4545,7 @@ class GameQueryServiceTest {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
                     new ProtectionFromPlayersEffect(Set.of(player2Id), false), player1Id, Duration.UNTIL_END_OF_TURN));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, new GameQueryService.ProtectionSource(
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, new ProtectionRules.ProtectionSource(
                     ownedBy(player2Id), null, player1Id, Set.of()))).isNull();
         }
 
@@ -4546,9 +4555,9 @@ class GameQueryServiceTest {
             addPermanent(player1Id, createEnchantmentWithStaticEffect("Virtue",
                     new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EACH_OPPONENT)));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player2Id)))).isNotNull();
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player1Id)))).isNull();
-            assertThat(gqs.playerProtectionFrom(gd, player2Id, uncontrolled(ownedBy(player1Id)))).isNull();
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player2Id)))).isNotNull();
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player1Id)))).isNull();
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player2Id, uncontrolled(ownedBy(player1Id)))).isNull();
         }
 
         @Test
@@ -4558,9 +4567,9 @@ class GameQueryServiceTest {
                     new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EACH_OPPONENT), player1Id,
                     Duration.UNTIL_END_OF_TURN));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, new GameQueryService.ProtectionSource(
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, new ProtectionRules.ProtectionSource(
                     ownedBy(player2Id), null, player2Id, Set.of()))).isEqualTo("the source's controller");
-            assertThat(gqs.playerProtectionFrom(gd, player2Id, new GameQueryService.ProtectionSource(
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player2Id, new ProtectionRules.ProtectionSource(
                     ownedBy(player1Id), null, player1Id, Set.of()))).isNull();
         }
 
@@ -4571,7 +4580,7 @@ class GameQueryServiceTest {
                     new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EACH_OPPONENT)));
             virtue.setFaceDown(2, 2, Set.of(CardType.CREATURE));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, new GameQueryService.ProtectionSource(
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, new ProtectionRules.ProtectionSource(
                     ownedBy(player2Id), null, player2Id, Set.of()))).isNull();
         }
 
@@ -4582,7 +4591,7 @@ class GameQueryServiceTest {
                     new ProtectionFromColorsEffect(Set.of(CardColor.RED)), player1Id,
                     Duration.UNTIL_END_OF_TURN));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, new GameQueryService.ProtectionSource(
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, new ProtectionRules.ProtectionSource(
                     ownedBy(player2Id), null, player2Id, Set.of(CardColor.GREEN, CardColor.RED)))).isEqualTo("red");
         }
     }
@@ -4889,11 +4898,11 @@ class GameQueryServiceTest {
             gd.grantPerpetualAlternateCast(card.getId(), red);
             gd.grantPerpetualAlternateCast(card.getId(), blitz);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, card, null)).containsExactly(
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, card, null)).containsExactly(
                     HandAlternativeCost.printed(printed),
                     HandAlternativeCost.perpetual(0, red),
                     HandAlternativeCost.perpetual(1, blitz));
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, card, null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, card, null))
                     .extracting(HandAlternativeCost::id)
                     .containsExactly("printed", "perpetual-0", "perpetual-1");
         }
@@ -4907,9 +4916,9 @@ class GameQueryServiceTest {
             addPermanent(player2Id, halls);
             Card spell = createCreature("Red Spell", 2, 2, CardColor.RED);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
                     HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD,
-                            new AlternateHandCast(List.of(new DiscardCardCastingCost(
+                            new AlternateHandCast(List.of(new DiscardCardTypeCost(
                                     new CardAnyOfPredicate(List.of(new CardColorPredicate(CardColor.RED))),
                                     "a card that shares a color")))));
         }
@@ -4924,7 +4933,7 @@ class GameQueryServiceTest {
             Card spell = new Card();
             spell.setType(CardType.ARTIFACT);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
         }
 
         @Test
@@ -4935,8 +4944,8 @@ class GameQueryServiceTest {
             addPermanent(player2Id, source);
             Card spell = createCreature("Red Spell", 2, 2, CardColor.RED);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
-            assertThat(gqs.handAlternativeCosts(gd, player2Id, spell, null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player2Id, spell, null))
                     .extracting(HandAlternativeCost::id)
                     .containsExactly("granted-discard");
         }
@@ -4952,7 +4961,7 @@ class GameQueryServiceTest {
             AlternateHandCast printed = new AlternateHandCast("{R}{G}");
             spell.addCastingOption(printed);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
                     HandAlternativeCost.printed(printed),
                     HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING,
                             new AlternateHandCast("{G}{W}{U}", List.of(
@@ -4969,9 +4978,9 @@ class GameQueryServiceTest {
                     "{G}{W}{U}", new CardColorPredicate(CardColor.RED)));
             addPermanent(player2Id, spiderMan);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, createCreature("Red Spell", 2, 2, CardColor.RED),
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, createCreature("Red Spell", 2, 2, CardColor.RED),
                     null)).isEmpty();
-            assertThat(gqs.handAlternativeCosts(gd, player2Id, createCreature("Green Spell", 2, 2, CardColor.GREEN),
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player2Id, createCreature("Green Spell", 2, 2, CardColor.GREEN),
                     null)).isEmpty();
         }
 
@@ -4984,10 +4993,10 @@ class GameQueryServiceTest {
             Card spell = createCreature("Spell", 2, 2, CardColor.RED);
             spell.addCastingOption(new AlternateHandCast("{5}"));
 
-            assertThat(gqs.manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD)).containsExactly(
+            assertThat(gqs.castGrants().manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD)).containsExactly(
                     HandAlternativeCost.byPermanent(jodahPermanent.getId(),
                             new AlternateHandCast("{W}{U}{B}{R}{G}"), null, false));
-            assertThat(gqs.manaPaymentAlternativeCosts(gd, player2Id, spell, Zone.GRAVEYARD)).isEmpty();
+            assertThat(gqs.castGrants().manaPaymentAlternativeCosts(gd, player2Id, spell, Zone.GRAVEYARD)).isEmpty();
         }
 
         @Test
@@ -5004,15 +5013,15 @@ class GameQueryServiceTest {
             addPermanent(player1Id, rooftopStorm);
             Card spell = createCreature("Spell", 2, 2, CardColor.RED);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
                     HandAlternativeCost.byPermanent(jodahPermanent.getId(),
                             new AlternateHandCast("{W}{U}{B}{R}{G}"), null, false),
                     HandAlternativeCost.byPermanent(kentaroPermanent.getId(),
                             new AlternateHandCast("{1}"), null, false));
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null))
                     .extracting(HandAlternativeCost::id)
                     .containsExactly("permanent-" + jodahPermanent.getId(), "permanent-" + kentaroPermanent.getId());
-            assertThat(gqs.handAlternativeCosts(gd, player2Id, spell, null)).isEmpty();
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player2Id, spell, null)).isEmpty();
         }
 
         @Test
@@ -5024,13 +5033,13 @@ class GameQueryServiceTest {
             Card spell = createCreature("Spell", 2, 2, CardColor.RED);
 
             gd.activePlayerId = player1Id;
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).singleElement().satisfies(cost -> {
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).singleElement().satisfies(cost -> {
                 assertThat(cost.id()).isEqualTo("permanent-" + demonPermanent.getId());
                 assertThat(cost.cast().costs()).contains(new PayLifeCost(1));
                 assertThat(cost.label()).isEqualTo("Pay life");
             });
             gd.activePlayerId = player2Id;
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
         }
 
         @Test
@@ -5040,7 +5049,7 @@ class GameQueryServiceTest {
             nissa.addStaticEffect(AlternativeCostForSpellsEffect.payEnergy(8, null));
             addPermanent(player1Id, nissa);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, createCreature("Spell", 2, 2, CardColor.RED), null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, createCreature("Spell", 2, 2, CardColor.RED), null))
                     .singleElement().satisfies(cost -> {
                         assertThat(cost.energyPayment()).isEqualTo(8);
                         assertThat(cost.label()).isEqualTo("Pay energy");
@@ -5056,11 +5065,11 @@ class GameQueryServiceTest {
             Card spell = createCreature("Spell", 2, 2, CardColor.RED);
             spell.addCastingOption(new BestowCast("{3}{G}"));
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
                     HandAlternativeCost.bestow("{3}{G}"),
                     HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE,
                             new AlternateHandCast(List.of()), new CollectEvidenceCost(10)));
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null))
                     .extracting(HandAlternativeCost::id)
                     .containsExactly("bestow", "granted-collect-evidence");
         }
@@ -5068,7 +5077,7 @@ class GameQueryServiceTest {
         @Test
         @DisplayName("A card with no alternative cost lists none")
         void cardWithoutAlternativeCostListsNone() {
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, createCreature("Plain", 2, 2, CardColor.RED), null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, createCreature("Plain", 2, 2, CardColor.RED), null))
                     .isEmpty();
         }
     }
@@ -5199,10 +5208,10 @@ class GameQueryServiceTest {
         void protectionFromEverything() {
             floatOn(player1Id, new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EVERYTHING));
             Permanent own = addPermanent(player1Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
-            var source = new GameQueryService.ProtectionSource(own.getCard(), own, player1Id, Set.of());
+            var source = new ProtectionRules.ProtectionSource(own.getCard(), own, player1Id, Set.of());
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, source)).isEqualTo("everything");
-            assertThat(gqs.playerProtectionFrom(gd, player2Id, source)).isNull();
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, source)).isEqualTo("everything");
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player2Id, source)).isNull();
         }
 
         @Test

@@ -78,7 +78,7 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
         if (cards != null && (requiresImprintedXCost || copyOtherExiledCard)) {
             throw new IllegalArgumentException("A card subject copies no imprinted card");
         }
-        if (cards != null && cards.declaresTarget()) {
+        if (cards != null && cards.namesTargets()) {
             throw new IllegalArgumentException("The copy step declares no target: " + cards);
         }
         if (castIfAble && (cards == null || !withoutPayingManaCost || lifeLossOnCast != 0

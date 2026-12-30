@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.rules.StepHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
-import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.Dungeon;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -15,7 +14,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.rules.StepEvent;
 import com.github.laxika.magicalvibes.model.effect.VentureIntoDungeonEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.FastingEffect;
 import com.github.laxika.magicalvibes.model.effect.ResolveRadCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.OfferSkipDrawStepEffect;
@@ -177,11 +175,11 @@ public class StepTriggerService {
         }
 
         // Each one is a separate replacement effect the player may decline in turn (CR 616.1).
-        var skipOffers = gameQueryService.activeStaticEffects(gameData, activePlayerId, FastingEffect.class);
+        var skipOffers = gameQueryService.staticAbilitiesInForce().controlledBy(gameData, activePlayerId, FastingEffect.class);
         if (!skipOffers.isEmpty()) {
             for (var fasting : skipOffers) {
                 gameData.pendingMayAbilities.add(new PendingMayAbility(
-                        fasting.source().getCard(),
+                        fasting.card(),
                         activePlayerId,
                         List.of(new OfferSkipDrawStepEffect(activePlayerId)),
                         GameText.plain("Skip your draw step and gain 2 life?")
@@ -218,16 +216,10 @@ public class StepTriggerService {
         int activeIndex = players.indexOf(activePlayerId);
         for (int offset = 1; offset < players.size(); offset++) {
             UUID playerId = players.get((activeIndex + offset) % players.size());
-            for (Emblem emblem : List.copyOf(gameData.emblems)) {
-                if (!playerId.equals(emblem.controllerId())) {
-                    continue;
-                }
-                for (CardEffect effect : emblem.staticEffects()) {
-                    if (effect instanceof DrawDuringEachOpponentsDrawStepEffect draw) {
-                        for (int i = 0; i < draw.amount(); i++) {
-                            drawService.resolveDrawCard(gameData, playerId);
-                        }
-                    }
+            for (var active : gameQueryService.staticAbilitiesInForce().controlledBy(gameData, playerId,
+                    DrawDuringEachOpponentsDrawStepEffect.class)) {
+                for (int i = 0; i < active.effect().amount(); i++) {
+                    drawService.resolveDrawCard(gameData, playerId);
                 }
             }
         }
@@ -251,8 +243,8 @@ public class StepTriggerService {
      * or ability-less permanent's (CR 708.2a, 613.1f), a conditional one only while its condition holds.
      */
     private boolean skipsStepByStaticAbility(GameData gameData, UUID playerId, SkipStepOrPhaseKind kind) {
-        for (var active : gameQueryService.activeStaticEffects(gameData, SkipDrawStepEffect.class)) {
-            if (active.effect().kind() == kind && SubjectResolutionService.namesPlayer(gameData, active.source(),
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, SkipDrawStepEffect.class)) {
+            if (active.effect().kind() == kind && SubjectResolutionService.namesPlayer(gameData, active.permanent(),
                     active.controllerId(), playerId, active.effect().players())) {
                 return true;
             }
@@ -359,7 +351,8 @@ public class StepTriggerService {
         Map<Permanent, Integer> placedBySaga = new LinkedHashMap<>();
         for (Permanent saga : sagas) {
             int previousLoreCount = saga.getCounterCount(CounterType.LORE);
-            int placed = gameQueryService.replaceCounters(gameData, saga, CounterType.LORE, 1, activePlayerId,
+            int placed = gameQueryService.counterReplacements()
+                    .replaceCounters(gameData, saga, CounterType.LORE, 1, activePlayerId,
                     CounterCause.TURN_BASED_ACTION);
             for (int step = 1; step <= placed; step++) {
                 loreSteps.add(Map.entry(saga, previousLoreCount + step));

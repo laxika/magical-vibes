@@ -161,7 +161,7 @@ class GarthOneEyeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         chooseCopy("Regrowth");
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, lotus.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(lotus.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Black Lotus");

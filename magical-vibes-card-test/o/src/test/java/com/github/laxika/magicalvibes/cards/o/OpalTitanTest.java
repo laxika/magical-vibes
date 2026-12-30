@@ -75,10 +75,10 @@ class OpalTitanTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, opal)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, opal)).isEqualTo(4);
         assertThat(gqs.effectiveCreatureSubtypes(gd, opal)).containsExactly(CardSubtype.GIANT);
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -138,9 +138,9 @@ class OpalTitanTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, opal)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, opal)).isEqualTo(4);
         assertThat(gqs.effectiveCreatureSubtypes(gd, opal)).containsExactly(CardSubtype.GIANT);
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -157,11 +157,11 @@ class OpalTitanTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, opal)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, opal)).isEqualTo(4);
         assertThat(gqs.effectiveCreatureSubtypes(gd, opal)).containsExactly(CardSubtype.GIANT);
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -182,7 +182,7 @@ class OpalTitanTest extends BaseCardTest {
 
         assertThat(gqs.isCreature(gd, opal)).isTrue();
         assertThat(gqs.isEnchantment(gd, opal)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -202,9 +202,9 @@ class OpalTitanTest extends BaseCardTest {
         Permanent copy = findPermanent(player2, "Opal Titan");
         assertThat(gqs.isEnchantment(gd, copy)).isTrue();
         assertThat(gqs.isCreature(gd, copy)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, copy, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, copy, CardColor.GREEN)).isFalse();
         assertThat(gqs.isCreature(gd, opal)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -254,8 +254,8 @@ class OpalTitanTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, opal)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -276,8 +276,8 @@ class OpalTitanTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gqs.isCreature(gd, opal)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -292,7 +292,7 @@ class OpalTitanTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, opal)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.BLUE)).isFalse();
     }
     @Test
     @DisplayName("A countered spell supplies the color Painter's Servant gave it too")
@@ -309,8 +309,8 @@ class OpalTitanTest extends BaseCardTest {
         harness.castInstant(player1, 0, gorillaWarrior.getId());
         resolveAllTriggers();
 
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.BLUE)).isFalse();
     }
 }

@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
@@ -298,6 +302,19 @@ public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel 
         return count > 1 || form != Form.EXACTLY;
     }
 
+    /** What an exact count of permanents sacrifices, as a sentence names it: "a land", "two lands", "a permanent". */
+    public String exactPhrase() {
+        return phrase(count);
+    }
+
+    /** {@code number} of the permanents this sacrifices, as a sentence names them. */
+    public String phrase(int number) {
+        if (number == 1) {
+            return description == null ? "a permanent" : CountWords.withArticle(description);
+        }
+        return CountWords.of(number) + " " + (description == null ? "permanents" : description);
+    }
+
     /** True when the sacrifice records nothing about what was sacrificed and is not optional. */
     public boolean plain() {
         return !trackSacrificedPower && !trackSacrificedManaValue && !trackSacrificedToughness
@@ -373,5 +390,15 @@ public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel 
     @Override
     public boolean tracksSacrificedCard() {
         return !multiple();
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        if (allForm()) {
+            return PaidWith.NOTHING;
+        }
+        return PaidWith.permanents(CostAction.SACRIFICE,
+                "Sacrifice " + (exactCount() ? exactPhrase() : description == null ? "permanents" : description),
+                exactCount() ? count : PaidWith.OPEN, multiple() ? Takes.ANY : Takes.ONE).includingX(xForm());
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.x;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
+import com.github.laxika.magicalvibes.cards.d.DiregrafGhoul;
 import com.github.laxika.magicalvibes.cards.e.ElvishVisionary;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
@@ -19,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({XuIfitOsteoharmonist.class, ElvishVisionary.class, GrizzlyBears.class,
+@CardUsed({Clone.class, DiregrafGhoul.class, XuIfitOsteoharmonist.class, ElvishVisionary.class, GrizzlyBears.class,
         HolyDay.class, ZuranSpellcaster.class})
 class XuIfitOsteoharmonistTest extends BaseCardTest {
 
@@ -61,6 +63,38 @@ class XuIfitOsteoharmonistTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(libraryCard);
+    }
+
+    @Test
+    @DisplayName("A returned creature that would enter tapped enters untapped, as it has no abilities")
+    void returnedCreatureHasNoEntersTappedAbility() {
+        Card ghoul = new DiregrafGhoul();
+
+        returnWithXuIfit(ghoul);
+
+        assertThat(findPermanent(player1, "Diregraf Ghoul").isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A returned Clone copies nothing, as it has no abilities when it enters")
+    void returnedCloneIsNotOfferedACopy() {
+        Card clone = new Clone();
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        returnWithXuIfit(clone);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Clone");
+    }
+
+    private void returnWithXuIfit(Card creature) {
+        addReadyXuIfit();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.activateAbility(player1, 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
     }
 
     @Test

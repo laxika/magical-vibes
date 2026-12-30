@@ -63,7 +63,6 @@ class ThelonOfHavenwoodTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, battlefieldIndex(thelon), 0, null, null);
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardFungus.getId()));
         harness.passBothPriorities();
 
         assertThat(ownFungus.getCounterCount(CounterType.SPORE)).isEqualTo(1);
@@ -107,7 +106,6 @@ class ThelonOfHavenwoodTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, battlefieldIndex(thelon), 0, null, null);
-        harness.handleMultipleCardsChosen(player1, List.of(graveyardFungus.getId()));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards).anySatisfy(entry -> {

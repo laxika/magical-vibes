@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
@@ -30,7 +31,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagemen
 import com.github.laxika.magicalvibes.service.effect.normalfx.JuxtaposeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PsychicBattleSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ToymakersTrapEffectHandler;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceBattlefieldHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -343,7 +343,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         private PermanentChoiceContext.OpponentChosenSpellTarget opponentChoice() {
             Card spell = card("Spell");
             return new PermanentChoiceContext.OpponentChosenSpellTarget(spell, new GameData.SpellCastReplay(alice,
-                    CastRequest.forCard(spell.getId()).build(), spell.getId(), null, null, null, null, false,
+                    CastRequest.forCard(spell.getId()).build(), spell.getId(), CastSource.OWN_HAND, null, false,
                     null), null);
         }
 
@@ -403,7 +403,6 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
             choosePermanentsEffectHandler = mock(ChoosePermanentsEffectHandler.class);
             continuation = new FlowStepChoiceContinuation(mock(BattlefieldEntryBatchSupport.class),
                     mock(InventoryManagementEffectHandler.class),
-                    mock(ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler.class),
                     choosePermanentsEffectHandler, mock(JuxtaposeSupport.class),
                     provider(resolutionCostPaymentService));
         }

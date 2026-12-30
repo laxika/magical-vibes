@@ -3,14 +3,12 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -40,10 +38,7 @@ public class CrimePunishment extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Crime — Put target creature or enchantment card from an opponent's graveyard onto the battlefield under your control",
-                        new PutCardFromOpponentGraveyardOntoBattlefieldEffect(
-                                false, creatureOrEnchantmentCard, false),
-                        new GraveyardCardPredicateTargetFilter(
-                                creatureOrEnchantmentCard, GraveyardSearchScope.OPPONENT_GRAVEYARD)
+                        PutCardsOntoBattlefieldEffect.targetFromAnOpponentsGraveyard(creatureOrEnchantmentCard)
                 ).withManaCost("{3}{W}{B}"),
                 new ChooseOneEffect.ChooseOneOption(
                         "Punishment — Destroy each artifact, creature, and enchantment with mana value X",

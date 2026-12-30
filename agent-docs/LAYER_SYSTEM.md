@@ -387,8 +387,8 @@ stack entry use the rewritten ability throughout. `ActivatedAbility.asPrinted()`
 source's own and global replacements, so a Mind Bent Celestial Dawn makes the cards in hand the new colour. Such a
 grant (layers 4 and 5) goes on while its source has lost its abilities (layer 6), but not while the source is face down
 or has become a basic land type (CR 305.7).
-(h) `GameQueryService.getActiveStaticEffects` returns the active statics already rewritten, and a reader of a card's raw
-static effects (`BlockLegalityService`, `AttackLegalityService`, `CombatHelper`, the casting services) passes them through `GameQueryService.asTextChanged`.
+(h) `StaticAbilitiesInForce` returns the active statics already rewritten; anything
+that reads a card's raw static effects passes them through `GameQueryService.asTextChanged`.
 Chosen-as-enters colors stay handled by the resolution-time `chosenColor` update. **Known gap**: a reader
 of `getCard().getStaticEffects()` that doesn't ask `asTextChanged` sees the printed words.
 Text changes applied to a spell on the stack rewrite that stack entry's resolving effects immediately.
@@ -518,8 +518,8 @@ from black" takes black out of the protections granted so far and leaves their o
 grant of it counts again. A "loses all abilities" or "loses all protection" removes only the grants older
 than it; `CharacteristicState.removeAllProtection` drops the protection abilities granted so far and marks the
 permanent's own printed protection removed (`isPrintedProtectionRemoved`; the printed abilities precede every effect,
-so no later grant brings them back), and `GameQueryService.hasLostPrintedProtection` gates only the printed reads. Readers ask the
-layered queries (`GameQueryService.hasKeyword`, `hasProtectionFrom…`, `computeStaticBonus(...).grantedEffects()`);
+so no later grant brings them back), and `ProtectionRules.hasLostPrintedProtection` gates only the printed reads. Readers ask the
+layered queries (`GameQueryService.hasKeyword`, `ProtectionRules.hasProtectionFrom…`, `computeStaticBonus(...).grantedEffects()`);
 `Permanent.hasKeyword` is intrinsic only. The player chosen as a permanent enters (True-Name Nemesis, Guardian Archon)
 is `Permanent.chosenPlayerIds`, read by `ProtectionFromChosenPlayerEffect`.
 
@@ -1005,18 +1005,33 @@ So do damage and combat damage detection (they record the turn's damage history,
 they go), life events (a win check), actions (a player losing) and attachments ("as this becomes attached" choices).
 A step or phase beginning finds and matches its candidates in one scope and puts the matched abilities on the stack
 after it closes (an ended delayed ability is removed there). The read-only board lookups that judge each permanent in
-turn open one scope each: `GameQueryService.activeStaticEffects` (both overloads, so every board scan built on it),
+turn open one scope each: `StaticAbilitiesInForce` (once a permanent can answer for the type asked about),
 `BlockLegalityService.createBlockLegalityContext`, `AttackLegalityService`'s attack-target ids,
 `CombatCostPaymentService`'s costs other permanents impose, `TurnProgressionService.hasRunedTerror`,
 `DrawService`'s look-at-top-choose-one replacement source and
 `ReplacementOrderService`'s search for what replaces an event.
 A pass also memoizes each permanent's active static effects (`Pass.activeStaticEffects`, on the bonus memo's terms),
-the board-wide yes/no scans (`Pass.boardScan`: `anyBattlefieldHasStaticEffect`, `graveyardCardsHaveLostAllAbilities`,
+the board-wide yes/no scans (`Pass.boardScan`: `anyStaticEffect`,
 the printed-effect presence checks in front of `isCreature`'s animation scans, and `anyManaAbilityLock` and the
 board-wide tap-ability lock check in front of `canActivateManaAbility`'s per-source lock walks), and answers `findPermanentController` from a battlefield index it builds after a few lookups, each answer checked
-against the battlefield it names. A scan over the board's static abilities uses
-`GameQueryService.activeStaticEffects(gameData[, controllerId], type)` rather than looping over the battlefields:
-it gives each effect with its permanent and that permanent's controller, never searched for.
+against the battlefield it names. A question about static abilities asks
+`StaticAbilitiesInForce` (`all(gameData, type)`, `controlledBy(gameData, playerId, type)`, `of(gameData, permanent, type)`
+for one permanent's, `has(gameData, permanent, type)` whether it has one, `attachedTo(gameData, host, type)` for its
+attachments' own) rather than looping over the
+battlefields: it gives each effect in force with its permanent (null for a plane's or an emblem's) and its controller, printed
+and granted ones, conditions judged, abilities the permanent lost left out. `InForce.sourceId` is the permanent's or plane's id
+(null for an emblem), `sourceKey` also tells emblems apart, and `conditionContext` is what a condition inside the effect is
+judged in; code without the reader injected takes it from `GameQueryService.staticAbilitiesInForce()`, and a unit test over a
+mocked query service from `ActiveStaticEffectStubs`. `ownOf` gives a permanent's own without the granted ones and `grantedTo` the granted alone, for a
+rule that treats the two apart. A replacement or prevention option built from an ability takes its key from `InForce.key` and its
+label from `InForce.source`. `StaticAbilityReaderArchTest` fails for a method that takes the card of a
+permanent, plane or emblem and reads `getStaticEffects()` off it; one that reads what is printed on purpose is named there with why. While a pass builds its board or a bonus is being
+assembled (`isStaticEvaluationActive`) the granted ones are those the pass gave so far: such an answer isn't final and is
+never memoized. The reader passes over every object whose static effects can't answer for the type (`Card.getStaticEffectTypes`,
+computed with the card's ability index), and looks for granted ones only when something on the board says it grants the type
+(`CardEffect.grantedStaticEffectTypes`): **an effect whose handler grants a static effect must name its types there**
+(`GrantedStaticEffectTypesTest`), and a new place the layers take effects from belongs in `StaticAbilitiesInForce.anyGrantedTypes`. Test JVMs
+run with `-DverifyStaticEffectTypes=true`, which compares each answer with one that passes over nothing and throws if they differ.
 `ReplacementOrderService` collects each event's applicable replacement and prevention effects, previews the
 pure ones and decides whether their order matters inside one scope (a candidate source's `applicable` and
 `transform` change nothing): each `DamageCandidateSource` rule scans the battlefield, so unscoped every damage

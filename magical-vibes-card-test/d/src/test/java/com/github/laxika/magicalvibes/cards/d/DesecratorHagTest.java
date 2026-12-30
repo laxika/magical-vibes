@@ -41,13 +41,8 @@ class DesecratorHagTest extends BaseCardTest {
     @Test
     @DisplayName("Returns the greatest-power creature from the graveyard")
     void returnsGreatestPowerCreature() {
-        // index 0 = Grizzly Bears (2 power), index 1 = Hill Giant (3 power)
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new HillGiant()));
         castAndResolveEtb();
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-
-        harness.handleGraveyardCardChosen(player1, 1);
 
         harness.assertInHand(player1, "Hill Giant");
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -55,28 +50,17 @@ class DesecratorHagTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A lower-power creature cannot be chosen")
-    void lowerPowerCreatureNotSelectable() {
-        // index 0 = Grizzly Bears (2 power) is not the greatest; only Hill Giant (index 1) is.
-        harness.setGraveyard(player1, List.of(new GrizzlyBears(), new HillGiant()));
-        castAndResolveEtb();
-
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid card index");
-    }
-
-    @Test
     @DisplayName("Ties for greatest power let the controller choose one")
     void tieLetsControllerChoose() {
         // Air Elemental and Serra Angel are both 4 power; Grizzly Bears (2) is not selectable.
-        harness.setGraveyard(player1, List.of(new AirElemental(), new SerraAngel(), new GrizzlyBears()));
+        SerraAngel angel = new SerraAngel();
+        harness.setGraveyard(player1, List.of(new AirElemental(), angel, new GrizzlyBears()));
         castAndResolveEtb();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
-        // Choose Serra Angel (index 1) among the tied pair.
-        harness.handleGraveyardCardChosen(player1, 1);
+        // Choose Serra Angel among the tied pair.
+        harness.handleMultipleCardsChosen(player1, List.of(angel.getId()));
 
         harness.assertInHand(player1, "Serra Angel");
         harness.assertInGraveyard(player1, "Air Elemental");
@@ -86,26 +70,25 @@ class DesecratorHagTest extends BaseCardTest {
     @Test
     @DisplayName("A non-greatest creature cannot be chosen when powers are tied")
     void nonTiedCreatureNotSelectable() {
-        harness.setGraveyard(player1, List.of(new AirElemental(), new SerraAngel(), new GrizzlyBears()));
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(new AirElemental(), new SerraAngel(), bears));
         castAndResolveEtb();
 
-        // index 2 = Grizzly Bears (2 power) is below the tied greatest of 4.
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 2))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid card index");
+        // Grizzly Bears (2 power) is below the tied greatest of 4.
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(bears.getId())))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     @DisplayName("The mandatory return cannot be declined")
     void cannotDeclineMandatoryReturn() {
-        harness.setGraveyard(player1, List.of(new GrizzlyBears(), new HillGiant()));
+        harness.setGraveyard(player1, List.of(new AirElemental(), new SerraAngel()));
         castAndResolveEtb();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot decline forced graveyard choice");
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
@@ -114,7 +97,7 @@ class DesecratorHagTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new HolyDay()));
         castAndResolveEtb();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Holy Day");
     }
 
@@ -125,8 +108,6 @@ class DesecratorHagTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new GrizzlyBears(), new AirElemental()));
         castAndResolveEtb();
 
-        harness.handleGraveyardCardChosen(player1, 0);
-
         harness.assertInHand(player1, "Mortivore");
         harness.assertInGraveyard(player1, "Hill Giant");
         harness.assertInGraveyard(player2, "Air Elemental");
@@ -135,11 +116,12 @@ class DesecratorHagTest extends BaseCardTest {
     @Test
     @DisplayName("Characteristic-defining power can tie with printed power")
     void characteristicDefiningPowerCanTie() {
-        harness.setGraveyard(player1, List.of(new Mortivore(), new HillGiant()));
+        Mortivore mortivore = new Mortivore();
+        harness.setGraveyard(player1, List.of(mortivore, new HillGiant()));
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
         castAndResolveEtb();
 
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(mortivore.getId()));
 
         harness.assertInHand(player1, "Mortivore");
         harness.assertInGraveyard(player1, "Hill Giant");
@@ -152,7 +134,7 @@ class DesecratorHagTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new HillGiant()));
         castAndResolveEtb();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotInHand(player1, "Hill Giant");
         harness.assertInGraveyard(player2, "Hill Giant");
     }

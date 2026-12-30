@@ -471,7 +471,7 @@ public class StackedModalTriggerService {
             return false;
         }
         for (CardEffect effect : mode.effects()) {
-            if (effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)
+            if (EffectResolution.targetsGraveyardCard(effect)
                     || effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD)
                     || effect.targetSpec().admits(TargetPredicate.Kind.SPELL)
                     || EffectResolution.targetsSpellOnStack(effect)) {

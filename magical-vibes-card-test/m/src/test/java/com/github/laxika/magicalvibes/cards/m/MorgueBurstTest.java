@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BoneyardWurm;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.r.RakdosCluestone;
@@ -174,5 +175,27 @@ class MorgueBurstTest extends BaseCardTest {
         harness.assertInHand(player1, "Kraul Warrior");
         harness.assertNotInGraveyard(player1, "Kraul Warrior");
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Naming only what it damages asks for the creature card, which has to be chosen")
+    void asksForTheCreatureCard() {
+        Card creature = new KraulWarrior();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new MorgueBurst()));
+        giveMana();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castSorcery(player1, 0, player2.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(creature.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.passBothPriorities();
+        harness.assertInHand(player1, "Kraul Warrior");
+        harness.assertLife(player2, 18);
     }
 }

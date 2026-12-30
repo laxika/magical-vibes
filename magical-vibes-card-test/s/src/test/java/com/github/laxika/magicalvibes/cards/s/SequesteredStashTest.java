@@ -43,12 +43,9 @@ class SequesteredStashTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(stash);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(7);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
-        harness.handleMayAbilityChosen(player1, true);
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId()).getFirst().getName()).isEqualTo("Ornithopter");
         harness.assertInGraveyard(player1, "Sequestered Stash");
@@ -65,7 +62,7 @@ class SequesteredStashTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Ornithopter");
@@ -81,7 +78,6 @@ class SequesteredStashTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -107,9 +103,7 @@ class SequesteredStashTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingCard);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(artifact));
+        harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(artifact, remainingCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5).doesNotContain(artifact);
@@ -127,9 +121,7 @@ class SequesteredStashTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(artifact));
+        harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(artifact);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2).contains(land).doesNotContain(artifact);
@@ -146,8 +138,7 @@ class SequesteredStashTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(artifact);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1).doesNotContain(artifact);
@@ -165,7 +156,6 @@ class SequesteredStashTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

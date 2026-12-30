@@ -64,7 +64,7 @@ public class ProliferateEffectHandler implements NormalEffectHandlerBean {
      * proliferate effects and by proliferatelink, whose proliferating is not an ability on the stack.
      */
     public void begin(GameData gameData, UUID controllerId, int totalProliferates) {
-        totalProliferates = gameQueryService.replaceProliferateCount(
+        totalProliferates = gameQueryService.counterReplacements().replaceProliferateCount(
                 gameData, controllerId, totalProliferates);
         if (totalProliferates <= 0) {
             return;

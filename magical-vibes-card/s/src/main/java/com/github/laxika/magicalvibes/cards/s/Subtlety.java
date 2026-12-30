@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
@@ -33,7 +33,7 @@ public class Subtlety extends Card {
                         new PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffect());
 
         addCastingOption(new AlternateHandCast(List.of(
-                new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.BLUE), "blue"))));
+                new ExileCardFromHandCost(new CardColorPredicate(CardColor.BLUE), "blue", 1))));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
     }
 }

@@ -80,9 +80,10 @@ class CorpseweftTest extends BaseCardTest {
     void rejectsEmptyNoncreatureOpponentAndDuplicateSelections() {
         harness.addToBattlefield(player1, new Corpseweft());
         ShamblingGoblin creature = new ShamblingGoblin();
+        ShamblingGoblin otherCreature = new ShamblingGoblin();
         ShamblingGoblin opponentCreature = new ShamblingGoblin();
         Duress noncreature = new Duress();
-        harness.setGraveyard(player1, List.of(creature, noncreature));
+        harness.setGraveyard(player1, List.of(creature, otherCreature, noncreature));
         harness.setGraveyard(player2, List.of(opponentCreature));
         addMana();
 
@@ -96,7 +97,8 @@ class CorpseweftTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature, noncreature);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature, otherCreature,
+                noncreature);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentCreature);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
         assertThat(countPermanents(player1, "Zombie Horror")).isZero();

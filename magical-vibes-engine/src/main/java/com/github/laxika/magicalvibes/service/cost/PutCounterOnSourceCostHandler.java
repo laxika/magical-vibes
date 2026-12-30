@@ -49,7 +49,7 @@ public class PutCounterOnSourceCostHandler implements CostHandler<PutCounterOnSo
         if (source == null) {
             return Optional.of(GameText.plain("The source is no longer on the battlefield"));
         }
-        if (gameQueryService.cantHaveCounters(context.gameData(), source)) {
+        if (gameQueryService.counterReplacements().cantHaveCounters(context.gameData(), source)) {
             return Optional.of(GameText.plain("Counters can't be put on this permanent"));
         }
         if (!support.canGet(context.gameData(), source, cost.counterType())) {

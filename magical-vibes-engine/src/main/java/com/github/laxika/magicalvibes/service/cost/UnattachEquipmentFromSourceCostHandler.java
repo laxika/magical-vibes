@@ -43,6 +43,11 @@ public class UnattachEquipmentFromSourceCostHandler
     }
 
     @Override
+    public boolean anyController(UnattachEquipmentFromSourceCost cost) {
+        return true;
+    }
+
+    @Override
     public int count(CostContext context, UnattachEquipmentFromSourceCost cost, int xValue) {
         return 1;
     }

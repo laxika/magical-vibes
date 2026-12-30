@@ -38,8 +38,8 @@ class FloatingShieldTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLACK");
 
-        assertThat(gqs.hasProtectionFrom(gd, angel, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, angel, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, angel, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, angel, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -50,7 +50,7 @@ class FloatingShieldTest extends BaseCardTest {
 
         harness.runStateBasedActions();
 
-        assertThat(gqs.hasProtectionFrom(gd, host, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, host, CardColor.WHITE)).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(shield);
         assertThat(shield.getAttachedTo()).isEqualTo(host.getId());
     }
@@ -65,7 +65,7 @@ class FloatingShieldTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
         harness.assertInGraveyard(player1, "Floating Shield");
     }
 
@@ -83,7 +83,7 @@ class FloatingShieldTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -100,7 +100,7 @@ class FloatingShieldTest extends BaseCardTest {
 
         Permanent shield = findPermanent(player1, "Floating Shield");
         assertThat(shield.getAttachedTo()).isEqualTo(host.getId());
-        assertThat(gqs.hasProtectionFrom(gd, host, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, host, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -112,11 +112,11 @@ class FloatingShieldTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, host.getId());
 
         harness.assertInGraveyard(player1, "Floating Shield");
-        assertThat(gqs.hasProtectionFrom(gd, host, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, host, CardColor.BLUE)).isFalse();
 
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, host, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, host, CardColor.BLUE)).isTrue();
     }
 
     @Test
@@ -144,9 +144,9 @@ class FloatingShieldTest extends BaseCardTest {
         harness.activateAbility(player1, 3, null, host.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, host, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, host, CardColor.WHITE)).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attachedShield);
-        assertThat(gqs.hasProtectionFrom(gd, host, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, host, CardColor.RED)).isFalse();
     }
 
     @Test

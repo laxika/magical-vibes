@@ -137,19 +137,20 @@ public class AbilityStackEntryFactory {
                 ? List.of() : request.targetIds();
         StackEntry entry;
         if (targetGroup) {
-            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects,
-                    xValue, request.targetId(), null, Map.of(), null, List.of(), new ArrayList<>(request.targetIds()));
+            entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects)
+                    .xValue(xValue).targetId(request.targetId()).targetIds(new ArrayList<>(request.targetIds()))
+                    .build();
         } else if (!graveyardTargetIds.isEmpty()) {
             // Graveyard-card targets fizzle one by one, as the graveyard handlers find them (CR 608.2b).
-            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects,
-                    xValue, request.targetId(), null, Map.of(), Zone.GRAVEYARD, new ArrayList<>(graveyardTargetIds),
-                    List.of());
+            entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects)
+                    .xValue(xValue).targetId(request.targetId()).targetZone(Zone.GRAVEYARD)
+                    .targetCardIds(new ArrayList<>(graveyardTargetIds)).build();
         } else if (ability.targetsSpellOnStack(null)) {
-            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects,
-                    xValue, request.targetId(), null, Map.of(), Zone.STACK, List.of(), List.of());
+            entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects)
+                    .xValue(xValue).targetId(request.targetId()).targetZone(Zone.STACK).build();
         } else {
-            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects,
-                    xValue, request.targetId(), Map.of());
+            entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects)
+                    .xValue(xValue).targetId(request.targetId()).build();
         }
         entry.setTargetFilter(ability.getTargetFilter());
         if (targetGroup) {
@@ -168,17 +169,19 @@ public class AbilityStackEntryFactory {
         String description = card.getName() + "'s ability";
         StackEntry entry;
         if (request.targetZone() == Zone.GRAVEYARD) {
-            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description,
-                    new ArrayList<>(effects), xValue, null, null, Map.of(), Zone.GRAVEYARD,
-                    new ArrayList<>(request.targetIds()), List.of());
+            entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description,
+                    new ArrayList<>(effects))
+                    .xValue(xValue).targetZone(Zone.GRAVEYARD).targetCardIds(new ArrayList<>(request.targetIds()))
+                    .build();
         } else {
             // A cycling ability's announced targets are its "when you cycle" trigger's (LibraryEvent.Cycled).
             boolean ownTargets = !ability.isCyclingTriggerTargets();
             List<UUID> targetIds = ownTargets && !request.targetIds().isEmpty() ? request.targetIds() : null;
-            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description,
-                    new ArrayList<>(effects), xValue, ownTargets ? request.targetId() : null, null, Map.of(),
-                    ability.isNeedsSpellTarget() ? Zone.STACK : null, List.of(),
-                    targetIds != null ? new ArrayList<>(targetIds) : List.of());
+            entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description,
+                    new ArrayList<>(effects))
+                    .xValue(xValue).targetId(ownTargets ? request.targetId() : null)
+                    .targetZone(ability.isNeedsSpellTarget() ? Zone.STACK : null)
+                    .targetIds(targetIds != null ? new ArrayList<>(targetIds) : List.of()).build();
             if (ownTargets) {
                 configureTargets(entry, ability, targetIds);
             }
@@ -200,18 +203,22 @@ public class AbilityStackEntryFactory {
                 && (ability.isMultiTarget() || ability.isXScaledTargets() || ability.getMaxTargets() > 1);
     }
 
+    /** Whether {@code ability} has target groups of cards in graveyards, none of them in a target player's. */
+    static boolean hasGraveyardTargetGroups(ActivatedAbility ability) {
+        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(ability.getEffects());
+        return !groups.isEmpty() && groups.stream().noneMatch(CardSubject.TargetGraveyardCards::ofTargetPlayer);
+    }
+
     /** Whether {@code ability} targets cards in graveyards rather than a player's whole graveyard. */
     static boolean targetsGraveyardCards(ActivatedAbility ability) {
-        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(ability.getEffects());
-        return !groups.isEmpty() && groups.stream().noneMatch(CardSubject.TargetGraveyardCards::ofTargetPlayer)
-                || ability.getEffects().stream()
+        return hasGraveyardTargetGroups(ability) || ability.getEffects().stream()
                         .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
     }
 
     private static StackEntry entry(Card card, UUID controllerId, String description, List<CardEffect> effects,
                                     UUID targetId, Zone targetZone) {
-        return new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, effects, 0,
-                targetId, null, Map.of(), targetZone, List.of(), List.of());
+        return StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, effects)
+                .targetId(targetId).targetZone(targetZone).build();
     }
 
     /**
@@ -319,10 +326,12 @@ public class AbilityStackEntryFactory {
         }
         Map<UUID, Integer> damageAssignments = activation.damageAssignments() != null
                 ? activation.damageAssignments() : Map.of();
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(),
+        StackEntry entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(),
                 activation.controllerId(), FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
-                activation.effects(), activation.xValue(), targetId, permanent.getId(), damageAssignments, targetZone,
-                targetCardIds, permanentTargetIds);
+                activation.effects())
+                .xValue(activation.xValue()).targetId(targetId).sourcePermanentId(permanent.getId())
+                .damageAssignments(damageAssignments).targetZone(targetZone).targetCardIds(targetCardIds)
+                .targetIds(permanentTargetIds).build();
         entry.setActivePlayerId(gameData.activePlayerId);
         entry.setLoyaltyAbility(ability.getLoyaltyCost() != null);
         // "Heliod's Punishment" in an ability the Aura grants: an unbound Subjects.granter() anywhere in the ability,
@@ -464,10 +473,12 @@ public class AbilityStackEntryFactory {
         }
         List<UUID> effectiveTargetIds = targetIds != null ? targetIds : List.of();
         boolean graveyardTargets = effectiveTargetZone == Zone.GRAVEYARD;
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(), controllerId,
-                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability", effects, xValue, targetId,
-                permanent.getId(), damageAssignments != null ? damageAssignments : Map.of(), effectiveTargetZone,
-                graveyardTargets ? effectiveTargetIds : List.of(), graveyardTargets ? List.of() : effectiveTargetIds);
+        StackEntry entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(), controllerId,
+                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability", effects)
+                .xValue(xValue).targetId(targetId).sourcePermanentId(permanent.getId())
+                .damageAssignments(damageAssignments != null ? damageAssignments : Map.of())
+                .targetZone(effectiveTargetZone).targetCardIds(graveyardTargets ? effectiveTargetIds : List.of())
+                .targetIds(graveyardTargets ? List.of() : effectiveTargetIds).build();
         entry.setActivePlayerId(gameData.activePlayerId);
         entry.setLoyaltyAbility(ability.getLoyaltyCost() != null);
         entry.setGrantingPermanentId(ability.getGrantSourcePermanentId());

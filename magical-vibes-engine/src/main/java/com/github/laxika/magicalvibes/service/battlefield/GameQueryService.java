@@ -1,16 +1,13 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
-import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.CardNames;
-import com.github.laxika.magicalvibes.model.effect.AlternativeSpellCost;
-import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.LoseSupertypeEffect;
-import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers;
+import com.github.laxika.magicalvibes.service.combat.CombatTaxes;
+import com.github.laxika.magicalvibes.service.cast.CastGrants;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.MultiplyDamageFromSourcesEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GatherSpecimensEffect;
@@ -19,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
-import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
@@ -28,44 +24,30 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Emblem;
-import com.github.laxika.magicalvibes.model.DamageBonusGrant;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
-import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
-import com.github.laxika.magicalvibes.model.MiracleCost;
-import com.github.laxika.magicalvibes.model.ManaValueParity;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.PayBlackManaWithLifeEffect;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.Condition;
-import com.github.laxika.magicalvibes.model.condition.Freerunning;
 import com.github.laxika.magicalvibes.model.effect.ActivateCreatureAbilitiesAsThoughHasteEffect;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfChosenNameCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilityTimingEffect;
-import com.github.laxika.magicalvibes.model.effect.AdditionalControllerDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.AdditionalCreatureDeathTriggerEffect;
-import com.github.laxika.magicalvibes.model.effect.AdditionalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.AdditionalSpellCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.AllDamageDealtWithWitherEffect;
 import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
@@ -80,11 +62,8 @@ import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageWithToughne
 import com.github.laxika.magicalvibes.model.effect.AttachedPermanentRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatDamageAssignmentEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatDamageAssignmentMode;
-import com.github.laxika.magicalvibes.model.effect.AttackCostEffect;
 import com.github.laxika.magicalvibes.model.effect.AttackWithoutTappingPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.BandsWithOtherEffect;
-import com.github.laxika.magicalvibes.model.effect.BlockCostEffect;
-import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.BlockabilityRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatAttackRequirementEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadStatusEffect;
@@ -109,7 +88,6 @@ import com.github.laxika.magicalvibes.model.effect.CantBeEquippedEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeSacrificedEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBecomeSuspectedEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBecomeUntappedEffect;
-import com.github.laxika.magicalvibes.model.effect.StunCountersCantBeRemovedFromOpponentsPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantHaveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.CantHaveOrGainKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.CantLoseGameEffect;
@@ -124,14 +102,6 @@ import com.github.laxika.magicalvibes.model.effect.DamageDealtAsInfectBelowZeroL
 import com.github.laxika.magicalvibes.model.effect.DamageDoesNotCauseLifeLossEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageSourcesOfColorsAreColorlessEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeTotalCantChangeEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayerHasProtectionEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromChosenCardTypeToControllerAndOwnCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromChosenPlayerEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayerDamageReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceSpellDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReplaceDamageAboveThresholdEffect;
-import com.github.laxika.magicalvibes.model.effect.HalveAllDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.OjerAxonilDamageReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.SpendWhiteManaAsAnyColorEffect;
 import com.github.laxika.magicalvibes.model.effect.SpendWhiteManaAsRedEffect;
 import com.github.laxika.magicalvibes.model.effect.SpendManaAsAnyColorEffect;
@@ -152,36 +122,17 @@ import com.github.laxika.magicalvibes.model.effect.OpponentLifeLossReplacementEf
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceLandManaWithColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceControlledCounterWithExileAndPlayEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.ChosenPlayersDamageMultiplyingEffect;
-import com.github.laxika.magicalvibes.model.effect.CombatTaxKind;
 import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesMatchingCantBeBlockedEffect;
-import com.github.laxika.magicalvibes.model.effect.ControllerDamageMultiplyingEffect;
-import com.github.laxika.magicalvibes.model.effect.ControllerRecipientDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerSpellsCantBeCounteredEffect;
-import com.github.laxika.magicalvibes.model.effect.CounterLimitEffect;
-import com.github.laxika.magicalvibes.model.effect.AddOnePlusOneCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.CounterReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.CountersCantBePlacedEffect;
-import com.github.laxika.magicalvibes.model.effect.CreatureEnteringDontCauseTriggersEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewAndSaddlePowerModifierEffect;
-import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageToOpponentsAndTheirPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.DoubleEquippedCreatureCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DynamicStaticBoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ETBDoubleTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.EchoCostAlternativeEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantAttackOrBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentAbilityLockEffect;
-import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCombatTaxEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentToughnessBecomesLoyaltyEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.BlitzGrantingEffect;
-import com.github.laxika.magicalvibes.model.effect.EvokeGrantingEffect;
-import com.github.laxika.magicalvibes.model.effect.FreerunningGrantingEffect;
-import com.github.laxika.magicalvibes.model.effect.GlobalBlockLifeCostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantChosenSubtypeToOwnCreaturesEffect;
@@ -190,7 +141,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantControllerKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantDeathtouchToControllerSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantLifelinkToControllerSpellsByColorEffect;
-import com.github.laxika.magicalvibes.model.effect.DoubleDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.LoseAllLandTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
@@ -207,14 +157,11 @@ import com.github.laxika.magicalvibes.model.effect.WrappedStackStaticEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardSubtypeGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.HandAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtFaceDownCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.MadnessGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeAllCreaturesUnblockableEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaReflectionEffect;
 import com.github.laxika.magicalvibes.model.effect.MatchingPermanentsCantActivateTapAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.MayVoteAdditionalTimeEffect;
-import com.github.laxika.magicalvibes.model.effect.MeliraPoisonReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.MiracleGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.HalveTokenCreationEffect;
 import com.github.laxika.magicalvibes.model.effect.MultiplyTokenCreationEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
@@ -224,47 +171,30 @@ import com.github.laxika.magicalvibes.model.effect.OpponentEffectsCantCauseSacri
 import com.github.laxika.magicalvibes.model.effect.OpponentLifeGainBecomesLifeLossEffect;
 import com.github.laxika.magicalvibes.model.effect.TriggeredAbilitiesCantCauseSacrificeOrExileCreatureTokensEffect;
 import com.github.laxika.magicalvibes.model.effect.TheValeyardEffect;
-import com.github.laxika.magicalvibes.model.effect.OpponentRecipientDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantCastOrActivateDuringYourTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantTargetLandsEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantVentureIntoDungeonMoreThanOnceEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.OwnEffectsCantAffectSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkerLoyaltyAbilitiesCantBeActivatedEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayerCantGetPoisonCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.EnergyCounterReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventOpponentCreatureWardTriggersEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventTransformEffect;
-import com.github.laxika.magicalvibes.model.effect.ProliferateReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromPlayersEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
-import com.github.laxika.magicalvibes.model.effect.ProwlGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.RainOfGoreEffect;
 import com.github.laxika.magicalvibes.model.effect.RadiationLifeGainReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.RequirePaymentToBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.SelfAllZoneSubtypeGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.SelfOutsideBattlefieldCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeCreatureOutsideBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceDamageMultiplyingEffect;
-import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.TokenCreationReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.TwistBasicLandManaColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardSharesColorWithSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -288,7 +218,6 @@ import com.github.laxika.magicalvibes.service.effect.GrantedEffectAttribution;
 import com.github.laxika.magicalvibes.service.effect.LandPlayPermissionService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.room.RoomNameSupport;
-import com.github.laxika.magicalvibes.service.effect.LoyaltyDamageReplacementHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
 import com.github.laxika.magicalvibes.service.effect.StaticBonusAccumulator;
 import com.github.laxika.magicalvibes.service.effect.StaticEffectContext;
@@ -298,7 +227,6 @@ import com.github.laxika.magicalvibes.service.effect.StaticEffectHandlerRegistry
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggerCause;
 import java.util.*;
 import java.util.ArrayList;
 import java.util.function.BiFunction;
@@ -312,7 +240,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.Comparator;
 import java.util.Optional;
@@ -343,10 +270,6 @@ public class GameQueryService {
 
     private final StaticEffectHandlerRegistry staticEffectRegistry;
 
-    @Autowired
-    @Lazy
-    private LoyaltyDamageReplacementHandlerRegistry loyaltyDamageReplacementHandlerRegistry;
-
     /**
      * The CR 613 layered engine: computes the whole-battlefield layer-4 (type-changing) pass
      * whose {@code CharacteristicState}s the legacy layer 5-7 accumulator below reads its
@@ -357,6 +280,41 @@ public class GameQueryService {
     @Autowired
     @Lazy
     private LayerSystemService layerSystemService;
+
+    /** Which static abilities are in force; every question about them that isn't the layers' own goes there. */
+    @Autowired
+    @Lazy
+    private StaticAbilitiesInForce staticAbilitiesInForce;
+
+    /** What lets a player cast a card for another cost or with another ability. */
+    @Autowired
+    @Lazy
+    private CastGrants castGrants;
+
+    /** How many times an ability triggers. */
+    @Autowired
+    @Lazy
+    private TriggerCounts triggerCounts;
+
+    /** What a permanent or player has protection from. */
+    @Autowired
+    @Lazy
+    private ProtectionRules protectionRules;
+
+    /** How many counters are put on something, and which counters it can have or lose. */
+    @Autowired
+    @Lazy
+    private CounterReplacements counterReplacements;
+
+    /** What changes how much damage is dealt. */
+    @Autowired
+    @Lazy
+    private DamageModifiers damageModifiers;
+
+    /** What attacking and blocking with a creature costs. */
+    @Autowired
+    @Lazy
+    private CombatTaxes combatTaxes;
 
     /**
      * Evaluates conditional static effects (e.g. metalcraft-animate checks). Injected lazily
@@ -458,7 +416,6 @@ public class GameQueryService {
      *
      * @param power                     total power modifier from static effects
      * @param toughness                 total toughness modifier from static effects
-     * @param creatureCount              number contributed by the permanent to creature counts
      * @param keywords                  keywords granted by static effects
      * @param protectionColors          protection colors granted by static effects
      * @param removedProtectionColors   protection colors removed by static effects
@@ -477,7 +434,6 @@ public class GameQueryService {
     public record StaticBonus(int power, int toughness, Set<Keyword> keywords, Set<CardColor> protectionColors,
                               Set<CardColor> removedProtectionColors, boolean printedProtectionRemoved,
                               boolean animatedCreature,
-                              int creatureCount,
                               List<ActivatedAbility> grantedActivatedAbilities, List<CardEffect> grantedEffects,
                               Set<CardColor> grantedColors, List<CardSubtype> grantedSubtypes,
                               Set<CardType> grantedCardTypes, Set<CardSupertype> grantedSupertypes,
@@ -486,7 +442,7 @@ public class GameQueryService {
                               int basePowerOverride, int baseToughnessOverride, boolean losesAllAbilities,
                               boolean losesAllNonManaAbilities, boolean ptSwitched, String name,
                               boolean turnFaceUpPrevented, boolean tokenized) {
-        public static final StaticBonus NONE = new StaticBonus(0, 0, Set.of(), Set.of(), Set.of(), false, false, 1,
+        public static final StaticBonus NONE = new StaticBonus(0, 0, Set.of(), Set.of(), Set.of(), false, false,
                 List.of(), List.of(), Set.of(), List.of(), Set.of(), Set.of(), false, false, false, false,
                 Set.of(), false, 0, 0, false, false, false, null, false, false);
 
@@ -500,7 +456,7 @@ public class GameQueryService {
                            boolean cardTypeOverriding, Set<Keyword> removedKeywords,
                            boolean basePTOverridden, Integer basePowerOverride, Integer baseToughnessOverride,
                            boolean losesAllAbilities, boolean ptSwitched) {
-            this(power, toughness, keywords, protectionColors, Set.of(), false, animatedCreature, 1,
+            this(power, toughness, keywords, protectionColors, Set.of(), false, animatedCreature,
                     grantedActivatedAbilities, grantedEffects, grantedColors, grantedSubtypes,
                     grantedCardTypes, grantedSupertypes, colorOverriding, subtypeOverriding,
                     landSubtypeOverriding, cardTypeOverriding, removedKeywords,
@@ -536,7 +492,7 @@ public class GameQueryService {
         return null;
     }
 
-    private boolean hasCardType(Card card, CardType type) {
+    boolean hasCardType(Card card, CardType type) {
         return card.hasType(type);
     }
 
@@ -548,7 +504,7 @@ public class GameQueryService {
      * animation such as Starfield of Nyx's, judged with the newcomer counted among its controller's enchantments,
      * CR 603.10). Such an effect does not apply to its own source card.
      */
-    private boolean wouldEnterAsCreature(GameData gameData, Card card) {
+    boolean wouldEnterAsCreature(GameData gameData, Card card) {
         if (hasCardType(card, CardType.CREATURE)) {
             return true;
         }
@@ -611,22 +567,9 @@ public class GameQueryService {
         return hasCardType(permanent.getCard(), type);
     }
 
-    private boolean playerBattlefieldHasStaticEffect(GameData gameData, UUID playerId, Class<? extends CardEffect> effectType) {
-        return playerBattlefieldHasStaticEffect(gameData, playerId, (Predicate<CardEffect>) effectType::isInstance);
-    }
-
-    private boolean playerBattlefieldHasStaticEffect(GameData gameData, UUID playerId, Predicate<CardEffect> matcher) {
-        List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-        if (bf == null) return false;
-        for (Permanent perm : bf) {
-            if (!perm.isFaceDown()
-                    && !gameData.losesAllAbilitiesByEffect(perm)
-                    && staticEffectsIncludingTemporary(gameData, perm, playerId).stream()
-                    .anyMatch(matcher)) {
-                return true;
-            }
-        }
-        return false;
+    /** Whether a static effect of {@code type} is in force for {@code playerId}: a permanent's, an emblem's or a plane's. */
+    public boolean playerHasStaticEffect(GameData gameData, UUID playerId, Class<? extends CardEffect> type) {
+        return !staticAbilitiesInForce.controlledBy(gameData, playerId, type).isEmpty();
     }
 
     /** Returns whether a creature currently has a goad attack requirement. */
@@ -635,31 +578,26 @@ public class GameQueryService {
             return false;
         }
 
-        final long[] latestTimestamp = {Long.MIN_VALUE};
-        final boolean[] goaded = {false};
-        gameData.forEachPermanent((sourceControllerId, sourcePermanent) -> {
-            if (sourcePermanent.isFaceDown()
-                    || hasLostPrintedAbilities(gameData, sourcePermanent)) {
-                return;
+        long latestTimestamp = Long.MIN_VALUE;
+        boolean goaded = false;
+        for (var active : staticAbilitiesInForce.all(gameData, GoadStatusEffect.class)) {
+            Permanent source = active.permanent();
+            GoadStatusEffect status = active.effect();
+            if (source == null || status instanceof CombatAttackRequirementEffect requirement
+                    && !requirement.isActive(gameData, source)) {
+                continue;
             }
-
             FilterContext context = FilterContext.of(gameData)
-                    .withSourceCardId(sourcePermanent.getOriginalCard().getId())
-                    .withSourceControllerId(sourceControllerId)
-                    .withSourcePermanentId(sourcePermanent.getId())
-                    .withSourcePermanentSnapshot(sourcePermanent);
-            for (CardEffect effect : sourcePermanent.getCard().getStaticEffects()) {
-                if (effect instanceof GoadStatusEffect status
-                        && (!(effect instanceof CombatAttackRequirementEffect requirement)
-                        || requirement.isActive(gameData, sourcePermanent))
-                        && predicateEvaluationService.matchesPermanentPredicate(
-                        creature, status.affectedPredicate(), context)
-                        && sourcePermanent.getTimestamp() >= latestTimestamp[0]) {
-                    latestTimestamp[0] = sourcePermanent.getTimestamp();
-                    goaded[0] = status.makesGoaded();
-                }
+                    .withSourceCardId(source.getOriginalCard().getId())
+                    .withSourceControllerId(active.controllerId())
+                    .withSourcePermanentId(source.getId())
+                    .withSourcePermanentSnapshot(source);
+            if (predicateEvaluationService.matchesPermanentPredicate(creature, status.affectedPredicate(), context)
+                    && source.getTimestamp() >= latestTimestamp) {
+                latestTimestamp = source.getTimestamp();
+                goaded = status.makesGoaded();
             }
-        });
+        }
 
         synchronized (gameData.floatingEffects) {
             for (FloatingContinuousEffect floatingEffect : gameData.floatingEffects) {
@@ -673,30 +611,17 @@ public class GameQueryService {
                         FilterContext.of(gameData)
                                 .withSourceControllerId(floatingEffect.controllerId())
                                 .withSourcePermanentId(floatingEffect.sourcePermanentId()))
-                        && floatingEffect.timestamp() >= latestTimestamp[0]) {
-                    latestTimestamp[0] = floatingEffect.timestamp();
-                    goaded[0] = status.makesGoaded();
+                        && floatingEffect.timestamp() >= latestTimestamp) {
+                    latestTimestamp = floatingEffect.timestamp();
+                    goaded = status.makesGoaded();
                 }
             }
         }
-        return latestTimestamp[0] != Long.MIN_VALUE && goaded[0];
-    }
-
-    private boolean playerBattlefieldHasGrantedEffect(GameData gameData, UUID playerId,
-                                                      Class<? extends CardEffect> effectType) {
-        return playerBattlefieldHasGrantedEffect(gameData, playerId, (Predicate<CardEffect>) effectType::isInstance);
-    }
-
-    private boolean playerBattlefieldHasGrantedEffect(GameData gameData, UUID playerId, Predicate<CardEffect> matcher) {
-        List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-        if (bf == null) return false;
-        return bf.stream().anyMatch(perm -> computeStaticBonus(gameData, perm).grantedEffects().stream()
-                .anyMatch(matcher));
+        return latestTimestamp != Long.MIN_VALUE && goaded;
     }
 
     public String findAlternativeEchoCost(GameData gameData, UUID playerId) {
-        List<ActiveStaticEffect<EchoCostAlternativeEffect>> alternatives =
-                activeStaticEffects(gameData, playerId, EchoCostAlternativeEffect.class);
+        var alternatives = staticAbilitiesInForce.controlledBy(gameData, playerId, EchoCostAlternativeEffect.class);
         return alternatives.isEmpty() ? null : alternatives.getFirst().effect().alternativeEchoCost();
     }
 
@@ -713,31 +638,10 @@ public class GameQueryService {
         }
     }
 
-    /**
-     * The keyword-matching sibling of {@link #playerBattlefieldHasStaticEffect}: {@code true} when the
-     * player controls a permanent whose STATIC slot grants them {@code keyword}.
-     */
-    private boolean playerBattlefieldGrantsControllerKeyword(GameData gameData, UUID playerId, Keyword keyword) {
-        List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-        if (bf == null) return false;
-        for (Permanent perm : bf) {
-            if (perm.isFaceDown() || hasLostPrintedAbilities(gameData, perm)) continue;
-            for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                GrantControllerKeywordEffect grant = null;
-                if (effect instanceof GrantControllerKeywordEffect directGrant) {
-                    grant = directGrant;
-                } else if (effect instanceof ConditionalEffect conditional
-                        && conditional.wrapped() instanceof GrantControllerKeywordEffect conditionalGrant
-                        && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                        ConditionContext.forStaticEffect(perm, playerId))) {
-                    grant = conditionalGrant;
-                }
-                if (grant != null && grant.keyword() == keyword) {
-                    return true;
-                }
-            }
-        }
-        return false;
+    /** Whether a static ability in force gives {@code playerId} {@code keyword} ("you have hexproof"). */
+    private boolean staticAbilityGrantsPlayerKeyword(GameData gameData, UUID playerId, Keyword keyword) {
+        return staticAbilitiesInForce.controlledBy(gameData, playerId, GrantControllerKeywordEffect.class).stream()
+                .anyMatch(active -> active.effect().keyword() == keyword);
     }
 
     /**
@@ -752,26 +656,10 @@ public class GameQueryService {
                 && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, prevent.filter()))) {
             return true;
         }
-        UUID controllerId = findPermanentController(gameData, permanent.getId());
-        if (controllerId == null) {
-            return false;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) {
-            return false;
-        }
-        for (Permanent source : battlefield) {
-            if (hasLostAllAbilities(gameData, source)) {
-                continue;
-            }
-            for (CardEffect effect : asTextChanged(gameData, source, source.getCard().getStaticEffects())) {
-                if (effect instanceof PreventTransformEffect prevent
-                        && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, prevent.filter())) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return staticAbilitiesInForce.controlledBy(gameData, findPermanentController(gameData, permanent.getId()),
+                        PreventTransformEffect.class).stream()
+                .anyMatch(active -> predicateEvaluationService.matchesPermanentPredicate(
+                        gameData, permanent, active.effect().filter()));
     }
 
     /**
@@ -936,12 +824,14 @@ public class GameQueryService {
         return latest[0];
     }
 
-    private boolean anyBattlefieldHasStaticEffect(GameData gameData, Class<? extends CardEffect> effectType) {
-        return boardScan(gameData, new BoardScan(BoardScan.Kind.ACTIVE_PRINTED_STATIC, effectType), () ->
-                gameData.anyPermanentMatches(p ->
-                        !p.isFaceDown()
-                                && p.getCard().getStaticEffects().stream().anyMatch(effectType::isInstance)
-                                && !hasLostPrintedAbilities(gameData, p)));
+    /**
+     * Whether a static effect of {@code effectType} is in force anywhere, asked once a pass; an answer inside the
+     * layers isn't final ({@link StaticAbilitiesInForce}) and isn't kept.
+     */
+    boolean anyStaticEffect(GameData gameData, Class<? extends CardEffect> effectType) {
+        return isStaticEvaluationActive() ? staticAbilitiesInForce.any(gameData, effectType)
+                : boardScan(gameData, new BoardScan(BoardScan.Kind.STATIC_IN_FORCE, effectType),
+                () -> staticAbilitiesInForce.any(gameData, effectType));
     }
 
     /**
@@ -968,12 +858,10 @@ public class GameQueryService {
     private record BoardScan(Kind kind, Class<?> effectType) {
 
         private enum Kind {
-            /** {@link #anyBattlefieldHasStaticEffect}. */
-            ACTIVE_PRINTED_STATIC,
+            /** {@link #anyStaticEffect}. */
+            STATIC_IN_FORCE,
             /** {@link #anyBattlefieldPrintsStaticEffect}. */
             PRINTED_STATIC,
-            /** {@link #graveyardCardsHaveLostAllAbilities}. */
-            GRAVEYARD_CARDS_LOSE_ALL_ABILITIES,
             /** {@link #anyManaAbilityLock}. */
             MANA_ABILITY_LOCK
         }
@@ -1990,36 +1878,8 @@ public class GameQueryService {
      */
     public List<ActivatedAbility> computeGrantedGraveyardAbilitiesForOwnedCard(GameData gameData, UUID ownerId,
                                                                                 Card card) {
-        List<ActivatedAbility> result = new ArrayList<>();
-        if (graveyardCardsHaveLostAllAbilities(gameData)) return result;
-        List<Permanent> bf = gameData.playerBattlefields.get(ownerId);
-        if (bf != null) {
-            for (Permanent perm : bf) {
-                if (perm.isFaceDown() || hasLostAllAbilities(gameData, perm)) continue;
-                for (CardEffect effect : asTextChanged(gameData, perm, perm.getCard().getStaticEffects())) {
-                    if (effect instanceof GraveyardAbilityGrantingEffect g) {
-                        if (!graveyardGrantApplies(gameData, ownerId, card, g)) continue;
-                        ActivatedAbility granted = g.grantedGraveyardAbilityFor(gameData, card);
-                        if (granted != null) {
-                            result.add(granted);
-                        }
-                    }
-                }
-            }
-        }
-        if (gameData.planechase != null && Objects.equals(gameData.planechase.controllerId, ownerId)) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof GraveyardAbilityGrantingEffect g) {
-                        if (!graveyardGrantApplies(gameData, ownerId, card, g)) continue;
-                        ActivatedAbility granted = g.grantedGraveyardAbilityFor(gameData, card);
-                        if (granted != null) {
-                            result.add(granted);
-                        }
-                    }
-                }
-            }
-        }
+        if (graveyardCardsHaveLostAllAbilities(gameData)) return new ArrayList<>();
+        List<ActivatedAbility> result = graveyardAbilitiesFromStaticAbilities(gameData, ownerId, card);
         for (Ability perpetual : gameData.perpetualAbilities(card.getId())) {
             if (perpetual instanceof ActivatedAbility activated && activated.functionsIn(Zone.GRAVEYARD)) {
                 result.add(activated);
@@ -2061,36 +1921,18 @@ public class GameQueryService {
     }
 
     private boolean cardHasUnearthAbilityBeforePerpetualGrant(GameData gameData, UUID ownerId, Card card) {
-        return computeGrantedGraveyardAbilitiesForOwnedCardWithoutPerpetualUnearth(gameData, ownerId, card)
-                .stream().anyMatch(ActivatedAbility::isUnearthAbility);
+        return !graveyardCardsHaveLostAllAbilities(gameData)
+                && graveyardAbilitiesFromStaticAbilities(gameData, ownerId, card).stream()
+                .anyMatch(ActivatedAbility::isUnearthAbility);
     }
 
-    private List<ActivatedAbility> computeGrantedGraveyardAbilitiesForOwnedCardWithoutPerpetualUnearth(
-            GameData gameData, UUID ownerId, Card card) {
+    /** The graveyard-activated abilities static abilities of {@code ownerId}'s permanents, planes and emblems give {@code card}. */
+    private List<ActivatedAbility> graveyardAbilitiesFromStaticAbilities(GameData gameData, UUID ownerId, Card card) {
         List<ActivatedAbility> abilities = new ArrayList<>();
-        if (graveyardCardsHaveLostAllAbilities(gameData)) return abilities;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ownerId);
-        if (battlefield != null) {
-            for (Permanent permanent : battlefield) {
-                if (permanent.isFaceDown() || hasLostAllAbilities(gameData, permanent)) continue;
-                for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
-                    if (effect instanceof GraveyardAbilityGrantingEffect grant
-                            && graveyardGrantApplies(gameData, ownerId, card, grant)) {
-                        ActivatedAbility ability = grant.grantedGraveyardAbilityFor(gameData, card);
-                        if (ability != null) abilities.add(ability);
-                    }
-                }
-            }
-        }
-        if (gameData.planechase != null && Objects.equals(gameData.planechase.controllerId, ownerId)) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof GraveyardAbilityGrantingEffect grant
-                            && graveyardGrantApplies(gameData, ownerId, card, grant)) {
-                        ActivatedAbility ability = grant.grantedGraveyardAbilityFor(gameData, card);
-                        if (ability != null) abilities.add(ability);
-                    }
-                }
+        for (var active : staticAbilitiesInForce.controlledBy(gameData, ownerId, GraveyardAbilityGrantingEffect.class)) {
+            if (graveyardGrantApplies(gameData, ownerId, card, active.effect())) {
+                ActivatedAbility ability = active.effect().grantedGraveyardAbilityFor(gameData, card);
+                if (ability != null) abilities.add(ability);
             }
         }
         return abilities;
@@ -2104,429 +1946,22 @@ public class GameQueryService {
     }
 
     /**
-     * Computes hand-activated abilities granted to a card by face-up permanents on any
-     * battlefield. This supports effects worded as applying to cards in each player's hand.
+     * Computes hand-activated abilities granted to a card by static abilities of any player's. This supports effects
+     * worded as applying to cards in each player's hand.
      */
     public List<ActivatedAbility> computeGrantedHandAbilitiesForOwnedCard(GameData gameData, UUID ownerId,
                                                                            Card card) {
         List<ActivatedAbility> result = new ArrayList<>();
         if (card == null) return result;
-        for (UUID controllerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (permanent.isFaceDown() || hasLostPrintedAbilities(gameData, permanent)) continue;
-                for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
-                    if (effect instanceof HandAbilityGrantingEffect grant
-                            && (!grant.controllerHandOnly() || controllerId.equals(ownerId))
-                            && predicateEvaluationService.matchesCardPredicate(
-                            card, grant.filter(), null, gameData, ownerId)) {
-                        result.add(grant.grantedAbility().withGrantSource(permanent.getId()));
-                    }
-                }
+        for (var active : staticAbilitiesInForce.all(gameData, HandAbilityGrantingEffect.class)) {
+            HandAbilityGrantingEffect grant = active.effect();
+            if ((!grant.controllerHandOnly() || Objects.equals(active.controllerId(), ownerId))
+                    && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData, ownerId)) {
+                result.add(active.permanent() == null ? grant.grantedAbility()
+                        : grant.grantedAbility().withGrantSource(active.permanent().getId()));
             }
         }
         return result;
-    }
-
-    /**
-     * Returns the madness cost granted to {@code card} by a permanent the owner controls
-     * (e.g. Falkenrath Gorger), or empty if no grant applies. The cost equals the card's mana cost.
-     * Native {@link com.github.laxika.magicalvibes.model.MadnessCast} is not consulted here.
-     */
-    public Optional<String> findGrantedMadnessCost(GameData gameData, UUID ownerId, Card card) {
-        List<Permanent> bf = gameData.playerBattlefields.get(ownerId);
-        if (bf == null || card == null || card.isToken()) {
-            return Optional.empty();
-        }
-        for (Permanent perm : bf) {
-            if (perm.isFaceDown() || hasLostPrintedAbilities(gameData, perm)) {
-                continue;
-            }
-            for (CardEffect effect : asTextChanged(gameData, perm, perm.getCard().getStaticEffects())) {
-                if (effect instanceof MadnessGrantingEffect g
-                        && predicateEvaluationService.matchesCardPredicate(
-                                card, g.madnessGrantFilter(), null, gameData, ownerId)) {
-                    return Optional.ofNullable(gameData.baseManaCostOf(card));
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    /** Returns the prowl alternate cast granted to a matching spell by a permanent its controller controls. */
-    public Optional<AlternateHandCast> findGrantedProwlAlternateCast(GameData gameData, UUID playerId, Card card) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null || card == null || card.isToken()) {
-            return Optional.empty();
-        }
-        for (Permanent permanent : battlefield) {
-            if (permanent.isFaceDown() || hasLostAllAbilities(gameData, permanent)) {
-                continue;
-            }
-            for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
-                CardEffect activeEffect = staticEffectConditionResolver.resolve(
-                        gameData, permanent, playerId, effect);
-                if (activeEffect instanceof ProwlGrantingEffect grant
-                        && predicateEvaluationService.matchesCardPredicate(
-                        card, grant.prowlGrantFilter(), null, gameData, playerId)) {
-                    Set<CardSubtype> creatureTypes = getCardSubtypes(card, gameData, playerId).stream()
-                            .filter(CardSubtype::isCreatureType)
-                            .collect(java.util.stream.Collectors.toSet());
-                    if (!creatureTypes.isEmpty()) {
-                        return Optional.of(new AlternateHandCast(
-                                grant.prowlCost(), creatureTypes));
-                    }
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    /** Returns the freerunning alternate cast granted to a matching spell by a permanent its controller controls. */
-    public Optional<AlternateHandCast> findGrantedFreerunningAlternateCast(
-            GameData gameData, UUID playerId, Card card) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null || card == null || card.isToken()) {
-            return Optional.empty();
-        }
-        for (Permanent permanent : battlefield) {
-            if (permanent.isFaceDown() || hasLostAllAbilities(gameData, permanent)) {
-                continue;
-            }
-            for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
-                CardEffect activeEffect = staticEffectConditionResolver.resolve(
-                        gameData, permanent, playerId, effect);
-                if (activeEffect instanceof FreerunningGrantingEffect grant
-                        && predicateEvaluationService.matchesCardPredicate(
-                        card, grant.freerunningGrantFilter(), null, gameData, playerId)) {
-                    return Optional.of(new AlternateHandCast(
-                            grant.freerunningCost(),
-                            new Freerunning(), false));
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    /**
-     * The blitz a permanent of {@code playerId}'s, or a plane they control, grants {@code card} cast from
-     * {@code sourceZone}, evaluating the grant's filter with the X value chosen for the spell (CR 202.3e: X counts toward
-     * mana value on the stack).
-     */
-    private Optional<AlternateHandCast> findGrantedBlitzAlternateCast(
-            GameData gameData, UUID playerId, Card card, Integer xValue, Zone sourceZone) {
-        if (card == null || card.isToken()) {
-            return Optional.empty();
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield != null) {
-            for (Permanent permanent : battlefield) {
-                if (permanent.isFaceDown() || hasLostAllAbilities(gameData, permanent)) {
-                    continue;
-                }
-                for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
-                    CardEffect activeEffect = staticEffectConditionResolver.resolve(
-                            gameData, permanent, playerId, effect);
-                    if (activeEffect instanceof BlitzGrantingEffect grant
-                            && (sourceZone == Zone.HAND || !grant.fromHandOnly())
-                            && predicateEvaluationService.matchesCardPredicate(
-                            card, grant.blitzGrantFilter(), null, gameData, playerId, null, null, xValue)
-                            && (grant.blitzCost() != null || gameData.baseManaCostOf(card) != null)) {
-                        return Optional.of(AlternateHandCast.blitz(
-                                grant.blitzCost() != null ? grant.blitzCost() : gameData.baseManaCostOf(card)));
-                    }
-                }
-            }
-        }
-        if (gameData.planechase != null && Objects.equals(gameData.planechase.controllerId, playerId)) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof BlitzGrantingEffect grant
-                            && (sourceZone == Zone.HAND || !grant.fromHandOnly())
-                            && predicateEvaluationService.matchesCardPredicate(
-                            card, grant.blitzGrantFilter(), null, gameData, playerId, null, null, xValue)
-                            && (grant.blitzCost() != null || gameData.baseManaCostOf(card) != null)) {
-                        return Optional.of(AlternateHandCast.blitz(
-                                grant.blitzCost() != null ? grant.blitzCost() : gameData.baseManaCostOf(card)));
-                    }
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    /**
-     * Every alternative cost {@code card} can be cast from {@code playerId}'s hand for (CR 118.9), each under the id a
-     * cast request names it by (CR 601.2b, 118.9a): the printed one, then the prowl and blitz its caster's permanents
-     * grant it, then its perpetual ones in grant order ({@code GameData.perpetualAlternateCasts}), then the evoke and
-     * freerunning its caster's permanents grant it, then the discard a permanent lets its caster make
-     * ({@link #findGrantedDiscardAlternateCast}), then the web-slinging its caster's permanents give it
-     * ({@link #findGrantedWebSlingingAlternateCast}), then its bestow cost, then the warp an effect gave it, then the
-     * collect evidence a permanent offers, then the life a "next spell" permission lets its caster pay, then each
-     * permanent's "rather than pay the mana cost" ({@link #permanentAlternativeCosts}). A cast pays only the one it
-     * names; a forced cast that names none pays the only one there is.
-     * {@code xValue} is the X chosen for the spell, read by a blitz grant's filter (CR 202.3e), or {@code null}.
-     */
-    public List<HandAlternativeCost> handAlternativeCosts(GameData gameData, UUID playerId, Card card,
-                                                          Integer xValue) {
-        return handAlternativeCosts(gameData, playerId, card, xValue, gameData.castingSourceZone(playerId));
-    }
-
-    /**
-     * {@link #handAlternativeCosts(GameData, UUID, Card, Integer)} for a cast through the hand's cast pipeline from
-     * {@code sourceZone} (the top of a library): a permanent's "rather than pay the mana cost" only when it reaches
-     * that zone.
-     */
-    public List<HandAlternativeCost> handAlternativeCosts(GameData gameData, UUID playerId, Card card,
-                                                          Integer xValue, Zone sourceZone) {
-        return card == null ? List.of() : withQueryScope(gameData,
-                () -> handAlternativeCostsInScope(gameData, playerId, card, xValue, sourceZone));
-    }
-
-    private List<HandAlternativeCost> handAlternativeCostsInScope(GameData gameData, UUID playerId, Card card,
-                                                                  Integer xValue, Zone sourceZone) {
-        List<HandAlternativeCost> costs = new ArrayList<>();
-        // Plotting a card is a special action, so its plot cost is no cost to cast it for (CR 116.2k).
-        // Warp casts a card only from a hand (CR 702.185a).
-        if (!card.getKeywords().contains(Keyword.PLOT)
-                && (sourceZone == Zone.HAND || !card.getKeywords().contains(Keyword.WARP))) {
-            card.getCastingOption(AlternateHandCast.class).map(HandAlternativeCost::printed).ifPresent(costs::add);
-        }
-        findGrantedProwlAlternateCast(gameData, playerId, card)
-                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_PROWL, cast))
-                .ifPresent(costs::add);
-        findGrantedBlitzAlternateCast(gameData, playerId, card, xValue, sourceZone)
-                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_BLITZ, cast))
-                .ifPresent(costs::add);
-        List<GrantedAlternateCast> perpetual = gameData.perpetualAlternateCasts.getOrDefault(card.getId(), List.of());
-        for (int i = 0; i < perpetual.size(); i++) {
-            costs.add(HandAlternativeCost.perpetual(i, perpetual.get(i)));
-        }
-        findGrantedEvokeAlternateCast(gameData, playerId, card, sourceZone)
-                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_EVOKE, cast))
-                .ifPresent(costs::add);
-        findGrantedFreerunningAlternateCast(gameData, playerId, card)
-                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_FREERUNNING, cast))
-                .ifPresent(costs::add);
-        findGrantedDiscardAlternateCast(gameData, playerId, card)
-                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD, cast))
-                .ifPresent(costs::add);
-        findGrantedWebSlingingAlternateCast(gameData, playerId, card)
-                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING, cast))
-                .ifPresent(costs::add);
-        card.getCastingOption(BestowCast.class)
-                .map(BestowCast::manaCostString).map(HandAlternativeCost::bestow)
-                .ifPresent(costs::add);
-        if (sourceZone == Zone.HAND
-                && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
-            costs.add(HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WARP,
-                    new AlternateHandCast("{0}")));
-        }
-        findCollectEvidenceAlternativeCost(gameData, playerId, card)
-                .map(evidence -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE,
-                        new AlternateHandCast(List.of()), evidence))
-                .ifPresent(costs::add);
-        costs.addAll(manaPaymentAlternativeCosts(gameData, playerId, card, sourceZone));
-        return List.copyOf(costs);
-    }
-
-    /**
-     * The {@link #handAlternativeCosts} {@code card} can be cast for from a graveyard through a permission that has its
-     * mana cost paid (CR 118.9): not warp, which casts the card only from a hand (CR 702.185a), nor the {3} of a
-     * face-down cast, which is a cast of its own, its permission judged by other characteristics (CR 702.37c).
-     */
-    public List<HandAlternativeCost> graveyardAlternativeCosts(GameData gameData, UUID playerId, Card card,
-                                                               Integer xValue) {
-        return handAlternativeCosts(gameData, playerId, card, xValue, Zone.GRAVEYARD).stream()
-                .filter(cost -> !cost.castsWithWarp())
-                .filter(cost -> !cost.isPrinted() || card.getMorphCost() == null)
-                .toList();
-    }
-
-    /**
-     * The alternative costs {@code playerId} may pay rather than {@code card}'s mana cost through the spell's mana
-     * payment as they cast it from {@code sourceZone} (CR 118.9): the life a "next spell" permission of theirs lets them
-     * pay, then each permanent's "rather than pay the mana cost" ({@link #permanentAlternativeCosts}). A cast an effect
-     * makes while it resolves, paying its mana cost, offers these. Whether one can be paid is the caster's to check.
-     */
-    public List<HandAlternativeCost> manaPaymentAlternativeCosts(GameData gameData, UUID playerId, Card card,
-                                                                 Zone sourceZone) {
-        List<HandAlternativeCost> costs = new ArrayList<>();
-        if (gameData.hasNextSpellPayLifeEqualToManaValue(playerId)) {
-            costs.add(HandAlternativeCost.nextSpellLife(
-                    new AlternateHandCast(List.of(new PayLifeCost(gameData.manaValueOf(card)))),
-                    new PayLifeEqualToSpellManaValueCost()));
-        }
-        costs.addAll(permanentAlternativeCosts(gameData, playerId, card, sourceZone));
-        return List.copyOf(costs);
-    }
-
-    /**
-     * The collect evidence a permanent {@code playerId} controls lets them do rather than pay {@code card}'s mana cost
-     * ({@link AlternativeCostForSpellsEffect#collectEvidence}, CR 118.9).
-     */
-    public Optional<CollectEvidenceCost> findCollectEvidenceAlternativeCost(GameData gameData, UUID playerId,
-                                                                            Card card) {
-        if (card == null) {
-            return Optional.empty();
-        }
-        for (ActiveStaticEffect<AlternativeCostForSpellsEffect> active
-                : activeStaticEffects(gameData, playerId, AlternativeCostForSpellsEffect.class)) {
-            if (active.effect().nonManaCost() instanceof CollectEvidenceCost collectEvidence
-                    && predicateEvaluationService.matchesCardPredicate(card, active.effect().filter(), null, gameData,
-                            playerId)) {
-                return Optional.of(collectEvidence);
-            }
-        }
-        return Optional.empty();
-    }
-
-    /**
-     * The "rather than pay the mana cost" each permanent {@code playerId} controls offers {@code card} cast from
-     * {@code sourceZone}, one per permanent (CR 118.9): a nonzero mana cost (Jodah, Fist of Suns, Kentaro's {X}, a warp cost such as
-     * Tannuk's), life equal to its mana value (Demon of Fate's Design) or energy (Nissa, Worldsoul Speaker), while the
-     * permanent's restrictions (its controller's turn, once each turn, a mana value cap) allow it. A zero cost isn't
-     * one: it is a free cast, which applies by itself. Whether it can be paid is the caster's to check.
-     */
-    private List<HandAlternativeCost> permanentAlternativeCosts(GameData gameData, UUID playerId, Card card,
-                                                                Zone sourceZone) {
-        List<HandAlternativeCost> costs = new ArrayList<>();
-        int manaValue = gameData.manaValueOf(card);
-        for (ActiveStaticEffect<AlternativeCostForSpellsEffect> active
-                : activeStaticEffects(gameData, playerId, AlternativeCostForSpellsEffect.class)) {
-            AlternativeCostForSpellsEffect grant = active.effect();
-            Permanent source = active.source();
-            if ((grant.allowedZones() != null && !grant.allowedZones().contains(sourceZone))
-                    || (sourceZone != Zone.HAND && grant.fromHandOnly())
-                    || (grant.controllerTurnOnly() && !playerId.equals(gameData.activePlayerId))
-                    || (grant.oncePerTurn() && gameData.turnRecords.freeCastPermissionsUsed.contains(source.getId()))
-                    || !permanentAlternativeCostCapAllows(gameData, playerId, source, card, grant)
-                    || !predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData,
-                            playerId)) {
-                continue;
-            }
-            if (grant.nonManaCost() instanceof AlternativeSpellCost spellCost) {
-                AlternateHandCast cast = spellCost.kind() == AlternativeSpellCost.Kind.PAY_LIFE_EQUAL_TO_SPELL_MANA_VALUE
-                        ? new AlternateHandCast(List.of(new PayLifeCost(manaValue)))
-                        : new AlternateHandCast(List.of());
-                costs.add(HandAlternativeCost.byPermanent(source.getId(), cast, spellCost, grant.castsWithWarp()));
-            } else if (grant.nonManaCost() == null
-                    && new ManaCost(grant.manaCostFor(manaValue)).getManaValue() > 0) {
-                costs.add(HandAlternativeCost.byPermanent(source.getId(),
-                        new AlternateHandCast(grant.manaCostFor(manaValue)), null,
-                        grant.castsWithWarp()));
-            }
-        }
-        return costs;
-    }
-
-    /** Whether {@code card}'s mana value is within the cap {@code grant} sets by {@code source}'s counters or an amount. */
-    private boolean permanentAlternativeCostCapAllows(GameData gameData, UUID playerId, Permanent source, Card card,
-                                                      AlternativeCostForSpellsEffect grant) {
-        if (grant.manaValueCapAmount() != null) {
-            return gameData.manaValueOf(card) <= amountEvaluationService.evaluate(gameData,
-                    grant.manaValueCapAmount(), new AmountContext(playerId, source, null, 0, 0));
-        }
-        return grant.manaValueCapCounter() == null
-                || gameData.manaValueOf(card) <= source.getCounterCount(grant.manaValueCapCounter());
-    }
-
-    /**
-     * The web-slinging a permanent {@code playerId} controls gives {@code card}
-     * ({@link AlternativeCostForSpellsEffect#webSlinging}), as the alternative cost it is (CR 702.188a): the grant's
-     * mana and the return of a permanent its caster controls that the grant's return cost accepts.
-     */
-    public Optional<AlternateHandCast> findGrantedWebSlingingAlternateCast(GameData gameData, UUID playerId,
-                                                                           Card card) {
-        if (card == null) {
-            return Optional.empty();
-        }
-        for (ActiveStaticEffect<AlternativeCostForSpellsEffect> active
-                : activeStaticEffects(gameData, playerId, AlternativeCostForSpellsEffect.class)) {
-            AlternativeCostForSpellsEffect grant = active.effect();
-            if (grant.grantsWebSlinging()
-                    && grant.nonManaCost() instanceof ReturnPermanentToHandCost returnCost
-                    && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData,
-                            playerId)) {
-                return Optional.of(new AlternateHandCast(grant.manaCost(), List.of(returnCost)));
-            }
-        }
-        return Optional.empty();
-    }
-
-    /**
-     * The discard a permanent lets {@code playerId} make rather than pay {@code card}'s mana cost
-     * ({@link AlternativeCostForSpellsEffect#discardCard}; an opponent's only when it applies to every player), as the
-     * alternative cost it is (CR 118.9): one card from hand, judged against the colors {@code card} has now when it
-     * must share a color with the spell. None for a colorless spell then, which shares a color with no card
-     * (CR 105.2c).
-     */
-    public Optional<AlternateHandCast> findGrantedDiscardAlternateCast(GameData gameData, UUID playerId, Card card) {
-        if (card == null) {
-            return Optional.empty();
-        }
-        for (ActiveStaticEffect<AlternativeCostForSpellsEffect> active
-                : activeStaticEffects(gameData, AlternativeCostForSpellsEffect.class)) {
-            AlternativeCostForSpellsEffect grant = active.effect();
-            if (!(grant.nonManaCost() instanceof DiscardCardTypeCost discard)
-                    || !(grant.appliesToAllPlayers() || playerId.equals(active.controllerId()))
-                    || !predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData,
-                            playerId)) {
-                continue;
-            }
-            Set<CardColor> spellColors = getEffectiveCardColors(gameData, card);
-            if (discard.predicate() instanceof CardSharesColorWithSpellPredicate && spellColors.isEmpty()) {
-                continue;
-            }
-            return Optional.of(new AlternateHandCast(List.of(new DiscardCardCastingCost(
-                    PredicateEvaluationService.bindSpellColors(discard.predicate(), spellColors),
-                    discard.label(), discard.count()))));
-        }
-        return Optional.empty();
-    }
-
-    /** The evoke a permanent of {@code playerId}'s grants {@code card} cast from {@code sourceZone}. */
-    private Optional<AlternateHandCast> findGrantedEvokeAlternateCast(GameData gameData, UUID playerId, Card card,
-                                                                      Zone sourceZone) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null || card.isToken()) {
-            return Optional.empty();
-        }
-        for (Permanent permanent : battlefield) {
-            if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent)) {
-                continue;
-            }
-            for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
-                CardEffect activeEffect = staticEffectConditionResolver.resolve(
-                        gameData, permanent, playerId, effect);
-                if (activeEffect instanceof EvokeGrantingEffect grant
-                        && (sourceZone == Zone.HAND || !grant.fromHandOnly())
-                        && predicateEvaluationService.matchesCardPredicate(
-                        card, grant.evokeGrantFilter(), null, gameData, playerId)) {
-                    return Optional.of(new AlternateHandCast(grant.evokeCost()));
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    /**
-     * The costs of the miracle abilities that permanents {@code playerId} controls give {@code card}, each distinct one
-     * once: every instance of an ability functions on its own (CR 113.2c). The card's own miracle isn't among them.
-     */
-    public List<MiracleCost> grantedMiracleCosts(GameData gameData, UUID playerId, Card card) {
-        if (card == null || card.isToken()) {
-            return List.of();
-        }
-        return activeStaticEffects(gameData, playerId, MiracleGrantingEffect.class).stream()
-                .map(ActiveStaticEffect::effect)
-                .filter(grant -> predicateEvaluationService.matchesCardPredicate(
-                        card, grant.miracleGrantFilter(), null, gameData, playerId))
-                .map(grant -> grant.miracleCostFor(gameData, card))
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
     }
 
     // --- Player queries ---
@@ -2557,7 +1992,7 @@ public class GameQueryService {
      */
     public boolean canPlayerLifeChange(GameData gameData, UUID playerId) {
         return !gameData.hasFloatingEffectOnPlayer(playerId, LifeTotalCantChangeEffect.class)
-                && !playerBattlefieldHasStaticEffect(gameData, playerId, LifeTotalCantChangeEffect.class);
+                && !playerHasStaticEffect(gameData, playerId, LifeTotalCantChangeEffect.class);
     }
 
     /** Returns whether the player can lose life, including damage and life payments. */
@@ -2596,20 +2031,9 @@ public class GameQueryService {
      */
     private <T extends CardEffect> boolean staticEffectNamesPlayer(GameData gameData, UUID playerId, Class<T> type,
                                                                    Function<T, PlayerSubject> players) {
-        for (Map.Entry<UUID, List<Permanent>> battlefield : gameData.playerBattlefields.entrySet()) {
-            for (Permanent permanent : battlefield.getValue()) {
-                if (!printsStaticEffect(gameData, permanent, type, ConditionalEffect.class, SequenceEffect.class)) {
-                    continue;
-                }
-                for (CardEffect effect : staticEffectsIncludingTemporary(gameData, permanent, battlefield.getKey())) {
-                    if (type.isInstance(effect) && SubjectResolutionService.namesPlayer(
-                            permanent, battlefield.getKey(), playerId, players.apply(type.cast(effect)))) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
+        return staticAbilitiesInForce.all(gameData, type).stream()
+                .anyMatch(active -> SubjectResolutionService.namesPlayer(active.permanent(), active.controllerId(),
+                        playerId, players.apply(active.effect())));
     }
 
     /**
@@ -2649,11 +2073,8 @@ public class GameQueryService {
      * Angel of Jubilation, Yasharn); a face-down permanent and one that lost its abilities have none.
      */
     private List<PlayersCantPayLifeEffect> costProhibitions(GameData gameData) {
-        if (!anyBattlefieldPrintsStaticEffect(gameData, PlayersCantPayLifeEffect.class)) {
-            return List.of();
-        }
-        return activeStaticEffects(gameData, PlayersCantPayLifeEffect.class).stream()
-                .map(ActiveStaticEffect::effect)
+        return staticAbilitiesInForce.all(gameData, PlayersCantPayLifeEffect.class).stream()
+                .map(StaticAbilitiesInForce.InForce::effect)
                 .toList();
     }
 
@@ -2710,7 +2131,7 @@ public class GameQueryService {
 
     /** Returns whether the player controls a static effect that replaces life payments. */
     public boolean hasLifePaymentReplacement(GameData gameData, UUID playerId) {
-        return playerBattlefieldHasStaticEffect(gameData, playerId, LifePaymentReplacementEffect.class);
+        return playerHasStaticEffect(gameData, playerId, LifePaymentReplacementEffect.class);
     }
 
     /**
@@ -2723,7 +2144,7 @@ public class GameQueryService {
         if (playerId == null || playerId.equals(sourceControllerId)) {
             return true;
         }
-        return !playerBattlefieldHasStaticEffect(gameData, playerId, OpponentEffectsCantCauseSacrificeEffect.class);
+        return !playerHasStaticEffect(gameData, playerId, OpponentEffectsCantCauseSacrificeEffect.class);
     }
 
     /**
@@ -2741,7 +2162,7 @@ public class GameQueryService {
         }
         UUID tokenControllerId = findPermanentController(gameData, permanent.getId());
         return !abilityControllerId.equals(tokenControllerId)
-                || !playerBattlefieldHasStaticEffect(
+                || !playerHasStaticEffect(
                         gameData, tokenControllerId,
                         TriggeredAbilitiesCantCauseSacrificeOrExileCreatureTokensEffect.class);
     }
@@ -2768,7 +2189,7 @@ public class GameQueryService {
         }
         UUID tokenControllerId = findPermanentController(gameData, permanent.getId());
         return entry.getControllerId().equals(tokenControllerId)
-                && playerBattlefieldHasStaticEffect(gameData, tokenControllerId,
+                && playerHasStaticEffect(gameData, tokenControllerId,
                 TriggeredAbilitiesCantCauseSacrificeOrExileCreatureTokensEffect.class);
     }
 
@@ -2809,12 +2230,12 @@ public class GameQueryService {
         if (playerId == null || playerId.equals(sourceControllerId)) {
             return true;
         }
-        return !playerBattlefieldHasStaticEffect(gameData, playerId, OpponentEffectsCantCauseDiscardEffect.class);
+        return !playerHasStaticEffect(gameData, playerId, OpponentEffectsCantCauseDiscardEffect.class);
     }
 
     /** Returns whether an opponent-caused discard is currently prevented for the player. */
     public boolean isDiscardPrevented(GameData gameData, UUID playerId) {
-        return playerBattlefieldHasStaticEffect(gameData, playerId, OpponentEffectsCantCauseDiscardEffect.class);
+        return playerHasStaticEffect(gameData, playerId, OpponentEffectsCantCauseDiscardEffect.class);
     }
 
     /**
@@ -2825,7 +2246,7 @@ public class GameQueryService {
     public boolean lifeGainBecomesLifeLoss(GameData gameData, UUID playerId) {
         for (UUID otherId : gameData.playerBattlefields.keySet()) {
             if (otherId.equals(playerId)) continue;
-            if (playerBattlefieldHasStaticEffect(gameData, otherId, OpponentLifeGainBecomesLifeLossEffect.class)) {
+            if (playerHasStaticEffect(gameData, otherId, OpponentLifeGainBecomesLifeLossEffect.class)) {
                 return true;
             }
         }
@@ -2840,12 +2261,12 @@ public class GameQueryService {
                                                               UUID sourceControllerId) {
         return playerId != null
                 && playerId.equals(sourceControllerId)
-                && anyBattlefieldHasStaticEffect(gameData, RainOfGoreEffect.class);
+                && anyStaticEffect(gameData, RainOfGoreEffect.class);
     }
 
     /** Returns whether the player's radiation life loss is replaced by equal life gain. */
     public boolean radiationLifeLossBecomesLifeGain(GameData gameData, UUID playerId) {
-        return playerBattlefieldHasStaticEffect(gameData, playerId, RadiationLifeGainReplacementEffect.class);
+        return playerHasStaticEffect(gameData, playerId, RadiationLifeGainReplacementEffect.class);
     }
 
     /**
@@ -2857,28 +2278,20 @@ public class GameQueryService {
         if (activePlayerId == null || activePlayerId.equals(playerId)) return 1;
 
         int multiplier = 1;
-        for (ActiveStaticEffect<OpponentLifeLossReplacementEffect> active
-                : activeStaticEffects(gameData, activePlayerId, OpponentLifeLossReplacementEffect.class)) {
+        for (var active : staticAbilitiesInForce.controlledBy(gameData, activePlayerId, OpponentLifeLossReplacementEffect.class)) {
             multiplier *= MaroGoneNutsSupport.apply(
-                    gameData, active.effect(), active.effect().lifeLossMultiplier());
+                    this, gameData, active.effect(), active.effect().lifeLossMultiplier());
         }
         return multiplier;
     }
 
     public int manaProductionMultiplier(GameData gameData, UUID playerId, Permanent tappedPermanent) {
-        List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-        if (bf == null) return 1;
         int multiplier = 1;
-        for (Permanent perm : bf) {
-            if (hasLostAllAbilities(gameData, perm)) continue;
-            for (CardEffect effect : asTextChanged(gameData, perm, perm.getCard().getStaticEffects())) {
-                if (effect instanceof ManaReflectionEffect reflection
-                        && (tappedPermanent == null
-                        || predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, tappedPermanent, reflection.permanentFilter()))) {
-                    multiplier *= MaroGoneNutsSupport.apply(
-                            gameData, effect, reflection.multiplier());
-                }
+        for (var active : staticAbilitiesInForce.controlledBy(gameData, playerId, ManaReflectionEffect.class)) {
+            ManaReflectionEffect reflection = active.effect();
+            if (tappedPermanent == null || predicateEvaluationService.matchesPermanentPredicate(
+                    gameData, tappedPermanent, reflection.permanentFilter())) {
+                multiplier *= MaroGoneNutsSupport.apply(this, gameData, reflection, reflection.multiplier());
             }
         }
         return multiplier;
@@ -2892,23 +2305,10 @@ public class GameQueryService {
      */
     private Map<CardSubtype, Set<ManaColor>> activeTwistLandManaMappings(GameData gameData) {
         Map<CardSubtype, Set<ManaColor>> mappings = new EnumMap<>(CardSubtype.class);
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent source : battlefield) {
-                if (hasLostAllAbilities(gameData, source)) {
-                    continue;
-                }
-                for (CardEffect effect : asTextChanged(gameData, source, source.getCard().getStaticEffects())) {
-                    if (effect instanceof TwistBasicLandManaColorsEffect twist) {
-                        twist.landColorMapping().forEach((type, color) -> mappings
-                                .computeIfAbsent(type, t -> EnumSet.noneOf(ManaColor.class))
-                                .add(color));
-                    }
-                }
-            }
+        for (var active : staticAbilitiesInForce.all(gameData, TwistBasicLandManaColorsEffect.class)) {
+            active.effect().landColorMapping().forEach((type, color) -> mappings
+                    .computeIfAbsent(type, t -> EnumSet.noneOf(ManaColor.class))
+                    .add(color));
         }
         return mappings;
     }
@@ -2917,8 +2317,8 @@ public class GameQueryService {
      * One {@link ReplaceLandManaWithColorEffect} that applies to a land: a static ability of a permanent
      * on the battlefield, or a floating effect a resolved spell or ability made.
      *
-     * @param key          stable for as long as the replacement applies: the source and the index of the
-     *                     static ability, or the floating effect's id
+     * @param key          stable for as long as the replacement applies: the static ability's
+     *                     ({@link StaticAbilitiesInForce.InForce#key}), or the floating effect's id
      * @param sourceName   the source in prompt labels, a face-down permanent named only to the players who may look
      *                     at it (CR 708.5); {@code null} for a floating effect with no source name
      */
@@ -2940,20 +2340,10 @@ public class GameQueryService {
         }
         UUID landControllerId = findPermanentController(gameData, land.getId());
         UUID tapperId = tappingPlayerId != null ? tappingPlayerId : landControllerId;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            for (Permanent source : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-                if (hasLostAllAbilities(gameData, source)) {
-                    continue;
-                }
-                List<CardEffect> statics = source.getCard().getStaticEffects();
-                for (int i = 0; i < statics.size(); i++) {
-                    if (statics.get(i) instanceof ReplaceLandManaWithColorEffect replacement
-                            && replacement.duration() == null
-                            && landManaReplacementApplies(gameData, replacement, playerId, land, tapperId, false)) {
-                        replacements.add(new LandManaColorReplacement(source.getId() + ":" + i,
-                                GameText.of(FaceDownVisibility.ref(gameData, source)), replacement));
-                    }
-                }
+        for (var active : staticAbilitiesInForce.all(gameData, ReplaceLandManaWithColorEffect.class)) {
+            if (active.effect().duration() == null && landManaReplacementApplies(gameData, active.effect(),
+                    active.controllerId(), land, tapperId, false)) {
+                replacements.add(new LandManaColorReplacement(active.key(), active.source(), active.effect()));
             }
         }
         synchronized (gameData.floatingEffects) {
@@ -3034,6 +2424,41 @@ public class GameQueryService {
         return colors;
     }
 
+    /** Which static abilities are in force. */
+    public StaticAbilitiesInForce staticAbilitiesInForce() {
+        return staticAbilitiesInForce;
+    }
+
+    /** What lets a player cast a card for another cost or with another ability. */
+    public CastGrants castGrants() {
+        return castGrants;
+    }
+
+    /** How many times an ability triggers. */
+    public TriggerCounts triggerCounts() {
+        return triggerCounts;
+    }
+
+    /** What a permanent or player has protection from. */
+    public ProtectionRules protectionRules() {
+        return protectionRules;
+    }
+
+    /** How many counters are put on something, and which counters it can have or lose. */
+    public CounterReplacements counterReplacements() {
+        return counterReplacements;
+    }
+
+    /** What changes how much damage is dealt. */
+    public DamageModifiers damageModifiers() {
+        return damageModifiers;
+    }
+
+    /** What attacking and blocking with a creature costs. */
+    public CombatTaxes combatTaxes() {
+        return combatTaxes;
+    }
+
     /**
      * Whether a restriction on {@code playerId} matching {@code stops} applies now: a resolved one
      * ({@code GameData.restrictionsOnPlayer}, a {@link PlayerRestrictionEffect}'s) or an active static one
@@ -3056,15 +2481,13 @@ public class GameQueryService {
                 return new RestrictionInForce(restriction, null);
             }
         }
-        for (ActiveStaticEffect<PlayersCantCastSpellsFromZonesEffect> active
-                : activeStaticEffects(gameData, PlayersCantCastSpellsFromZonesEffect.class)) {
+        for (var active : staticAbilitiesInForce.all(gameData, PlayersCantCastSpellsFromZonesEffect.class)) {
             if (stops.test(active.effect().restriction()) && SubjectResolutionService.namesPlayer(
-                    active.source(), active.controllerId(), playerId, active.effect().players())) {
+                    active.permanent(), active.controllerId(), playerId, active.effect().players())) {
                 return new RestrictionInForce(active.effect().restriction(), null);
             }
         }
-        for (ActiveStaticEffect<OpponentsCantCastOrActivateDuringYourTurnEffect> active
-                : activeStaticEffects(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
+        for (var active : staticAbilitiesInForce.all(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
             OpponentsCantCastOrActivateDuringYourTurnEffect lock = active.effect();
             boolean matches = lock.spells() != null && stops.test(lock.spells())
                     || lock.abilities() != null && stops.test(lock.abilities());
@@ -3089,8 +2512,7 @@ public class GameQueryService {
                 types.addAll(restriction.spellTypes());
             }
         }
-        for (ActiveStaticEffect<OpponentsCantCastOrActivateDuringYourTurnEffect> active
-                : activeStaticEffects(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
+        for (var active : staticAbilitiesInForce.all(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
             PlayerRestriction spells = active.effect().spells();
             if (spells != null && !spells.spellTypes().isEmpty() && castLockHolds(gameData, active, playerId)) {
                 types.addAll(spells.spellTypes());
@@ -3136,10 +2558,9 @@ public class GameQueryService {
      * only in their main phase with an empty stack, and never while another spell or ability resolves.
      */
     public boolean isHeldToSorceryTiming(GameData gameData, UUID playerId) {
-        for (ActiveStaticEffect<OpponentsCantCastOrActivateDuringYourTurnEffect> active
-                : activeStaticEffects(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
+        for (var active : staticAbilitiesInForce.all(gameData, OpponentsCantCastOrActivateDuringYourTurnEffect.class)) {
             if (active.effect().holdsToSorceryTiming() && SubjectResolutionService.namesPlayer(
-                    active.source(), active.controllerId(), playerId, active.effect().players())) {
+                    active.permanent(), active.controllerId(), playerId, active.effect().players())) {
                 return true;
             }
         }
@@ -3147,12 +2568,12 @@ public class GameQueryService {
     }
 
     private boolean castLockHolds(GameData gameData,
-                                  ActiveStaticEffect<OpponentsCantCastOrActivateDuringYourTurnEffect> active,
+                                  StaticAbilitiesInForce.InForce<OpponentsCantCastOrActivateDuringYourTurnEffect> active,
                                   UUID playerId) {
         OpponentsCantCastOrActivateDuringYourTurnEffect lock = active.effect();
-        return SubjectResolutionService.namesPlayer(active.source(), active.controllerId(), playerId, lock.players())
+        return SubjectResolutionService.namesPlayer(active.permanent(), active.controllerId(), playerId, lock.players())
                 && (lock.condition() == null || conditionEvaluationService.isMet(gameData, lock.condition(),
-                ConditionContext.forStaticEffect(active.source(), active.controllerId()).withTargetId(playerId)));
+                active.conditionContext().withTargetId(playerId)));
     }
 
     /**
@@ -3206,7 +2627,13 @@ public class GameQueryService {
      * card in exile, or one not found in such a zone, counts as the player's own.
      */
     private boolean isInOwnZone(GameData gameData, Card card, Zone zone, UUID playerId) {
-        UUID zoneOwnerId = switch (zone) {
+        UUID zoneOwnerId = zoneOwnerOf(gameData, card, zone);
+        return zoneOwnerId == null || zoneOwnerId.equals(playerId);
+    }
+
+    /** The player whose {@code zone} (graveyard, hand or library) holds {@code card}, or {@code null} for none. */
+    public UUID zoneOwnerOf(GameData gameData, Card card, Zone zone) {
+        return switch (zone) {
             case GRAVEYARD -> findGraveyardOwnerById(gameData, card.getId());
             case HAND -> gameData.orderedPlayerIds.stream()
                     .filter(id -> LayerSystemService.handOf(gameData, id).stream()
@@ -3218,7 +2645,6 @@ public class GameQueryService {
                     .findFirst().orElse(null);
             default -> null;
         };
-        return zoneOwnerId == null || zoneOwnerId.equals(playerId);
     }
 
     /**
@@ -3236,12 +2662,10 @@ public class GameQueryService {
                         && predicateEvaluationService.matchesCardPredicate(card, e.filter(), null, gameData))) {
             return true;
         }
-        return gameData.anyPermanentMatches(p ->
-                !p.isFaceDown() && !hasLostAllAbilities(gameData, p)
-                        && asTextChanged(gameData, p, p.getCard().getStaticEffects()).stream()
-                        .filter(CardsCantEnterBattlefieldFromZonesEffect.class::isInstance)
-                        .map(CardsCantEnterBattlefieldFromZonesEffect.class::cast)
-                        .anyMatch(e -> e.zones().contains(zone) && predicateEvaluationService.matchesCardPredicate(card, e.filter(), null, gameData)));
+        return staticAbilitiesInForce.all(gameData, CardsCantEnterBattlefieldFromZonesEffect.class).stream()
+                .map(StaticAbilitiesInForce.InForce::effect)
+                .anyMatch(e -> e.zones().contains(zone)
+                        && predicateEvaluationService.matchesCardPredicate(card, e.filter(), null, gameData));
     }
 
     /**
@@ -3283,22 +2707,17 @@ public class GameQueryService {
      * is on any battlefield (e.g. Ashes of the Abhorrent).
      */
     public boolean canPlayersActivateGraveyardAbilities(GameData gameData) {
-        return !anyBattlefieldHasStaticEffect(gameData, PlayersCantActivateAbilitiesOfGraveyardCardsEffect.class);
+        return !anyStaticEffect(gameData, PlayersCantActivateAbilitiesOfGraveyardCardsEffect.class);
     }
 
     /** Returns whether players may activate cycling abilities. */
     public boolean canPlayersCycleCards(GameData gameData) {
-        return !anyBattlefieldHasStaticEffect(gameData, PlayersCantCycleCardsEffect.class);
+        return !anyStaticEffect(gameData, PlayersCantCycleCardsEffect.class);
     }
 
     /** Returns whether cards in graveyards currently have all of their abilities removed. */
     public boolean graveyardCardsHaveLostAllAbilities(GameData gameData) {
-        return boardScan(gameData, new BoardScan(BoardScan.Kind.GRAVEYARD_CARDS_LOSE_ALL_ABILITIES, null), () ->
-                gameData.anyPermanentMatches(permanent -> !permanent.isFaceDown()
-                        && !gameData.losesAllAbilitiesByEffect(permanent)
-                        && permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(GraveyardCardsLoseAllAbilitiesEffect.class::isInstance)
-                        && !hasLayeredAllAbilitiesLost(gameData, permanent)));
+        return anyStaticEffect(gameData, GraveyardCardsLoseAllAbilitiesEffect.class);
     }
 
     /**
@@ -3351,7 +2770,7 @@ public class GameQueryService {
      * (e.g. Ground Seal). Non-targeting graveyard interaction is unaffected.
      */
     public boolean canGraveyardCardsBeTargeted(GameData gameData) {
-        return !anyBattlefieldHasStaticEffect(gameData, GraveyardCardsCantBeTargetedEffect.class);
+        return !anyStaticEffect(gameData, GraveyardCardsCantBeTargetedEffect.class);
     }
 
     /**
@@ -3376,7 +2795,7 @@ public class GameQueryService {
     public boolean isLandTargetRestricted(GameData gameData, Permanent target, UUID sourcePlayerId) {
         return sourcePlayerId != null
                 && isLand(gameData, target)
-                && opponentControlsActiveStaticEffect(gameData, sourcePlayerId, OpponentsCantTargetLandsEffect.class);
+                && opponentHasStaticEffect(gameData, sourcePlayerId, OpponentsCantTargetLandsEffect.class);
     }
 
     /**
@@ -3387,27 +2806,13 @@ public class GameQueryService {
         return sourcePlayerId != null
                 && target != null
                 && target.hasType(CardType.LAND)
-                && opponentControlsActiveStaticEffect(gameData, sourcePlayerId, OpponentsCantTargetLandsEffect.class);
+                && opponentHasStaticEffect(gameData, sourcePlayerId, OpponentsCantTargetLandsEffect.class);
     }
 
-    private boolean opponentControlsActiveStaticEffect(GameData gameData, UUID playerId,
-                                                        Class<? extends CardEffect> effectType) {
-        for (Map.Entry<UUID, List<Permanent>> entry : gameData.playerBattlefields.entrySet()) {
-            if (entry.getKey().equals(playerId) || entry.getValue() == null) {
-                continue;
-            }
-            for (Permanent permanent : entry.getValue()) {
-                if (permanent.isFaceDown()
-                        || gameData.losesAllAbilitiesByEffect(permanent)
-                        || computeStaticBonus(gameData, permanent).losesAllAbilities()) {
-                    continue;
-                }
-                if (permanent.getCard().getStaticEffects().stream().anyMatch(effectType::isInstance)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+    /** Whether a static effect of {@code type} is in force for a player other than {@code playerId}. */
+    private boolean opponentHasStaticEffect(GameData gameData, UUID playerId, Class<? extends CardEffect> type) {
+        return staticAbilitiesInForce.all(gameData, type).stream()
+                .anyMatch(active -> !playerId.equals(active.controllerId()));
     }
 
     /**
@@ -3417,7 +2822,7 @@ public class GameQueryService {
      * lifts the summoning sickness restriction on ability activation — it does not grant haste.
      */
     public boolean canActivateCreatureAbilitiesAsThoughHaste(GameData gameData, UUID playerId) {
-        return playerBattlefieldHasStaticEffect(gameData, playerId, ActivateCreatureAbilitiesAsThoughHasteEffect.class);
+        return playerHasStaticEffect(gameData, playerId, ActivateCreatureAbilitiesAsThoughHasteEffect.class);
     }
 
     /**
@@ -3426,7 +2831,7 @@ public class GameQueryService {
      */
     public boolean canActivateAbilityAtInstantSpeed(GameData gameData, UUID playerId,
                                                     ActivatedAbility ability) {
-        return activeStaticEffects(gameData, playerId, ActivatedAbilityTimingEffect.class).stream()
+        return staticAbilitiesInForce.controlledBy(gameData, playerId, ActivatedAbilityTimingEffect.class).stream()
                 .anyMatch(active -> active.effect().allowsInstantSpeedActivation(ability));
     }
 
@@ -3436,7 +2841,7 @@ public class GameQueryService {
      * {@code ManaSpendRules#permissionsFor} for each of the player's payments (CR 609.4b).
      */
     public boolean canSpendWhiteManaAsRed(GameData gameData, UUID playerId) {
-        return playerBattlefieldHasStaticEffect(gameData, playerId, SpendWhiteManaAsRedEffect.class);
+        return playerHasStaticEffect(gameData, playerId, SpendWhiteManaAsRedEffect.class);
     }
 
     /**
@@ -3446,7 +2851,7 @@ public class GameQueryService {
      * {@code ManaSpendRules#permissionsFor} for each of the player's payments (CR 609.4b).
      */
     public boolean canSpendWhiteManaAsAnyColor(GameData gameData, UUID playerId) {
-        return playerBattlefieldHasStaticEffect(gameData, playerId, SpendWhiteManaAsAnyColorEffect.class);
+        return playerHasStaticEffect(gameData, playerId, SpendWhiteManaAsAnyColorEffect.class);
     }
 
     /**
@@ -3464,21 +2869,14 @@ public class GameQueryService {
 
     /**
      * Whether a {@link SpendManaAsAnyColorEffect} of {@code fromColor} mana ({@code null}: all mana) applies to the
-     * player: printed on a permanent that hasn't lost its abilities (its controller's, or every player's), or floated on
-     * the player.
+     * player: a static ability's in force (its controller's, or every player's), or one floated on the player.
      */
     private boolean hasSpendManaAsAnyColorPermission(GameData gameData, UUID playerId, ManaColor fromColor) {
         boolean floated = gameData.floatingEffectsOnPlayer(playerId, SpendManaAsAnyColorEffect.class).stream()
                 .anyMatch(floating -> ((SpendManaAsAnyColorEffect) floating.effect()).fromColor() == fromColor);
-        return floated || gameData.anyPermanentMatches(permanent ->
-                !permanent.isFaceDown()
-                        && LayerSystemService.currentCard(gameData, permanent).getStaticEffects().stream()
-                        .filter(SpendManaAsAnyColorEffect.class::isInstance)
-                        .map(SpendManaAsAnyColorEffect.class::cast)
-                        .filter(permission -> permission.fromColor() == fromColor)
-                        .anyMatch(permission -> permission.allPlayers()
-                                || playerId.equals(findPermanentController(gameData, permanent.getId())))
-                        && !hasLostPrintedAbilities(gameData, permanent));
+        return floated || staticAbilitiesInForce.all(gameData, SpendManaAsAnyColorEffect.class).stream()
+                .anyMatch(active -> active.effect().fromColor() == fromColor
+                        && (active.effect().allPlayers() || playerId.equals(active.controllerId())));
     }
 
     /** Returns whether the given card's own perpetual permission allows any mana to cast it. */
@@ -3489,37 +2887,13 @@ public class GameQueryService {
 
     /** Returns whether the player controls a permanent allowing black mana to be paid with life. */
     public boolean canPayBlackManaWithLife(GameData gameData, UUID playerId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        return battlefield != null && battlefield.stream()
-                .filter(permanent -> !permanent.isFaceDown())
-                .filter(permanent -> LayerSystemService.currentCard(gameData, permanent).getStaticEffects().stream()
-                        .anyMatch(PayBlackManaWithLifeEffect.class::isInstance))
-                .anyMatch(permanent -> !hasLostAllAbilities(gameData, permanent));
+        return playerHasStaticEffect(gameData, playerId, PayBlackManaWithLifeEffect.class);
     }
 
     /** Returns whether a player may look at opposing face-down creatures. */
     public boolean mayLookAtOpposingFaceDownCreatures(GameData gameData, UUID playerId) {
-        if (gameData.hasFloatingEffectOnPlayer(playerId, LookAtFaceDownCreaturesEffect.class)) {
-            return true;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return false;
-        }
-        for (Permanent source : battlefield) {
-            if (source.isFaceDown()
-                    || gameData.removesOwnStaticAbility(source.getId(), LookAtFaceDownCreaturesEffect.class)) {
-                continue;
-            }
-            StaticBonus bonus = computeStaticBonus(gameData, source);
-            if (bonus.losesAllAbilities() || bonus.losesAllNonManaAbilities()) {
-                continue;
-            }
-            if (hasActiveStaticEffect(gameData, source, LookAtFaceDownCreaturesEffect.class)) {
-                return true;
-            }
-        }
-        return false;
+        return gameData.hasFloatingEffectOnPlayer(playerId, LookAtFaceDownCreaturesEffect.class)
+                || playerHasStaticEffect(gameData, playerId, LookAtFaceDownCreaturesEffect.class);
     }
 
     /** Checks color permission for the particular ability being activated. */
@@ -3529,11 +2903,8 @@ public class GameQueryService {
             return false;
         }
         UUID controllerId = findPermanentController(gameData, source.getId());
-        List<SpendManaAsAnyColorForActivatedAbilitiesEffect> ownPermissions = hasLostAllAbilities(gameData, source)
-                ? List.of()
-                : source.getCard().getStaticEffects().stream()
-                .filter(SpendManaAsAnyColorForActivatedAbilitiesEffect.class::isInstance)
-                .map(SpendManaAsAnyColorForActivatedAbilitiesEffect.class::cast)
+        List<SpendManaAsAnyColorForActivatedAbilitiesEffect> ownPermissions = staticAbilitiesInForce.of(
+                        gameData, source, controllerId, SpendManaAsAnyColorForActivatedAbilitiesEffect.class).stream()
                 .filter(effect -> effect.subject() instanceof PermanentSubject.Source && effect.fromColor() == null)
                 .toList();
         if (ownPermissions.stream().anyMatch(effect -> !effect.borrowedAbilitiesOnly())
@@ -3541,18 +2912,11 @@ public class GameQueryService {
                 ability))) {
             return true;
         }
-        if (controllerId == null) {
-            return false;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        return battlefield != null && battlefield.stream()
-                .filter(permanent -> !hasLostAllAbilities(gameData, permanent))
-                .anyMatch(permanent -> permanent.getCard().getStaticEffects().stream()
-                        .filter(SpendManaAsAnyColorForActivatedAbilitiesEffect.class::isInstance)
-                        .map(SpendManaAsAnyColorForActivatedAbilitiesEffect.class::cast)
-                        .anyMatch(effect -> !(effect.subject() instanceof PermanentSubject.Source)
-                                && staticSubjectNames(gameData, permanent, controllerId, controllerId, source,
-                                effect.subject())));
+        return staticAbilitiesInForce.controlledBy(gameData, controllerId,
+                        SpendManaAsAnyColorForActivatedAbilitiesEffect.class).stream()
+                .anyMatch(active -> !(active.effect().subject() instanceof PermanentSubject.Source)
+                        && staticSubjectNames(gameData, active.permanent(), controllerId, controllerId, source,
+                        active.effect().subject()));
     }
 
     /**
@@ -3561,9 +2925,8 @@ public class GameQueryService {
      * by other effects, such as an Aura, are not.
      */
     private boolean isBorrowedAbility(GameData gameData, Permanent source, UUID controllerId, ActivatedAbility ability) {
-        List<GainActivatedAbilitiesOfOwnCreaturesEffect> borrowers = source.getCard().getStaticEffects().stream()
-                .filter(GainActivatedAbilitiesOfOwnCreaturesEffect.class::isInstance)
-                .map(GainActivatedAbilitiesOfOwnCreaturesEffect.class::cast)
+        List<GainActivatedAbilitiesOfOwnCreaturesEffect> borrowers = staticAbilitiesInForce.of(gameData, source,
+                        controllerId, GainActivatedAbilitiesOfOwnCreaturesEffect.class).stream()
                 .filter(borrower -> borrower.abilities().includes(ability))
                 .toList();
         if (borrowers.isEmpty() || controllerId == null) {
@@ -3597,11 +2960,9 @@ public class GameQueryService {
      * {@link SpendManaAsAnyColorForActivatedAbilitiesEffect} of blue mana (Quicksilver Elemental).
      */
     public boolean canSpendBlueManaAsAnyColorForActivatedAbilities(GameData gameData, Permanent source) {
-        return source != null
-                && !hasLostAllAbilities(gameData, source)
-                && source.getCard().getStaticEffects().stream()
-                .anyMatch(effect -> effect instanceof SpendManaAsAnyColorForActivatedAbilitiesEffect permission
-                        && permission.fromColor() == ManaColor.BLUE);
+        return source != null && staticAbilitiesInForce.of(gameData, source,
+                        SpendManaAsAnyColorForActivatedAbilitiesEffect.class).stream()
+                .anyMatch(permission -> permission.fromColor() == ManaColor.BLUE);
     }
 
     /**
@@ -3612,9 +2973,8 @@ public class GameQueryService {
     public boolean isDamagePreventable(GameData gameData) {
         return !gameData.damageCantBePreventedThisTurn()
                 && !gameData.unpreventableDamageInProgress
-                && !(anyBattlefieldHasStaticEffect(gameData, DamageCantBePreventedEffect.class)
-                && activeStaticEffects(gameData, DamageCantBePreventedEffect.class).stream()
-                .anyMatch(active -> active.effect().sources() == null && !active.effect().combatOnly()));
+                && staticAbilitiesInForce.all(gameData, DamageCantBePreventedEffect.class).stream()
+                .noneMatch(active -> active.effect().sources() == null && !active.effect().combatOnly());
     }
 
     /**
@@ -3684,23 +3044,21 @@ public class GameQueryService {
 
     /** Returns whether an active permanent makes combat damage use the stack. */
     public boolean combatDamageUsesStack(GameData gameData) {
-        return gameData.anyPermanentMatches(permanent ->
-                hasActiveStaticEffect(gameData, permanent,
-                        com.github.laxika.magicalvibes.model.effect.CombatDamageUsesStackEffect.class));
+        return staticAbilitiesInForce.any(gameData,
+                com.github.laxika.magicalvibes.model.effect.CombatDamageUsesStackEffect.class);
     }
 
     /** Returns whether the active stack resolves first in, first out. */
     public boolean stackUsesFirstInFirstOut(GameData gameData) {
-        return gameData.anyPermanentMatches(permanent ->
-                hasActiveStaticEffect(gameData, permanent,
-                        com.github.laxika.magicalvibes.model.effect.StackUsesFirstInFirstOutEffect.class));
+        return staticAbilitiesInForce.any(gameData,
+                com.github.laxika.magicalvibes.model.effect.StackUsesFirstInFirstOutEffect.class);
     }
 
     /** Returns whether an active battlefield effect for every source makes combat damage unpreventable (Frenzied Baloth). */
     public boolean isCombatDamageCantBePrevented(GameData gameData) {
         return gameData.shields(DamageCantBePreventedEffect.class).stream()
                 .anyMatch(rule -> rule.sources() == null && rule.combatOnly())
-                || activeStaticEffects(gameData, DamageCantBePreventedEffect.class).stream()
+                || staticAbilitiesInForce.all(gameData, DamageCantBePreventedEffect.class).stream()
                 .anyMatch(active -> active.effect().sources() == null && active.effect().combatOnly());
     }
 
@@ -3723,24 +3081,11 @@ public class GameQueryService {
         if (source == null) return false;
         UUID controllerId = findPermanentController(gameData, source.getId());
         if (controllerId == null) return false;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return false;
-        for (Permanent holder : battlefield) {
-            if (!hasActiveStaticEffectIncludingGranted(gameData, holder, DamageCantBePreventedEffect.class)) {
-                continue;
-            }
-            List<CardEffect> effects = new ArrayList<>(getActiveStaticEffects(gameData, holder, controllerId));
-            effects.addAll(getGrantedEffects(gameData, holder));
-            for (CardEffect effect : effects) {
-                if (effect instanceof DamageCantBePreventedEffect unpreventable && unpreventable.sources() != null
-                        && (isCombatDamage || !unpreventable.combatOnly())
-                        && staticSubjectNames(gameData, holder, controllerId, controllerId, source,
-                        unpreventable.sources())) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return staticAbilitiesInForce.controlledBy(gameData, controllerId, DamageCantBePreventedEffect.class).stream()
+                .anyMatch(active -> active.effect().sources() != null
+                        && (isCombatDamage || !active.effect().combatOnly())
+                        && staticSubjectNames(gameData, active.permanent(), controllerId, controllerId, source,
+                        active.effect().sources()));
     }
 
     /**
@@ -3776,10 +3121,9 @@ public class GameQueryService {
     }
 
     private boolean playerHasCantLoseGameEffect(GameData gameData, UUID playerId, Predicate<CardEffect> matcher) {
-        return playerBattlefieldHasStaticEffect(gameData, playerId, matcher)
-                || playerBattlefieldHasGrantedEffect(gameData, playerId, matcher)
-                || playerHasTemporaryStaticEffect(gameData, playerId, matcher)
-                || playerEmblemHasActiveStaticEffect(gameData, playerId, matcher);
+        return staticAbilitiesInForce.controlledBy(gameData, playerId, CantLoseGameEffect.class).stream()
+                .anyMatch(active -> matcher.test(active.effect()))
+                || playerHasTemporaryStaticEffect(gameData, playerId, matcher);
     }
 
     /**
@@ -3787,36 +3131,8 @@ public class GameQueryService {
      * winning the game.
      */
     public boolean playerHasCantWinGameEffect(GameData gameData, UUID playerId) {
-        if (playerBattlefieldHasStaticEffect(gameData, playerId, CantWinGameEffect.class)
-                || playerBattlefieldHasGrantedEffect(gameData, playerId, CantWinGameEffect.class)
-                || playerHasTemporaryStaticEffect(gameData, playerId, CantWinGameEffect.class)) {
-            return true;
-        }
-        return playerEmblemHasActiveStaticEffect(gameData, playerId, CantWinGameEffect.class);
-    }
-
-    private boolean playerEmblemHasActiveStaticEffect(GameData gameData, UUID playerId,
-                                                       Class<? extends CardEffect> effectType) {
-        return playerEmblemHasActiveStaticEffect(gameData, playerId, (Predicate<CardEffect>) effectType::isInstance);
-    }
-
-    private boolean playerEmblemHasActiveStaticEffect(GameData gameData, UUID playerId,
-                                                       Predicate<CardEffect> matcher) {
-        for (Emblem emblem : gameData.emblems) {
-            if (!playerId.equals(emblem.controllerId())) continue;
-            for (CardEffect effect : emblem.staticEffects()) {
-                if (matcher.test(effect)) {
-                    return true;
-                }
-                if (effect instanceof ConditionalEffect conditional
-                        && matcher.test(conditional.wrapped())
-                        && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                                ConditionContext.forCasting(playerId))) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return playerHasStaticEffect(gameData, playerId, CantWinGameEffect.class)
+                || playerHasTemporaryStaticEffect(gameData, playerId, CantWinGameEffect.class);
     }
 
     /**
@@ -3825,7 +3141,7 @@ public class GameQueryService {
      * temporary player effects).
      */
     public boolean canPlayerLoseFromLife(GameData gameData, UUID playerId) {
-        return !playerBattlefieldHasStaticEffect(gameData, playerId, CantLoseGameFromLifeEffect.class)
+        return !playerHasStaticEffect(gameData, playerId, CantLoseGameFromLifeEffect.class)
                 && !playerHasTemporaryStaticEffect(gameData, playerId, CantLoseGameFromLifeEffect.class);
     }
 
@@ -3835,7 +3151,7 @@ public class GameQueryService {
      * {@link DamageDealtAsInfectBelowZeroLifeEffect} and has 0 or less life.
      */
     public boolean shouldDamageBeDealtAsInfect(GameData gameData, UUID playerId) {
-        if (!playerBattlefieldHasStaticEffect(gameData, playerId, DamageDealtAsInfectBelowZeroLifeEffect.class)) {
+        if (!playerHasStaticEffect(gameData, playerId, DamageDealtAsInfectBelowZeroLifeEffect.class)) {
             return false;
         }
         int life = gameData.getLife(playerId);
@@ -3844,9 +3160,7 @@ public class GameQueryService {
 
     /** Returns whether damage dealt to the player does not cause them to lose life. */
     public boolean damageDoesNotCauseLifeLoss(GameData gameData, UUID playerId) {
-        return activeStaticEffects(gameData, playerId, DamageDoesNotCauseLifeLossEffect.class).stream()
-                .anyMatch(active -> !active.source().isFaceDown()
-                        && !gameData.losesAllAbilitiesByEffect(active.source()));
+        return playerHasStaticEffect(gameData, playerId, DamageDoesNotCauseLifeLossEffect.class);
     }
 
     /**
@@ -3861,21 +3175,12 @@ public class GameQueryService {
         int floor = 0;
         List<Permanent> bf = gameData.playerBattlefields.get(playerId);
         boolean controlsCreature = bf != null && bf.stream().anyMatch(p -> isCreature(gameData, p));
-        for (ActiveStaticEffect<DamageLifeFloorEffect> active
-                : activeStaticEffects(gameData, playerId, DamageLifeFloorEffect.class)) {
+        for (var active : staticAbilitiesInForce.controlledBy(gameData, playerId, DamageLifeFloorEffect.class)) {
             floor = Math.max(floor, activeDamageLifeFloor(active.effect(), controlsCreature, currentLife));
         }
         for (CardEffect effect : gameData.floatingPlayerEffects(playerId, DamageLifeFloorEffect.class)) {
             if (effect instanceof DamageLifeFloorEffect lifeFloor) {
                 floor = Math.max(floor, activeDamageLifeFloor(lifeFloor, controlsCreature, currentLife));
-            }
-        }
-        for (Emblem emblem : gameData.emblems) {
-            if (!playerId.equals(emblem.controllerId())) continue;
-            for (CardEffect effect : emblem.staticEffects()) {
-                if (effect instanceof DamageLifeFloorEffect lifeFloor) {
-                    floor = Math.max(floor, activeDamageLifeFloor(lifeFloor, controlsCreature, currentLife));
-                }
             }
         }
         return currentLife < floor ? 0 : floor;
@@ -3924,7 +3229,7 @@ public class GameQueryService {
                 || computeStaticBonus(gameData, permanent).tokenized();
     }
 
-    private boolean isCreatureWithBonus(GameData gameData, Permanent permanent, StaticBonus bonus) {
+    boolean isCreatureWithBonus(GameData gameData, Permanent permanent, StaticBonus bonus) {
         if (hasEffectiveCardType(permanent, bonus, CardType.CREATURE)) return true;
         if (bonus.cardTypeOverriding()) return false;
         if (gameData.animatedByFloatingEffect(permanent.getId())) return true;
@@ -4020,7 +3325,7 @@ public class GameQueryService {
         return hasEffectiveCardType(gameData, permanent, CardType.KINDRED);
     }
 
-    private boolean hasEffectiveCardType(Permanent permanent, StaticBonus bonus, CardType type) {
+    boolean hasEffectiveCardType(Permanent permanent, StaticBonus bonus, CardType type) {
         if (bonus.cardTypeOverriding()) {
             return bonus.grantedCardTypes().contains(type);
         }
@@ -4250,150 +3555,6 @@ public class GameQueryService {
                 .findAny().isPresent();
     }
 
-    public boolean hasSpellCastingAbilityGrant(GameData gameData, UUID playerId, Card card, Keyword ability) {
-        return hasSpellCastingAbilityGrant(gameData, playerId, card, ability, Zone.HAND);
-    }
-
-    public boolean hasSpellCastingAbilityGrant(GameData gameData, UUID playerId, Card card,
-                                                Keyword ability, Zone sourceZone) {
-        if (card != null && gameData.perpetualCardSpellCastingAbilityGrants
-                .getOrDefault(card.getId(), List.of()).stream()
-                .anyMatch(grant -> grant.grantedAbility() == ability
-                        && grant.appliesToSourceZone(sourceZone)
-                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null,
-                        gameData, playerId))) {
-            return true;
-        }
-        if (ability == Keyword.CONVOKE && gameData.hasNextSpellConvokeGrant(playerId)) {
-            return true;
-        }
-        for (UUID sourceControllerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent permanent : battlefield) {
-                for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
-                    CardEffect activeEffect = staticEffectConditionResolver.resolve(
-                            gameData, permanent, sourceControllerId, effect);
-                    if (activeEffect instanceof SpellCastingAbilityGrantingEffect grant
-                            && (grant.appliesToAllPlayers() || Objects.equals(sourceControllerId, playerId))
-                            && !hasLostAllAbilities(gameData, permanent)
-                            && grant.grantedAbility() == ability
-                            && grant.appliesToSourceZone(sourceZone)
-                            && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData, playerId)
-                            && (!grant.appliesOnlyToFirstMatchingSpellEachTurn()
-                            || gameData.getCastsThisTurn(playerId).stream().noneMatch(previousCast ->
-                            predicateEvaluationService.matchesCast(
-                                    previousCast, grant.filter(), permanent.getCard().getId(), gameData)))) {
-                        return true;
-                    }
-                }
-            }
-        }
-        for (Emblem emblem : List.copyOf(gameData.emblems)) {
-            if (!Objects.equals(emblem.controllerId(), playerId)) {
-                continue;
-            }
-            for (CardEffect effect : emblem.staticEffects()) {
-                if (effect instanceof SpellCastingAbilityGrantingEffect grant
-                        && grant.grantedAbility() == ability
-                        && grant.appliesToSourceZone(sourceZone)
-                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData, playerId)) {
-                    return true;
-                }
-            }
-        }
-        if (gameData.planechase != null) {
-            UUID planarControllerId = gameData.planechase.controllerId;
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof SpellCastingAbilityGrantingEffect grant
-                            && (grant.appliesToAllPlayers() || Objects.equals(planarControllerId, playerId))
-                            && grant.grantedAbility() == ability
-                            && grant.appliesToSourceZone(sourceZone)
-                            && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData, playerId)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    public List<Integer> getSpellCastingAbilityGrantValues(GameData gameData, UUID playerId,
-                                                            Card card, Keyword ability) {
-        return getSpellCastingAbilityGrantValues(gameData, playerId, card, ability, Zone.HAND);
-    }
-
-    public List<Integer> getSpellCastingAbilityGrantValues(GameData gameData, UUID playerId,
-                                                            Card card, Keyword ability,
-                                                            Zone sourceZone) {
-        List<Integer> values = new ArrayList<>();
-        if (card != null) {
-            gameData.perpetualCardSpellCastingAbilityGrants
-                    .getOrDefault(card.getId(), List.of()).stream()
-                    .filter(grant -> grant.grantedAbility() == ability
-                            && grant.appliesToSourceZone(sourceZone)
-                            && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null,
-                            gameData, playerId))
-                    .map(SpellCastingAbilityGrantingEffect::abilityValue)
-                    .forEach(values::add);
-        }
-        for (UUID sourceControllerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent permanent : battlefield) {
-                for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
-                    CardEffect activeEffect = staticEffectConditionResolver.resolve(
-                            gameData, permanent, sourceControllerId, effect);
-                    if (activeEffect instanceof SpellCastingAbilityGrantingEffect grant
-                            && (grant.appliesToAllPlayers() || Objects.equals(sourceControllerId, playerId))
-                            && !hasLostAllAbilities(gameData, permanent)
-                            && grant.grantedAbility() == ability
-                            && grant.appliesToSourceZone(sourceZone)
-                            && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData, playerId)
-                            && (!grant.appliesOnlyToFirstMatchingSpellEachTurn()
-                            || gameData.getCastsThisTurn(playerId).stream().noneMatch(previousCast ->
-                            predicateEvaluationService.matchesCast(
-                                    previousCast, grant.filter(), permanent.getCard().getId(), gameData)))) {
-                        values.add(grant.abilityValue());
-                    }
-                }
-            }
-        }
-        for (Emblem emblem : List.copyOf(gameData.emblems)) {
-            if (!Objects.equals(emblem.controllerId(), playerId)) {
-                continue;
-            }
-            for (CardEffect effect : emblem.staticEffects()) {
-                if (effect instanceof SpellCastingAbilityGrantingEffect grant
-                        && grant.grantedAbility() == ability
-                        && grant.appliesToSourceZone(sourceZone)
-                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData, playerId)) {
-                    values.add(grant.abilityValue());
-                }
-            }
-        }
-        if (gameData.planechase != null) {
-            UUID planarControllerId = gameData.planechase.controllerId;
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof SpellCastingAbilityGrantingEffect grant
-                            && (grant.appliesToAllPlayers() || Objects.equals(planarControllerId, playerId))
-                            && grant.grantedAbility() == ability
-                            && grant.appliesToSourceZone(sourceZone)
-                            && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData, playerId)) {
-                        values.add(grant.abilityValue());
-                    }
-                }
-            }
-        }
-        return values;
-    }
-
     /**
      * Returns {@code true} if the permanent is an artifact by its own card type, ignoring every continuous effect;
      * {@link #isArtifact(GameData, Permanent)} answers with the layers applied.
@@ -4549,30 +3710,7 @@ public class GameQueryService {
     /** The static effects of {@code effectType} the permanent has right now, its own or granted to it. */
     public List<CardEffect> currentStaticEffectsOfType(GameData gameData, Permanent permanent,
                                                        Class<? extends CardEffect> effectType) {
-        List<CardEffect> effects = new ArrayList<>(staticEffectsIncludingTemporary(
-                gameData, permanent, findPermanentController(gameData, permanent.getId())).stream()
-                .filter(effectType::isInstance).toList());
-        effects.addAll(computeStaticBonus(gameData, permanent).grantedEffects().stream()
-                .filter(effectType::isInstance).toList());
-        return effects;
-    }
-
-    private List<BandsWithOtherEffect> activeBandsWithOtherEffects(GameData gameData,
-                                                                    Permanent permanent,
-                                                                    StaticBonus bonus) {
-        List<BandsWithOtherEffect> effects = new ArrayList<>();
-        effects.addAll(staticEffectsIncludingTemporary(
-                gameData, permanent, findPermanentController(gameData, permanent.getId())).stream()
-                .filter(effect -> !gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass()))
-                .filter(BandsWithOtherEffect.class::isInstance)
-                .map(BandsWithOtherEffect.class::cast)
-                .toList());
-        // The layered pass already removed the granted ones a later removal took away (CR 613.7).
-        effects.addAll(bonus.grantedEffects().stream()
-                .filter(BandsWithOtherEffect.class::isInstance)
-                .map(BandsWithOtherEffect.class::cast)
-                .toList());
-        return effects;
+        return List.copyOf(staticAbilitiesInForce.of(gameData, permanent, effectType));
     }
 
     /**
@@ -4592,7 +3730,7 @@ public class GameQueryService {
         List<Permanent> band = creatures.stream().toList();
         for (Permanent creature : band) {
             StaticBonus bonus = computeStaticBonus(gameData, creature);
-            for (BandsWithOtherEffect effect : activeBandsWithOtherEffects(gameData, creature, bonus)) {
+            for (BandsWithOtherEffect effect : staticAbilitiesInForce.of(gameData, creature, BandsWithOtherEffect.class)) {
                 if (band.stream().allMatch(member ->
                         predicateEvaluationService.matchesPermanentPredicate(
                                 gameData, member, effect.creatureFilter()))) {
@@ -5106,21 +4244,8 @@ public class GameQueryService {
     }
 
     /**
-     * Returns {@code true} if the permanent has been granted the given effect type
-     * by static effects from other permanents (e.g. via {@code GrantEffectEffect}).
-     */
-    private boolean hasGrantedEffect(GameData gameData, Permanent permanent, Class<? extends CardEffect> effectType) {
-        return computeStaticBonus(gameData, permanent).grantedEffects().stream()
-                .anyMatch(effectType::isInstance);
-    }
-
-    public List<CardEffect> getGrantedEffects(GameData gameData, Permanent permanent) {
-        return List.copyOf(computeStaticBonus(gameData, permanent).grantedEffects());
-    }
-
-    /**
-     * As {@link #getGrantedEffects(GameData, Permanent)} for a permanent that is not on the battlefield yet
-     * (it is entering): its controller is supplied because battlefield membership cannot provide it.
+     * The static effects other objects would grant {@code permanent}, which is entering under {@code controllerId} and
+     * isn't on the battlefield yet.
      */
     public List<CardEffect> getGrantedEffects(GameData gameData, Permanent permanent, UUID controllerId) {
         return withEnteringPermanent(gameData, controllerId, permanent,
@@ -5148,21 +4273,13 @@ public class GameQueryService {
 
     /** Returns whether a static effect prevents the permanent from becoming suspected. */
     public boolean cantBecomeSuspected(GameData gameData, Permanent permanent) {
-        if (permanent.getCard().getStaticEffects().stream()
-                .anyMatch(CantBecomeSuspectedEffect.class::isInstance)
-                || hasAttachedPermanentRestriction(gameData, permanent, CantBecomeSuspectedEffect.class::isInstance)) {
-            return true;
-        }
-        return computeStaticBonus(gameData, permanent).grantedEffects().stream()
-                .anyMatch(CantBecomeSuspectedEffect.class::isInstance);
+        return hasStaticEffect(gameData, permanent, CantBecomeSuspectedEffect.class)
+                || hasAttachedPermanentRestriction(gameData, permanent, CantBecomeSuspectedEffect.class::isInstance);
     }
 
-    /**
-     * Returns {@code true} if the permanent cannot have counters placed on it,
-     * either from its own static effects or from effects granted by other permanents.
-     */
-    public boolean cantHaveCounters(GameData gameData, Permanent permanent) {
-        return cantHaveCountersForController(gameData, permanent, null);
+    /** Whether a static effect of {@code type} is in force for {@code permanent}, its own or granted. */
+    private boolean hasStaticEffect(GameData gameData, Permanent permanent, Class<? extends CardEffect> type) {
+        return !staticAbilitiesInForce.of(gameData, permanent, type).isEmpty();
     }
 
     /**
@@ -5170,79 +4287,11 @@ public class GameQueryService {
      * effects or from effects granted by other permanents.
      */
     public boolean cantBecomeUntapped(GameData gameData, Permanent permanent) {
-        if (!hasLostPrintedAbilities(gameData, permanent)
-                && permanent.getCard().getStaticEffects().stream()
-                .anyMatch(effect -> effect instanceof CantBecomeUntappedEffect restriction
-                        && restriction.subject() instanceof PermanentSubject.Source)) {
-            return true;
-        }
-        return hasAttachmentRestriction(gameData, permanent, CantBecomeUntappedEffect.class)
-                || computeStaticBonus(gameData, permanent).grantedEffects().stream()
-                .anyMatch(CantBecomeUntappedEffect.class::isInstance)
-                || stunCountersLocked(gameData, permanent)
+        return staticAbilitiesInForce.of(gameData, permanent, CantBecomeUntappedEffect.class).stream()
+                .anyMatch(restriction -> restriction.subject() instanceof PermanentSubject.Source)
+                || hasAttachmentRestriction(gameData, permanent, CantBecomeUntappedEffect.class)
+                || counterReplacements.stunCountersLocked(gameData, permanent)
                 || gameData.hasFloatingEffectOnPermanent(permanent.getId(), CantBecomeUntappedEffect.class);
-    }
-
-    /**
-     * Returns {@code true} if the permanent has a stun counter that an opponent's
-     * {@link StunCountersCantBeRemovedFromOpponentsPermanentsEffect} keeps on it: the stun
-     * replacement (CR 122.1d) can't remove it, so the permanent stays tapped, and no effect or cost
-     * removes or moves it (Fear of Sleep Paralysis rulings).
-     */
-    public boolean stunCountersLocked(GameData gameData, Permanent permanent) {
-        if (permanent.getCounterCount(CounterType.STUN) <= 0) {
-            return false;
-        }
-        UUID controllerId = findPermanentController(gameData, permanent.getId());
-        for (Map.Entry<UUID, List<Permanent>> entry : gameData.playerBattlefields.entrySet()) {
-            if (entry.getKey().equals(controllerId)) continue;
-            for (Permanent source : entry.getValue()) {
-                if (!source.isFaceDown() && !hasLostPrintedAbilities(gameData, source)
-                        && source.getCard().getStaticEffects().stream()
-                        .anyMatch(StunCountersCantBeRemovedFromOpponentsPermanentsEffect.class::isInstance)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * How many of {@code permanent}'s counters of {@code kind} can be removed: none of the stun counters
-     * {@link #stunCountersLocked} keeps on it. A cost that would need those counters can't be paid with them
-     * (CR 118.3), and an effect can't choose to remove them.
-     */
-    public int removableCounterCount(GameData gameData, Permanent permanent, CounterType kind) {
-        return kind == CounterType.STUN && stunCountersLocked(gameData, permanent) ? 0 : permanent.getCounterCount(kind);
-    }
-
-    /** How many counters of any kind can be removed from {@code permanent} ({@link #removableCounterCount}). */
-    public int removableCounterTotal(GameData gameData, Permanent permanent) {
-        return removableCounterKinds(gameData, permanent, 1).stream()
-                .mapToInt(kind -> removableCounterCount(gameData, permanent, kind))
-                .sum();
-    }
-
-    /**
-     * The kinds of counter {@code permanent} has at least {@code count} removable ones of
-     * ({@link #removableCounterCount}), in {@link CounterType} order: what "remove {@code count} counters of any one
-     * kind from it" may remove.
-     */
-    public List<CounterType> removableCounterKinds(GameData gameData, Permanent permanent, int count) {
-        return Arrays.stream(CounterType.values())
-                .filter(kind -> kind != CounterType.ANY && kind != CounterType.SILVER)
-                .filter(kind -> removableCounterCount(gameData, permanent, kind) >= Math.max(1, count))
-                .toList();
-    }
-
-    /**
-     * Whether {@code count} counters of {@code kind} can be removed from {@code permanent} ("remove two oil counters
-     * from it" can't remove one), of any one kind for {@link CounterType#ANY}.
-     */
-    public boolean hasCountersToRemove(GameData gameData, Permanent permanent, CounterType kind, int count) {
-        return kind == CounterType.ANY
-                ? !removableCounterKinds(gameData, permanent, count).isEmpty()
-                : removableCounterCount(gameData, permanent, kind) >= count;
     }
 
     /** Returns whether the permanent cannot be sacrificed. */
@@ -5255,59 +4304,25 @@ public class GameQueryService {
                         ((CantBeSacrificedEffect) rule.effect()).byWhom()))) {
             return true;
         }
-        if (!permanent.isFaceDown() && !computeStaticBonus(gameData, permanent).losesAllAbilities()
-                && permanent.getCard().getStaticEffects().stream()
-                .anyMatch(CantBeSacrificedEffect.class::isInstance)) {
-            return true;
-        }
-        return hasAttachedPermanentRestriction(gameData, permanent, CantBeSacrificedEffect.class::isInstance)
-                || hasGrantedEffect(gameData, permanent, CantBeSacrificedEffect.class);
-    }
-
-    public boolean cantHaveCountersForController(GameData gameData, Permanent permanent, UUID controllerId) {
-        if (!hasLostPrintedAbilities(gameData, permanent)
-                && permanent.getCard().getStaticEffects().stream()
-                .anyMatch(effect -> effect instanceof CantHaveCountersEffect restriction
-                        && restriction.counterType() == null
-                        && restriction.subject() instanceof PermanentSubject.Source)) {
-            return true;
-        }
-        if (hasAttachmentRestriction(gameData, permanent, CantHaveCountersEffect.class)) return true;
-        StaticBonus bonus = computeStaticBonusForController(gameData, permanent, controllerId);
-        if (bonus.grantedEffects().stream().anyMatch(effect -> cantHaveCountersOfKind(effect, null))) {
-            return true;
-        }
-        if (gameData.hasFloatingEffectOnPermanent(permanent.getId(),
-                com.github.laxika.magicalvibes.model.effect.CantGetCountersEffect.class)) {
-            return true;
-        }
-        // Solemnity: "Counters can't be put on artifacts, creatures, enchantments, or lands."
-        // Planeswalkers (that aren't also one of those types) are unaffected and still get loyalty.
-        return anyBattlefieldHasStaticEffect(gameData, CountersCantBePlacedEffect.class)
-                && isArtifactCreatureEnchantmentOrLand(gameData, permanent, bonus);
+        return hasStaticEffect(gameData, permanent, CantBeSacrificedEffect.class)
+                || hasAttachedPermanentRestriction(gameData, permanent, CantBeSacrificedEffect.class::isInstance);
     }
 
     /** Reads restrictions created by an attachment, independently of its recipient's abilities. */
-    private boolean hasAttachmentRestriction(GameData gameData, Permanent permanent,
+    boolean hasAttachmentRestriction(GameData gameData, Permanent permanent,
                                               Class<? extends CardEffect> restrictionType) {
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent source : battlefield) {
-                if (!permanent.getId().equals(source.getAttachedTo())
-                        || hasLostPrintedAbilities(gameData, source)) continue;
-                for (CardEffect effect : source.getCard().getStaticEffects()) {
-                    if (effect instanceof CantHaveCountersEffect restriction && restriction.counterType() != null) {
-                        continue;
-                    }
-                    PermanentSubject subject = effect instanceof CantHaveCountersEffect restriction
-                            ? restriction.subject()
-                            : effect instanceof CantBecomeUntappedEffect restriction ? restriction.subject() : null;
-                    // "Enchanted permanent" applies to a noncreature host too; every other form only to a creature.
-                    if (restrictionType.isInstance(effect)
-                            && staticSubjectNames(gameData, source, null, null, permanent, subject)
-                            && (Subjects.attached().equals(subject) || isCreature(gameData, permanent))) {
-                        return true;
-                    }
-                }
+        for (var active : staticAbilitiesInForce.attachedTo(gameData, permanent, restrictionType)) {
+            CardEffect effect = active.effect();
+            if (effect instanceof CantHaveCountersEffect restriction && restriction.counterType() != null) {
+                continue;
+            }
+            PermanentSubject subject = effect instanceof CantHaveCountersEffect restriction
+                    ? restriction.subject()
+                    : effect instanceof CantBecomeUntappedEffect restriction ? restriction.subject() : null;
+            // "Enchanted permanent" applies to a noncreature host too; every other form only to a creature.
+            if (staticSubjectNames(gameData, active.permanent(), null, null, permanent, subject)
+                    && (Subjects.attached().equals(subject) || isCreature(gameData, permanent))) {
+                return true;
             }
         }
         return false;
@@ -5323,40 +4338,9 @@ public class GameQueryService {
      * unwrapped to their currently active restriction.
      */
     public List<AttachedRestriction> attachedPermanentRestrictions(GameData gameData, Permanent permanent) {
-        List<AttachedRestriction> restrictions = new ArrayList<>();
-        UUID permanentControllerId = findPermanentController(gameData, permanent.getId());
-        gameData.forEachPermanent((controllerId, source) -> {
-            if (!source.isAttached() || !permanent.getId().equals(source.getAttachedTo())
-                    || gameData.ignoresEffectOf(source.getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, permanentControllerId)
-                    || hasLostPrintedAbilities(gameData, source)) {
-                return;
-            }
-            for (CardEffect effect : source.getCard().getStaticEffects()) {
-                collectAttachedRestriction(gameData, source, controllerId, permanent, effect, restrictions);
-            }
-        });
-        return restrictions;
-    }
-
-    private void collectAttachedRestriction(GameData gameData, Permanent source, UUID sourceControllerId,
-                                            Permanent permanent, CardEffect effect,
-                                            List<AttachedRestriction> restrictions) {
-        if (effect instanceof AttachedPermanentRestrictionEffect restriction) {
-            restrictions.add(new AttachedRestriction(source, restriction.restriction()));
-        } else if (effect instanceof ConditionalEffect conditional) {
-            if (conditionEvaluationService.isMet(gameData, conditional.condition(),
-                    ConditionContext.forStaticEffect(source, sourceControllerId))) {
-                collectAttachedRestriction(gameData, source, sourceControllerId, permanent,
-                        conditional.wrapped(), restrictions);
-            }
-        } else if (effect instanceof EnchantedPermanentConditionalEffect cond) {
-            CardEffect active = matchesEnchantedPermanentPredicate(gameData, source, permanent, cond.filter())
-                    ? cond.ifMatch()
-                    : cond.ifNotMatch();
-            if (active != null) {
-                collectAttachedRestriction(gameData, source, sourceControllerId, permanent, active, restrictions);
-            }
-        }
+        return staticAbilitiesInForce.attachedTo(gameData, permanent, AttachedPermanentRestrictionEffect.class).stream()
+                .map(active -> new AttachedRestriction(active.permanent(), active.effect().restriction()))
+                .toList();
     }
 
     /**
@@ -5411,30 +4395,6 @@ public class GameQueryService {
     public record AttachedRestriction(Permanent source, CardEffect restriction) {
     }
 
-    /** Whether a resolution's {@code CantGetCountersEffect} keeps {@code playerId} from getting counters (Suncleanser). */
-    private static boolean playerCountersLocked(GameData gameData, UUID playerId) {
-        return gameData.floatingEffectsOfTypes(
-                        com.github.laxika.magicalvibes.model.effect.CantGetCountersEffect.class).stream()
-                .anyMatch(lock -> playerId.equals(lock.affectedPlayerId()));
-    }
-
-    /**
-     * Whether {@code playerId} can't get counters of any kind: players can't get counters (Solemnity), or a
-     * resolution's {@code CantGetCountersEffect} says that player can't (Suncleanser). Every player counter path asks
-     * it before a counter is put on the player.
-     */
-    public boolean playerCantGetCounters(GameData gameData, UUID playerId) {
-        return playersCantGetCounters(gameData) || playerId != null && playerCountersLocked(gameData, playerId);
-    }
-
-    private boolean isArtifactCreatureEnchantmentOrLand(
-            GameData gameData, Permanent permanent, StaticBonus bonus) {
-        return hasEffectiveCardType(permanent, bonus, CardType.ARTIFACT)
-                || isCreatureWithBonus(gameData, permanent, bonus)
-                || hasEffectiveCardType(permanent, bonus, CardType.ENCHANTMENT)
-                || hasEffectiveCardType(permanent, bonus, CardType.LAND);
-    }
-
     public Permanent findPermanentByCardId(GameData gameData, UUID cardId) {
         if (cardId == null) return null;
         for (UUID playerId : gameData.orderedPlayerIds) {
@@ -5458,15 +4418,7 @@ public class GameQueryService {
             return false;
         }
 
-        StaticBonus bonus = computeStaticBonus(gameData, permanent);
-        if (!gameData.losesAllAbilitiesByEffect(permanent)
-                && !bonus.losesAllAbilities()
-                && permanent.getCard().getStaticEffects().stream()
-                .anyMatch(OwnEffectsCantAffectSourceEffect.class::isInstance)) {
-            return true;
-        }
-        return bonus.grantedEffects().stream()
-                .anyMatch(OwnEffectsCantAffectSourceEffect.class::isInstance);
+        return hasStaticEffect(gameData, permanent, OwnEffectsCantAffectSourceEffect.class);
     }
 
     /**
@@ -5474,668 +4426,7 @@ public class GameQueryService {
      * be suppressed by a static effect on the controller's battlefield.
      */
     public boolean preventsOpponentCreatureWardTriggers(GameData gameData, UUID controllerId) {
-        if (controllerId == null) {
-            return false;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield != null) {
-            for (Permanent permanent : battlefield) {
-                if (hasActiveStaticEffect(gameData, permanent, PreventOpponentCreatureWardTriggersEffect.class)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Returns {@code true} if the permanent cannot have -1/-1 counters placed on it,
-     * from effects granted by other permanents (e.g. Melira, Sylvok Outcast).
-     */
-    public boolean cantHaveMinusOneMinusOneCounters(GameData gameData, Permanent permanent) {
-        // A rule of another permanent's static ability (Melira) is a non-ability effect among the granted ones, kept
-        // through the recipient's losing its abilities.
-        return computeStaticBonus(gameData, permanent).grantedEffects().stream()
-                .anyMatch(effect -> cantHaveCountersOfKind(effect, CounterType.MINUS_ONE_MINUS_ONE));
-    }
-
-    /**
-     * Whether {@code effect} is a {@link CantHaveCountersEffect} for counters of {@code counterType} ({@code null}: the
-     * restriction on every kind).
-     */
-    private static boolean cantHaveCountersOfKind(CardEffect effect, CounterType counterType) {
-        return effect instanceof CantHaveCountersEffect restriction && restriction.counterType() == counterType;
-    }
-
-    /**
-     * Returns {@code true} if the permanent cannot have +1/+1 counters placed on it, including
-     * blanket counter locks and effects granted by other permanents.
-     */
-    public boolean cantHavePlusOnePlusOneCounters(GameData gameData, Permanent permanent) {
-        return cantHavePlusOnePlusOneCountersForController(gameData, permanent, null);
-    }
-
-    /**
-     * Controller-aware form used while a permanent is entering the battlefield, before its
-     * battlefield controller can be resolved from the game state.
-     */
-    public boolean cantHavePlusOnePlusOneCounters(
-            GameData gameData, Permanent permanent, UUID controllerId) {
-        return cantHavePlusOnePlusOneCountersForController(gameData, permanent, controllerId);
-    }
-
-    private boolean cantHavePlusOnePlusOneCountersForController(
-            GameData gameData, Permanent permanent, UUID controllerId) {
-        if (cantHaveCountersForController(gameData, permanent, controllerId)) {
-            return true;
-        }
-        if (getActiveStaticEffects(gameData, permanent).stream()
-                .anyMatch(effect -> cantHaveCountersOfKind(effect, CounterType.PLUS_ONE_PLUS_ONE)
-                        && ((CantHaveCountersEffect) effect).subject() instanceof PermanentSubject.Source)) {
-            return true;
-        }
-        UUID recipientController = controllerId != null ? controllerId
-                : findPermanentController(gameData, permanent.getId());
-        if (recipientController != null && isCreature(gameData, permanent)) {
-            if (activeStaticEffects(gameData, CantHaveCountersEffect.class).stream()
-                    .anyMatch(active -> active.effect().counterType() == CounterType.PLUS_ONE_PLUS_ONE
-                            && active.effect().subject() instanceof PermanentSubject.ControlledBy
-                            && staticSubjectNames(gameData, active.source(), active.controllerId(),
-                            recipientController, permanent, active.effect().subject()))) {
-                return true;
-            }
-        }
-        StaticBonus bonus = computeStaticBonusForController(gameData, permanent, controllerId);
-        return bonus.grantedEffects().stream()
-                .anyMatch(effect -> cantHaveCountersOfKind(effect, CounterType.PLUS_ONE_PLUS_ONE));
-    }
-
-    private int replaceCounters(GameData gameData, UUID controllerId, CounterType counterType,
-                                int count, boolean affectedPermanentIsCreature,
-                                boolean affectedPermanentIsArtifact, Permanent affectedPermanent,
-                                boolean affectedPermanentIsEntering) {
-        return replaceCounters(gameData, controllerId, counterType, count,
-                affectedPermanentIsCreature, affectedPermanentIsArtifact, affectedPermanent,
-                affectedPermanentIsEntering, CounterCause.EFFECT);
-    }
-
-    private int replaceCounters(GameData gameData, UUID controllerId, CounterType counterType,
-                                int count, boolean affectedPermanentIsCreature,
-                                boolean affectedPermanentIsArtifact, Permanent affectedPermanent,
-                                boolean affectedPermanentIsEntering, CounterCause cause) {
-        if (count <= 0 || controllerId == null) {
-            return count;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        int result = count;
-        if (battlefield != null) {
-            for (Permanent permanent : battlefield) {
-                // Its own replacement abilities and those granted to it, as the layers leave them (CR 613.1f).
-                List<CardEffect> replacementEffects = new ArrayList<>(staticEffectsIncludingTemporary(
-                        gameData, permanent, controllerId));
-                replacementEffects.addAll(computeStaticBonus(gameData, permanent).grantedEffects());
-                for (CardEffect effect : replacementEffects) {
-                    boolean applies;
-                    if (effect instanceof AddOnePlusOneCountersEffect placement) {
-                        applies = placementReplacementApplies(gameData, placement, permanent, controllerId,
-                                affectedPermanent, controllerId, null, counterType,
-                                affectedPermanentIsCreature, affectedPermanentIsArtifact, cause);
-                    } else {
-                        applies = effect instanceof CounterReplacementEffect replacement
-                                && replacement.replacesCountersPutBy(cause)
-                                && !replacement.appliesToAllPermanents()
-                                && replacement.appliesTo(counterType, affectedPermanentIsCreature,
-                                affectedPermanentIsArtifact, permanent, affectedPermanent);
-                    }
-                    if (applies) {
-                        result = MaroGoneNutsSupport.apply(gameData, effect,
-                                ((CounterReplacementEffect) effect).replace(counterType, result));
-                    }
-                }
-            }
-        }
-        result = applyOtherPlayersPlacementReplacements(gameData, controllerId, affectedPermanent, counterType,
-                result, affectedPermanentIsCreature, affectedPermanentIsArtifact);
-        for (CardEffect effect : playerGrantedPlusOneReplacements(gameData, controllerId, null, counterType,
-                affectedPermanent, affectedPermanentIsCreature, affectedPermanentIsArtifact)) {
-            result = MaroGoneNutsSupport.apply(
-                    gameData, effect, ((CounterReplacementEffect) effect).replace(counterType, result));
-        }
-        result = applyGlobalCounterReplacements(gameData, counterType, result,
-                affectedPermanentIsCreature, affectedPermanentIsArtifact);
-        result = applyPlanarCounterReplacements(gameData, controllerId, counterType, result,
-                affectedPermanent, affectedPermanentIsCreature, affectedPermanentIsArtifact);
-        if (affectedPermanentIsEntering) {
-            result = applyEnteringPermanentReplacements(gameData, controllerId, null, counterType, result,
-                    affectedPermanent);
-        }
-        return limitCounters(gameData, affectedPermanent, controllerId, counterType, result);
-    }
-
-    /**
-     * Whether a counter-placement replacement applies to counters {@code placingPlayerId} puts on {@code affected}, a
-     * permanent {@code affectedControllerId} controls or will control as it enters: the kind, the permanents it names
-     * (judged against its source and the source's controller) and who puts them. A placement that names no player is
-     * put by the affected permanent's controller (Vorinclex's and Halving Season's rulings). {@code creature} and
-     * {@code artifact} are the placement's own reads of the affected permanent: layered on the battlefield, printed as
-     * it enters.
-     */
-    private boolean placementReplacementApplies(GameData gameData, AddOnePlusOneCountersEffect replacement,
-                                                Permanent source, UUID sourceControllerId, Permanent affected,
-                                                UUID affectedControllerId, UUID placingPlayerId,
-                                                CounterType counterType, boolean creature, boolean artifact) {
-        return placementReplacementApplies(gameData, replacement, source, sourceControllerId, affected,
-                affectedControllerId, placingPlayerId, counterType, creature, artifact, CounterCause.EFFECT);
-    }
-
-    /**
-     * Whether a counter-placement replacement applies to this placement, whose counters are put for {@code cause}.
-     */
-    private boolean placementReplacementApplies(GameData gameData, AddOnePlusOneCountersEffect replacement,
-                                                Permanent source, UUID sourceControllerId, Permanent affected,
-                                                UUID affectedControllerId, UUID placingPlayerId,
-                                                CounterType counterType, boolean creature, boolean artifact,
-                                                CounterCause cause) {
-        if (replacement.permanents() == null || !replacement.replacesKind(counterType)
-                || !replacement.replacesCountersPutBy(cause)) {
-            return false;
-        }
-        UUID placer = placingPlayerId != null ? placingPlayerId : affectedControllerId;
-        return replacement.acceptsPlacer(sourceControllerId, placer)
-                && placementAffects(gameData, replacement.permanents(), source, sourceControllerId, affected,
-                affectedControllerId, creature, artifact);
-    }
-
-    /**
-     * Judges a counter-placement replacement's permanents: type and control from the placement's own reads, subtypes
-     * from the layered board (printed for a permanent that is entering), any other leaf through
-     * {@link PredicateEvaluationService}.
-     */
-    private boolean placementAffects(GameData gameData, PermanentPredicate predicate, Permanent source,
-                                     UUID sourceControllerId, Permanent affected, UUID affectedControllerId,
-                                     boolean creature, boolean artifact) {
-        return switch (predicate) {
-            case PermanentTruePredicate ignored -> true;
-            case PermanentIsCreaturePredicate ignored -> creature;
-            case PermanentIsArtifactPredicate ignored -> artifact;
-            case PermanentControlledBySourceControllerPredicate ignored ->
-                    sourceControllerId != null && sourceControllerId.equals(affectedControllerId);
-            case PermanentIsSourceCardPredicate ignored ->
-                    source != null && affected != null && source.getId().equals(affected.getId());
-            case PermanentHasSubtypePredicate has ->
-                    affected != null && hasEffectiveSubtype(gameData, affected, has.subtype());
-            case PermanentHasAnySubtypePredicate any -> affected != null
-                    && any.subtypes().stream().anyMatch(subtype -> hasEffectiveSubtype(gameData, affected, subtype));
-            case PermanentAllOfPredicate all -> all.predicates().stream().allMatch(part -> placementAffects(
-                    gameData, part, source, sourceControllerId, affected, affectedControllerId, creature, artifact));
-            case PermanentAnyOfPredicate any -> any.predicates().stream().anyMatch(part -> placementAffects(
-                    gameData, part, source, sourceControllerId, affected, affectedControllerId, creature, artifact));
-            case PermanentNotPredicate not -> !placementAffects(gameData, not.predicate(), source, sourceControllerId,
-                    affected, affectedControllerId, creature, artifact);
-            default -> affected != null && predicateEvaluationService.matchesPermanentPredicate(gameData, affected,
-                    predicate);
-        };
-    }
-
-    /**
-     * The counter-placement replacements of other players' permanents that apply to a placement on a permanent
-     * {@code controllerId} controls, put by that player (an opponent's "if an opponent would put"), in turn order.
-     */
-    private int applyOtherPlayersPlacementReplacements(GameData gameData, UUID controllerId, Permanent affected,
-                                                       CounterType counterType, int count, boolean creature,
-                                                       boolean artifact) {
-        if (count <= 0) {
-            return count;
-        }
-        final int[] result = {count};
-        gameData.forEachBattlefield((sourceControllerId, battlefield) -> {
-            if (Objects.equals(sourceControllerId, controllerId)) {
-                return;
-            }
-            for (Permanent source : battlefield) {
-                for (CardEffect effect : staticEffectsIncludingTemporary(gameData, source, sourceControllerId)) {
-                    if (effect instanceof AddOnePlusOneCountersEffect placement
-                            && placementReplacementApplies(gameData, placement, source, sourceControllerId, affected,
-                            controllerId, null, counterType, creature, artifact)) {
-                        result[0] = MaroGoneNutsSupport.apply(gameData, effect,
-                                placement.replace(counterType, result[0]));
-                    }
-                }
-            }
-        });
-        return result[0];
-    }
-
-    /**
-     * The counter-placement replacements the affected permanent's controller was granted until end of turn (Prairie
-     * Dog): that player is their "you", and they outlive the permanent that granted them.
-     */
-    private List<CardEffect> playerGrantedPlusOneReplacements(
-            GameData gameData, UUID affectedControllerId, UUID placingPlayerId, CounterType counterType,
-            Permanent affected, boolean creature, boolean artifact) {
-        if (affectedControllerId == null) {
-            return List.of();
-        }
-        List<CardEffect> applicable = new ArrayList<>();
-        for (CardEffect effect : gameData.floatingPlayerEffects(affectedControllerId,
-                AddOnePlusOneCountersEffect.class)) {
-            if (effect instanceof AddOnePlusOneCountersEffect placement
-                    && placementReplacementApplies(gameData, placement, null, affectedControllerId, affected,
-                    affectedControllerId, placingPlayerId, counterType, creature, artifact)) {
-                applicable.add(effect);
-            }
-        }
-        return applicable;
-    }
-
-    private int applyGlobalCounterReplacements(GameData gameData, CounterType counterType, int count,
-                                               boolean affectedPermanentIsCreature,
-                                               boolean affectedPermanentIsArtifact) {
-        if (count <= 0) {
-            return count;
-        }
-        final int[] result = {count};
-        gameData.forEachBattlefield((sourceControllerId, battlefield) -> {
-            for (Permanent source : battlefield) {
-                for (CardEffect effect : staticEffectsIncludingTemporary(
-                        gameData, source, sourceControllerId)) {
-                    if (effect instanceof CounterReplacementEffect replacement
-                            && replacement.appliesToAllPermanents()
-                            && replacement.appliesTo(counterType, affectedPermanentIsCreature,
-                            affectedPermanentIsArtifact)) {
-                        result[0] = MaroGoneNutsSupport.apply(
-                                gameData, effect, replacement.replace(counterType, result[0]));
-                    }
-                }
-            }
-        });
-        return result[0];
-    }
-
-    private int applyEnteringPermanentReplacements(GameData gameData, UUID controllerId, UUID placingPlayerId,
-                                                   CounterType counterType, int count,
-                                                   Permanent enteringPermanent) {
-        if (count <= 0 || enteringPermanent == null) {
-            return count;
-        }
-        int result = count;
-        for (CardEffect effect : ownEnteringPlacementReplacements(gameData, enteringPermanent, controllerId,
-                placingPlayerId, counterType)) {
-            result = MaroGoneNutsSupport.apply(gameData, effect,
-                    ((CounterReplacementEffect) effect).replace(counterType, result));
-        }
-        return result;
-    }
-
-    /**
-     * The entering permanent's own counter-placement replacements that apply to the counters it enters with: only one
-     * that affects nothing but its source (Mowu's ruling; Winding Constrictor's and Conclave Mentor's rulings: a
-     * "permanent you control" replacement doesn't apply to itself entering).
-     */
-    private List<CardEffect> ownEnteringPlacementReplacements(GameData gameData, Permanent enteringPermanent,
-                                                              UUID controllerId, UUID placingPlayerId,
-                                                              CounterType counterType) {
-        boolean creature = entersWithCardType(gameData, controllerId, enteringPermanent, CardType.CREATURE);
-        boolean artifact = entersWithCardType(gameData, controllerId, enteringPermanent, CardType.ARTIFACT);
-        List<CardEffect> own = new ArrayList<>();
-        for (CardEffect effect : enteringPermanent.getCard().getStaticEffects()) {
-            if (effect instanceof AddOnePlusOneCountersEffect placement && placement.affectsOnlyItsSource()
-                    && placementReplacementApplies(gameData, placement, enteringPermanent, controllerId,
-                    enteringPermanent, controllerId, placingPlayerId, counterType, creature, artifact)) {
-                own.add(effect);
-            }
-        }
-        return own;
-    }
-
-    private int replacePlusOnePlusOneCounters(
-            GameData gameData, UUID controllerId, int count, boolean affectedPermanentIsNonCreatureVehicle,
-            Permanent affectedPermanent, boolean affectedPermanentIsEntering) {
-        // A noncreature Vehicle is an artifact: the replacements that name artifacts or Vehicles apply to it.
-        return replaceCounters(gameData, controllerId, CounterType.PLUS_ONE_PLUS_ONE, count,
-                !affectedPermanentIsNonCreatureVehicle, affectedPermanentIsNonCreatureVehicle, affectedPermanent,
-                affectedPermanentIsEntering);
-    }
-
-    private List<CardEffect> staticEffectsIncludingTemporary(
-            GameData gameData, Permanent permanent, UUID controllerId) {
-        if (permanent.isFaceDown()) {
-            return List.of();
-        }
-        List<CardEffect> declaredEffects = LayerSystemService.currentCard(gameData, permanent).getStaticEffects();
-        if (declaredEffects.isEmpty() || hasLostPrintedAbilities(gameData, permanent)) {
-            return List.of();
-        }
-        List<CardEffect> activeEffects = new ArrayList<>();
-        for (CardEffect effect : asTextChanged(gameData, permanent, declaredEffects)) {
-            collectActiveStaticEffects(gameData, permanent, controllerId, effect, activeEffects);
-        }
-        return activeEffects;
-    }
-
-    /**
-     * Returns the active printed and temporary static effects carried by a battlefield permanent, as its text now reads
-     * (CR 612.1): text changes are applied here, so a caller doesn't apply them again.
-     */
-    public List<CardEffect> getActiveStaticEffects(GameData gameData, Permanent permanent) {
-        return staticEffectsIncludingTemporary(gameData, permanent,
-                findPermanentController(gameData, permanent.getId()));
-    }
-
-    /**
-     * As {@link #getActiveStaticEffects(GameData, Permanent)}, for a caller that already knows the permanent's
-     * controller ({@code controllerId}, the player whose battlefield holds it): a scan over every battlefield
-     * passes the battlefield's player instead of having each permanent's controller searched for again. Inside a
-     * query scope each permanent is judged once per pass ({@link LayerSystemService.Pass#activeStaticEffects}).
-     */
-    public List<CardEffect> getActiveStaticEffects(GameData gameData, Permanent permanent, UUID controllerId) {
-        LayerSystemService.Pass pass = layerSystemService.activePass(gameData);
-        if (pass == null) {
-            return staticEffectsIncludingTemporary(gameData, permanent, controllerId);
-        }
-        return pass.activeStaticEffects(permanent, controllerId,
-                () -> staticEffectsIncludingTemporary(gameData, permanent, controllerId));
-    }
-
-    /**
-     * An active static effect of a battlefield permanent: the effect as {@link #getActiveStaticEffects} gives it (a
-     * conditional one unwrapped once its condition holds), the permanent that has it, and that permanent's controller.
-     */
-    public record ActiveStaticEffect<T extends CardEffect>(T effect, Permanent source, UUID controllerId) {
-    }
-
-    /**
-     * Every active static effect of {@code type} on the battlefield, with its permanent and that permanent's
-     * controller, in turn order and then each battlefield's order. The one walk the board scans share: the controller
-     * comes from the battlefield being walked, never searched for, and each permanent's static abilities are judged
-     * once per pass. The walk only reads, so it runs in one query scope of its own when its caller has none: one board
-     * fingerprint for the walk instead of one per permanent judged.
-     */
-    public <T extends CardEffect> List<ActiveStaticEffect<T>> activeStaticEffects(GameData gameData, Class<T> type) {
-        return withQueryScope(gameData, () -> {
-            List<ActiveStaticEffect<T>> found = new ArrayList<>();
-            for (UUID playerId : gameData.orderedPlayerIds) {
-                collectBattlefieldStaticEffects(gameData, playerId, type, found);
-            }
-            return found;
-        });
-    }
-
-    /** As {@link #activeStaticEffects(GameData, Class)}, for the permanents {@code controllerId} controls. */
-    public <T extends CardEffect> List<ActiveStaticEffect<T>> activeStaticEffects(GameData gameData, UUID controllerId,
-                                                                                Class<T> type) {
-        return withQueryScope(gameData, () -> {
-            List<ActiveStaticEffect<T>> found = new ArrayList<>();
-            collectBattlefieldStaticEffects(gameData, controllerId, type, found);
-            return found;
-        });
-    }
-
-    /**
-     * Every static ability of {@code type} that another object's effect grants a battlefield permanent (an Equipment's
-     * "equipped creature has '...'", a resolved effect's "gains '...'"), with the permanent that has it as its source and
-     * that permanent's controller, in turn order and then each battlefield's order. The layered pass decides which
-     * grants survive: a later "loses all abilities" or a removal of that ability ends an earlier grant (CR 613.7).
-     */
-    public <T extends CardEffect> List<ActiveStaticEffect<T>> grantedStaticEffects(GameData gameData, Class<T> type) {
-        return withQueryScope(gameData, () -> {
-            List<ActiveStaticEffect<T>> found = new ArrayList<>();
-            for (UUID playerId : gameData.orderedPlayerIds) {
-                List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-                if (battlefield == null) continue;
-                for (Permanent permanent : battlefield) {
-                    for (CardEffect effect : computeStaticBonus(gameData, permanent).grantedEffects()) {
-                        if (type.isInstance(effect)) {
-                            found.add(new ActiveStaticEffect<>(type.cast(effect), permanent, playerId));
-                        }
-                    }
-                }
-            }
-            return found;
-        });
-    }
-
-    private <T extends CardEffect> void collectBattlefieldStaticEffects(GameData gameData, UUID controllerId,
-                                                                       Class<T> type, List<ActiveStaticEffect<T>> found) {
-        List<Permanent> battlefield = controllerId == null ? null : gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return;
-        for (Permanent permanent : battlefield) {
-            for (CardEffect effect : getActiveStaticEffects(gameData, permanent, controllerId)) {
-                if (type.isInstance(effect)) {
-                    found.add(new ActiveStaticEffect<>(type.cast(effect), permanent, controllerId));
-                }
-            }
-        }
-    }
-
-    private void collectActiveStaticEffects(GameData gameData, Permanent source, UUID controllerId,
-                                            CardEffect effect, List<CardEffect> activeEffects) {
-        if (effect instanceof ConditionalEffect conditional) {
-            if (conditionEvaluationService.isMet(gameData, conditional.condition(),
-                    ConditionContext.forStaticEffect(source, controllerId))) {
-                collectActiveStaticEffects(gameData, source, controllerId,
-                        conditional.wrapped(), activeEffects);
-            }
-            return;
-        }
-        if (effect instanceof SequenceEffect sequence) {
-            for (CardEffect step : sequence.steps()) {
-                collectActiveStaticEffects(gameData, source, controllerId, step, activeEffects);
-            }
-            return;
-        }
-        activeEffects.add(effect);
-    }
-
-    public int replaceCounters(GameData gameData, Permanent permanent, CounterType counterType,
-                               int count, UUID placingPlayerId) {
-        return replaceCounters(gameData, permanent, counterType, count, placingPlayerId, CounterCause.EFFECT);
-    }
-
-    public int replaceCounters(GameData gameData, Permanent permanent, CounterType counterType,
-                               int count, UUID placingPlayerId, CounterCause cause) {
-        int result = count;
-        for (var modifier : counterReplacementsFor(gameData, permanent, counterType, placingPlayerId, cause)) {
-            result = MaroGoneNutsSupport.apply(gameData, modifier.effect(),
-                    ((CounterReplacementEffect) modifier.effect()).replace(counterType, result));
-        }
-        return limitCounters(gameData, permanent, findPermanentController(gameData, permanent.getId()),
-                counterType, result);
-    }
-
-    /** The individually applicable replacements for an impending placement on a live permanent. */
-    public List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> counterReplacementsFor(
-            GameData gameData, Permanent permanent, CounterType counterType,
-            UUID placingPlayerId, CounterCause cause) {
-        return withQueryScope(gameData, () -> counterReplacementsForInScope(
-                gameData, permanent, counterType, placingPlayerId, cause));
-    }
-
-    private List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> counterReplacementsForInScope(
-            GameData gameData, Permanent permanent, CounterType counterType,
-            UUID placingPlayerId, CounterCause cause) {
-        UUID affectedControllerId = findPermanentController(gameData, permanent.getId());
-        boolean creature = isCreature(gameData, permanent);
-        boolean artifact = isArtifact(gameData, permanent);
-        return List.copyOf(collectCounterReplacements(gameData, permanent, affectedControllerId, creature,
-                artifact, counterType, placingPlayerId, cause));
-    }
-
-    /**
-     * The individually applicable replacements for counters {@code permanent} enters with under
-     * {@code controllerId}, including its own replacements for counters it enters with.
-     */
-    public List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> enteringCounterReplacementsFor(
-            GameData gameData, Permanent permanent, UUID controllerId, CounterType counterType,
-            UUID placingPlayerId, CounterCause cause) {
-        boolean creature = entersWithCardType(gameData, controllerId, permanent, CardType.CREATURE);
-        boolean artifact = entersWithCardType(gameData, controllerId, permanent, CardType.ARTIFACT);
-        List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> modifiers =
-                withQueryScope(gameData, () -> collectCounterReplacements(gameData, permanent, controllerId,
-                        creature, artifact, counterType, placingPlayerId, cause));
-        for (CardEffect effect : ownEnteringPlacementReplacements(gameData, permanent, controllerId,
-                placingPlayerId, counterType)) {
-            modifiers.add(counterReplacement(modifiers.size() + 1,
-                    GameText.of(FaceDownVisibility.ref(gameData, permanent)), effect));
-        }
-        return List.copyOf(modifiers);
-    }
-
-    /** Whether applying {@code replacements} to {@code count} counters in different orders gives different totals. */
-    public boolean counterReplacementOrderMatters(
-            GameData gameData, CounterType counterType, int count,
-            List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> replacements) {
-        for (int i = 0; i < replacements.size(); i++) {
-            for (int j = i + 1; j < replacements.size(); j++) {
-                var first = replacements.get(i);
-                var second = replacements.get(j);
-                if (applyCounterReplacement(gameData, counterType,
-                        applyCounterReplacement(gameData, counterType, count, first), second)
-                        != applyCounterReplacement(gameData, counterType,
-                        applyCounterReplacement(gameData, counterType, count, second), first)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Applies one counter replacement to a placement of {@code count} counters, of {@code counterType} on a permanent
-     * ({@code null} for a player's).
-     */
-    public int applyCounterReplacement(GameData gameData, CounterType counterType, int count,
-                                       com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement replacement) {
-        int replaced = replacement.effect() instanceof EnergyCounterReplacementEffect energy
-                ? energy.replaceEnergy(count)
-                : ((CounterReplacementEffect) replacement.effect()).replace(counterType, count);
-        return MaroGoneNutsSupport.apply(gameData, replacement.effect(), replaced);
-    }
-
-    private List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> collectCounterReplacements(
-            GameData gameData, Permanent permanent, UUID affectedControllerId, boolean creature,
-            boolean artifact, CounterType counterType,
-            UUID placingPlayerId, CounterCause cause) {
-        List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> modifiers = new ArrayList<>();
-        gameData.forEachBattlefield((sourceControllerId, battlefield) -> {
-            boolean sourceControlsAffected = Objects.equals(sourceControllerId, affectedControllerId);
-            for (Permanent source : battlefield) {
-                for (CardEffect effect : staticEffectsIncludingTemporary(
-                        gameData, source, sourceControllerId)) {
-                    if (!(effect instanceof CounterReplacementEffect replacement)) continue;
-                    if (!replacement.replacesCountersPutBy(cause)) continue;
-                    boolean applies;
-                    if (replacement instanceof AddOnePlusOneCountersEffect placement) {
-                        // Spacecraft, Planet and Vehicle are read from the layered subtypes, so a Planet turned
-                        // into a Forest no longer counts.
-                        applies = placementReplacementApplies(gameData, placement, source, sourceControllerId,
-                                permanent, affectedControllerId, placingPlayerId, counterType, creature, artifact,
-                                cause);
-                    } else if (replacement.appliesToAllPermanents()) {
-                        applies = replacement.appliesTo(counterType, creature, artifact);
-                    } else {
-                        applies = sourceControlsAffected && replacement.appliesTo(
-                                counterType, creature, artifact, source, permanent);
-                    }
-                    if (applies) {
-                        modifiers.add(counterReplacement(modifiers.size() + 1,
-                                GameText.of(FaceDownVisibility.ref(gameData, source)), effect));
-                    }
-                }
-            }
-        });
-        for (CardEffect effect : playerGrantedPlusOneReplacements(
-                gameData, affectedControllerId, placingPlayerId, counterType, permanent, creature, artifact)) {
-            modifiers.add(counterReplacement(modifiers.size() + 1, GameText.plain("Until end of turn"), effect));
-        }
-        if (gameData.planechase != null && affectedControllerId != null) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof CounterReplacementEffect replacement
-                            && planarPlacementReplacementApplies(gameData, replacement, permanent,
-                            affectedControllerId, placingPlayerId, counterType, creature, artifact, cause)) {
-                        modifiers.add(counterReplacement(modifiers.size() + 1,
-                                GameText.plain(planar.getCard().getName()), effect));
-                    }
-                }
-            }
-        }
-        return modifiers;
-    }
-
-    /**
-     * The {@code number}th applicable counter replacement, from {@code source}: keyed by its number and read as the
-     * source followed by it ("Hardened Scales (1)"), so a face-down source stays apart from the others for every reader.
-     */
-    private static com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement counterReplacement(
-            int number, GameText source, CardEffect effect) {
-        return new com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement(String.valueOf(number),
-                GameText.builder().append(source).text(" (" + number + ")").build(), effect);
-    }
-
-    /** Applies proliferate replacement effects controlled by {@code controllerId}. */
-    public int replaceProliferateCount(GameData gameData, UUID controllerId, int count) {
-        if (count <= 0 || controllerId == null) {
-            return count;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) {
-            return count;
-        }
-        int result = count;
-        for (Permanent permanent : battlefield) {
-            if (hasLostAllAbilities(gameData, permanent)) {
-                continue;
-            }
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof ProliferateReplacementEffect replacement) {
-                    result = MaroGoneNutsSupport.apply(
-                            gameData, effect, replacement.replace(result));
-                }
-            }
-        }
-        return result;
-    }
-
-    private int applyPlanarCounterReplacements(GameData gameData, UUID affectedControllerId,
-                                               CounterType counterType, int count,
-                                               Permanent affectedPermanent,
-                                               boolean affectedPermanentIsCreature,
-                                               boolean affectedPermanentIsArtifact) {
-        if (count <= 0 || gameData.planechase == null || affectedControllerId == null) {
-            return count;
-        }
-        int result = count;
-        for (var planar : gameData.planechase.faceUp) {
-            for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                if (effect instanceof CounterReplacementEffect replacement
-                        && planarPlacementReplacementApplies(gameData, replacement, affectedPermanent,
-                        affectedControllerId, null, counterType, affectedPermanentIsCreature,
-                        affectedPermanentIsArtifact, CounterCause.EFFECT)) {
-                    result = MaroGoneNutsSupport.apply(
-                            gameData, effect, replacement.replace(counterType, result));
-                }
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Whether a face-up plane's counter replacement applies (Selesnya Loft Gardens): a plane has no permanent, and its
-     * controller is the planar controller.
-     */
-    private boolean planarPlacementReplacementApplies(GameData gameData, CounterReplacementEffect replacement,
-                                                      Permanent affected, UUID affectedControllerId,
-                                                      UUID placingPlayerId, CounterType counterType,
-                                                      boolean creature, boolean artifact,
-                                                      CounterCause cause) {
-        UUID planarControllerId = gameData.planechase.controllerId;
-        if (replacement instanceof AddOnePlusOneCountersEffect placement) {
-            return placementReplacementApplies(gameData, placement, null, planarControllerId, affected,
-                    affectedControllerId, placingPlayerId, counterType, creature, artifact, cause);
-        }
-        return replacement.appliesTo(counterType, creature,
-                Objects.equals(planarControllerId, affectedControllerId), false, false);
+        return playerHasStaticEffect(gameData, controllerId, PreventOpponentCreatureWardTriggersEffect.class);
     }
 
     /**
@@ -6162,243 +4453,6 @@ public class GameQueryService {
         return withEnteringPermanent(gameData, controllerId, entering, () -> isCreature(gameData, entering));
     }
 
-    /** Applies all counter replacements for a permanent entering under {@code controllerId}. */
-    public int replaceCounters(GameData gameData, Permanent permanent, UUID controllerId,
-                               CounterType counterType, int count) {
-        boolean creature = entersWithCardType(gameData, controllerId, permanent, CardType.CREATURE);
-        if (counterType == CounterType.PLUS_ONE_PLUS_ONE && permanent != null && !creature
-                && permanent.getCard().getSubtypes().contains(CardSubtype.VEHICLE)) {
-            return recordEntryCounterPlacement(gameData, permanent, controllerId, counterType, count,
-                    replacePlusOnePlusOneCounters(gameData, controllerId, count, true, permanent, true),
-                    controllerId, CounterCause.EFFECT);
-        }
-        boolean artifact = entersWithCardType(gameData, controllerId, permanent, CardType.ARTIFACT);
-        return recordEntryCounterPlacement(gameData, permanent, controllerId, counterType, count,
-                replaceCounters(gameData, controllerId, counterType, count, creature, artifact,
-                        permanent, true), controllerId, CounterCause.EFFECT);
-    }
-
-    public int replaceCounters(GameData gameData, Permanent permanent, UUID controllerId,
-                               CounterType counterType, int count, UUID placingPlayerId) {
-        return replaceCounters(gameData, permanent, controllerId, counterType, count,
-                placingPlayerId, CounterCause.EFFECT);
-    }
-
-    public int replaceCounters(GameData gameData, Permanent permanent, UUID controllerId,
-                               CounterType counterType, int count, UUID placingPlayerId,
-                               CounterCause cause) {
-        boolean creature = entersWithCardType(gameData, controllerId, permanent, CardType.CREATURE);
-        boolean artifact = entersWithCardType(gameData, controllerId, permanent, CardType.ARTIFACT);
-        final int[] result = {count};
-        gameData.forEachBattlefield((sourceControllerId, battlefield) -> {
-            boolean sourceControlsAffected = Objects.equals(sourceControllerId, controllerId);
-            for (Permanent source : battlefield) {
-                for (CardEffect effect : staticEffectsIncludingTemporary(
-                        gameData, source, sourceControllerId)) {
-                    if (!(effect instanceof CounterReplacementEffect replacement)) continue;
-                    if (!replacement.replacesCountersPutBy(cause)) continue;
-                    boolean applies;
-                    if (replacement instanceof AddOnePlusOneCountersEffect placement) {
-                        applies = placementReplacementApplies(gameData, placement, source, sourceControllerId,
-                                permanent, controllerId, placingPlayerId, counterType, creature, artifact,
-                                cause);
-                    } else if (replacement.appliesToAllPermanents()) {
-                        applies = replacement.appliesTo(counterType, creature, artifact);
-                    } else {
-                        applies = sourceControlsAffected && replacement.appliesTo(
-                                counterType, creature, artifact, source, permanent);
-                    }
-                    if (applies) {
-                        result[0] = MaroGoneNutsSupport.apply(
-                                gameData, effect, replacement.replace(counterType, result[0]));
-                    }
-                }
-            }
-        });
-        for (CardEffect effect : playerGrantedPlusOneReplacements(
-                gameData, controllerId, placingPlayerId, counterType, permanent, creature, artifact)) {
-            result[0] = MaroGoneNutsSupport.apply(
-                    gameData, effect, ((CounterReplacementEffect) effect).replace(counterType, result[0]));
-        }
-        result[0] = applyPlanarCounterReplacements(gameData, controllerId, counterType,
-                result[0], permanent, creature, artifact);
-        result[0] = applyEnteringPermanentReplacements(gameData, controllerId, placingPlayerId, counterType,
-                result[0], permanent);
-        return recordEntryCounterPlacement(gameData, permanent, controllerId, counterType, count,
-                limitCounters(gameData, permanent, controllerId, counterType, result[0]),
-                placingPlayerId, cause);
-    }
-
-    /**
-     * Notes on the entering {@code permanent} a placement whose counter replacements were applied in
-     * battlefield order although their order changes the result, so its controller can choose the
-     * order before it enters (CR 616.1). Returns {@code placed} unchanged.
-     */
-    private int recordEntryCounterPlacement(GameData gameData, Permanent permanent, UUID controllerId,
-                                            CounterType counterType, int count, int placed,
-                                            UUID placingPlayerId, CounterCause cause) {
-        if (permanent == null || controllerId == null || count <= 0
-                || findPermanentById(gameData, permanent.getId()) != null) {
-            return placed;
-        }
-        var replacements = enteringCounterReplacementsFor(gameData, permanent, controllerId, counterType,
-                placingPlayerId, cause);
-        if (counterReplacementOrderMatters(gameData, counterType, count, replacements)) {
-            permanent.getPendingEntryCounterPlacements().add(
-                    new com.github.laxika.magicalvibes.model.ChoiceContext.EntryCounterPlacement(
-                            counterType, count, placed, replacements, placingPlayerId));
-        }
-        return placed;
-    }
-
-    /** Clamps a counter placement to any active static maximum on the affected permanent. */
-    public int limitCounters(GameData gameData, Permanent permanent, UUID controllerId,
-                             CounterType counterType, int count) {
-        if (permanent == null || count <= 0) {
-            return count;
-        }
-        int maximum = Integer.MAX_VALUE;
-        for (CardEffect effect : staticEffectsIncludingTemporary(
-                gameData, permanent, controllerId)) {
-            if (effect instanceof CounterLimitEffect limit
-                    && limit.counterType() == counterType
-                    && !gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass())) {
-                maximum = Math.min(maximum, limit.maximum());
-            }
-        }
-        if (maximum == Integer.MAX_VALUE) {
-            return count;
-        }
-        return Math.min(count, Math.max(0, maximum - permanent.getCounterCount(counterType)));
-    }
-
-    public int replacePoisonCounters(GameData gameData, UUID playerId, int count,
-                                     UUID placingPlayerId) {
-        return replacePlayerCounters(gameData, playerId, PlayerCounterType.POISON, count, placingPlayerId);
-    }
-
-    /**
-     * The number of {@code kind} counters {@code playerId} gets when {@code placingPlayerId} would put {@code count} on
-     * them: none if that player can't get counters (Solemnity, Suncleanser), else after the replacements
-     * {@link #playerCounterReplacementsFor} lists, in that order. Poison's own suppressions (Melira) are applied by
-     * {@code LifeSupport.applyPoisonCounters}, which every poison placement goes through.
-     */
-    public int replacePlayerCounters(GameData gameData, UUID playerId, PlayerCounterType kind, int count,
-                                     UUID placingPlayerId) {
-        if (count <= 0 || playerId == null) {
-            return count;
-        }
-        if (playerCantGetCounters(gameData, playerId)) {
-            return 0;
-        }
-        int result = count;
-        for (var replacement : playerCounterReplacementsFor(gameData, playerId, kind, placingPlayerId)) {
-            result = applyCounterReplacement(gameData, null, result, replacement);
-        }
-        return result;
-    }
-
-    /** Applies rad-counter replacements for a player receiving counters placed by {@code placingPlayerId}. */
-    public int replaceRadCounters(GameData gameData, UUID playerId, int count, UUID placingPlayerId) {
-        return replacePlayerCounters(gameData, playerId, PlayerCounterType.RAD, count, placingPlayerId);
-    }
-
-    /**
-     * Returns {@code true} if players cannot get counters at all,
-     * because a permanent on the battlefield has {@link CountersCantBePlacedEffect}.
-     */
-    public boolean playersCantGetCounters(GameData gameData) {
-        return anyBattlefieldHasStaticEffect(gameData, CountersCantBePlacedEffect.class);
-    }
-
-    /**
-     * The individually applicable replacements for {@code kind} counters {@code placingPlayerId} ({@code null}: not
-     * known) would put on {@code playerId}, their own permanents' first: "twice that many {E}" (Aether Refinery) for
-     * energy, and those of every kind of counter a player would get (Winding Constrictor, Vorinclex). The player
-     * chooses their order (CR 616.1).
-     */
-    public List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> playerCounterReplacementsFor(
-            GameData gameData, UUID playerId, PlayerCounterType kind, UUID placingPlayerId) {
-        return withQueryScope(gameData, () -> {
-            List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> found = new ArrayList<>();
-            addPlayerCounterReplacements(gameData, playerId, gameData.playerBattlefields.get(playerId), playerId, kind,
-                    placingPlayerId, found);
-            gameData.forEachBattlefield((sourceControllerId, battlefield) -> {
-                if (!Objects.equals(sourceControllerId, playerId)) {
-                    addPlayerCounterReplacements(gameData, sourceControllerId, battlefield, playerId, kind,
-                            placingPlayerId, found);
-                }
-            });
-            return List.copyOf(found);
-        });
-    }
-
-    private void addPlayerCounterReplacements(
-            GameData gameData, UUID sourceControllerId, List<Permanent> battlefield, UUID playerId,
-            PlayerCounterType kind, UUID placingPlayerId,
-            List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> replacements) {
-        if (battlefield == null) {
-            return;
-        }
-        for (Permanent source : battlefield) {
-            for (CardEffect effect : staticEffectsIncludingTemporary(gameData, source, sourceControllerId)) {
-                boolean applies = effect instanceof EnergyCounterReplacementEffect
-                        ? kind == PlayerCounterType.ENERGY && Objects.equals(sourceControllerId, playerId)
-                        : effect instanceof AddOnePlusOneCountersEffect placement
-                        && playerPlacementReplacementApplies(placement, sourceControllerId, playerId, placingPlayerId);
-                if (applies) {
-                    replacements.add(counterReplacement(replacements.size() + 1,
-                            GameText.of(FaceDownVisibility.ref(gameData, source)), effect));
-                }
-            }
-        }
-    }
-
-    /**
-     * Whether a counter-placement replacement controlled by {@code sourceControllerId} applies to the counters
-     * {@code affectedPlayerId} would get from {@code placingPlayerId} ({@code null}: not known). A player's counters
-     * have no kind here, so only a replacement of every kind applies.
-     */
-    private static boolean playerPlacementReplacementApplies(AddOnePlusOneCountersEffect placement,
-                                                             UUID sourceControllerId, UUID affectedPlayerId,
-                                                             UUID placingPlayerId) {
-        return placement.counterType() == CounterType.ANY
-                && placement.replacesPlayer(sourceControllerId, affectedPlayerId)
-                && placement.acceptsPlacer(sourceControllerId, placingPlayerId);
-    }
-
-    /**
-     * Returns {@code true} if the player cannot get poison counters,
-     * because they control a permanent with {@link PlayerCantGetPoisonCountersEffect}.
-     */
-    public boolean canPlayerGetPoisonCounters(GameData gameData, UUID playerId) {
-        if (playersCantGetCounters(gameData)) {
-            return false;
-        }
-        if (playerCountersLocked(gameData, playerId)) {
-            return false;
-        }
-        return activeStaticEffects(gameData, playerId, PlayerCantGetPoisonCountersEffect.class).isEmpty();
-    }
-
-    /**
-     * Applies poison-counter replacement effects for one poison event and returns the number of
-     * counters that should actually be added.
-     */
-    public int applyPoisonCounterReplacement(GameData gameData, UUID playerId, int amount) {
-        if (amount <= 0 || !canPlayerGetPoisonCounters(gameData, playerId)) {
-            return 0;
-        }
-
-        boolean hasMeliraReplacement =
-                !activeStaticEffects(gameData, playerId, MeliraPoisonReplacementEffect.class).isEmpty();
-        if (!hasMeliraReplacement) {
-            // The "can't get additional poison counters this turn" restriction outlives its source.
-            return gameData.turnRecords.playersAffectedByMeliraPoisonReplacement.contains(playerId) ? 0 : amount;
-        }
-        return gameData.turnRecords.playersAffectedByMeliraPoisonReplacement.add(playerId) ? 1 : 0;
-    }
-
     /**
      * Returns {@code true} if the creature cannot be blocked. Checks the permanent's
      * resolved "can't be blocked this turn" effects, its own static effects, attached auras/equipment, and granted effects.
@@ -6421,14 +4475,9 @@ public class GameQueryService {
                 }
             }
         }
-        if (!computeStaticBonus(gameData, creature).losesAllAbilities()) {
-            if (!creature.isFaceDown() && creature.getCard().getStaticEffects().stream()
-                    .anyMatch(e -> e instanceof BlockabilityRestrictionEffect r && r.cantBeBlocked())) return true;
-        }
-        if (computeStaticBonus(gameData, creature).grantedEffects().stream()
-                .anyMatch(e -> e instanceof BlockabilityRestrictionEffect r && r.cantBeBlocked())) return true;
+        if (staticAbilitiesInForce.of(gameData, creature, BlockabilityRestrictionEffect.class).stream()
+                .anyMatch(BlockabilityRestrictionEffect::cantBeBlocked)) return true;
         if (hasAuraWithEffect(gameData, creature, CantBeBlockedEffect.class)) return true;
-        if (hasGrantedEffect(gameData, creature, CantBeBlockedEffect.class)) return true;
         return controllerMakesMatchingCreaturesUnblockable(gameData, creature);
     }
 
@@ -6490,21 +4539,10 @@ public class GameQueryService {
      * layer 7 has not produced yet.
      */
     private boolean controllerMakesMatchingCreaturesUnblockable(GameData gameData, Permanent creature) {
-        UUID controllerId = findPermanentController(gameData, creature.getId());
-        if (controllerId == null) return false;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return false;
-        for (Permanent source : battlefield) {
-            if (hasLostAllAbilities(gameData, source)) continue;
-            for (CardEffect effect : asTextChanged(gameData, source, source.getCard().getStaticEffects())) {
-                if (effect instanceof ControlledCreaturesMatchingCantBeBlockedEffect restriction
-                        && predicateEvaluationService.matchesPermanentPredicate(
-                                gameData, creature, restriction.filter())) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return staticAbilitiesInForce.controlledBy(gameData, findPermanentController(gameData, creature.getId()),
+                        ControlledCreaturesMatchingCantBeBlockedEffect.class).stream()
+                .anyMatch(active -> predicateEvaluationService.matchesPermanentPredicate(
+                        gameData, creature, active.effect().filter()));
     }
 
     /**
@@ -6555,31 +4593,18 @@ public class GameQueryService {
         if (sourcePermanent == null || !hasMountOrVehicleSubtype(gameData, sourcePermanent)) {
             return power;
         }
-        StaticBonus bonus = computeStaticBonus(gameData, permanent);
         CrewAndSaddlePowerModifierEffect.Action action = crewing
                 ? CrewAndSaddlePowerModifierEffect.Action.CREW : CrewAndSaddlePowerModifierEffect.Action.SADDLE;
         boolean usesToughnessInsteadOfPower = false;
         int powerBonus = 0;
-        // Its own abilities go with a "loses all abilities"; the layered granted effects already keep only what
-        // survived it, another permanent's rule (Stoic Star-Captain) included (CR 613.1f).
-        List<CardEffect> ownStaticEffects = bonus.losesAllAbilities()
-                ? List.of() : permanent.getCard().getStaticEffects();
-        for (CardEffect effect : ownStaticEffects) {
-            if (effect instanceof CrewAndSaddlePowerModifierEffect modifier) {
-                if (!modifier.appliesTo(action)) continue;
-                usesToughnessInsteadOfPower |= modifier.usesToughnessInsteadOfPower();
-                powerBonus += modifier.powerBonus();
-            }
-        }
-        for (CardEffect effect : bonus.grantedEffects()) {
-            if (effect instanceof CrewAndSaddlePowerModifierEffect modifier) {
-                if (!modifier.appliesTo(action)) continue;
-                usesToughnessInsteadOfPower |= modifier.usesToughnessInsteadOfPower();
-                powerBonus += modifier.powerBonus();
-            }
+        for (CrewAndSaddlePowerModifierEffect modifier
+                : staticAbilitiesInForce.of(gameData, permanent, CrewAndSaddlePowerModifierEffect.class)) {
+            if (!modifier.appliesTo(action)) continue;
+            usesToughnessInsteadOfPower |= modifier.usesToughnessInsteadOfPower();
+            powerBonus += modifier.powerBonus();
         }
         if (usesToughnessInsteadOfPower) {
-            power = getEffectiveToughness(permanent, bonus);
+            power = getEffectiveToughness(gameData, permanent);
         }
         return power + powerBonus;
     }
@@ -6589,19 +4614,10 @@ public class GameQueryService {
      * layered granted effects, which keep another permanent's rule (Stoic Star-Captain) through a loss (CR 613.1f).
      */
     public int stationPowerBonus(GameData gameData, Permanent permanent) {
-        StaticBonus layered = computeStaticBonus(gameData, permanent);
-        int bonus = layered.losesAllAbilities() ? 0 : permanent.getCard().getStaticEffects().stream()
-                .mapToInt(GameQueryService::stationPowerBonus)
+        return staticAbilitiesInForce.of(gameData, permanent, CrewAndSaddlePowerModifierEffect.class).stream()
+                .filter(modifier -> modifier.appliesTo(CrewAndSaddlePowerModifierEffect.Action.STATION))
+                .mapToInt(CrewAndSaddlePowerModifierEffect::powerBonus)
                 .sum();
-        return bonus + layered.grantedEffects().stream()
-                .mapToInt(GameQueryService::stationPowerBonus)
-                .sum();
-    }
-
-    private static int stationPowerBonus(CardEffect effect) {
-        return effect instanceof CrewAndSaddlePowerModifierEffect modifier
-                && modifier.appliesTo(CrewAndSaddlePowerModifierEffect.Action.STATION)
-                ? modifier.powerBonus() : 0;
     }
 
     private boolean hasMountOrVehicleSubtype(GameData gameData, Permanent permanent) {
@@ -6923,14 +4939,8 @@ public class GameQueryService {
     }
 
     private boolean hasSelfPowerAsThoughPositiveEffect(GameData gameData, Permanent creature) {
-        if (hasLostAllAbilities(gameData, creature)) {
-            return false;
-        }
-        List<CardEffect> effects = new ArrayList<>(creature.getCard().getStaticEffects());
-        effects.addAll(computeStaticBonus(gameData, creature).grantedEffects());
-        return effects.stream().anyMatch(effect ->
-                effect instanceof CombatDamageAssignmentEffect assign
-                        && assign.assignmentMode() == CombatDamageAssignmentMode.POWER_AS_THOUGH_POSITIVE
+        return staticAbilitiesInForce.of(gameData, creature, CombatDamageAssignmentEffect.class).stream()
+                .anyMatch(assign -> assign.assignmentMode() == CombatDamageAssignmentMode.POWER_AS_THOUGH_POSITIVE
                         && assign.subject() instanceof PermanentSubject.Source);
     }
 
@@ -6963,14 +4973,8 @@ public class GameQueryService {
     }
 
     private boolean hasSelfToughnessAssignEffect(GameData gameData, Permanent creature) {
-        if (hasLostAllAbilities(gameData, creature)) {
-            return false;
-        }
-        List<CardEffect> effects = new ArrayList<>(creature.getCard().getStaticEffects());
-        effects.addAll(computeStaticBonus(gameData, creature).grantedEffects());
-        return effects.stream().anyMatch(effect ->
-                effect instanceof AssignCombatDamageWithToughnessEffect assign
-                        && assign.subject() instanceof PermanentSubject.Source
+        return staticAbilitiesInForce.of(gameData, creature, AssignCombatDamageWithToughnessEffect.class).stream()
+                .anyMatch(assign -> assign.subject() instanceof PermanentSubject.Source
                         && (assign.affectedPredicate() == null
                         || predicateEvaluationService.matchesPermanentPredicate(
                         gameData, creature, assign.affectedPredicate())));
@@ -7006,17 +5010,10 @@ public class GameQueryService {
     private boolean usesPowerForLethalDamage(GameData gameData, Permanent creature) {
         // Another permanent's rule (Zilortha) is no ability of the creature, so it reaches the layered granted
         // effects whatever the creature has lost (CR 613.1f).
-        return computeStaticBonus(gameData, creature).grantedEffects().stream()
-                .filter(LethalDamageModifierEffect.class::isInstance)
-                .map(LethalDamageModifierEffect.class::cast)
+        return staticAbilitiesInForce.of(gameData, creature, LethalDamageModifierEffect.class).stream()
                 .anyMatch(LethalDamageModifierEffect::usesPowerForLethalDamage);
     }
 
-    /**
-     * Returns {@code true} if the creature's controller has a permanent on the battlefield
-     * with an {@link AssignCombatDamageWithToughnessEffect} whose subject covers this creature
-     * (creatures you control, the source included or not).
-     */
     /**
      * Returns {@code true} if any player controls a permanent on the battlefield with an
      * {@link AssignCombatDamageWithToughnessEffect} whose subject is every player's creatures
@@ -7028,38 +5025,17 @@ public class GameQueryService {
 
     private boolean hasGlobalCombatDamageAssignmentEffect(
             GameData gameData, CombatDamageAssignmentMode assignmentMode) {
-        for (var entry : gameData.playerBattlefields.entrySet()) {
-            UUID controllerId = entry.getKey();
-            List<Permanent> bf = entry.getValue();
-            for (Permanent p : bf) {
-                if (p.isFaceDown() || hasLostPrintedAbilities(gameData, p)) continue;
-                List<CardEffect> activeEffects = new ArrayList<>();
-                for (CardEffect effect : asTextChanged(gameData, p, p.getCard().getStaticEffects())) {
-                    collectActiveStaticEffects(gameData, p, controllerId, effect, activeEffects);
-                }
-                for (CardEffect effect : activeEffects) {
-                    if (effect instanceof CombatDamageAssignmentEffect assignment
-                            && assignment.assignmentMode() == assignmentMode
-                            && namesEveryPlayersPermanents(assignment.subject())) {
-                        return true;
-                    }
-                }
-            }
-        }
-        if (gameData.planechase != null) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof CombatDamageAssignmentEffect assignment
-                            && assignment.assignmentMode() == assignmentMode
-                            && namesEveryPlayersPermanents(assignment.subject())) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
+        return staticAbilitiesInForce.all(gameData, CombatDamageAssignmentEffect.class).stream()
+                .map(StaticAbilitiesInForce.InForce::effect)
+                .anyMatch(assignment -> assignment.assignmentMode() == assignmentMode
+                        && namesEveryPlayersPermanents(assignment.subject()));
     }
 
+    /**
+     * Returns {@code true} if the creature's controller has a permanent on the battlefield
+     * with an {@link AssignCombatDamageWithToughnessEffect} whose subject covers this creature
+     * (creatures you control, the source included or not).
+     */
     private boolean hasControllerToughnessAssignEffect(GameData gameData, Permanent creature) {
         UUID controllerId = findPermanentController(gameData, creature.getId());
         if (controllerId == null) return false;
@@ -7081,27 +5057,15 @@ public class GameQueryService {
             }
         }
 
-        List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-        if (bf == null) return false;
-
-        for (Permanent p : bf) {
-            if (p.isFaceDown() || hasLostPrintedAbilities(gameData, p)) continue;
-            for (CardEffect effect : asTextChanged(gameData, p, p.getCard().getStaticEffects())) {
-                if (effect instanceof AssignCombatDamageWithToughnessEffect acdt) {
-                    PermanentSubject subject = acdt.subject();
-                    boolean matchesPredicate = acdt.affectedPredicate() == null
-                            || predicateEvaluationService.matchesPermanentPredicate(
-                                    creature,
-                                    acdt.affectedPredicate(),
-                                    FilterContext.of(gameData).withSourceControllerId(controllerId));
-                    if (matchesPredicate && subject instanceof PermanentSubject.ControlledBy
-                            && staticSubjectNames(gameData, p, controllerId, controllerId, creature, subject)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
+        return staticAbilitiesInForce.controlledBy(gameData, controllerId, AssignCombatDamageWithToughnessEffect.class)
+                .stream()
+                .anyMatch(active -> active.effect().subject() instanceof PermanentSubject.ControlledBy subject
+                        && (active.effect().affectedPredicate() == null
+                        || predicateEvaluationService.matchesPermanentPredicate(creature,
+                        active.effect().affectedPredicate(),
+                        FilterContext.of(gameData).withSourceControllerId(controllerId)))
+                        && staticSubjectNames(gameData, active.permanent(), controllerId, controllerId, creature,
+                        subject));
     }
 
     /**
@@ -7162,7 +5126,7 @@ public class GameQueryService {
         return computeStaticBonusForController(gameData, target, targetControllerId);
     }
 
-    private StaticBonus computeStaticBonusForController(
+    StaticBonus computeStaticBonusForController(
             GameData gameData, Permanent target, UUID targetControllerId) {
         // One layered pass per external query: the layer-4 board state is computed once and
         // shared (via the thread-local pass) with every nested computeStaticBonus call made by
@@ -7252,7 +5216,7 @@ public class GameQueryService {
             if (!(attribution.effect() instanceof ProtectionGrantingEffect protection)) {
                 return true;
             }
-            Set<CardColor> colors = protectionColors(gameData, protection, target);
+            Set<CardColor> colors = protectionRules.protectionColors(gameData, protection, target);
             return colors.isEmpty() || !bonus.protectionColors().containsAll(colors);
         });
         return new ExplainedBonus(bonus, mergeModifierLines(lines),
@@ -8156,7 +6120,7 @@ public class GameQueryService {
 
         return new StaticBonus(accumulator.getPower(), accumulator.getToughness(), keywords,
                 protectionColors, removedProtectionColors, state != null && state.isPrintedProtectionRemoved(),
-                accumulator.isAnimatedCreature() || isSelfAnimated, accumulator.getCreatureCount(),
+                accumulator.isAnimatedCreature() || isSelfAnimated,
                 grantedActivatedAbilities, grantedEffects, grantedColors,
                 accumulator.getGrantedSubtypes(), accumulator.getGrantedCardTypes(),
                 accumulator.getGrantedSupertypes(), colorOverriding,
@@ -8261,164 +6225,6 @@ public class GameQueryService {
     }
 
     // --- Protection & evasion ---
-
-    /**
-     * Returns {@code true} if the target permanent has protection from the source's controller: a granted
-     * "protection from [player]" ability that survives the layered pass (CR 613.7), or its own "protection from the
-     * chosen player" ability.
-     */
-    public boolean hasProtectionFromOpponents(GameData gameData, Permanent target, UUID sourceControllerId) {
-        if (target == null || sourceControllerId == null) return false;
-        StaticBonus bonus = computeStaticBonus(gameData, target);
-        for (CardEffect effect : bonus.grantedEffects()) {
-            if (effect instanceof ProtectionGrantingEffect protection
-                    && protection.protectionFromPlayers().contains(sourceControllerId)) {
-                return true;
-            }
-        }
-        if (gameData.losesAllAbilitiesByEffect(target) || bonus.losesAllAbilities() || bonus.printedProtectionRemoved()) {
-            return false;
-        }
-        return target.getChosenPlayerIds().contains(sourceControllerId)
-                && hasActiveStaticEffect(gameData, target, ProtectionFromChosenPlayerEffect.class);
-    }
-
-    /**
-     * Whether the target has protection from colorless: its own printed protection while it keeps it, or one granted
-     * to it that the layers left it.
-     */
-    private boolean hasProtectionFromColorless(GameData gameData, Permanent target) {
-        return Stream.concat(printedProtectionEffects(gameData, target).stream(),
-                        computeStaticBonus(gameData, target).grantedEffects().stream())
-                .anyMatch(effect -> effect instanceof ProtectionGrantingEffect protection
-                        && protection.protectionFromColorless());
-    }
-
-    /**
-     * Returns {@code true} if the target permanent has protection from the given color.
-     * Checks the permanent's own {@link ProtectionGrantingEffect}, static bonuses from
-     * other permanents, and temporary protection grants.
-     */
-    public boolean hasProtectionFrom(GameData gameData, Permanent target, CardColor sourceColor) {
-        if (target == null) {
-            return false;
-        }
-        StaticBonus bonus = computeStaticBonus(gameData, target);
-        if (sourceColor == null) {
-            return hasProtectionFromColorless(gameData, target);
-        }
-        if (bonus == StaticBonus.NONE && !target.isFaceDown()) {
-            // No continuous effect touched the permanent: its own printed protection stands (a face-down one has
-            // none, CR 708.2a).
-            for (CardEffect effect : asTextChanged(gameData, target, target.getCard().getStaticEffects())) {
-                if (effect instanceof ProtectionGrantingEffect protection
-                        && protection.protectionSubject() == null
-                        && protectionColors(gameData, protection, target).contains(sourceColor)) {
-                    return true;
-                }
-            }
-        }
-        // Layered layer-6 protection state: own printed protection (removable by a
-        // later-timestamp "loses all abilities") plus protection grants.
-        if (!bonus.removedProtectionColors().contains(sourceColor)
-                && bonus.protectionColors().contains(sourceColor)) {
-            return true;
-        }
-        // Protection granted by another permanent's static effect (e.g. Favor of the Mighty
-        // via GrantEffectEffect(ProtectionFromColorsEffect, ...)).
-        if (!bonus.removedProtectionColors().contains(sourceColor)) {
-            for (CardEffect effect : bonus.grantedEffects()) {
-                if (effect instanceof ProtectionGrantingEffect protection
-                        && protectionColors(gameData, protection, target).contains(sourceColor)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * The colours a "protection from [colours]" ability protects from (CR 702.16a), judged for {@code holder}, the
-     * permanent whose ability it is (the creature itself, or the Aura or Equipment that gives it): the fixed colours,
-     * the colour chosen for the holder, each colour among the permanents its controller controls as they are now
-     * (layer 5, CR 613.1e), or each colour outside its controller's commanders' colour identity (CR 903.4). Every rules
-     * reader of colour protection asks this, never {@link ProtectionGrantingEffect#protectionFromColors()} alone.
-     */
-    public Set<CardColor> protectionColors(GameData gameData, ProtectionGrantingEffect protection, Permanent holder) {
-        UUID controllerId = gameData == null || holder == null ? null : findPermanentController(gameData, holder.getId());
-        return protectionColors(gameData, protection, holder, controllerId,
-                permanent -> LayerSystemService.activeStateFor(permanent.getId()) != null
-                        ? colorsForStaticEvaluation(gameData, permanent)
-                        : getEffectiveColors(gameData, permanent));
-    }
-
-    /**
-     * {@link #protectionColors(GameData, ProtectionGrantingEffect, Permanent)} for a static handler or a
-     * recursion-safe read: the colours of other permanents are read without re-entering the static-bonus assembly
-     * ({@link #colorsForStaticEvaluation}), and {@code controllerId} is the ability's controller as the caller knows it.
-     * With no game, a set that reads the board names no colour.
-     */
-    public Set<CardColor> protectionColorsForStaticEvaluation(GameData gameData, ProtectionGrantingEffect protection,
-                                                              Permanent holder, UUID controllerId) {
-        return protectionColors(gameData, protection, holder, controllerId, p -> colorsForStaticEvaluation(gameData, p));
-    }
-
-    private Set<CardColor> protectionColors(GameData gameData, ProtectionGrantingEffect protection, Permanent holder,
-                                            UUID controllerId, Function<Permanent, Set<CardColor>> colorsOf) {
-        if (!(protection instanceof ProtectionFromColorsEffect colors)) {
-            return protection.protectionFromColors();
-        }
-        return switch (colors.colorSet()) {
-            case FIXED -> colors.colors();
-            case CHOSEN -> holder == null || holder.getChosenColor() == null
-                    ? Set.of() : Set.of(holder.getChosenColor());
-            case AMONG_PERMANENTS_YOU_CONTROL -> {
-                Set<CardColor> among = EnumSet.noneOf(CardColor.class);
-                List<Permanent> battlefield = gameData == null || controllerId == null
-                        ? null : gameData.playerBattlefields.get(controllerId);
-                if (battlefield != null) {
-                    for (Permanent permanent : battlefield) {
-                        among.addAll(colorsOf.apply(permanent));
-                    }
-                }
-                yield among;
-            }
-            case OUTSIDE_COMMANDER_IDENTITY -> colorsOutsideCommanderIdentity(gameData, controllerId);
-            case OF_TARGET -> Set.of();
-        };
-    }
-
-    /**
-     * Each colour not in the colour identity of {@code playerId}'s commanders, combined (CR 903.4): the designated
-     * commanders, the cards in the command zone and the commanders on the battlefield they own. None when the player
-     * has no commander (Commander's Plate ruling, 2020-11-10).
-     */
-    private static Set<CardColor> colorsOutsideCommanderIdentity(GameData gameData, UUID playerId) {
-        if (gameData == null || playerId == null) {
-            return Set.of();
-        }
-        List<Card> designatedCommanders = gameData.playerCommanders.getOrDefault(playerId, List.of());
-        if (designatedCommanders.isEmpty()) {
-            return Set.of();
-        }
-        Set<CardColor> identity = EnumSet.noneOf(CardColor.class);
-        designatedCommanders.forEach(card -> identity.addAll(gameData.colorIdentityOf(card)));
-        for (Card card : gameData.playerCommandZones.getOrDefault(playerId, List.of())) {
-            identity.addAll(gameData.colorIdentityOf(card));
-        }
-        gameData.playerBattlefields.forEach((controllerId, battlefield) -> {
-            for (Permanent permanent : battlefield) {
-                if (!permanent.isCommander()) continue;
-                UUID ownerId = permanent.getOriginalCard().getOwnerId();
-                if (playerId.equals(ownerId) || (ownerId == null && playerId.equals(controllerId))) {
-                    identity.addAll(gameData.colorIdentityOf(permanent.getOriginalCard()));
-                }
-            }
-        });
-        Set<CardColor> outside = EnumSet.allOf(CardColor.class);
-        outside.removeAll(identity);
-        return outside;
-    }
 
     /**
      * Returns {@code true} if the given permanent is a creature with the greatest mana value
@@ -8583,331 +6389,6 @@ public class GameQueryService {
         return getPermanentManaValue(gameData, permanent) == lowest;
     }
 
-    /**
-     * Returns {@code true} if the target permanent has protection from any of the source
-     * permanent's card types as it is now (CR 702.16a): with those effects gave it, without those it lost.
-     */
-    public boolean hasProtectionFromSourceCardTypes(GameData gameData, Permanent target, Permanent source) {
-        if (target == null) {
-            return false;
-        }
-        Set<CardColor> sourceColors = getEffectiveColors(gameData, source);
-        if (hasProtectionFromEnemyColoredMulticolored(gameData, target, sourceColors)
-                || hasProtectionFromMulticolored(gameData, target, sourceColors)
-                || hasProtectionFromMonocolored(gameData, target, sourceColors)) {
-            return true;
-        }
-        Set<CardType> protectedTypes = EnumSet.noneOf(CardType.class);
-        for (CardEffect effect : target.getCard().getStaticEffects()) {
-            if (effect instanceof ProtectionGrantingEffect protection
-                    && !hasLostPrintedProtection(gameData, target)) {
-                // Protection from everything (Progenitus): every source has a card type, so this is
-                // the shared gate that stops all damage/combat/targeting/enchant from any source.
-                if (protection.protectsFromEverything()) return true;
-                protectedTypes.addAll(protection.protectionFromCardTypes());
-            }
-        }
-        // Protection granted by another permanent's static effect (e.g. Spirit Mantle via
-        // GrantEffectEffect(ProtectionFromCardTypesEffect, ENCHANTED_CREATURE)).
-        for (CardEffect effect : computeStaticBonus(gameData, target).grantedEffects()) {
-            if (effect instanceof ProtectionGrantingEffect protection) {
-                if (protection.protectsFromEverything()) return true;
-                protectedTypes.addAll(protection.protectionFromCardTypes());
-            }
-        }
-        if (protectedTypes.isEmpty()) return false;
-        if (protectedTypes.contains(CardType.ARTIFACT) && isArtifact(gameData, source)) return true;
-        if (protectedTypes.contains(CardType.CREATURE) && isCreature(gameData, source)) return true;
-        return protectedTypes.stream().anyMatch(type -> hasEffectiveCardType(gameData, source, type));
-    }
-
-    /**
-     * Returns {@code true} if the target permanent's own printed protection covers any of the source
-     * card's card types ({@link #cardTypesOfSource}). Granted protection is read from the layered
-     * state by {@link #hasProtectionFromSourceCardTypes(GameData, Permanent, Card)}.
-     */
-    private boolean hasPrintedProtectionFromSourceCardTypes(GameData gameData, Permanent target, Card sourceCard) {
-        if (target == null) {
-            return false;
-        }
-        Set<CardType> protectedTypes = EnumSet.noneOf(CardType.class);
-        List<CardEffect> printedEffects = new ArrayList<>();
-        if (!target.isFaceDown() && !gameData.losesAllAbilitiesByEffect(target)) {
-            printedEffects.addAll(target.getCard().getStaticEffects());
-        }
-        for (CardEffect effect : printedEffects) {
-            if (effect instanceof ProtectionGrantingEffect protection) {
-                // Protection from everything (Progenitus): every source has a card type, so this is
-                // the shared gate that stops all damage/combat/targeting/enchant from any source.
-                if (protection.protectsFromEverything()) return true;
-                protectedTypes.addAll(protection.protectionFromCardTypes());
-            }
-        }
-        if (protectedTypes.isEmpty()) return false;
-        return !Collections.disjoint(protectedTypes, cardTypesOfSource(gameData, sourceCard));
-    }
-
-    /**
-     * Card-source overload: the target's printed protection and the protection the layered state grants it. A card that
-     * is a permanent now (the source of an ability) is judged as that permanent.
-     */
-    public boolean hasProtectionFromSourceCardTypes(GameData gameData, Permanent target, Card sourceCard) {
-        return hasProtectionFromSourceCardTypes(gameData, target, sourceCard,
-                sourceCard == null ? null : sourceCard.getOwnerId());
-    }
-
-    private boolean hasProtectionFromSourceCardTypes(GameData gameData, Permanent target, Card sourceCard,
-                                                     UUID sourceControllerId) {
-        if (target == null) {
-            return false;
-        }
-        Permanent sourcePermanent = sourceCard == null ? null : findPermanentByCardId(gameData, sourceCard.getId());
-        if (sourcePermanent != null) {
-            return hasProtectionFromSourceCardTypes(gameData, target, sourcePermanent)
-                    || hasProtectionFromMatchingPermanent(gameData, target, sourcePermanent,
-                    findPermanentController(gameData, sourcePermanent.getId()));
-        }
-        if (hasProtectionFromEnemyColoredMulticolored(gameData, target, sourceCard)
-                || hasProtectionFromMulticolored(gameData, target, sourceCard)
-                || hasProtectionFromMonocolored(gameData, target, sourceCard)) {
-            return true;
-        }
-        if (hasPrintedProtectionFromSourceCardTypes(gameData, target, sourceCard)
-                && !hasLostPrintedProtection(gameData, target)) {
-            return true;
-        }
-        if (hasProtectionFromMatchingSource(gameData, target, sourceCard, sourceControllerId)) {
-            return true;
-        }
-        Set<CardType> sourceTypes = cardTypesOfSource(gameData, sourceCard);
-        return computeStaticBonus(gameData, target).grantedEffects().stream()
-                .filter(ProtectionGrantingEffect.class::isInstance)
-                .map(ProtectionGrantingEffect.class::cast)
-                .anyMatch(protection -> protection.protectsFromEverything()
-                        || protection.protectionFromCardTypes().stream().anyMatch(sourceTypes::contains));
-    }
-
-    public boolean hasProtectionFromMulticolored(GameData gameData, Permanent target, Card sourceCard) {
-        if (target == null) {
-            return false;
-        }
-        if (sourceCard == null || getEffectiveCardColors(gameData, sourceCard).size() < 2) {
-            return false;
-        }
-        return hasProtectionFromMulticoloredEffects(printedProtectionEffects(gameData, target))
-                || hasProtectionFromMulticoloredEffects(computeStaticBonus(gameData, target).grantedEffects());
-    }
-
-    public boolean hasProtectionFromEnemyColoredMulticolored(GameData gameData, Permanent target,
-                                                              Card sourceCard) {
-        if (target == null) {
-            return false;
-        }
-        if (sourceCard == null
-                || !isEnemyColoredMulticolored(getEffectiveCardColors(gameData, sourceCard))) {
-            return false;
-        }
-        return hasProtectionFromEnemyColoredMulticoloredEffects(printedProtectionEffects(gameData, target))
-                || hasProtectionFromEnemyColoredMulticoloredEffects(
-                        computeStaticBonus(gameData, target).grantedEffects());
-    }
-
-    public boolean hasProtectionFromMonocolored(GameData gameData, Permanent target, Card sourceCard) {
-        if (target == null) {
-            return false;
-        }
-        if (sourceCard == null || getEffectiveCardColors(gameData, sourceCard).size() != 1) {
-            return false;
-        }
-        return hasProtectionFromMonocoloredEffects(printedProtectionEffects(gameData, target))
-                || hasProtectionFromMonocoloredEffects(computeStaticBonus(gameData, target).grantedEffects());
-    }
-
-    private boolean hasProtectionFromMulticolored(GameData gameData, Permanent target,
-                                                   Set<CardColor> sourceColors) {
-        return sourceColors.size() >= 2
-                && (hasProtectionFromMulticoloredEffects(printedProtectionEffects(gameData, target))
-                || hasProtectionFromMulticoloredEffects(computeStaticBonus(gameData, target).grantedEffects()));
-    }
-
-    private boolean hasProtectionFromEnemyColoredMulticolored(GameData gameData, Permanent target,
-                                                               Set<CardColor> sourceColors) {
-        return isEnemyColoredMulticolored(sourceColors)
-                && (hasProtectionFromEnemyColoredMulticoloredEffects(printedProtectionEffects(gameData, target))
-                || hasProtectionFromEnemyColoredMulticoloredEffects(
-                        computeStaticBonus(gameData, target).grantedEffects()));
-    }
-
-    private boolean hasProtectionFromMonocolored(GameData gameData, Permanent target,
-                                                  Set<CardColor> sourceColors) {
-        return sourceColors.size() == 1
-                && (hasProtectionFromMonocoloredEffects(printedProtectionEffects(gameData, target))
-                || hasProtectionFromMonocoloredEffects(computeStaticBonus(gameData, target).grantedEffects()));
-    }
-
-    /**
-     * The target's printed static protection effects, which stop applying while it has lost its
-     * printed abilities (Turn to Frog on Enemy of the Guildpact) or its protection (Shay Cormac).
-     * Protection granted by other permanents and effects is read separately from the computed static bonus.
-     */
-    private List<CardEffect> printedProtectionEffects(GameData gameData, Permanent target) {
-        if (hasLostPrintedProtection(gameData, target)) {
-            return List.of();
-        }
-        // Protection an Aura or Equipment gives its host ("enchanted creature has protection from multicolored") is
-        // the host's, read from the computed bonus; the attachment itself doesn't have it (CR 702.16a).
-        return target.getCard().getStaticEffects().stream()
-                .filter(effect -> !(effect instanceof ProtectionGrantingEffect protection)
-                        || protection.protectionSubject() == null
-                        || protection.protectionSubject() instanceof PermanentSubject.Source)
-                .toList();
-    }
-
-    private boolean hasProtectionFromMulticoloredEffects(Iterable<CardEffect> effects) {
-        for (CardEffect effect : effects) {
-            if (effect instanceof ProtectionGrantingEffect protection
-                    && protection.protectionFromMulticolored()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean hasProtectionFromEnemyColoredMulticoloredEffects(Iterable<CardEffect> effects) {
-        for (CardEffect effect : effects) {
-            if (effect instanceof ProtectionGrantingEffect protection
-                    && protection.protectionFromEnemyColoredMulticolored()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean isEnemyColoredMulticolored(Set<CardColor> colors) {
-        if (colors == null || colors.size() != 2) {
-            return false;
-        }
-        return (colors.contains(CardColor.WHITE) && colors.contains(CardColor.BLACK))
-                || (colors.contains(CardColor.BLUE) && colors.contains(CardColor.RED))
-                || (colors.contains(CardColor.BLACK) && colors.contains(CardColor.GREEN))
-                || (colors.contains(CardColor.RED) && colors.contains(CardColor.WHITE))
-                || (colors.contains(CardColor.GREEN) && colors.contains(CardColor.BLUE));
-    }
-
-    private boolean hasProtectionFromMonocoloredEffects(Iterable<CardEffect> effects) {
-        for (CardEffect effect : effects) {
-            if (effect instanceof ProtectionGrantingEffect protection
-                    && protection.protectionFromMonocolored()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Returns {@code true} if the target permanent has protection from any of the source
-     * permanent's subtypes as the layers leave them, every creature type for a changeling whose types nothing
-     * replaced or removed.
-     */
-    public boolean hasProtectionFromSourceSubtypes(GameData gameData, Permanent target, Permanent source) {
-        if (target == null) {
-            return false;
-        }
-        Set<CardSubtype> protectedSubtypes = EnumSet.noneOf(CardSubtype.class);
-        Set<CardSubtype> creatureOnlySubtypes = EnumSet.noneOf(CardSubtype.class);
-        // CR 708.2: a face-down permanent has no abilities, so its printed protection does not apply.
-        if (!target.isFaceDown() && !hasLostPrintedProtection(gameData, target)) {
-            for (CardEffect effect : asTextChanged(gameData, target, target.getCard().getStaticEffects())) {
-                collectProtectedSubtypes(effect, protectedSubtypes, creatureOnlySubtypes);
-            }
-        }
-        // Subtype protection granted by another permanent's static effect (e.g. Riders of Gavony
-        // via GrantProtectionFromChosenTypeToOwnCreaturesEffect).
-        for (CardEffect effect : computeStaticBonus(gameData, target).grantedEffects()) {
-            collectProtectedSubtypes(effect, protectedSubtypes, creatureOnlySubtypes);
-        }
-        if (!creatureOnlySubtypes.isEmpty() && isCreature(gameData, source)) {
-            protectedSubtypes.addAll(creatureOnlySubtypes);
-        }
-        if (protectedSubtypes.isEmpty()) return false;
-        // CR 708.2a: a face-down permanent has no printed subtypes, only those its face-down effect lists and those
-        // effects give it, which the layered subtypes are.
-        for (CardSubtype subtype : getEffectiveSubtypes(gameData, source)) {
-            if (protectedSubtypes.contains(subtype)) return true;
-        }
-        return false;
-    }
-
-    /**
-     * Returns {@code true} if the target permanent has protection from any of the source card's
-     * subtypes. Used for sources with no battlefield permanent (a dead Zombie's death trigger, a spell
-     * on the stack). Unlike the card-only overload, this also sees subtype protection granted by
-     * another permanent's static effect (e.g. Diregraf Escort's pair grant). A card that is a permanent now is judged
-     * as that permanent.
-     */
-    public boolean hasProtectionFromSourceSubtypes(GameData gameData, Permanent target, Card sourceCard) {
-        if (target == null) {
-            return false;
-        }
-        Permanent sourcePermanent = sourceCard == null ? null : findPermanentByCardId(gameData, sourceCard.getId());
-        if (sourcePermanent != null) {
-            return hasProtectionFromSourceSubtypes(gameData, target, sourcePermanent);
-        }
-        Set<CardSubtype> protectedSubtypes = EnumSet.noneOf(CardSubtype.class);
-        Set<CardSubtype> creatureOnlySubtypes = EnumSet.noneOf(CardSubtype.class);
-        // CR 708.2: a face-down permanent has no abilities, so its printed protection does not apply.
-        if (!target.isFaceDown() && !hasLostPrintedProtection(gameData, target)) {
-            for (CardEffect effect : asTextChanged(gameData, target, target.getCard().getStaticEffects())) {
-                collectProtectedSubtypes(effect, protectedSubtypes, creatureOnlySubtypes);
-            }
-        }
-        for (CardEffect effect : computeStaticBonus(gameData, target).grantedEffects()) {
-            collectProtectedSubtypes(effect, protectedSubtypes, creatureOnlySubtypes);
-        }
-        if (!creatureOnlySubtypes.isEmpty()
-                && cardTypesOfSource(gameData, sourceCard).contains(CardType.CREATURE)) {
-            protectedSubtypes.addAll(creatureOnlySubtypes);
-        }
-        if (protectedSubtypes.isEmpty()) return false;
-        return !Collections.disjoint(protectedSubtypes, getCardSubtypes(sourceCard, gameData, sourceCard.getOwnerId()));
-    }
-
-    /**
-     * Splits one effect's subtype protection into the unconditional set and the
-     * "…creatures only" set, so a "protection from [type] creatures" grant (Riders of Gavony)
-     * does not also stop a noncreature source that merely carries the type.
-     */
-    private void collectProtectedSubtypes(CardEffect effect, Set<CardSubtype> unconditional,
-                                          Set<CardSubtype> creatureSourcesOnly) {
-        if (effect instanceof ProtectionGrantingEffect protection) {
-            if (protection.subtypeProtectionRequiresCreatureSource()) {
-                creatureSourcesOnly.addAll(protection.protectionFromSubtypes());
-            } else {
-                unconditional.addAll(protection.protectionFromSubtypes());
-            }
-        }
-    }
-
-    /**
-     * Returns {@code true} if the target permanent has protection from a mana-value threshold
-     * and the source's mana value meets it (e.g. Mistmeadow Skulk or Reaver Titan).
-     */
-    private boolean hasProtectionFromSourceManaValue(GameData gameData, Permanent target, Card sourceCard) {
-        if (target == null || sourceCard == null) {
-            return false;
-        }
-        int sourceManaValue = spellAwareManaValue(gameData, sourceCard);
-        Integer chosenNumber = target.getChosenNumber();
-        var chosenParity = target.getChosenManaValueParity();
-        if (!computeStaticBonus(gameData, target).losesAllAbilities() && !hasLostPrintedProtection(gameData, target)
-                && hasProtectionFromSourceManaValue(
-                target.getCard().getStaticEffects(), sourceManaValue, chosenNumber, chosenParity)) {
-            return true;
-        }
-        return hasProtectionFromSourceManaValue(
-                computeStaticBonus(gameData, target).grantedEffects(), sourceManaValue, chosenNumber, chosenParity);
-    }
-
     /** A spell being cast, with the value of X it announced: the mana value its targets are checked against. */
     private record AnnouncedSpellX(UUID cardId, int xValue) {}
 
@@ -8949,7 +6430,7 @@ public class GameQueryService {
      * mana value (CR 202.3e), and a spell on the stack has its mana value there
      * ({@link GameData#spellManaValueOf(StackEntry)}).
      */
-    private int spellAwareManaValue(GameData gameData, Card sourceCard) {
+    int spellAwareManaValue(GameData gameData, Card sourceCard) {
         AnnouncedSpellX announced = ANNOUNCED_SPELL_X.get();
         if (announced != null && announced.cardId().equals(sourceCard.getId())) {
             return gameData.spellManaValueOf(sourceCard, announced.xValue());
@@ -8963,298 +6444,12 @@ public class GameQueryService {
         return gameData.manaValueOf(sourceCard);
     }
 
-    private boolean hasProtectionFromSourceManaValue(Iterable<CardEffect> effects, int sourceManaValue,
-                                                      Integer chosenNumber, ManaValueParity chosenParity) {
-        for (CardEffect effect : effects) {
-            if (effect instanceof ProtectionGrantingEffect protection) {
-                ManaValueParity parity = protection.protectionFromFixedManaValueParity() != null
-                        ? protection.protectionFromFixedManaValueParity() : chosenParity;
-                if (protection.protectionFromManaValueParity()
-                        && parity != null
-                        && parity.matches(sourceManaValue)) {
-                    return true;
-                }
-                if (protection.protectionFromManaValueAtLeast().isPresent()
-                        && sourceManaValue >= protection.protectionFromManaValueAtLeast().getAsInt()) {
-                    return true;
-                }
-                if (protection.protectionFromManaValueAtMost().isPresent()
-                        && sourceManaValue <= protection.protectionFromManaValueAtMost().getAsInt()) {
-                    return true;
-                }
-                Integer number = protection.protectionFromManaValuesOtherThanFixed() != null
-                        ? protection.protectionFromManaValuesOtherThanFixed() : chosenNumber;
-                if (number != null && protection.protectionFromManaValuesOtherThanChosen().contains(number)
-                        && sourceManaValue != number) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Returns {@code true} if the target permanent has protection from the source permanent,
-     * checking color-based, card-type-based, subtype-based, and matching-permanent protection.
-     */
-    public boolean hasProtectionFromSource(GameData gameData, Permanent target, Permanent source) {
-        return hasProtectionFromSource(gameData, target, source, getEffectiveColors(gameData, source));
-    }
-
-    /**
-     * Whether {@code target} has protection from {@code aura} apart from the protection the permanents
-     * {@code exemptGrantorIds} give it, whose text says it doesn't remove the Aura (CR 702.16n).
-     */
-    public boolean hasProtectionFromAuraIgnoringGrantsOf(GameData gameData, Permanent target, Permanent aura,
-                                                         Set<UUID> exemptGrantorIds) {
-        Set<CardColor> sourceColors = getEffectiveColors(gameData, aura);
-        LayerSystemService.Pass pass = layerSystemService.beginPassWithoutProtectionFrom(gameData, exemptGrantorIds);
-        try {
-            return hasProtectionFromSource(gameData, target, aura, sourceColors);
-        } finally {
-            layerSystemService.endPass(pass);
-        }
-    }
-
-    /**
-     * Variant taking the source's precomputed effective colors, for sweeps that already
-     * snapshotted them (see {@code BlockLegalityContext} in {@code service.combat.block}).
-     */
-    public boolean hasProtectionFromSource(GameData gameData, Permanent target, Permanent source,
-                                           Set<CardColor> sourceColors) {
-        return hasProtectionFromSource(gameData, target, source, sourceColors, null);
-    }
-
-    /**
-     * As {@link #hasProtectionFromSource(GameData, Permanent, Permanent, Set)}, for a source that may have left the
-     * battlefield, judged as it last existed there: its controller is {@code lastControllerId} then.
-     */
-    public boolean hasProtectionFromSource(GameData gameData, Permanent target, Permanent source,
-                                           Set<CardColor> sourceColors, UUID lastControllerId) {
-        return target != null && withQueryScope(gameData, () -> hasProtectionFromSourceInScope(
-                gameData, target, source, sourceColors, lastControllerId));
-    }
-
-    private boolean hasProtectionFromSourceInScope(GameData gameData, Permanent target, Permanent source,
-                                                   Set<CardColor> sourceColors, UUID lastControllerId) {
-        UUID currentControllerId = findPermanentController(gameData, source.getId());
-        UUID sourceControllerId = currentControllerId != null ? currentControllerId : lastControllerId;
-        if (hasProtectionFromOpponents(gameData, target, sourceControllerId)) {
-            return true;
-        }
-        // Layer-5 aware: protection applies if the source has ANY protected color.
-        for (CardColor sourceColor : sourceColors) {
-            if (hasProtectionFrom(gameData, target, sourceColor)) {
-                return true;
-            }
-        }
-        return (sourceColors.isEmpty() && hasProtectionFromColorless(gameData, target))
-                || hasProtectionFromEnemyColoredMulticolored(gameData, target, sourceColors)
-                || hasProtectionFromMonocolored(gameData, target, sourceColors)
-                || hasProtectionFromSourceCardTypes(gameData, target, source)
-                || hasProtectionFromSourceSubtypes(gameData, target, source)
-                || hasProtectionFromModifiedCreatures(gameData, target, source)
-                || hasProtectionFromSourceManaValue(gameData, target, source.getCard())
-                || hasProtectionFromMatchingPermanent(gameData, target, source, sourceControllerId);
-    }
-
-    /**
-     * Protection from permanents matching a predicate (Ronom Hulk, Tsabo Tavoc, Harbinger of Spring) against a source
-     * on the battlefield, judged as it is now, or one that left it, with the controller it had.
-     */
-    private boolean hasProtectionFromMatchingPermanent(GameData gameData, Permanent target, Permanent source,
-                                                       UUID sourceControllerId) {
-        if (source == null) {
-            return false;
-        }
-        FilterContext context = FilterContext.of(gameData)
-                .withSourceControllerId(findPermanentController(gameData, target.getId()));
-        return matchingPermanentProtections(gameData, target, sourceControllerId).stream().anyMatch(protection ->
-                predicateEvaluationService.matchesPermanentPredicate(source, protection.predicate(), context));
-    }
-
-    /**
-     * Protection from permanents matching a predicate against a source given as its card: the permanent it is, when it
-     * is on the battlefield; otherwise (a spell, the card an ability comes from in a hand or graveyard) the card as it
-     * is now, for a quality of card types, subtypes and supertypes only (CR 702.16a,
-     * {@link ProtectionFromPermanentsMatchingEffect#offBattlefieldQuality()}).
-     */
-    private boolean hasProtectionFromMatchingSource(GameData gameData, Permanent target, Card sourceCard,
-                                                    UUID sourceControllerId) {
-        if (target == null || sourceCard == null) {
-            return false;
-        }
-        Permanent onBattlefield = findPermanentByCardId(gameData, sourceCard.getId());
-        if (onBattlefield != null) {
-            return hasProtectionFromMatchingPermanent(gameData, target, onBattlefield,
-                    findPermanentController(gameData, onBattlefield.getId()));
-        }
-        for (ProtectionFromPermanentsMatchingEffect protection
-                : matchingPermanentProtections(gameData, target, sourceControllerId)) {
-            CardPredicate quality = protection.offBattlefieldQuality();
-            if (quality != null && predicateEvaluationService.matchesCardPredicate(
-                    sourceCard, quality, null, gameData, sourceCard.getOwnerId())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * The target's protections from permanents matching a predicate: its own, unless it lost them, and those an effect
-     * granted it that the layers left it (Spare from Evil, Concerted Effort). One from what its controller's opponents
-     * control is left out for a source {@code sourceControllerId} controls when that is nobody or no opponent.
-     */
-    private List<ProtectionFromPermanentsMatchingEffect> matchingPermanentProtections(GameData gameData,
-                                                                                     Permanent target,
-                                                                                     UUID sourceControllerId) {
-        List<CardEffect> effects = new ArrayList<>(computeStaticBonus(gameData, target).grantedEffects());
-        if (!target.isFaceDown() && !gameData.losesAllAbilitiesByEffect(target)
-                && !computeStaticBonus(gameData, target).losesAllAbilities()
-                && !hasLostPrintedProtection(gameData, target)) {
-            effects.addAll(getActiveStaticEffects(gameData, target));
-        }
-        List<ProtectionFromPermanentsMatchingEffect> protections = new ArrayList<>();
-        for (CardEffect effect : effects) {
-            if (effect instanceof ProtectionFromPermanentsMatchingEffect protection
-                    && (!protection.opponentsOnly() || sourceControllerId != null
-                    && !sourceControllerId.equals(findPermanentController(gameData, target.getId())))) {
-                protections.add(protection);
-            }
-        }
-        return protections;
-    }
-
-    private boolean hasProtectionFromModifiedCreatures(GameData gameData, Permanent target, Permanent source) {
-        if (!isCreature(gameData, source) || !hasPowerToughnessOrAbilitiesDifferentFromPrinted(gameData, source)) {
-            return false;
-        }
-        return hasProtectionFromModifiedCreatures(printedProtectionEffects(gameData, target))
-                || hasProtectionFromModifiedCreatures(computeStaticBonus(gameData, target).grantedEffects());
-    }
-
-    /**
-     * Louvaq's definition of a modified creature: its power, toughness, or abilities differ from
-     * the printed ones. Counters that change none of those do not count.
-     */
-    private boolean hasPowerToughnessOrAbilitiesDifferentFromPrinted(GameData gameData, Permanent permanent) {
-        Card card = permanent.getCard();
-        if (card.getPower() != null && getEffectivePower(gameData, permanent) != card.getPower()) {
-            return true;
-        }
-        if (card.getToughness() != null && getEffectiveToughness(gameData, permanent) != card.getToughness()) {
-            return true;
-        }
-        StaticBonus bonus = computeStaticBonus(gameData, permanent);
-        if (bonus.losesAllAbilities() || gameData.losesAllAbilitiesByEffect(permanent)
-                || !bonus.removedKeywords().isEmpty()
-                || !bonus.grantedEffects().isEmpty() || !bonus.grantedActivatedAbilities().isEmpty()) {
-            return true;
-        }
-        return !card.getKeywords().containsAll(bonus.keywords());
-    }
-
-    private boolean hasProtectionFromModifiedCreatures(Iterable<CardEffect> effects) {
-        for (CardEffect effect : effects) {
-            if (effect instanceof ProtectionGrantingEffect protection
-                    && protection.protectionFromModifiedCreatures()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /**
      * Returns {@code true} if the target permanent has protection from the source card
      * (a spell on the stack), checking color-based, card-type-based, subtype-based,
      * and matching-permanent protection.
      */
-    /**
-     * Damage-path variant of {@link #hasProtectionFromSource(GameData, Permanent, Permanent)}: the
-     * source's colours are first passed through {@link #getDamageSourceColors} so a Ghostly Flame
-     * effect can make it a colourless source of damage. Non-colour protection is unaffected.
-     */
-    public boolean hasProtectionFromDamageSource(GameData gameData, Permanent target, Permanent source) {
-        return hasProtectionFromSource(gameData, target, source,
-                getDamageSourceColors(gameData, getEffectiveColors(gameData, source)));
-    }
-
-    public boolean hasProtectionFromDamageSource(GameData gameData, Permanent target, Card sourceCard,
-                                                 UUID sourceControllerId) {
-        if (target == null) {
-            return false;
-        }
-        UUID protectionSourcePlayerId = sourceControllerId != null
-                ? sourceControllerId
-                : sourceCard.getOwnerId();
-        Set<CardColor> sourceColors = getDamageSourceColors(
-                gameData, getEffectiveCardColors(gameData, sourceCard));
-        return hasProtectionFromOpponents(gameData, target, protectionSourcePlayerId)
-                || sourceColors.stream().anyMatch(color -> hasProtectionFrom(gameData, target, color))
-                || (sourceColors.isEmpty() && hasProtectionFromColorless(gameData, target))
-                || hasProtectionFromEnemyColoredMulticolored(gameData, target, sourceColors)
-                || hasProtectionFromMonocolored(gameData, target, sourceColors)
-                // A spell Ghostly Flame makes a colorless damage source isn't a colored spell for damage.
-                || (!sourceColors.isEmpty() && isSpellOnStack(gameData, sourceCard)
-                && hasProtectionFromColoredSpells(gameData, target))
-                || hasProtectionFromSourceCardTypes(gameData, target, sourceCard, protectionSourcePlayerId)
-                || hasProtectionFromSourceSubtypes(gameData, target, sourceCard)
-                || hasProtectionFromSourceManaValue(gameData, target, sourceCard);
-    }
-
-    public boolean hasProtectionFromSource(GameData gameData, Permanent target, Card sourceCard,
-                                           UUID sourceControllerId) {
-        return target != null && withQueryScope(gameData,
-                () -> hasProtectionFromSourceInScope(gameData, target, sourceCard, sourceControllerId));
-    }
-
-    private boolean hasProtectionFromSourceInScope(GameData gameData, Permanent target, Card sourceCard,
-                                                   UUID sourceControllerId) {
-        UUID protectionSourcePlayerId = sourceControllerId != null
-                ? sourceControllerId
-                : sourceCard.getOwnerId();
-        Set<CardColor> sourceColors = getEffectiveCardColors(gameData, sourceCard);
-        return hasProtectionFromOpponents(gameData, target, protectionSourcePlayerId)
-                || sourceColors.stream().anyMatch(color -> hasProtectionFrom(gameData, target, color))
-                || (sourceColors.isEmpty() && hasProtectionFromColorless(gameData, target))
-                || hasProtectionFromEnemyColoredMulticolored(gameData, target, sourceColors)
-                || hasProtectionFromMonocolored(gameData, target, sourceColors)
-                || hasProtectionFromColoredSpellSource(gameData, target, sourceCard)
-                || hasProtectionFromSourceCardTypes(gameData, target, sourceCard, protectionSourcePlayerId)
-                || hasProtectionFromSourceSubtypes(gameData, target, sourceCard)
-                || hasProtectionFromSourceManaValue(gameData, target, sourceCard);
-    }
-
-    public boolean hasProtectionFromColoredSpellSource(GameData gameData, Permanent target, Card sourceCard) {
-        if (target == null) {
-            return false;
-        }
-        if (sourceCard == null || !isSpellOnStack(gameData, sourceCard)
-                || getEffectiveCardColors(gameData, sourceCard).isEmpty()) {
-            return false;
-        }
-        return hasProtectionFromColoredSpells(gameData, target);
-    }
-
-    public boolean hasProtectionFromColoredSpells(GameData gameData, Permanent target) {
-        if (target == null) {
-            return false;
-        }
-        return hasProtectionFromColoredSpellEffect(printedProtectionEffects(gameData, target))
-                || hasProtectionFromColoredSpellEffect(computeStaticBonus(gameData, target).grantedEffects());
-    }
-
-    private boolean hasProtectionFromColoredSpellEffect(Iterable<CardEffect> effects) {
-        for (CardEffect effect : effects) {
-            if (effect instanceof ProtectionGrantingEffect protection
-                    && protection.protectionFromColoredSpells()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean isSpellOnStack(GameData gameData, Card sourceCard) {
+    boolean isSpellOnStack(GameData gameData, Card sourceCard) {
         return gameData.stack.stream().anyMatch(entry -> entry.getCard() != null
                 && entry.getCard().getId().equals(sourceCard.getId())
                 && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
@@ -9411,13 +6606,13 @@ public class GameQueryService {
         if (entry.hasKeyword(Keyword.SPLIT_SECOND)) {
             return true;
         }
-        return entry.isArtifactManaSplitSecond() && playerControlsStaticEffect(gameData,
+        return entry.isArtifactManaSplitSecond() && playerHasStaticEffect(gameData,
                 entry.getControllerId(), GrantSplitSecondToControllerSpellsUsingArtifactManaEffect.class);
     }
 
     /** Returns whether a spell cast using artifact-produced mana should have split second. */
     public boolean hasArtifactManaSplitSecond(GameData gameData, UUID playerId, UUID spellCardId) {
-        if (!playerControlsStaticEffect(gameData, playerId,
+        if (!playerHasStaticEffect(gameData, playerId,
                 GrantSplitSecondToControllerSpellsUsingArtifactManaEffect.class)) {
             return false;
         }
@@ -9429,7 +6624,7 @@ public class GameQueryService {
      * (e.g. Everlasting Torment), making every damage source deal creature damage as -1/-1 counters.
      */
     private boolean allDamageDealtWithWither(GameData gameData) {
-        return anyBattlefieldHasStaticEffect(gameData, AllDamageDealtWithWitherEffect.class);
+        return anyStaticEffect(gameData, AllDamageDealtWithWitherEffect.class);
     }
 
     /**
@@ -9455,34 +6650,14 @@ public class GameQueryService {
                 || sourceControllerId.equals(targetCreatureControllerId)) {
             return false;
         }
-        return playerControlsStaticEffect(gameData, sourceControllerId,
+        return playerHasStaticEffect(gameData, sourceControllerId,
                 NoncombatDamageToOpponentCreaturesAsMinusCountersEffect.class);
-    }
-
-    /** Whether {@code playerId} controls a permanent carrying the given STATIC-slot effect. */
-    private boolean playerControlsStaticEffect(GameData gameData, UUID playerId, Class<? extends CardEffect> effectType) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return false;
-        }
-        return battlefield.stream()
-                .anyMatch(p -> !p.isFaceDown() && printsStaticEffect(gameData, p, effectType)
-                        && !hasLostAllAbilities(gameData, p));
     }
 
     /** Returns the number of STATIC-slot effects of the given type controlled by a player. */
     public int countPlayerControlledStaticEffects(GameData gameData, UUID playerId,
                                                    Class<? extends CardEffect> effectType) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return 0;
-        }
-        return (int) battlefield.stream()
-                .filter(permanent -> !permanent.isFaceDown())
-                .filter(permanent -> !hasLostAllAbilities(gameData, permanent))
-                .flatMap(permanent -> permanent.getCard().getStaticEffects().stream())
-                .filter(effectType::isInstance)
-                .count();
+        return staticAbilitiesInForce.controlledBy(gameData, playerId, effectType).size();
     }
 
     /** Returns the number of The Valeyard effects affecting an opponent's villainous choice. */
@@ -9508,15 +6683,15 @@ public class GameQueryService {
      * or can't have hexproof (CR 702.11e, 113.11), and those granted to it that the layered pass left it.
      */
     public List<TargetingRestrictionEffect> hexproofVariants(GameData gameData, Permanent permanent) {
-        List<CardEffect> own = getActiveStaticEffects(gameData, permanent).stream()
+        List<TargetingRestrictionEffect> own = staticAbilitiesInForce.ownOf(gameData, permanent,
+                        findPermanentController(gameData, permanent.getId()), TargetingRestrictionEffect.class).stream()
                 .filter(CharacteristicState::isHexproofVariant)
                 .toList();
         if (!own.isEmpty() && hasLostPrintedHexproof(gameData, permanent)) {
             own = List.of();
         }
-        return Stream.concat(own.stream(), computeStaticBonus(gameData, permanent).grantedEffects().stream()
-                        .filter(CharacteristicState::isHexproofVariant))
-                .map(TargetingRestrictionEffect.class::cast)
+        return Stream.concat(own.stream(), staticAbilitiesInForce.grantedTo(gameData, permanent,
+                        TargetingRestrictionEffect.class).stream().filter(CharacteristicState::isHexproofVariant))
                 .toList();
     }
 
@@ -9566,8 +6741,8 @@ public class GameQueryService {
      */
     public boolean cantBeEnchantedByOtherAurasRemovingExisting(GameData gameData, Permanent target,
                                                                UUID attachedAuraCardId) {
-        List<CardEffect> effects = new ArrayList<>(getActiveStaticEffects(gameData, target));
-        effects.addAll(getGrantedEffects(gameData, target));
+        List<CardEffect> effects = new ArrayList<>(staticAbilitiesInForce.of(gameData, target,
+                CantBeEnchantedByOtherAurasEffect.class));
         effects.addAll(restrictionsFromOtherAttachments(gameData, target, attachedAuraCardId));
         return effects.stream().anyMatch(effect -> effect instanceof CantBeEnchantedByOtherAurasEffect restriction
                 && !restriction.auraSpellsOnly() && !restriction.keepsExistingAuras());
@@ -9575,8 +6750,8 @@ public class GameQueryService {
 
     private boolean hasAuraAttachmentRestriction(GameData gameData, Permanent target, boolean auraSpell,
                                                  UUID auraCardId) {
-        List<CardEffect> effects = new ArrayList<>(getActiveStaticEffects(gameData, target));
-        effects.addAll(getGrantedEffects(gameData, target));
+        List<CardEffect> effects = new ArrayList<>(staticAbilitiesInForce.of(gameData, target,
+                CantBeEnchantedByOtherAurasEffect.class));
         effects.addAll(restrictionsFromOtherAttachments(gameData, target, auraCardId));
         return effects.stream().anyMatch(effect -> effect instanceof CantBeEnchantedByOtherAurasEffect restriction
                 && (auraSpell || !restriction.auraSpellsOnly()));
@@ -9593,9 +6768,7 @@ public class GameQueryService {
 
     /** Returns whether another player is prevented from gaining control of the permanent. */
     public boolean cantBeControlledByOtherPlayers(GameData gameData, Permanent target) {
-        return target.getCard().getStaticEffects().stream()
-                .anyMatch(CantBeControlledByOtherPlayersEffect.class::isInstance)
-                || hasGrantedEffect(gameData, target, CantBeControlledByOtherPlayersEffect.class);
+        return hasStaticEffect(gameData, target, CantBeControlledByOtherPlayersEffect.class);
     }
 
     /**
@@ -9603,14 +6776,7 @@ public class GameQueryService {
      * static effects or from effects granted by other permanents.
      */
     public boolean cantBeEquipped(GameData gameData, Permanent target) {
-        if (!hasLostAllAbilities(gameData, target)) {
-            for (CardEffect effect : target.getCard().getStaticEffects()) {
-                if (effect instanceof CantBeEquippedEffect) {
-                    return true;
-                }
-            }
-        }
-        return hasGrantedEffect(gameData, target, CantBeEquippedEffect.class);
+        return hasStaticEffect(gameData, target, CantBeEquippedEffect.class);
     }
 
     /** Whether the permanent has hexproof or any "hexproof from [quality]" ability (CR 702.11e). */
@@ -9647,21 +6813,7 @@ public class GameQueryService {
      * exile and a free play (Guile). A spell exiled this way was not countered.
      */
     public boolean controlsCounterExileReplacement(GameData gameData, UUID controllerId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) {
-            return false;
-        }
-        for (Permanent permanent : battlefield) {
-            if (hasLostAllAbilities(gameData, permanent)) {
-                continue;
-            }
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof ReplaceControlledCounterWithExileAndPlayEffect) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return playerHasStaticEffect(gameData, controllerId, ReplaceControlledCounterWithExileAndPlayEffect.class);
     }
 
     /** The colors of spells that can't counter {@code spellControllerId}'s spells this turn (Autumn's Veil). */
@@ -9704,7 +6856,7 @@ public class GameQueryService {
      */
     public boolean playerHasShroud(GameData gameData, UUID playerId) {
         return playerHasTemporaryKeyword(gameData, playerId, Keyword.SHROUD)
-                || playerBattlefieldGrantsControllerKeyword(gameData, playerId, Keyword.SHROUD);
+                || staticAbilityGrantsPlayerKeyword(gameData, playerId, Keyword.SHROUD);
     }
 
     /**
@@ -9728,23 +6880,18 @@ public class GameQueryService {
      */
     public boolean playerHasHexproof(GameData gameData, UUID playerId) {
         return playerHasTemporaryKeyword(gameData, playerId, Keyword.HEXPROOF)
-                || playerBattlefieldGrantsControllerKeyword(gameData, playerId, Keyword.HEXPROOF);
+                || staticAbilityGrantsPlayerKeyword(gameData, playerId, Keyword.HEXPROOF);
     }
 
     /** Returns whether the player currently has flying, including Sarah's Wings' temporary grant. */
     public boolean playerHasFlying(GameData gameData, UUID playerId) {
         return playerHasTemporaryKeyword(gameData, playerId, Keyword.FLYING)
-                || playerBattlefieldGrantsControllerKeyword(gameData, playerId, Keyword.FLYING);
+                || staticAbilityGrantsPlayerKeyword(gameData, playerId, Keyword.FLYING);
     }
 
     /** Returns whether an opposing permanent currently limits this player's dungeon ventures. */
     public boolean playerHasDungeonVentureRestriction(GameData gameData, UUID playerId) {
-        return gameData.playerBattlefields.entrySet().stream()
-                .filter(entry -> !entry.getKey().equals(playerId))
-                .flatMap(entry -> entry.getValue().stream())
-                .filter(permanent -> !permanent.isFaceDown() && !hasLostPrintedAbilities(gameData, permanent))
-                .anyMatch(permanent -> permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(OpponentsCantVentureIntoDungeonMoreThanOnceEachTurnEffect.class::isInstance));
+        return opponentHasStaticEffect(gameData, playerId, OpponentsCantVentureIntoDungeonMoreThanOnceEachTurnEffect.class);
     }
 
     /**
@@ -9765,199 +6912,11 @@ public class GameQueryService {
     }
 
     /**
-     * What a player's protection is judged against (CR 702.16b, 702.16c, 702.16e): a spell, the source of an ability,
-     * an Aura, or a source of damage.
-     *
-     * @param card         the object's card: its name, and its card types when it isn't a permanent
-     * @param permanent    the object while it is a permanent (its layered card types; face down it has no name), else
-     *                     {@code null}
-     * @param controllerId the object's controller, or {@code null} when it has none (a card in a graveyard)
-     * @param colors       the object's colors as the caller judges them: a spell's, an Aura's, or a damage source's
-     *                     after Ghostly Flame
-     */
-    public record ProtectionSource(Card card, Permanent permanent, UUID controllerId, Set<CardColor> colors) {
-
-        public ProtectionSource {
-            colors = colors == null ? Set.of() : Set.copyOf(colors);
-        }
-    }
-
-    /**
-     * The quality {@code playerId} has protection from that {@code source} has, as text ("everything", "red", the
-     * name), or {@code null} when no protection of the player covers it. The one reader of a player's protection, asked
-     * by targeting, Aura attachment and damage prevention (CR 702.16b, 702.16c, 702.16e). It reads protection from
-     * everything ({@link #playerHasProtectionFromEverything}), from players ({@link #playerHasProtectionFromOpponents}:
-     * the source's controller, or its owner when no player controls it, CR 702.16k), from colors
-     * ({@link #playerHasProtectionFromColor}), from the chosen card type (Serra's Emissary) and from the chosen card
-     * name ({@link PlayerHasProtectionEffect}, Runed Halo); printed statics, granted ones and copies floated on the
-     * player alike.
-     */
-    public String playerProtectionFrom(GameData gameData, UUID playerId, ProtectionSource source) {
-        if (gameData == null || playerId == null || source == null) {
-            return null;
-        }
-        if (playerHasProtectionFromEverything(gameData, playerId)) {
-            return "everything";
-        }
-        UUID sourcePlayerId = source.controllerId() != null ? source.controllerId()
-                : source.card() != null ? gameData.ownerOf(source.card()) : null;
-        if (playerHasProtectionFromOpponents(gameData, playerId, sourcePlayerId)) {
-            return source.controllerId() != null ? "the source's controller" : "the source's owner";
-        }
-        for (CardColor color : source.colors()) {
-            if (playerHasProtectionFromColor(gameData, playerId, color)) {
-                return color.name().toLowerCase();
-            }
-        }
-        if (playerHasProtectionFromChosenCardType(gameData, playerId, source.card(), source.permanent())) {
-            return "the source's card type";
-        }
-        if (playerHasProtectionFromChosenName(gameData, playerId, source)) {
-            return source.card().getName();
-        }
-        return null;
-    }
-
-    /**
-     * Returns {@code true} if the player has protection from the given color until end of turn
-     * (e.g. Faith's Shield fateful hour, Seht's Tiger). One facet of {@link #playerProtectionFrom}, which the rules
-     * paths ask.
-     */
-    public boolean playerHasProtectionFromColor(GameData gameData, UUID playerId, CardColor color) {
-        if (color == null) {
-            return false;
-        }
-        for (CardEffect effect : gameData.floatingPlayerEffects(playerId, ProtectionFromColorsEffect.class)) {
-            if (((ProtectionFromColorsEffect) effect).colors().contains(color)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Returns whether the player has protection from every source until their next turn (CR 702.16j). One facet of
-     * {@link #playerProtectionFrom}, which the rules paths ask.
-     */
-    public boolean playerHasProtectionFromEverything(GameData gameData, UUID playerId) {
-        return hasFloatedPlayerProtection(gameData, playerId, PlayerHasProtectionEffect.Quality.EVERYTHING);
-    }
-
-    /**
-     * Returns whether the player has protection from {@code sourcePlayerId} (the source's controller, or its owner when
-     * no player controls it, CR 702.16k): a {@link ProtectionFromPlayersEffect} floated on them
-     * ({@code GrantProtectionFromPlayerEffect}) naming that player, or, for an opponent, a
-     * {@link PlayerHasProtectionEffect} from each opponent: an active static ability of a permanent they control (none
-     * of a face-down or ability-less one's, nor one an effect removed, CR 613.1f), one granted to it, or one floated on
-     * them. One facet of {@link #playerProtectionFrom}, which the rules paths ask.
-     */
-    public boolean playerHasProtectionFromOpponents(GameData gameData, UUID playerId, UUID sourcePlayerId) {
-        if (playerId == null || sourcePlayerId == null) {
-            return false;
-        }
-        for (CardEffect effect : gameData.floatingPlayerEffects(playerId, ProtectionFromPlayersEffect.class)) {
-            if (((ProtectionFromPlayersEffect) effect).playerIds().contains(sourcePlayerId)) {
-                return true;
-            }
-        }
-        return !playerId.equals(sourcePlayerId)
-                && (hasFloatedPlayerProtection(gameData, playerId, PlayerHasProtectionEffect.Quality.EACH_OPPONENT)
-                || !playerProtectionPermanents(gameData, playerId, PlayerHasProtectionEffect.Quality.EACH_OPPONENT)
-                .isEmpty());
-    }
-
-    /**
-     * Whether the player has protection from the source's name: a {@link PlayerHasProtectionEffect} from the chosen
-     * name of a permanent they control whose chosen name is one of the source's names, either half of a split card
-     * included (CR 709.4a). A face-down source has no name (CR 708.2).
-     */
-    private boolean playerHasProtectionFromChosenName(GameData gameData, UUID playerId, ProtectionSource source) {
-        if (source.card() == null || source.permanent() != null && source.permanent().isFaceDown()) {
-            return false;
-        }
-        for (Permanent halo : playerProtectionPermanents(gameData, playerId,
-                PlayerHasProtectionEffect.Quality.CHOSEN_NAME)) {
-            if (cardHasChosenName(gameData, source.card(), halo.getChosenName())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** Whether a {@link PlayerHasProtectionEffect} of {@code quality} is floated on the player. */
-    private boolean hasFloatedPlayerProtection(GameData gameData, UUID playerId,
-                                               PlayerHasProtectionEffect.Quality quality) {
-        for (CardEffect effect : gameData.floatingPlayerEffects(playerId, PlayerHasProtectionEffect.class)) {
-            if (((PlayerHasProtectionEffect) effect).from() == quality) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * The permanents {@code playerId} controls that give them a {@link PlayerHasProtectionEffect} of {@code quality}:
-     * an active static ability (none of a face-down or ability-less permanent's, CR 708.2a) that no effect removed
-     * (CR 613.1f), or one an effect granted it that the layers left it.
-     */
-    private List<Permanent> playerProtectionPermanents(GameData gameData, UUID playerId,
-                                                       PlayerHasProtectionEffect.Quality quality) {
-        List<Permanent> found = new ArrayList<>();
-        for (var active : activeStaticEffects(gameData, playerId, PlayerHasProtectionEffect.class)) {
-            if (active.effect().from() == quality
-                    && !gameData.removesOwnStaticAbility(active.source().getId(), PlayerHasProtectionEffect.class)) {
-                found.add(active.source());
-            }
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield != null) {
-            for (Permanent permanent : battlefield) {
-                if (!found.contains(permanent) && computeStaticBonus(gameData, permanent).grantedEffects().stream()
-                        .anyMatch(effect -> effect instanceof PlayerHasProtectionEffect granted
-                                && granted.from() == quality)) {
-                    found.add(permanent);
-                }
-            }
-        }
-        return found;
-    }
-
-    /**
-     * Whether the player controls a permanent granting protection from the source's card type, based on that
-     * permanent's chosen card type (Serra's Emissary). The permanent's card types include those granted by the layer
-     * system, such as a creature's temporary animation.
-     */
-    private boolean playerHasProtectionFromChosenCardType(GameData gameData, UUID playerId,
-                                                          Card sourceCard, Permanent sourcePermanent) {
-        if (gameData == null || playerId == null || (sourceCard == null && sourcePermanent == null)) {
-            return false;
-        }
-        Set<CardType> sourceTypes = sourcePermanent != null
-                ? getEffectiveCardTypes(gameData, sourcePermanent)
-                : cardTypesOfSource(gameData, sourceCard);
-        if (sourceTypes.isEmpty()) {
-            return false;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return false;
-        }
-        for (Permanent permanent : battlefield) {
-            if (hasActiveStaticEffect(gameData, permanent,
-                    GrantProtectionFromChosenCardTypeToControllerAndOwnCreaturesEffect.class)
-                    && sourceTypes.contains(permanent.getChosenCardType())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * The card types of {@code card} as a source that is no permanent now, as protection judges it: a spell's with
      * those effects give it ({@link #getCardTypes}). A card in a graveyard is mostly the source of an ability it had
      * as a permanent, whose types it had there are not the ones the card has where it is, so its own are read.
      */
-    private Set<CardType> cardTypesOfSource(GameData gameData, Card card) {
+    Set<CardType> cardTypesOfSource(GameData gameData, Card card) {
         if (findGraveyardOwnerById(gameData, card.getId()) == null) {
             return getCardTypes(card, gameData, null);
         }
@@ -9975,156 +6934,25 @@ public class GameQueryService {
     }
 
     /**
-     * Benevolent Unicorn: total amount by which damage dealt by {@code entry} — a spell dealing
-     * damage as itself — is reduced by {@link ReduceSpellDamageEffect} permanents on any
-     * battlefield. Returns 0 for abilities and for combat damage. This is a replacement effect,
-     * so it is not gated on {@link #isDamagePreventable}.
-     */
-    public int getSpellDamageReduction(GameData gameData, StackEntry entry) {
-        if (entry == null) {
-            return 0;
-        }
-        StackEntryType type = entry.getEntryType();
-        if (type == StackEntryType.TRIGGERED_ABILITY || type == StackEntryType.ACTIVATED_ABILITY) {
-            return 0;
-        }
-        int[] total = {0};
-        gameData.forEachBattlefield((playerId, battlefield) -> {
-            for (Permanent p : battlefield) {
-                if (hasLostAllAbilities(gameData, p)) {
-                    continue;
-                }
-                for (CardEffect effect : p.getCard().getStaticEffects()) {
-                    if (effect instanceof ReduceSpellDamageEffect reduce) {
-                        total[0] += reduce.amount();
-                    }
-                }
-            }
-        });
-        return total[0];
-    }
-
-    /**
-     * Applies global damage replacement effects to one damage event. The amount is passed through
-     * each matching effect once, so a replacement can make the event too small for a later copy to
-     * apply.
-     */
-    public int applyDamageReplacementEffects(GameData gameData, int damage) {
-        return applyDamageReplacementEffects(gameData, null, null, damage);
-    }
-
-    /** Applies global damage replacements, including replacements restricted to a player recipient. */
-    public int applyDamageReplacementEffects(GameData gameData, StackEntry entry,
-                                             UUID recipientPlayerId, int damage) {
-        if (damage <= 0) {
-            return damage;
-        }
-        int[] result = {damage};
-        gameData.forEachBattlefield((controllerId, battlefield) -> {
-            for (Permanent permanent : battlefield) {
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                    if (effect instanceof HalveAllDamageEffect
-                            && !hasLostAllAbilities(gameData, permanent)
-                            && !gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass())) {
-                        result[0] /= 2;
-                    }
-                    if (recipientPlayerId != null && recipientPlayerId.equals(controllerId)
-                            && effect instanceof PlayerDamageReplacementEffect replacement
-                            && !hasLostAllAbilities(gameData, permanent)
-                            && !gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass())) {
-                        result[0] = replacement.replaceDamage(entry, result[0]);
-                    }
-                    if (effect instanceof ReplaceDamageAboveThresholdEffect replacement
-                            && !hasLostAllAbilities(gameData, permanent)
-                            && !gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass())
-                            && result[0] >= replacement.threshold()) {
-                        result[0] = replacement.replacementDamage();
-                    }
-                }
-            }
-        });
-        for (FloatingContinuousEffect floatingReplacement
-                : gameData.floatingEffectsOfTypes(ReplaceDamageAboveThresholdEffect.class)) {
-            var replacement = (ReplaceDamageAboveThresholdEffect) floatingReplacement.effect();
-            if (result[0] >= replacement.threshold()) {
-                result[0] = replacement.replacementDamage();
-            }
-        }
-        return result[0];
-    }
-
-    public int applyPlaneswalkerLoyaltyDamageReplacement(GameData gameData, Permanent target, int damage) {
-        return loyaltyDamageReplacementHandlerRegistry.apply(gameData, target, damage);
-    }
-
-    /** Applies Ojer Axonil's replacement to qualifying damage dealt to an opponent. */
-    public int applyOjerAxonilDamageReplacement(GameData gameData, int damage,
-                                                Set<CardColor> sourceColors,
-                                                UUID sourceControllerId, UUID recipientPlayerId) {
-        if (damage <= 0 || sourceControllerId == null || recipientPlayerId == null
-                || recipientPlayerId.equals(sourceControllerId)
-                || sourceColors == null || !sourceColors.contains(CardColor.RED)) {
-            return damage;
-        }
-        int[] result = {damage};
-        gameData.forEachBattlefield((controllerId, battlefield) -> {
-            if (!sourceControllerId.equals(controllerId)) {
-                return;
-            }
-            for (Permanent permanent : battlefield) {
-                if (gameData.losesAllAbilitiesByEffect(permanent)) {
-                    continue;
-                }
-                StaticBonus bonus = computeStaticBonus(gameData, permanent);
-                if (bonus.losesAllAbilities() || bonus.losesAllNonManaAbilities()) {
-                    continue;
-                }
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                    if (effect instanceof OjerAxonilDamageReplacementEffect
-                            && !gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass())) {
-                        int power = getEffectivePower(gameData, permanent);
-                        if (power > result[0]) {
-                            result[0] = power;
-                        }
-                    }
-                }
-            }
-        });
-        return result[0];
-    }
-
-    /**
      * Returns {@code true} if the player controls a permanent with
      * {@link AllowExtraLoyaltyActivationEffect}, or has it as a floating effect ("twice this turn", Urza Assembles the
      * Titans), allowing planeswalker loyalty abilities to be activated twice per turn instead of once (Oath of Teferi).
      */
     public boolean hasExtraLoyaltyActivation(GameData gameData, UUID playerId) {
         return gameData.hasFloatingEffectOnPlayer(playerId, AllowExtraLoyaltyActivationEffect.class)
-                || playerBattlefieldHasStaticEffect(gameData, playerId, AllowExtraLoyaltyActivationEffect.class);
+                || playerHasStaticEffect(gameData, playerId, AllowExtraLoyaltyActivationEffect.class);
     }
 
     public boolean hasExtraBoastActivation(GameData gameData, UUID playerId) {
         return java.util.Objects.equals(gameData.activePlayerId, playerId)
-                && playerBattlefieldHasStaticEffect(gameData, playerId, AllowExtraBoastActivationEffect.class);
+                && playerHasStaticEffect(gameData, playerId, AllowExtraBoastActivationEffect.class);
     }
 
     /** Returns the number of additional activations granted to power-up abilities by permanents
      * the player controls. */
     public int countExtraPowerUpActivations(GameData gameData, UUID playerId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return 0;
-        }
-        int count = 0;
-        for (Permanent permanent : battlefield) {
-            if (permanent.isFaceDown() || hasLostAllAbilities(gameData, permanent)) {
-                continue;
-            }
-            if (hasActiveStaticEffect(gameData, permanent, AllowExtraPowerUpActivationEffect.class)) {
-                count++;
-            }
-        }
-        return count;
+        return (int) staticAbilitiesInForce.controlledBy(gameData, playerId, AllowExtraPowerUpActivationEffect.class)
+                .stream().map(StaticAbilitiesInForce.InForce::permanent).distinct().count();
     }
 
     /**
@@ -10146,17 +6974,16 @@ public class GameQueryService {
         if (controllerId == null) {
             return false;
         }
-        Predicate<CardEffect> coversPermanent = effect ->
-                effect instanceof AllowLoyaltyActivationAtInstantSpeedEffect allow
-                        && (allow.filter() == null || predicateEvaluationService.matchesPermanentPredicate(
-                                gameData, permanent, allow.filter()));
-        return permanent.getCard().getStaticEffects().stream()
-                .map(effect -> staticEffectConditionResolver.resolve(
-                        gameData, permanent, controllerId, effect))
-                .anyMatch(AllowLoyaltyActivationAtInstantSpeedEffect.class::isInstance)
-                || playerEmblemHasActiveStaticEffect(gameData, controllerId, coversPermanent)
+        Predicate<AllowLoyaltyActivationAtInstantSpeedEffect> coversPermanent = allow -> allow.filter() == null
+                || predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, allow.filter());
+        // Its own ability is about itself, whatever filter it has.
+        return hasStaticEffect(gameData, permanent, AllowLoyaltyActivationAtInstantSpeedEffect.class)
+                || staticAbilitiesInForce.controlledBy(gameData, controllerId,
+                        AllowLoyaltyActivationAtInstantSpeedEffect.class).stream()
+                .anyMatch(active -> active.permanent() == null && coversPermanent.test(active.effect()))
                 || gameData.floatingEffectsOnPlayer(controllerId, AllowLoyaltyActivationAtInstantSpeedEffect.class)
-                        .stream().anyMatch(floating -> coversPermanent.test(floating.effect()));
+                        .stream().anyMatch(floating -> coversPermanent.test(
+                                (AllowLoyaltyActivationAtInstantSpeedEffect) floating.effect()));
     }
 
     /**
@@ -10168,7 +6995,7 @@ public class GameQueryService {
         return playerId.equals(gameData.activePlayerId)
                 && !ActivationHistory.activatedBy(gameData.turnHistory(), playerId,
                 ActivationHistory.ability(ActivatedAbility::isExhaustAbility))
-                && playerBattlefieldHasStaticEffect(gameData, playerId, AllowExtraExhaustActivationEffect.class);
+                && playerHasStaticEffect(gameData, playerId, AllowExtraExhaustActivationEffect.class);
     }
 
     /**
@@ -10179,12 +7006,12 @@ public class GameQueryService {
      */
     /** Whether abilities on the stack can't be countered (Spider-Punk's "Spells and abilities can't be countered"). */
     public boolean areAbilitiesUncounterable(GameData gameData) {
-        return anyBattlefieldHasStaticEffect(gameData, SpellsAndAbilitiesCantBeCounteredEffect.class);
+        return anyStaticEffect(gameData, SpellsAndAbilitiesCantBeCounteredEffect.class);
     }
 
     public boolean isUncounterable(GameData gameData, Card printedCard) {
         StackEntry spell = findStackEntryByCardId(gameData, printedCard.getId());
-        if (anyBattlefieldHasStaticEffect(gameData, SpellsAndAbilitiesCantBeCounteredEffect.class)) {
+        if (anyStaticEffect(gameData, SpellsAndAbilitiesCantBeCounteredEffect.class)) {
             return true;
         }
         boolean faceDown = spell != null && spell.isCastFaceDown();
@@ -10229,12 +7056,12 @@ public class GameQueryService {
             var effect = (ControllerSpellsCantBeCounteredEffect) floating.effect();
             return SubjectResolutionService.namesPlayer(null, floating.you(), controllerId, effect.players())
                     && matches.test(effect);
-        }) || activeStaticEffects(gameData, ControllerSpellsCantBeCounteredEffect.class).stream()
-                .anyMatch(active -> SubjectResolutionService.namesPlayer(active.source(), active.controllerId(),
+        }) || staticAbilitiesInForce.all(gameData, ControllerSpellsCantBeCounteredEffect.class).stream()
+                .anyMatch(active -> SubjectResolutionService.namesPlayer(active.permanent(), active.controllerId(),
                         controllerId, active.effect().players()) && matches.test(active.effect()));
     }
 
-    private boolean isSpellStackEntry(StackEntryType entryType) {
+    public boolean isSpellStackEntry(StackEntryType entryType) {
         return entryType == StackEntryType.CREATURE_SPELL
                 || entryType == StackEntryType.ENCHANTMENT_SPELL
                 || entryType == StackEntryType.SORCERY_SPELL
@@ -10259,485 +7086,11 @@ public class GameQueryService {
     }
 
     /**
-     * Whether an entering creature is prevented from causing triggered abilities to trigger by a
-     * {@link CreatureEnteringDontCauseTriggersEffect} naming every player's abilities whose types include creature
-     * (Torpor Orb, Doorkeeper Thrull).
-     */
-    public boolean areCreatureETBTriggersSuppressed(GameData gameData, Card enteringCard) {
-        if (!wouldEnterAsCreature(gameData, enteringCharacteristics(gameData, enteringCard))) {
-            return false;
-        }
-        return anyActiveTriggerSuppression(gameData, suppression ->
-                suppression.event() == CreatureEnteringDontCauseTriggersEffect.Event.ENTERING
-                        && suppression.appliesToEveryPlayersAbilities()
-                        && (suppression.types().isEmpty() || suppression.types().contains(CardType.CREATURE)));
-    }
-
-    /**
-     * The characteristics {@code enteringCard} has on the battlefield for an entry rule to judge: those its face-down
-     * status lists when it entered face down (CR 708.2), else the card's.
-     */
-    private static Card enteringCharacteristics(GameData gameData, Card enteringCard) {
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent permanent : battlefield) {
-                if (permanent.isFaceDown() && permanent.getCard().getId().equals(enteringCard.getId())) {
-                    return PermanentCopierService.faceDownCopiableCard(permanent);
-                }
-            }
-        }
-        return enteringCard;
-    }
-
-    /**
-     * Whether an entering permanent is prevented from causing triggered abilities to trigger by a
-     * {@link CreatureEnteringDontCauseTriggersEffect} naming every player's abilities whose types it has, a creature
-     * judged as it would enter (Torpor Orb, Doorkeeper Thrull, Hushbringer).
-     */
-    public boolean areArtifactOrCreatureETBTriggersSuppressed(GameData gameData, Card enteringCard) {
-        if (!anyBattlefieldPrintsStaticEffect(gameData, CreatureEnteringDontCauseTriggersEffect.class)) {
-            return false;
-        }
-        Card entered = enteringCharacteristics(gameData, enteringCard);
-        boolean creature = wouldEnterAsCreature(gameData, entered);
-        return anyActiveTriggerSuppression(gameData, suppression ->
-                suppression.event() == CreatureEnteringDontCauseTriggersEffect.Event.ENTERING
-                        && suppression.appliesToEveryPlayersAbilities()
-                        && (suppression.types().isEmpty()
-                        || suppression.types().stream().anyMatch(type -> type == CardType.CREATURE
-                        ? creature : hasCardType(entered, type))));
-    }
-
-    /**
-     * Returns {@code true} if the given creature's death is prevented from causing triggered
-     * abilities by a static effect such as Hushbringer. Last-known permanents in a simultaneous
-     * death batch are included because one of them may be the source of the suppression, as they last existed: one
-     * face down had no abilities (CR 708.2a), nor one that had lost them.
-     */
-    public boolean areCreatureDeathTriggersSuppressed(GameData gameData, Permanent dyingPermanent) {
-        if (gameData == null || dyingPermanent == null) {
-            return false;
-        }
-        boolean creatureInDeathBatch =
-                gameData.leftAsCreature(dyingPermanent.getId());
-        if (!creatureInDeathBatch && !isCreature(gameData, dyingPermanent)) {
-            return false;
-        }
-        Predicate<CardEffect> dying = effect -> effect instanceof CreatureEnteringDontCauseTriggersEffect suppression
-                && suppression.event() == CreatureEnteringDontCauseTriggersEffect.Event.DYING;
-        if (anyActiveTriggerSuppression(gameData, dying::test)) {
-            return true;
-        }
-        return gameData.leavingTogether.values().stream()
-                .filter(DepartureSnapshot::creature)
-                .map(DepartureSnapshot::permanent)
-                .filter(permanent -> !permanent.isFaceDown() && !gameData.losesAllAbilitiesByEffect(permanent))
-                .anyMatch(permanent -> permanent.getCard().getStaticEffects().stream().anyMatch(dying));
-    }
-
-    /**
-     * Returns whether entering permanents are prevented from causing triggered abilities of
-     * permanents controlled by {@code abilityControllerId} to trigger by a
-     * {@link CreatureEnteringDontCauseTriggersEffect} that names that player's abilities but not every player's
-     * (Elesh Norn, Mother of Machines: its controller's opponents).
-     */
-    public boolean areOpponentPermanentETBTriggersSuppressed(GameData gameData, UUID abilityControllerId) {
-        if (gameData == null || abilityControllerId == null
-                || !anyBattlefieldPrintsStaticEffect(gameData, CreatureEnteringDontCauseTriggersEffect.class)) {
-            return false;
-        }
-        for (UUID controllerId : gameData.orderedPlayerIds) {
-            for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
-                if (permanent.isFaceDown()) {
-                    continue;
-                }
-                boolean names = permanent.getCard().getStaticEffects().stream().anyMatch(effect ->
-                        effect instanceof CreatureEnteringDontCauseTriggersEffect suppression
-                                && suppression.event() == CreatureEnteringDontCauseTriggersEffect.Event.ENTERING
-                                && !suppression.appliesToEveryPlayersAbilities()
-                                && SubjectResolutionService.namesPlayer(gameData, permanent, controllerId,
-                                abilityControllerId, suppression.abilityControllers()));
-                if (names && !hasLostPrintedAbilities(gameData, permanent)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Whether a battlefield permanent that is face up and has its printed abilities has a
-     * {@link CreatureEnteringDontCauseTriggersEffect} matching {@code matches} (CR 708.2a, 613.1f).
-     */
-    private boolean anyActiveTriggerSuppression(GameData gameData,
-                                                Predicate<CreatureEnteringDontCauseTriggersEffect> matches) {
-        if (!anyBattlefieldPrintsStaticEffect(gameData, CreatureEnteringDontCauseTriggersEffect.class)) {
-            return false;
-        }
-        return gameData.anyPermanentMatches(permanent -> !permanent.isFaceDown()
-                && permanent.getCard().getStaticEffects().stream().anyMatch(effect ->
-                effect instanceof CreatureEnteringDontCauseTriggersEffect suppression && matches.test(suppression))
-                && !hasLostPrintedAbilities(gameData, permanent));
-    }
-
-    /**
-     * Returns the number of extra times a triggered ability of a permanent controlled by
-     * {@code sourceControllerId} should fire when {@code enteringPermanent} enters.
-     */
-    public int countETBExtraTriggers(GameData gameData, UUID sourceControllerId,
-                                     UUID enteringControllerId, Card enteringPermanent) {
-        if (gameData.playerBattlefields.get(sourceControllerId) == null) return 0;
-        Permanent entering = gameData.playerBattlefields.values().stream()
-                .flatMap(List::stream)
-                .filter(permanent -> permanent.getCard().getId().equals(enteringPermanent.getId()))
-                .findFirst().orElse(null);
-        Card enteringCharacteristics = enteringPermanent;
-        if (entering != null) {
-            enteringCharacteristics = enteringPermanent.createRuntimeCopy();
-            Set<CardType> effectiveTypes = getEffectiveCardTypes(gameData, entering);
-            enteringCharacteristics.setType(effectiveTypes.iterator().next());
-            enteringCharacteristics.setAdditionalTypes(effectiveTypes);
-            List<CardSubtype> effectiveSubtypes = new ArrayList<>(effectiveCreatureSubtypes(gameData, entering));
-            enteringPermanent.getSubtypes().stream()
-                    .filter(subtype -> !subtype.isCreatureType())
-                    .filter(subtype -> hasEffectiveSubtype(gameData, entering, subtype))
-                    .forEach(effectiveSubtypes::add);
-            enteringCharacteristics.setSubtypes(effectiveSubtypes);
-        }
-        int count = 0;
-        for (ActiveStaticEffect<ETBDoubleTriggerEffect> active
-                : activeStaticEffects(gameData, sourceControllerId, ETBDoubleTriggerEffect.class)) {
-            ETBDoubleTriggerEffect etb = active.effect();
-            if ((!etb.requiresEnteringControllerMatch() || sourceControllerId.equals(enteringControllerId))
-                    && predicateEvaluationService.matchesCardPredicate(enteringCharacteristics, etb.predicate(), null, gameData)) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    /**
      * Returns one additional spell copy for each active spell-copy replacement effect controlled by
      * {@code copyControllerId}; a copy-replacement effect only applies to its own controller's copies.
      */
     public int countAdditionalSpellCopies(GameData gameData, UUID copyControllerId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(copyControllerId);
-        if (battlefield == null) return 0;
-        int count = 0;
-        for (Permanent permanent : battlefield) {
-            if (gameData.losesAllAbilitiesByEffect(permanent)) continue;
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof AdditionalSpellCopyEffect) {
-                    count++;
-                }
-            }
-        }
-        return count;
-    }
-
-    /**
-     * Returns the number of additional times a triggered ability sourced by {@code triggeringPermanent} triggers
-     * (CR 603.2d), {@code cause} being what caused it to trigger as the effects that judge one read it ({@code null}
-     * when none does).
-     */
-    public int countAdditionalTriggeredAbilityTriggers(GameData gameData, UUID controllerId,
-                                                        Permanent triggeringPermanent,
-                                                        boolean attackTrigger,
-                                                        TriggerCause cause) {
-        if (controllerId == null || triggeringPermanent == null) return 0;
-        int count = 0;
-        // A creature its controller controls becoming the target, for an ability of a permanent that player controls.
-        if (cause instanceof TriggerCause.BecameTarget target && target.target() != null
-                && controllerId.equals(target.controllerId())) {
-            count += countAdditionalTriggeredAbilityTriggersForAllyCreatureBecomesTarget(gameData,
-                    target.controllerId(), target.target(), target.target());
-        }
-        boolean creatureDying = cause != null && cause.creatureDying();
-        Map<UUID, List<Permanent>> staticSources = new HashMap<>();
-        gameData.playerBattlefields.forEach((playerId, battlefield) ->
-                staticSources.put(playerId, new ArrayList<>(battlefield)));
-        // What left the battlefield together with the ability's source, noncreature permanents included, still counts for
-        // a leaves-the-battlefield ability, which looks back to right before the event (CR 603.10a).
-        if (!gameData.leavingTogether.isEmpty()) {
-            Set<UUID> liveIds = staticSources.values().stream().flatMap(List::stream)
-                    .map(Permanent::getId).collect(java.util.stream.Collectors.toSet());
-            gameData.leavingTogether.forEach((id, leaving) -> {
-                if (!liveIds.contains(id)) {
-                    staticSources.computeIfAbsent(leaving.controllerId(), ignored -> new ArrayList<>())
-                            .add(leaving.permanent());
-                }
-            });
-        }
-        for (Map.Entry<UUID, List<Permanent>> sources : staticSources.entrySet()) {
-            UUID staticControllerId = sources.getKey();
-            for (Permanent staticSource : sources.getValue()) {
-                for (CardEffect effect : getActiveStaticEffects(gameData, staticSource)) {
-                    if (!(effect instanceof AdditionalTriggeredAbilityEffect additional)
-                            || additional.allyCreatureBecomesTarget()
-                            || (additional.combatDamageToPlayerOnly()
-                            && !matchesCombatDamageToPlayerTrigger(gameData, controllerId, cause))
-                            || (additional.attackOnly()
-                            && (!attackTrigger
-                            || (additional.controllerAttackersOnly()
-                            && !staticControllerId.equals(gameData.activePlayerId))))
-                            || (additional.instantSorceryCastOrCopyOnly()
-                            && !matchesInstantSorceryCastOrCopy(cause, staticControllerId))
-                            || (additional.permanentTurnsFaceUpOnly()
-                            && !(cause instanceof TriggerCause.TurnedFaceUp))
-                            || (additional.drawCauseOnly() && !(cause instanceof TriggerCause.Drew))
-                            || (additional.controlledCreatureDealtDamageOnly()
-                            && !controlledCreatureWasDealtDamage(gameData, controllerId, cause))
-                            || (!additional.allControllers() && !staticControllerId.equals(controllerId))
-                            || (!additional.includeSourcePermanent()
-                            && staticSource.getId().equals(triggeringPermanent.getId()))) {
-                        continue;
-                    }
-                    FilterContext filterContext = FilterContext.of(gameData)
-                            .withSourceControllerId(staticControllerId)
-                            .withSourcePermanentId(staticSource.getId())
-                            .withSourcePermanentSnapshot(staticSource);
-                    if (creatureDying) {
-                        filterContext = filterContext
-                                .withTriggeringPermanentId(triggeringPermanent.getId())
-                                .withTriggeringPermanentControllerId(controllerId);
-                    }
-                    if (predicateEvaluationService.matchesPermanentPredicate(
-                            triggeringPermanent, additional.sourcePredicate(), filterContext)
-                            && (additional.condition() == null
-                            || conditionEvaluationService.isMet(gameData, additional.condition(),
-                            ConditionContext.forStaticEffect(staticSource, staticControllerId)))) {
-                        count++;
-                    }
-                }
-            }
-        }
-        return count;
-    }
-
-    /**
-     * Whether {@code cause} is combat damage a creature {@code controllerId} controls dealt to a player: the source as
-     * it is now, or its card once it has left, and its controller as it dealt the damage, or as it is now when the
-     * cause didn't record one.
-     */
-    private boolean matchesCombatDamageToPlayerTrigger(GameData gameData, UUID controllerId, TriggerCause cause) {
-        return cause instanceof TriggerCause.Damage damage && damage.combatDamageToPlayer().stream()
-                .anyMatch(toPlayer -> isDealtByCreatureOf(gameData, controllerId, toPlayer));
-    }
-
-    private boolean isDealtByCreatureOf(GameData gameData, UUID controllerId,
-                                        TriggerCause.CombatDamageToPlayer toPlayer) {
-        if (!toPlayer.creatureSource()) {
-            return controllerId.equals(toPlayer.sourceControllerId());
-        }
-        if (toPlayer.sourceControllerId() == null) {
-            Permanent source = findPermanentById(gameData, toPlayer.sourcePermanentId());
-            return source != null
-                    && isCreature(gameData, source)
-                    && controllerId.equals(findPermanentController(gameData, source.getId()));
-        }
-        return controllerId.equals(toPlayer.sourceControllerId())
-                && sourceIsCreature(gameData, toPlayer.sourceCard(), toPlayer.sourcePermanentId());
-    }
-
-    /** Whether {@code cause} is damage dealt to a creature {@code controllerId} controls. */
-    private boolean controlledCreatureWasDealtDamage(GameData gameData, UUID controllerId, TriggerCause cause) {
-        if (controllerId == null || !(cause instanceof TriggerCause.Damage damage)) return false;
-        return damage.damaged().stream().anyMatch(damaged -> isControlledCreature(gameData, controllerId,
-                damaged.permanent() != null ? damaged.permanent()
-                        : damaged.permanentId() == null ? null : findPermanentById(gameData, damaged.permanentId()),
-                damaged.controllerId()));
-    }
-
-    private boolean sourceIsCreature(GameData gameData, Card sourceCard, UUID sourcePermanentId) {
-        Permanent source = sourcePermanentId == null ? null : findPermanentById(gameData, sourcePermanentId);
-        return source != null ? isCreature(gameData, source)
-                : sourceCard != null && sourceCard.hasType(CardType.CREATURE);
-    }
-
-    private boolean isControlledCreature(GameData gameData, UUID controllerId,
-                                         Permanent permanent, UUID capturedControllerId) {
-        if (permanent == null || !isCreature(gameData, permanent)) return false;
-        UUID actualControllerId = capturedControllerId != null
-                ? capturedControllerId : findPermanentController(gameData, permanent.getId());
-        return controllerId.equals(actualControllerId);
-    }
-
-    private boolean matchesInstantSorceryCastOrCopy(TriggerCause cause, UUID controllerId) {
-        return cause instanceof TriggerCause.SpellCastOrCopied spell
-                && controllerId.equals(spell.playerId())
-                && isInstantOrSorcery(spell.spell());
-    }
-
-    private boolean isInstantOrSorcery(Card card) {
-        return card != null && (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY));
-    }
-
-    /**
-     * Returns the number of additional copies for a triggered ability caused by a creature you
-     * control becoming the target of a spell or ability.
-     */
-    public int countAdditionalTriggeredAbilityTriggersForAllyCreatureBecomesTarget(
-            GameData gameData, UUID creatureControllerId, Permanent targetCreature,
-            Permanent triggeringPermanent) {
-        if (creatureControllerId == null || targetCreature == null || triggeringPermanent == null
-                || !targetCreature.getCard().hasType(CardType.CREATURE)) {
-            return 0;
-        }
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(creatureControllerId);
-        if (battlefield == null) {
-            return 0;
-        }
-
-        int count = 0;
-        for (Permanent staticSource : battlefield) {
-            if (gameData.losesAllAbilitiesByEffect(staticSource)) {
-                continue;
-            }
-            for (CardEffect effect : staticSource.getCard().getStaticEffects()) {
-                if (!(effect instanceof AdditionalTriggeredAbilityEffect additional)
-                        || !additional.allyCreatureBecomesTarget()
-                        || (!additional.includeSourcePermanent()
-                        && staticSource.getId().equals(triggeringPermanent.getId()))) {
-                    continue;
-                }
-                FilterContext filterContext = FilterContext.of(gameData)
-                        .withSourceControllerId(creatureControllerId)
-                        .withSourcePermanentId(staticSource.getId())
-                        .withSourcePermanentSnapshot(staticSource);
-                if (predicateEvaluationService.matchesPermanentPredicate(
-                        triggeringPermanent, additional.sourcePredicate(), filterContext)
-                        && (additional.condition() == null
-                        || conditionEvaluationService.isMet(gameData, additional.condition(),
-                        ConditionContext.forStaticEffect(staticSource, creatureControllerId)))) {
-                    count++;
-                }
-            }
-        }
-        return count;
-    }
-
-    /**
-     * Returns the number of additional copies for a triggered ability caused by a creature dying.
-     * Sources that are dying simultaneously are included because their static abilities apply to
-     * the event using last-known information.
-     */
-    public int countAdditionalCreatureDeathTriggeredAbilityTriggers(GameData gameData, UUID controllerId,
-                                                                      Permanent triggeringPermanent) {
-        if (controllerId == null || triggeringPermanent == null) return 0;
-
-        FilterContext filterContext = FilterContext.of(gameData)
-                .withSourceControllerId(controllerId);
-        Set<UUID> checkedSources = new HashSet<>();
-        int count = 0;
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield != null) {
-            for (Permanent staticSource : battlefield) {
-                if (!checkedSources.add(staticSource.getId())) continue;
-                count += countAdditionalCreatureDeathEffects(staticSource, triggeringPermanent,
-                        filterContext.withSourcePermanentSnapshot(staticSource)
-                                .withSourcePermanentId(staticSource.getId()));
-            }
-        }
-
-        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
-            Permanent staticSource = leaving.permanent();
-            if (!controllerId.equals(leaving.controllerId())
-                    && !(staticSource.isAttached()
-                    && triggeringPermanent.getId().equals(staticSource.getAttachedTo()))) continue;
-            if (!checkedSources.add(staticSource.getId())) continue;
-            count += countAdditionalCreatureDeathEffects(staticSource, triggeringPermanent,
-                    filterContext.withSourcePermanentSnapshot(staticSource)
-                            .withSourcePermanentId(staticSource.getId()));
-        }
-
-        // An Equipment or Aura grants its creature-death effect to the creature it is attached to, whoever
-        // controls the attachment (Masamune controlled by an opponent still doubles its equipped creature's death triggers).
-        for (List<Permanent> otherBattlefield : gameData.playerBattlefields.values()) {
-            for (Permanent staticSource : otherBattlefield) {
-                if (!staticSource.isAttached() || !triggeringPermanent.getId().equals(staticSource.getAttachedTo())) continue;
-                if (!checkedSources.add(staticSource.getId())) continue;
-                count += countAdditionalCreatureDeathEffects(staticSource, triggeringPermanent,
-                        filterContext.withSourcePermanentSnapshot(staticSource)
-                                .withSourcePermanentId(staticSource.getId()));
-            }
-        }
-        return count;
-    }
-
-    /**
-     * Returns the number of additional copies for a creature-death trigger from an emblem. An
-     * attached source applies when its equipped creature is controlled by the emblem's controller,
-     * including when the source or host is dying simultaneously.
-     */
-    public int countAdditionalCreatureDeathTriggeredAbilityTriggersForEmblem(GameData gameData,
-                                                                               UUID controllerId) {
-        if (controllerId == null) return 0;
-
-        Set<UUID> checkedSources = new HashSet<>();
-        int count = 0;
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent staticSource : battlefield) {
-                if (!checkedSources.add(staticSource.getId())) continue;
-                count += countAdditionalEmblemCreatureDeathEffects(gameData, controllerId, staticSource);
-            }
-        }
-        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
-            if (!checkedSources.add(leaving.permanentId())) continue;
-            count += countAdditionalEmblemCreatureDeathEffects(gameData, controllerId, leaving.permanent());
-        }
-        return count;
-    }
-
-    /**
-     * The additional-trigger statics ({@link AdditionalCreatureDeathTriggerEffect}) {@code staticSource} has: none when it
-     * is face down (CR 708.2a) or lost its printed abilities (CR 613.1f), whether to a resolved effect or a static one.
-     */
-    private int countAdditionalCreatureDeathEffects(Permanent staticSource, Permanent triggeringPermanent,
-                                                     FilterContext filterContext) {
-        if (staticSource.isFaceDown() || hasLostPrintedAbilities(filterContext.gameData(), staticSource)) return 0;
-
-        int count = 0;
-        for (CardEffect effect : asTextChanged(filterContext.gameData(), staticSource,
-                staticSource.getCard().getStaticEffects())) {
-            if (effect instanceof AdditionalCreatureDeathTriggerEffect additional
-                    && predicateEvaluationService.matchesPermanentPredicate(
-                            triggeringPermanent, additional.sourcePredicate(), filterContext)) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private int countAdditionalEmblemCreatureDeathEffects(GameData gameData, UUID controllerId,
-                                                            Permanent staticSource) {
-        if (staticSource.isFaceDown() || !staticSource.isAttached()
-                || hasLostPrintedAbilities(gameData, staticSource)) {
-            return 0;
-        }
-
-        Permanent equippedCreature = findPermanentById(gameData, staticSource.getAttachedTo());
-        if (equippedCreature == null) {
-            DepartureSnapshot leaving = gameData.leavingTogether.get(staticSource.getAttachedTo());
-            equippedCreature = leaving != null && leaving.creature() ? leaving.permanent() : null;
-        }
-        if (equippedCreature == null || !isCreature(gameData, equippedCreature)
-                || gameData.losesAllAbilitiesByEffect(equippedCreature)) return 0;
-
-        UUID equippedCreatureController = gameData.findControllerOf(equippedCreature);
-        if (equippedCreatureController == null) {
-            equippedCreatureController = gameData.controllerAsItLeft(equippedCreature.getId());
-        }
-        if (!controllerId.equals(equippedCreatureController)) return 0;
-
-        int count = 0;
-        for (CardEffect effect : staticSource.getCard().getStaticEffects()) {
-            if (effect instanceof AdditionalCreatureDeathTriggerEffect additional
-                    && additional.includeOwnedEmblemTriggers()) {
-                count++;
-            }
-        }
-        return count;
+        return staticAbilitiesInForce.controlledBy(gameData, copyControllerId, AdditionalSpellCopyEffect.class).size();
     }
 
     /**
@@ -10875,18 +7228,11 @@ public class GameQueryService {
         // An Equipment's "equipped creature can't be blocked by more than N" static belongs to the creature
         // it is attached to (picked up below); it does not restrict the Equipment itself while animated.
         if (includeOwnStatics && !attacker.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)) {
-            collectBlockerCountRestrictions(gameData, attacker, findPermanentController(gameData, attacker.getId()),
-                    restrictions);
+            restrictions.addAll(staticAbilitiesInForce.ownOf(gameData, attacker,
+                    findPermanentController(gameData, attacker.getId()), BlockerCountRestrictionEffect.class));
         }
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (Permanent aura : battlefield) {
-                if (!aura.isAttached() || !attacker.getId().equals(aura.getAttachedTo())) continue;
-                collectBlockerCountRestrictions(gameData, aura, findPermanentController(gameData, aura.getId()),
-                        restrictions);
-            }
-        }
+        staticAbilitiesInForce.attachedTo(gameData, attacker, BlockerCountRestrictionEffect.class)
+                .forEach(active -> restrictions.add(active.effect()));
         synchronized (gameData.floatingEffects) {
             for (FloatingContinuousEffect floating : gameData.floatingEffects) {
                 if (!attacker.getId().equals(floating.affectedPermanentId())) continue;
@@ -10899,24 +7245,8 @@ public class GameQueryService {
                 }
             }
         }
-        for (CardEffect effect : getGrantedEffects(gameData, attacker)) {
-            if (effect instanceof BlockerCountRestrictionEffect restriction) {
-                restrictions.add(restriction);
-            }
-        }
+        restrictions.addAll(staticAbilitiesInForce.grantedTo(gameData, attacker, BlockerCountRestrictionEffect.class));
         return restrictions;
-    }
-
-    private void collectBlockerCountRestrictions(GameData gameData, Permanent source, UUID sourceControllerId,
-                                                 List<BlockerCountRestrictionEffect> restrictions) {
-        for (CardEffect effect : getActiveStaticEffects(gameData, source)) {
-            CardEffect activeEffect = sourceControllerId == null
-                    ? effect
-                    : staticEffectConditionResolver.resolve(gameData, source, sourceControllerId, effect);
-            if (activeEffect instanceof BlockerCountRestrictionEffect restriction) {
-                restrictions.add(restriction);
-            }
-        }
     }
 
     /**
@@ -10929,7 +7259,7 @@ public class GameQueryService {
      * an Equipment stays attached when Immovable Rod takes its abilities.
      */
     public boolean hasAuraWithEffect(GameData gameData, Permanent creature, Class<? extends CardEffect> effectClass) {
-        return hasAuraWithEffect(gameData, creature, effectClass::isInstance);
+        return !staticAbilitiesInForce.attachedTo(gameData, creature, effectClass).isEmpty();
     }
 
     /**
@@ -10940,12 +7270,8 @@ public class GameQueryService {
      * attachment, ignored-Aura or {@link EnchantedPermanentConditionalEffect} handling.
      */
     public boolean hasAuraWithEffect(GameData gameData, Permanent creature, Predicate<CardEffect> effectMatcher) {
-        return gameData.anyPermanentMatches(p ->
-                p.isAttached() && p.getAttachedTo().equals(creature.getId())
-                        && !gameData.ignoresEffectOf(p.getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, findPermanentController(gameData, creature.getId()))
-                        && !p.isFaceDown() && !hasLostPrintedAbilities(gameData, p)
-                        && p.getCard().getStaticEffects().stream()
-                        .anyMatch(e -> isActiveEffect(gameData, p, creature, e, effectMatcher)));
+        return staticAbilitiesInForce.attachedTo(gameData, creature, CardEffect.class).stream()
+                .anyMatch(active -> effectMatcher.test(active.effect()));
     }
 
     /**
@@ -10958,27 +7284,9 @@ public class GameQueryService {
      * that is face down or lost its printed abilities, is skipped.
      */
     public <T extends CardEffect> List<T> collectAuraEffects(GameData gameData, Permanent creature, Class<T> effectClass) {
-        List<T> collected = new ArrayList<>();
-        UUID enchantedControllerId = findPermanentController(gameData, creature.getId());
-        gameData.forEachPermanent((id, permanent) -> {
-            if (!permanent.isAttached() || !creature.getId().equals(permanent.getAttachedTo())
-                    || gameData.ignoresEffectOf(permanent.getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, enchantedControllerId)
-                    || permanent.isFaceDown() || hasLostPrintedAbilities(gameData, permanent)) {
-                return;
-            }
-            for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
-                CardEffect active = effect;
-                if (effect instanceof EnchantedPermanentConditionalEffect cond) {
-                    active = matchesEnchantedPermanentPredicate(gameData, permanent, creature, cond.filter())
-                            ? cond.ifMatch()
-                            : cond.ifNotMatch();
-                }
-                if (effectClass.isInstance(active)) {
-                    collected.add(effectClass.cast(active));
-                }
-            }
-        });
-        return collected;
+        return staticAbilitiesInForce.attachedTo(gameData, creature, effectClass).stream()
+                .map(StaticAbilitiesInForce.InForce::effect)
+                .toList();
     }
 
     /**
@@ -10989,24 +7297,8 @@ public class GameQueryService {
      * only matching blockers (Talruum Piper: creatures with flying).
      */
     public boolean isRequiredToBlockByLure(GameData gameData, Permanent attacker, Permanent blocker) {
-        if (gameData.hasFloatingEffectOnPermanent(attacker.getId(), MustBeBlockedByAllCreaturesEffect.class)) {
-            return true;
-        }
-        if (!hasLostPrintedAbilities(gameData, attacker)) {
-            for (CardEffect effect : asTextChanged(gameData, attacker, attacker.getCard().getStaticEffects())) {
-                if (effect instanceof EnchantedPermanentConditionalEffect) {
-                    continue;
-                }
-                if (matchesLureBlockerFilter(gameData, attacker, attacker, blocker, effect)) {
-                    return true;
-                }
-            }
-        }
-        return gameData.anyPermanentMatches(aura ->
-                aura.isAttached() && attacker.getId().equals(aura.getAttachedTo())
-                        && !hasLostPrintedAbilities(gameData, aura)
-                        && asTextChanged(gameData, aura, aura.getCard().getStaticEffects()).stream()
-                        .anyMatch(e -> matchesLureBlockerFilter(gameData, attacker, aura, blocker, e)));
+        return gameData.hasFloatingEffectOnPermanent(attacker.getId(), MustBeBlockedByAllCreaturesEffect.class)
+                || !lures(gameData, attacker, blocker).isEmpty();
     }
 
     /**
@@ -11015,283 +7307,30 @@ public class GameQueryService {
      * attacker count twice.
      */
     public int lureRequirementCount(GameData gameData, Permanent attacker, Permanent blocker) {
-        int count = gameData.floatingEffectsOnPermanent(attacker.getId(), MustBeBlockedByAllCreaturesEffect.class).size();
-        if (!hasLostPrintedAbilities(gameData, attacker)) {
-            for (CardEffect effect : asTextChanged(gameData, attacker, attacker.getCard().getStaticEffects())) {
-                if (!(effect instanceof EnchantedPermanentConditionalEffect)
-                        && matchesLureBlockerFilter(gameData, attacker, attacker, blocker, effect)) {
-                    count++;
-                }
-            }
-        }
-        int[] attached = {0};
-        gameData.forEachPermanent((controllerId, aura) -> {
-            if (aura.isAttached() && attacker.getId().equals(aura.getAttachedTo())
-                    && !hasLostPrintedAbilities(gameData, aura)
-                    && asTextChanged(gameData, aura, aura.getCard().getStaticEffects()).stream()
-                    .anyMatch(e -> matchesLureBlockerFilter(gameData, attacker, aura, blocker, e))) {
-                attached[0]++;
-            }
-        });
-        return Math.max(1, count + attached[0]);
+        return Math.max(1, lures(gameData, attacker, blocker).size() + gameData.floatingEffectsOnPermanent(
+                attacker.getId(), MustBeBlockedByAllCreaturesEffect.class).size());
     }
 
-    private boolean matchesLureBlockerFilter(GameData gameData, Permanent attacker, Permanent source,
-                                             Permanent blocker, CardEffect effect) {
-        if (effect instanceof ConditionalEffect conditional) {
-            UUID controllerId = findPermanentController(gameData, source.getId());
-            return controllerId != null
-                    && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                    ConditionContext.forStaticEffect(source, controllerId))
-                    && matchesLureBlockerFilter(gameData, attacker, source, blocker, conditional.wrapped());
-        }
-        // Gift of the Deity wraps lure in EnchantedPermanentConditionalEffect ("as long as enchanted
-        // is green") — same unwrap as hasAuraWithEffect / isActiveEffect.
-        if (effect instanceof EnchantedPermanentConditionalEffect cond) {
-            CardEffect active = matchesEnchantedPermanentPredicate(gameData, source, attacker, cond.filter())
-                    ? cond.ifMatch()
-                    : cond.ifNotMatch();
-            return active != null && matchesLureBlockerFilter(gameData, attacker, source, blocker, active);
-        }
-        if (!(effect instanceof MustBeBlockedByAllCreaturesEffect lure)) {
-            return false;
-        }
-        return lure.blockerFilter() == null
-                || predicateEvaluationService.matchesPermanentPredicate(gameData, blocker, lure.blockerFilter());
+    /** The lure effects that make {@code blocker} block {@code attacker}: the attacker's own or granted, and its attachments'. */
+    private List<MustBeBlockedByAllCreaturesEffect> lures(GameData gameData, Permanent attacker, Permanent blocker) {
+        return Stream.concat(
+                        staticAbilitiesInForce.of(gameData, attacker, MustBeBlockedByAllCreaturesEffect.class).stream(),
+                        collectAuraEffects(gameData, attacker, MustBeBlockedByAllCreaturesEffect.class).stream())
+                .filter(lure -> lure.blockerFilter() == null || predicateEvaluationService.matchesPermanentPredicate(
+                        gameData, blocker, lure.blockerFilter()))
+                .toList();
     }
 
-    /**
-     * Returns the total additional generic mana the controller must pay to declare this creature as an
-     * attacker: every {@link CombatTaxKind#ATTACK} aura attached to it (e.g.
-     * Brainwash — {3}) plus every {@link AttackCostEffect} on the creature itself (e.g. Phyrexian
-     * Marauder — {1} per +1/+1 counter).
-     */
-    public int getCreatureAttackTax(GameData gameData, Permanent creature) {
-        int total = getEnchantedCreatureAttackTax(gameData, creature);
-        StaticBonus bonus = computeStaticBonus(gameData, creature);
-        if (hasLostPrintedAbilities(gameData, creature)
-                || bonus.losesAllAbilities()
-                || bonus.losesAllNonManaAbilities()) {
-            return total;
-        }
-        UUID controllerId = findPermanentController(gameData, creature.getId());
-        List<CardEffect> effects = new ArrayList<>(staticEffectsIncludingTemporary(gameData, creature, controllerId));
-        effects.addAll(bonus.grantedEffects());
-        for (CardEffect effect : effects) {
-            if (effect instanceof AttackCostEffect attackCost) {
-                total += attackCost.dynamicAttackCost() == null
-                        ? attackCost.attackCost(creature)
-                        : amountEvaluationService.evaluate(gameData, attackCost.dynamicAttackCost(),
-                        AmountContext.forStaticEffect(creature, controllerId));
-            }
-        }
-        return total;
-    }
-
-    /**
-     * Returns the total additional generic mana the controller must pay to declare this creature as an
-     * attacker, summed over every {@link CombatTaxKind#ATTACK} Aura attached to it
-     * (e.g. Brainwash — {3}).
-     */
-    public int getEnchantedCreatureAttackTax(GameData gameData, Permanent creature) {
-        return getEnchantedCreatureCombatTax(gameData, creature, CombatTaxKind.ATTACK);
-    }
-
-    /**
-     * Returns the additional generic mana the defending player must pay for each creature they declare as a
-     * blocker of this attacking creature, summed over every {@link CombatTaxKind#BE_BLOCKED_BY} Aura
-     * attached to it (e.g. Awesome Presence — {3}).
-     */
-    public int getEnchantedCreatureBlockTax(GameData gameData, Permanent creature) {
-        return getEnchantedCreatureCombatTax(gameData, creature, CombatTaxKind.BE_BLOCKED_BY);
-    }
-
-    /**
-     * Returns the additional generic mana the enchanted creature's controller must pay for each
-     * block declared by that creature, summed over every {@link CombatTaxKind#BLOCK_WITH} Aura
-     * attached to it (e.g. Oppressive Rays — {3}).
-     */
-    public int getEnchantedCreatureBlockerTax(GameData gameData, Permanent creature) {
-        return getEnchantedCreatureCombatTax(gameData, creature, CombatTaxKind.BLOCK_WITH);
-    }
-
-    /**
-     * Total additional generic mana the defending player must pay to declare {@code blocker} as a
-     * blocker of {@code attacker}: the Aura taxes on both creatures plus every
-     * {@link BlockCostEffect} the blocker carries (Hipparion — {1} to block power 3 or greater).
-     * The single source of truth for the mana part of a block's additional cost, shared by
-     * {@code CombatBlockService.declareBlockers} and the AI so the two can never disagree about
-     * whether a block is affordable.
-     */
-    public int getBlockManaTax(GameData gameData, Permanent blocker, Permanent attacker) {
-        int attackerPower = getEffectivePower(gameData, attacker);
-        int tax = getEnchantedCreatureBlockTax(gameData, attacker)
-                + getEnchantedCreatureBlockerTax(gameData, blocker);
-        UUID controllerId = findPermanentController(gameData, blocker.getId());
-        for (CardEffect effect : combatCostEffects(gameData, blocker)) {
-            if (effect instanceof CantAttackOrBlockUnlessPaysEffect unlessPays && unlessPays.attackerFilter() != null) {
-                // "Can't block creatures with power 3 or greater unless you pay": each matching attacker blocked.
-                if (predicateEvaluationService.matchesPermanentPredicate(gameData, attacker,
-                        unlessPays.attackerFilter())) {
-                    tax += amountEvaluationService.evaluate(gameData, unlessPays.amount(),
-                            AmountContext.forStaticEffect(blocker, controllerId));
-                }
-            } else if (effect instanceof BlockCostEffect blockCost) {
-                tax += blockCost.dynamicBlockCost() == null
-                        ? blockCost.blockCost(blocker, attackerPower)
-                        : amountEvaluationService.evaluate(gameData, blockCost.dynamicBlockCost(),
-                        AmountContext.forStaticEffect(blocker, controllerId));
-            }
-        }
-        return tax;
-    }
-
-    /**
-     * Generic mana the defending player must pay once per blocking creature for an unconditional
-     * "can't block unless its controller pays" cost ({@link CantAttackOrBlockUnlessPaysEffect},
-     * e.g. Qal Sisma Behemoth). {@link #getBlockManaTax} already includes this amount for every
-     * attacker a blocker is assigned to, so declaration code subtracts it again for each repeat
-     * assignment of the same blocker.
-     */
-    public int getPerCreatureBlockTax(GameData gameData, Permanent blocker) {
-        UUID controllerId = findPermanentController(gameData, blocker.getId());
-        int tax = 0;
-        for (CardEffect effect : combatCostEffects(gameData, blocker)) {
-            if (effect instanceof CantAttackOrBlockUnlessPaysEffect unlessPays && unlessPays.side().blocks()
-                    && unlessPays.amount() != null && unlessPays.attackerFilter() == null) {
-                tax += amountEvaluationService.evaluate(gameData, unlessPays.amount(),
-                        AmountContext.forStaticEffect(blocker, controllerId));
-            }
-        }
-        return tax;
-    }
-
-    /**
-     * Static and granted effects of {@code blocker} that can contribute attack or block costs; empty
-     * when the creature has lost its printed or all abilities.
-     */
-    public List<CardEffect> combatCostEffects(GameData gameData, Permanent blocker) {
-        StaticBonus bonus = computeStaticBonus(gameData, blocker);
-        if (hasLostPrintedAbilities(gameData, blocker)
-                || bonus.losesAllAbilities()
-                || bonus.losesAllNonManaAbilities()) {
-            return List.of();
-        }
-        UUID controllerId = findPermanentController(gameData, blocker.getId());
-        List<CardEffect> effects = new ArrayList<>(staticEffectsIncludingTemporary(gameData, blocker, controllerId));
-        effects.addAll(bonus.grantedEffects());
-        return effects;
-    }
-
-    /**
-     * Sums the {@link EnchantedCreatureCombatTaxEffect} amounts of the given {@code kind} across every
-     * Aura attached to {@code creature}. Auras carrying a different kind contribute nothing, so a card
-     * taxing several actions at once (Oppressive Rays) is charged once per action.
-     */
-    private int getEnchantedCreatureCombatTax(GameData gameData, Permanent creature, CombatTaxKind kind) {
-        int[] total = {0};
-        gameData.forEachPermanent((playerId, aura) -> {
-            if (!aura.isAttached() || !aura.getAttachedTo().equals(creature.getId())) {
-                return;
-            }
-            for (CardEffect effect : asTextChanged(gameData, aura, aura.getCard().getStaticEffects())) {
-                if (effect instanceof EnchantedCreatureCombatTaxEffect tax && tax.kind() == kind) {
-                    total[0] += amountEvaluationService.evaluate(gameData, tax.amount(),
-                            AmountContext.forStaticEffect(aura, playerId));
-                }
-            }
-        });
-        return total[0];
-    }
-
-    /**
-     * Life the defending player must pay for this blocker to block this attacker under every
-     * board-wide {@link GlobalBlockLifeCostEffect} (Heat Wave). Summed over matching sources;
-     * charge once per unique blocker in {@code CombatBlockService.declareBlockers}.
-     */
-    public int getGlobalBlockLifeTax(GameData gameData, Permanent blocker, Permanent attacker) {
-        int[] total = {0};
-        gameData.forEachPermanent((playerId, source) -> {
-            // The printed effects are tested first: they are cheaper to read than whether the abilities were lost.
-            if (LayerSystemService.currentCard(gameData, source).getStaticEffects().stream()
-                    .noneMatch(GlobalBlockLifeCostEffect.class::isInstance)
-                    || hasLostAllAbilities(gameData, source)) {
-                return;
-            }
-            for (CardEffect effect : asTextChanged(gameData, source, source.getCard().getStaticEffects())) {
-                if (effect instanceof GlobalBlockLifeCostEffect tax) {
-                    FilterContext ctx = FilterContext.of(gameData)
-                            .withSourceControllerId(playerId)
-                            .withSourceCardId(source.getOriginalCard().getId());
-                    if (predicateEvaluationService.matchesPermanentPredicate(
-                            blocker, tax.lifeCostBlockerMatcher(), ctx)
-                            && predicateEvaluationService.matchesPermanentPredicate(
-                            attacker, tax.lifeCostAttackerMatcher(), ctx)) {
-                        total[0] += tax.lifePerBlocker();
-                    }
-                }
-            }
-        });
-        return total[0];
-    }
-
-    /**
-     * Board-wide generic mana tax to declare {@code blocker} as a blocker at all
-     * ({@link RequirePaymentToBlockEffect}: Archangel of Tithes while attacking, printed; War Cadence's, floated on a
-     * player with its amount fixed). Charged once per blocking creature regardless of how many attackers it blocks.
-     */
-    public int getGlobalBlockManaTax(GameData gameData, Permanent blocker) {
-        int[] total = {0};
-        for (ActiveStaticEffect<RequirePaymentToBlockEffect> active
-                : activeStaticEffects(gameData, RequirePaymentToBlockEffect.class)) {
-            Permanent source = active.source();
-            RequirePaymentToBlockEffect tax = active.effect();
-            if (!hasLostAllAbilities(gameData, source)
-                    && (tax.activeCondition() == null || conditionEvaluationService.isMet(
-                            gameData, tax.activeCondition(), ConditionContext.forPermanent(source, active.controllerId())))) {
-                total[0] += amountEvaluationService.evaluate(gameData, tax.amountPerBlocker(),
-                        AmountContext.forStaticEffect(source, active.controllerId()));
-            }
-        }
-        for (FloatingContinuousEffect floatingEffect : gameData.floatingEffectsOnNamedPlayers(RequirePaymentToBlockEffect.class)) {
-            RequirePaymentToBlockEffect tax = (RequirePaymentToBlockEffect) floatingEffect.effect();
-            if (tax.activeCondition() == null) {
-                total[0] += amountEvaluationService.evaluate(gameData, tax.amountPerBlocker(),
-                        AmountContext.forEstimation(floatingEffect.affectedPlayerId()));
-            }
-        }
-        return total[0];
-    }
-
-    private boolean isActiveEffect(GameData gameData, Permanent aura, Permanent creature, CardEffect effect,
-                                   Predicate<CardEffect> effectMatcher) {
-        if (effectMatcher.test(effect)) return true;
-        if (effect instanceof ConditionalEffect conditional) {
-            UUID controllerId = findPermanentController(gameData, aura.getId());
-            if (controllerId == null || !conditionEvaluationService.isMet(gameData, conditional.condition(),
-                    ConditionContext.forStaticEffect(aura, controllerId))) {
-                return false;
-            }
-            return isActiveEffect(gameData, aura, creature, conditional.wrapped(), effectMatcher);
-        }
-        if (effect instanceof EnchantedPermanentConditionalEffect cond) {
-            CardEffect activeEffect = matchesEnchantedPermanentPredicate(gameData, aura, creature, cond.filter())
-                    ? cond.ifMatch()
-                    : cond.ifNotMatch();
-            return activeEffect != null && isActiveEffect(gameData, aura, creature, activeEffect, effectMatcher);
-        }
-        return false;
-    }
-
-    private boolean matchesEnchantedPermanentPredicate(GameData gameData, Permanent aura,
-                                                       Permanent creature, PermanentPredicate predicate) {
-        UUID controllerId = findPermanentController(gameData, aura.getId());
+    /** Whether {@code host}, which {@code aura} is attached to, matches {@code predicate}, {@code controllerId} its "you". */
+    boolean matchesEnchantedPermanentPredicate(GameData gameData, Permanent aura, UUID controllerId, Permanent host,
+                                               PermanentPredicate predicate) {
         FilterContext context = FilterContext.of(gameData)
                 .withSourceCardId(aura.getOriginalCard().getId())
                 .withSourceControllerId(controllerId)
                 .withSourcePermanentSnapshot(aura)
                 .withSourcePermanentId(aura.getId());
-        return predicateEvaluationService.matchesPermanentPredicate(creature, predicate, context);
+        return isStaticEvaluationActive() ? predicateEvaluationService.matchesStaticFilter(host, predicate, context)
+                : predicateEvaluationService.matchesPermanentPredicate(host, predicate, context);
     }
 
     /**
@@ -11487,7 +7526,7 @@ public class GameQueryService {
     /** Returns whether the player currently has the Flagbearer quality. */
     public boolean isFlagbearer(GameData gameData, UUID playerId) {
         return gameData.playerIds.contains(playerId)
-                && playerBattlefieldHasStaticEffect(gameData, playerId, GrantControllerFlagbearerEffect.class);
+                && playerHasStaticEffect(gameData, playerId, GrantControllerFlagbearerEffect.class);
     }
 
     /** Returns whether an opponent of {@code playerId} controls a Flagbearer. */
@@ -11497,24 +7536,7 @@ public class GameQueryService {
                 .anyMatch(opponentId -> isFlagbearer(gameData, opponentId))) {
             return true;
         }
-        for (Map.Entry<UUID, List<Permanent>> entry : gameData.playerBattlefields.entrySet()) {
-            if (!entry.getKey().equals(playerId)
-                    && entry.getValue().stream().anyMatch(permanent -> {
-                        StaticBonus bonus = computeStaticBonus(gameData, permanent);
-                        if (gameData.losesAllAbilitiesByEffect(permanent) || bonus.losesAllAbilities()
-                                || bonus.losesAllNonManaAbilities()
-                                || gameData.removesOwnStaticAbility(permanent.getId(), RequireFlagbearerTargetEffect.class)) {
-                            return false;
-                        }
-                        return staticEffectsIncludingTemporary(gameData, permanent, entry.getKey()).stream()
-                                .anyMatch(RequireFlagbearerTargetEffect.class::isInstance)
-                                || bonus.grantedEffects().stream()
-                                        .anyMatch(RequireFlagbearerTargetEffect.class::isInstance);
-                    })) {
-                return true;
-            }
-        }
-        return false;
+        return opponentHasStaticEffect(gameData, playerId, RequireFlagbearerTargetEffect.class);
     }
 
     private void addCreatureSubtypes(Set<CardSubtype> target, Collection<CardSubtype> subtypes) {
@@ -11625,20 +7647,6 @@ public class GameQueryService {
                         && p.getCard().isAura());
     }
 
-    public List<Permanent> findEnchantedCreaturesByAuraEffect(GameData gameData, UUID playerId,
-                                                              Predicate<CardEffect> effectMatcher) {
-        List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-        if (bf == null) return List.of();
-        List<Permanent> enchanted = new ArrayList<>();
-        for (Permanent p : bf) {
-            if (p.isAttached() && getActiveStaticEffects(gameData, p, playerId).stream().anyMatch(effectMatcher)) {
-                Permanent creature = findPermanentById(gameData, p.getAttachedTo());
-                if (creature != null) enchanted.add(creature);
-            }
-        }
-        return enchanted;
-    }
-
     /**
      * Finds a permanent on the given player's battlefield that itself carries the given static
      * effect type, returning that permanent (e.g. Empyrial Archangel redirecting damage to itself),
@@ -11646,270 +7654,17 @@ public class GameQueryService {
      * Dryads on The Golden Throne) no longer provides its static effects.
      */
     public Permanent findControlledPermanentWithStaticEffect(GameData gameData, UUID playerId, Class<? extends CardEffect> effectClass) {
-        List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-        if (bf == null) return null;
-        for (Permanent p : bf) {
-            if (hasLostPrintedAbilities(gameData, p)) continue;
-            for (CardEffect effect : p.getCard().getStaticEffects()) {
-                if (effectClass.isInstance(effect)) {
-                    return p;
-                }
-            }
-        }
-        return null;
-    }
-
-    /** The multipliers of damage dealt to {@code playerId} by the Curses attached to them, one entry per Curse. */
-    public List<DamageMultiplier> getEnchantedPlayerDamageMultipliers(GameData gameData, UUID playerId) {
-        List<DamageMultiplier> multipliers = new ArrayList<>();
-        gameData.forEachPermanent((controllerId, p) -> {
-            if (!p.isAttached() || !playerId.equals(p.getAttachedTo())
-                    || !printsStaticEffect(gameData, p, OpponentRecipientDamageMultiplyingEffect.class)
-                    || hasLostAllAbilities(gameData, p)) return;
-            forEachStaticEffect(p, (effect, instance) -> {
-                if (effect instanceof OpponentRecipientDamageMultiplyingEffect multiplyingEffect
-                        && multiplyingEffect.players() instanceof PlayerSubject.EnchantedPlayer
-                        && multipliesDamageTo(p, controllerId, playerId, null, multiplyingEffect)) {
-                    multipliers.add(staticMultiplier(gameData, p, instance,
-                            MaroGoneNutsSupport.apply(gameData, effect, multiplyingEffect.damageMultiplier())));
-                }
-            });
-        });
-        return multipliers;
-    }
-
-    /**
-     * Whether {@code effect} of {@code source}, controlled by {@code controllerId}, multiplies damage dealt to the
-     * player {@code recipientPlayerId} or, when {@code recipientPermanentId} is given, to that permanent, which
-     * {@code recipientPlayerId} controls.
-     */
-    private static boolean multipliesDamageTo(Permanent source, UUID controllerId, UUID recipientPlayerId,
-                                              UUID recipientPermanentId, OpponentRecipientDamageMultiplyingEffect effect) {
-        if (recipientPermanentId == null) {
-            return SubjectResolutionService.namesPlayer(source, controllerId, recipientPlayerId, effect.players());
-        }
-        return switch (effect.permanents()) {
-            case null -> false;
-            case PermanentSubject.Source ignored -> source.getId().equals(recipientPermanentId);
-            case PermanentSubject.ControlledBy their ->
-                    SubjectResolutionService.namesPlayer(source, controllerId, recipientPlayerId, their.players());
-            default -> throw new IllegalStateException("Unsupported damaged permanents: " + effect.permanents());
-        };
-    }
-
-    /**
-     * The multipliers of the effects that name who is dealt the damage, one entry per effect, so the damaged player or the damaged permanent's
-     * controller can order each against the other replacement effects (CR 616.1).
-     */
-    public List<DamageMultiplier> getDamageToRecipientMultipliers(GameData gameData, UUID recipientPlayerId,
-                                                                  UUID sourceControllerId, UUID recipientPermanentId,
-                                                                  boolean combatDamage) {
-        if (recipientPlayerId == null) return List.of();
-
-        List<DamageMultiplier> multipliers = new ArrayList<>();
-        for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPlayer(recipientPlayerId,
-                DoubleDamageToOpponentsAndTheirPermanentsEffect.class)) {
-            // Floated on the player it names ("you"): damage to that player, or to a permanent they control.
-            OpponentRecipientDamageMultiplyingEffect multiplyingEffect =
-                    (OpponentRecipientDamageMultiplyingEffect) floating.effect();
-            if (recipientPermanentId == null || multiplyingEffect.permanents() instanceof PermanentSubject.ControlledBy) {
-                multipliers.add(floatingMultiplier(gameData, floating,
-                        MaroGoneNutsSupport.apply(gameData, floating.effect(), multiplyingEffect.damageMultiplier())));
-            }
-        }
-        if (sourceControllerId != null && !recipientPlayerId.equals(sourceControllerId)) {
-            for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPlayer(sourceControllerId,
-                    DoubleControllerDamageToOpponentsAndTheirPermanentsEffect.class)) {
-                ControllerRecipientDamageMultiplyingEffect multiplyingEffect =
-                        (ControllerRecipientDamageMultiplyingEffect) floating.effect();
-                if ((recipientPermanentId == null || multiplyingEffect.appliesToOpponentPermanents())
-                        && (!combatDamage || !multiplyingEffect.noncombatOnly())) {
-                    multipliers.add(floatingMultiplier(gameData, floating, MaroGoneNutsSupport.apply(
-                            gameData, floating.effect(), multiplyingEffect.damageMultiplier())));
-                }
-            }
-        }
-        gameData.forEachPermanent((controllerId, p) -> {
-            if (!printsStaticEffect(gameData, p, OpponentRecipientDamageMultiplyingEffect.class,
-                    ControllerRecipientDamageMultiplyingEffect.class, ChosenPlayersDamageMultiplyingEffect.class)
-                    || hasLostAllAbilities(gameData, p)) return;
-            forEachStaticEffect(p, (effect, instance) -> {
-                if (effect instanceof OpponentRecipientDamageMultiplyingEffect multiplyingEffect
-                        && !(multiplyingEffect.players() instanceof PlayerSubject.EnchantedPlayer)
-                        && multipliesDamageTo(p, controllerId, recipientPlayerId, recipientPermanentId,
-                        multiplyingEffect)) {
-                    multipliers.add(staticMultiplier(gameData, p, instance,
-                            MaroGoneNutsSupport.apply(gameData, effect, multiplyingEffect.damageMultiplier())));
-                } else if (!recipientPlayerId.equals(controllerId)
-                        && sourceControllerId != null
-                        && sourceControllerId.equals(controllerId)
-                        && effect instanceof ControllerRecipientDamageMultiplyingEffect multiplyingEffect) {
-                    if ((recipientPermanentId == null || multiplyingEffect.appliesToOpponentPermanents())
-                            && (!combatDamage || !multiplyingEffect.noncombatOnly())) {
-                        multipliers.add(staticMultiplier(gameData, p, instance,
-                                MaroGoneNutsSupport.apply(gameData, effect, multiplyingEffect.damageMultiplier())));
-                    }
-                } else if (sourceControllerId != null
-                        && effect instanceof ChosenPlayersDamageMultiplyingEffect multiplyingEffect
-                        && multiplyingEffect.appliesTo(sourceControllerId, recipientPlayerId, p)) {
-                    multipliers.add(staticMultiplier(gameData, p, instance,
-                            MaroGoneNutsSupport.apply(gameData, effect, multiplyingEffect.damageMultiplier())));
-                }
-            });
-        });
-        return multipliers;
-    }
-
-    /**
-     * One damage event as the "deals that much damage plus N" bonuses
-     * ({@link AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect}) see it.
-     *
-     * @param sourceControllerId the damage source's controller
-     * @param sourcePermanent    the permanent dealing the damage, on the battlefield or as it last existed (CR 113.7a),
-     *                           or {@code null} when a card is the source (a spell)
-     * @param sourceCard         the source's card, judged when no permanent is the source
-     * @param sourcePermanentId  the dealing permanent's id, for "another source"
-     * @param spell              the damage is dealt by a spell on the stack itself, not by an object it has deal damage
-     * @param combat             combat damage
-     * @param recipientPlayerId  the damaged player, or the damaged permanent's controller
-     * @param recipientPermanent the damaged permanent, or {@code null} when a player is dealt the damage
-     */
-    public record AdditionalDamageEvent(UUID sourceControllerId, Permanent sourcePermanent, Card sourceCard,
-                                        UUID sourcePermanentId, boolean spell, boolean combat,
-                                        UUID recipientPlayerId, Permanent recipientPermanent) {
-    }
-
-    /**
-     * The {@link AdditionalDamageEvent} of damage caused by {@code entry}: {@code dealingPermanent} deals it (null:
-     * the entry's source permanent as it last existed, if it left the battlefield and still deals the damage, else
-     * {@code sourceCard}); {@code dealtByEntry} when the spell or ability itself deals it rather than a fighting or
-     * biting permanent.
-     */
-    public AdditionalDamageEvent additionalDamageEvent(StackEntry entry, Permanent dealingPermanent, Card sourceCard,
-                                                       UUID sourceControllerId, boolean dealtByEntry, boolean combat,
-                                                       UUID recipientPlayerId, Permanent recipientPermanent) {
-        Permanent source = dealingPermanent;
-        if (source == null && dealtByEntry && entry != null && entry.getDamageSourceCard() == null
-                && entry.getSourcePermanentSnapshot() != null && entry.getSourcePermanentId() != null
-                && entry.getSourcePermanentId().equals(entry.getSourcePermanentSnapshot().getId())) {
-            source = entry.getSourcePermanentSnapshot();
-        }
-        UUID sourcePermanentId = source != null ? source.getId() : entry != null ? entry.getSourcePermanentId() : null;
-        boolean spell = dealtByEntry && !combat && entry != null && isSpellStackEntry(entry.getEntryType());
-        return new AdditionalDamageEvent(sourceControllerId, source, sourceCard, sourcePermanentId, spell, combat,
-                recipientPlayerId, recipientPermanent);
-    }
-
-    /**
-     * The "deals that much damage plus N" bonuses ({@link AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect})
-     * that apply to {@code event}, one per effect: the static abilities of permanents (none of a permanent that lost
-     * its abilities or is face down, CR 613.1f, 708.2a; a conditional one while its condition holds) and the copies
-     * floated on a player, whose "you" is that player. Each is its own replacement effect, which the damaged player
-     * or the damaged permanent's controller orders (CR 616.1).
-     */
-    public List<DamageBonus> getAdditionalDamageBonuses(GameData gameData, AdditionalDamageEvent event) {
-        if (event == null || event.recipientPlayerId() == null) {
-            return List.of();
-        }
-        List<Set<CardColor>> damageColors = new ArrayList<>(1);
-        List<DamageBonus> bonuses = new ArrayList<>();
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if (!printsAdditionalDamage(LayerSystemService.currentCard(gameData, permanent).getStaticEffects())) {
-                return;
-            }
-            List<CardEffect> active = getActiveStaticEffects(gameData, permanent, controllerId);
-            for (int i = 0; i < active.size(); i++) {
-                if (active.get(i) instanceof AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect bonus
-                        && addsDamage(gameData, bonus, permanent, controllerId, event, damageColors)) {
-                    int amount = amountEvaluationService.evaluate(gameData, bonus.amount(),
-                            AmountContext.forStaticEffect(permanent, controllerId));
-                    if (amount != 0) {
-                        bonuses.add(new DamageBonus(permanent.getId() + "/" + i,
-                                GameText.of(FaceDownVisibility.ref(gameData, permanent)), amount));
-                    }
-                }
-            }
-        });
-        List<FloatingContinuousEffect> floated;
-        synchronized (gameData.floatingEffects) {
-            floated = gameData.floatingEffects.stream()
-                    .filter(floating -> floating.effect()
-                            instanceof AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect)
-                    .toList();
-        }
-        for (FloatingContinuousEffect floating : floated) {
-            var bonus = (AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect) floating.effect();
-            UUID you = floating.you();
-            if (addsDamage(gameData, bonus, null, you, event, damageColors)) {
-                int amount = amountEvaluationService.evaluate(gameData, bonus.amount(),
-                        AmountContext.forStaticEffect(null, you));
-                if (amount != 0) {
-                    bonuses.add(new DamageBonus(String.valueOf(floating.id()),
-                            FaceDownVisibility.effectSource(gameData, floating), amount));
-                }
-            }
-        }
-        return bonuses;
-    }
-
-    private static boolean printsAdditionalDamage(List<CardEffect> effects) {
-        for (CardEffect effect : effects) {
-            if (effect instanceof AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect
-                    || effect instanceof ConditionalEffect conditional
-                    && printsAdditionalDamage(List.of(conditional.wrapped()))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Whether {@code bonus}, of {@code carrier} (null for a floated copy) with {@code you} its controller, applies to
-     * {@code event}. {@code damageColors} memoizes the source's colours for damage.
-     */
-    private boolean addsDamage(GameData gameData, AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect bonus,
-                               Permanent carrier, UUID you, AdditionalDamageEvent event,
-                               List<Set<CardColor>> damageColors) {
-        if (bonus.noncombatOnly() && event.combat()
-                || bonus.spellsOnly() && !event.spell()
-                || bonus.excludesSource() && carrier != null && carrier.getId().equals(event.sourcePermanentId())
-                || !SubjectResolutionService.namesPlayer(carrier, you, event.sourceControllerId(),
-                bonus.sourceControllers())) {
-            return false;
-        }
-        if (event.recipientPermanent() == null) {
-            if (bonus.players() == null
-                    || !SubjectResolutionService.namesPlayer(carrier, you, event.recipientPlayerId(), bonus.players())) {
-                return false;
-            }
-        } else if (!(bonus.permanents() instanceof PermanentSubject.ControlledBy their)
-                || !SubjectResolutionService.namesPlayer(carrier, you, event.recipientPlayerId(), their.players())
-                || !predicateEvaluationService.matchesPermanentPredicate(event.recipientPermanent(), their.filter(),
-                FilterContext.of(gameData).withSourceControllerId(you))) {
-            return false;
-        }
-        if (bonus.sourceFilter() == null) {
-            return true;
-        }
-        if (damageColors.isEmpty()) {
-            damageColors.add(getDamageSourceColors(gameData, event.sourcePermanent() != null
-                    ? getEffectiveColors(gameData, event.sourcePermanent())
-                    : getEffectiveCardColors(gameData, event.sourceCard())));
-        }
-        PermanentPredicate filter = withDamageColors(bonus.sourceFilter(), damageColors.getFirst());
-        if (event.sourcePermanent() != null) {
-            return predicateEvaluationService.matchesPermanentPredicate(event.sourcePermanent(), filter,
-                    FilterContext.of(gameData));
-        }
-        return event.sourceCard() != null
-                && predicateEvaluationService.matchesPermanentPredicate(new Permanent(event.sourceCard()), filter, null);
+        return staticAbilitiesInForce.controlledBy(gameData, playerId, effectClass).stream()
+                .map(StaticAbilitiesInForce.InForce::permanent)
+                .filter(Objects::nonNull)
+                .findFirst().orElse(null);
     }
 
     /**
      * {@code filter} with its colour leaves judged on {@code colors}, the colours the source has as it deals damage
      * (Ghostly Flame makes a black or red source colourless for damage; a spell's colours are its own, CR 609.7b).
      */
-    private static PermanentPredicate withDamageColors(PermanentPredicate filter, Set<CardColor> colors) {
+    public static PermanentPredicate withDamageColors(PermanentPredicate filter, Set<CardColor> colors) {
         return switch (filter) {
             case PermanentColorInPredicate colorIn ->
                     Collections.disjoint(colorIn.colors(), colors) ? NO_PERMANENT : new PermanentTruePredicate();
@@ -11949,35 +7704,18 @@ public class GameQueryService {
                                                                     Predicate<TokenCreationReplacementEffect> applicableReplacements) {
         UUID effectiveControllerId = resolveTokenCreationController(gameData, controllerId, false);
         List<TokenCreationReplacement> replacements = new ArrayList<>();
-        gameData.forEachPermanent((playerId, p) -> {
-            List<CardEffect> statics = getActiveStaticEffects(gameData, p, playerId);
-            for (int i = 0; i < statics.size(); i++) {
-                if (statics.get(i) instanceof TokenCreationReplacementEffect replacement
-                        && applicableReplacements.test(replacement)
-                        && replacement.appliesToTokenCreator(playerId, effectiveControllerId)
-                        && replacement.appliesTo(tokenSubtypes)
-                        && (!(replacement instanceof MultiplyTokenCreationEffect multiply)
-                            || !multiply.creatureTokensOnly() || creatureToken)) {
-                    replacements.add(new TokenCreationReplacement("TokenCreation:" + p.getId() + ":" + i,
-                            GameText.builder().ref(FaceDownVisibility.ref(gameData, p))
-                                    .text(": " + describeTokenCreationReplacement(replacement)).build(), replacement));
-                }
-            }
-        });
-        if (gameData.planechase != null) {
-            for (var planar : gameData.planechase.faceUp) {
-                List<CardEffect> statics = planar.getCard().getStaticEffects();
-                for (int i = 0; i < statics.size(); i++) {
-                    if (statics.get(i) instanceof TokenCreationReplacementEffect replacement
-                            && applicableReplacements.test(replacement)
-                            && replacement.appliesTo(tokenSubtypes)
-                            && (!(replacement instanceof MultiplyTokenCreationEffect multiply)
-                            || !multiply.creatureTokensOnly() || creatureToken)) {
-                        replacements.add(new TokenCreationReplacement("TokenCreationPlanar:" + planar.getCard().getId() + ":" + i,
-                                GameText.plain(planar.getCard().getName() + ": "
-                                        + describeTokenCreationReplacement(replacement)), replacement));
-                    }
-                }
+        for (var active : staticAbilitiesInForce.all(gameData, TokenCreationReplacementEffect.class)) {
+            TokenCreationReplacementEffect replacement = active.effect();
+            // A plane's "if one or more tokens would be created" replaces every player's.
+            if (applicableReplacements.test(replacement)
+                    && (active.permanent() == null
+                    || replacement.appliesToTokenCreator(active.controllerId(), effectiveControllerId))
+                    && replacement.appliesTo(tokenSubtypes)
+                    && (!(replacement instanceof MultiplyTokenCreationEffect multiply)
+                    || !multiply.creatureTokensOnly() || creatureToken)) {
+                replacements.add(new TokenCreationReplacement("TokenCreation:" + active.key(),
+                        GameText.builder().append(active.source())
+                                .text(": " + describeTokenCreationReplacement(replacement)).build(), replacement));
             }
         }
         List<CardEffect> untilEndOfTurn = gameData.floatingPlayerEffects(effectiveControllerId,
@@ -12074,325 +7812,6 @@ public class GameQueryService {
         return effectiveControllerId;
     }
 
-    /** The source permanent of {@code entry} on the battlefield, or its last known information. */
-    private Permanent dealingSourcePermanent(GameData gameData, StackEntry entry) {
-        Permanent source = entry != null && entry.getSourcePermanentId() != null
-                ? findPermanentById(gameData, entry.getSourcePermanentId())
-                : null;
-        if (source == null && entry != null) {
-            source = entry.getSourcePermanentSnapshot();
-        }
-        return source;
-    }
-
-    private UUID dealingSourceController(GameData gameData, StackEntry entry, Permanent source) {
-        UUID controllerId = entry != null ? entry.getControllerId() : null;
-        if (source != null) {
-            UUID sourceControllerId = findPermanentController(gameData, source.getId());
-            if (sourceControllerId != null) controllerId = sourceControllerId;
-        }
-        return controllerId;
-    }
-
-    /**
-     * The "deals that much damage plus N" bonuses for noncombat damage {@code entry} deals, whoever is dealt it, one
-     * per effect: the controller's Pyromancer's Gauntlet-style bonuses. The other "plus N" effects are
-     * {@link #getAdditionalDamageBonuses}, judged with the recipient.
-     */
-    public List<DamageBonus> getDealingSourceDamageBonuses(GameData gameData, StackEntry entry) {
-        return getDealingSourceDamageBonuses(gameData, entry, null);
-    }
-
-    /**
-     * {@link #getDealingSourceDamageBonuses}, for damage dealt by {@code damageSource} when it is
-     * not the entry's own source (e.g. the creature a fight's return damage comes from). A null
-     * {@code damageSource} falls back to the entry's source.
-     */
-    public List<DamageBonus> getDealingSourceDamageBonuses(GameData gameData, StackEntry entry,
-                                                           Permanent damageSource) {
-        Permanent source = damageSource != null ? damageSource : dealingSourcePermanent(gameData, entry);
-        UUID controllerId = dealingSourceController(gameData, entry, source);
-        boolean dealtByEntry = damageSource == null
-                || entry.getSourcePermanentId() != null && damageSource.getId().equals(entry.getSourcePermanentId());
-        if (dealtByEntry) {
-            return getControllerDamageBonuses(gameData, entry, controllerId,
-                    source != null ? source.getId() : entry.getSourcePermanentId(), false);
-        }
-        return getControllerDamageBonuses(gameData, entry, controllerId,
-                source != null ? source.getId() : null, true);
-    }
-
-    /**
-     * The multipliers for noncombat damage that {@code explicitSource} deals while {@code entry} is the stack entry
-     * causing it (a fight, where the other creature deals the damage back), one per effect: the explicit source's
-     * controller's doublings and its own. The entry's source does not deal this damage, so its doublings are not
-     * applied. The damage is dealt to {@code recipientPermanent}, or to the player {@code recipientPlayerId} when that
-     * is null.
-     */
-    public List<DamageMultiplier> getExplicitSourceDamageMultipliers(GameData gameData, StackEntry entry,
-                                                                     Permanent explicitSource,
-                                                                     Permanent recipientPermanent,
-                                                                     UUID recipientPlayerId) {
-        UUID controllerId = findDamageSourceController(gameData, entry, explicitSource);
-        List<DamageMultiplier> multipliers = new ArrayList<>(
-                controllerDamageMultipliers(gameData, controllerId, entry, false, explicitSource));
-        multipliers.addAll(floatingSourceDamageMultipliers(gameData, explicitSource.getId(), explicitSource,
-                controllerId, false, recipientPermanent, recipientPlayerId));
-        return multipliers;
-    }
-
-    /**
-     * The multipliers for noncombat damage {@code entry} deals to {@code recipientPermanent}, or to the player
-     * {@code recipientPlayerId} when that is null, apart from the global ones: the
-     * controller's and the source's doublings, each a replacement effect of its own (CR 616.1).
-     */
-    public List<DamageMultiplier> getDealingSourceDamageMultipliers(GameData gameData, StackEntry entry,
-                                                                    Permanent recipientPermanent,
-                                                                    UUID recipientPlayerId) {
-        Permanent source = dealingSourcePermanent(gameData, entry);
-        UUID controllerId = dealingSourceController(gameData, entry, source);
-        List<DamageMultiplier> multipliers = new ArrayList<>(
-                controllerDamageMultipliers(gameData, controllerId, entry, false, source));
-        multipliers.addAll(floatingSourceDamageMultipliers(gameData,
-                entry != null ? entry.getSourcePermanentId() : null, source, controllerId, false,
-                recipientPermanent, recipientPlayerId));
-        return multipliers;
-    }
-
-    private static boolean isSpellEntry(StackEntryType entryType) {
-        return switch (entryType) {
-            case CREATURE_SPELL, ENCHANTMENT_SPELL, SORCERY_SPELL, INSTANT_SPELL,
-                    ARTIFACT_SPELL, PLANESWALKER_SPELL, BATTLE_SPELL -> true;
-            case TRIGGERED_ABILITY, ACTIVATED_ABILITY -> false;
-        };
-    }
-
-    /**
-     * @param unfilteredOnly when true, only effects with no stack-entry filter apply; used when the
-     *                       damage source is a permanent other than the stack entry's own source, so the
-     *                       entry's spell or ability characteristics don't describe that source
-     */
-    private List<DamageBonus> getControllerDamageBonuses(GameData gameData, StackEntry entry,
-                                                         UUID controllerId, UUID sourcePermanentId,
-                                                         boolean unfilteredOnly) {
-        if (entry == null || controllerId == null) return List.of();
-
-        List<DamageBonus> bonuses = new ArrayList<>();
-        gameData.forEachPermanent((playerId, p) -> {
-            if (!playerId.equals(controllerId)) return;
-            if (!printsStaticEffect(gameData, p, AdditionalControllerDamageEffect.class)
-                    || hasLostAllAbilities(gameData, p)) return;
-            forEachStaticEffect(p, (effect, instance) -> {
-                if (effect instanceof AdditionalControllerDamageEffect acde
-                        && !(acde.anotherSourceOnly() && p.getId().equals(sourcePermanentId))
-                        && (acde.stackFilter() == null
-                        || !unfilteredOnly
-                        && predicateEvaluationService.matchesStackEntryPredicate(
-                        gameData, entry, acde.stackFilter(), playerId, p))) {
-                    bonuses.add(new DamageBonus(instance, GameText.of(FaceDownVisibility.ref(gameData, p)), acde.amount()));
-                }
-            });
-        });
-        return bonuses;
-    }
-
-    private List<DamageMultiplier> controllerDamageMultipliers(GameData gameData, UUID controllerId,
-                                                               StackEntry entry, boolean isCombat,
-                                                               Permanent damageSource) {
-        if (controllerId == null) return List.of();
-
-        List<DamageMultiplier> multipliers = new ArrayList<>();
-        gameData.forEachPermanent((playerId, p) -> {
-            if (!playerId.equals(controllerId)) return;
-            if (p.isFaceDown()
-                    || !printsStaticEffect(gameData, p, ControllerDamageMultiplyingEffect.class,
-                    ConditionalEffect.class, SourceDamageMultiplyingEffect.class)
-                    || hasLostPrintedAbilities(gameData, p)) return;
-            forEachStaticEffect(p, (effect, instance) -> {
-                if (effect instanceof ControllerDamageMultiplyingEffect multiplyingEffect) {
-                    if (isCombat) {
-                        if (multiplyingEffect.appliesToCombatDamage()) {
-                            multipliers.add(staticMultiplier(gameData, p, instance,
-                                    MaroGoneNutsSupport.apply(gameData, effect, multiplyingEffect.damageMultiplier())));
-                        }
-                    } else if (entry != null) {
-                        if (multiplyingEffect.stackFilter() == null
-                                || predicateEvaluationService.matchesStackEntryPredicate(
-                                gameData, entry, multiplyingEffect.stackFilter(), playerId, p)) {
-                            multipliers.add(staticMultiplier(gameData, p, instance, MaroGoneNutsSupport.apply(
-                                    gameData, multiplyingEffect, multiplyingEffect.damageMultiplier())));
-                        }
-                    }
-                } else if (effect instanceof ConditionalEffect conditional
-                        && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                        ConditionContext.forStaticEffect(p, controllerId))
-                        && conditional.wrapped() instanceof ControllerDamageMultiplyingEffect multiplyingEffect) {
-                    if (isCombat) {
-                        if (multiplyingEffect.appliesToCombatDamage()) {
-                            multipliers.add(staticMultiplier(gameData, p, instance, MaroGoneNutsSupport.apply(
-                                    gameData, multiplyingEffect, multiplyingEffect.damageMultiplier())));
-                        }
-                    } else if (entry != null
-                            && (multiplyingEffect.stackFilter() == null
-                            || predicateEvaluationService.matchesStackEntryPredicate(
-                            gameData, entry, multiplyingEffect.stackFilter(), playerId, p))) {
-                        multipliers.add(staticMultiplier(gameData, p, instance,
-                                MaroGoneNutsSupport.apply(gameData, effect, multiplyingEffect.damageMultiplier())));
-                    }
-                } else if (!isCombat && entry != null && damageSource == null
-                        && effect instanceof SourceDamageMultiplyingEffect multiplyingEffect
-                        && multiplyingEffect.appliesToNonCombatDamage()
-                        && matchesSpellDamageSource(gameData, entry, multiplyingEffect.spellSourceFilter(), p)) {
-                    multipliers.add(staticMultiplier(gameData, p, instance,
-                            MaroGoneNutsSupport.apply(gameData, effect, multiplyingEffect.damageMultiplier())));
-                }
-            });
-        });
-        if (damageSource != null && (findPermanentController(gameData, damageSource.getId()) == null
-                || controllerId.equals(findPermanentController(gameData, damageSource.getId())))) {
-            multipliers.addAll(sourceDamageMultipliers(gameData, controllerId, damageSource, false, null, null));
-        }
-        for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPlayer(controllerId,
-                DoubleControllerDamageEffect.class)) {
-            ControllerDamageMultiplyingEffect multiplyingEffect = (ControllerDamageMultiplyingEffect) floating.effect();
-            if (isCombat ? multiplyingEffect.appliesToCombatDamage()
-                    : entry != null && (multiplyingEffect.stackFilter() == null
-                    || predicateEvaluationService.matchesStackEntryPredicate(
-                    gameData, entry, multiplyingEffect.stackFilter(), controllerId))) {
-                multipliers.add(floatingMultiplier(gameData, floating,
-                        MaroGoneNutsSupport.apply(gameData, floating.effect(), multiplyingEffect.damageMultiplier())));
-            }
-        }
-        return multipliers;
-    }
-
-    /**
-     * Whether the spell {@code entry} deals damage as a source matching {@code spellFilter}, judged on its card as effects
-     * see it, with its X counted in its mana value while it is a spell (CR 202.3e); the chosen type of
-     * {@code effectSource} answers "the chosen type".
-     */
-    private boolean matchesSpellDamageSource(GameData gameData, StackEntry entry, CardPredicate spellFilter,
-                                             Permanent effectSource) {
-        Card sourceCard = entry.getEffectiveDamageSourceCard();
-        if (spellFilter == null || sourceCard == null) {
-            return false;
-        }
-        int xValue = isSpellEntry(entry.getEntryType()) ? entry.getXValue() : 0;
-        return predicateEvaluationService.matchesCardPredicate(sourceCard, spellFilter, effectSource.getCard().getId(),
-                gameData, sourceCard.getOwnerId(), effectSource.getId(), null, xValue, effectSource);
-    }
-
-    private List<DamageMultiplier> sourceDamageMultipliers(GameData gameData, UUID controllerId,
-                                                           Permanent damageSource, boolean combatDamage,
-                                                           Permanent combatDamageTarget,
-                                                           UUID combatDamageRecipientPlayerId) {
-        if (controllerId == null || damageSource == null
-                || (findPermanentController(gameData, damageSource.getId()) != null
-                && !controllerId.equals(findPermanentController(gameData, damageSource.getId())))) {
-            return List.of();
-        }
-
-        List<DamageMultiplier> multipliers = new ArrayList<>();
-        gameData.forEachPermanent((playerId, effectSource) -> {
-            if (!playerId.equals(controllerId)) {
-                boolean hasCrossControllerSourceMultiplier = effectSource.getCard().getStaticEffects()
-                        .stream()
-                        .filter(SourceDamageMultiplyingEffect.class::isInstance)
-                        .map(SourceDamageMultiplyingEffect.class::cast)
-                        .anyMatch(multiplyingEffect -> !multiplyingEffect.requiresSourceControllerMatch());
-                if (!hasCrossControllerSourceMultiplier) return;
-            }
-            if (effectSource.getCard().getStaticEffects().stream()
-                    .anyMatch(SourceDamageMultiplyingEffect.class::isInstance)
-                    && hasLostAllAbilities(gameData, effectSource)) return;
-            FilterContext context = FilterContext.of(gameData)
-                    .withSourceCardId(effectSource.getCard().getId())
-                    .withSourceControllerId(playerId)
-                    .withSourcePermanentSnapshot(effectSource)
-                    .withSourcePermanentId(effectSource.getId());
-            forEachStaticEffect(effectSource, (effect, instance) -> {
-                if (effect instanceof SourceDamageMultiplyingEffect multiplyingEffect
-                        && (!multiplyingEffect.requiresSourceControllerMatch() || playerId.equals(controllerId))
-                        && predicateEvaluationService.matchesPermanentPredicate(
-                        damageSource, multiplyingEffect.sourceFilter(), context)
-                        && (combatDamage
-                        ? multiplyingEffect.appliesToCombatDamageTarget(combatDamageTarget)
-                        : multiplyingEffect.appliesToNonCombatDamage())) {
-                    multipliers.add(staticMultiplier(gameData, effectSource, instance, MaroGoneNutsSupport.apply(
-                            gameData, multiplyingEffect, multiplyingEffect.damageMultiplier())));
-                }
-            });
-        });
-        return multipliers;
-    }
-
-    /**
-     * The floating {@link MultiplyDamageFromSourcesEffect}s that multiply the damage a source deals, one per effect:
-     * those fixed on the permanent {@code sourcePermanentId} (on it as it last existed once it has left), and those on
-     * every player whose sources include {@code source} as the damage is dealt (CR 611.2c), judged with
-     * {@code sourceControllerId} its controller. "You" in an effect is the controller of the spell or ability that
-     * made it. The damage is dealt to {@code recipientPermanent}, else to the player {@code recipientPlayerId}; with
-     * neither, the recipient is unknown (a prediction) and every recipient scope counts.
-     */
-    private List<DamageMultiplier> floatingSourceDamageMultipliers(GameData gameData, UUID sourcePermanentId,
-                                                                   Permanent source, UUID sourceControllerId,
-                                                                   boolean combat, Permanent recipientPermanent,
-                                                                   UUID recipientPlayerId) {
-        List<FloatingContinuousEffect> floated = concat(
-                sourcePermanentId == null ? List.of()
-                        : gameData.floatingEffectsOnPermanent(sourcePermanentId, MultiplyDamageFromSourcesEffect.class),
-                source == null ? List.of()
-                        : gameData.floatingEffectsOnPlayer(null, MultiplyDamageFromSourcesEffect.class));
-        if (floated.isEmpty()) {
-            return List.of();
-        }
-        UUID recipientControllerId = recipientPermanent == null ? recipientPlayerId
-                : Objects.requireNonNullElse(findPermanentController(gameData, recipientPermanent.getId()),
-                recipientPlayerId);
-        List<DamageMultiplier> multipliers = new ArrayList<>();
-        for (FloatingContinuousEffect floating : floated) {
-            var multiplying = (MultiplyDamageFromSourcesEffect) floating.effect();
-            UUID you = floating.controllerId();
-            if (multiplying.combatOnly() && !combat
-                    || floating.affectedPermanentId() == null
-                    && !(multiplying.sources() instanceof PermanentSubject.ControlledBy sources
-                    && namesDamagePermanent(gameData, you, source, sourceControllerId, sources))
-                    || !multipliesDamageTo(gameData, you, multiplying, recipientPermanent, recipientControllerId)) {
-                continue;
-            }
-            multipliers.add(floatingMultiplier(gameData, floating,
-                    MaroGoneNutsSupport.apply(gameData, multiplying, multiplying.multiplier())));
-        }
-        return multipliers;
-    }
-
-    /** Whether {@code permanents}, with {@code you} its "you", names {@code permanent}, which {@code controllerId} controls. */
-    private boolean namesDamagePermanent(GameData gameData, UUID you, Permanent permanent, UUID controllerId,
-                                         PermanentSubject.ControlledBy permanents) {
-        return SubjectResolutionService.namesPlayer(gameData, null, you, controllerId, permanents.players())
-                && predicateEvaluationService.matchesPermanentPredicate(permanent, permanents.filter(),
-                FilterContext.of(gameData).withSourceControllerId(you));
-    }
-
-    /**
-     * Whether {@code multiplying}, with {@code you} its "you", multiplies damage dealt to {@code recipientPermanent},
-     * which {@code recipientPlayerId} controls, or to the player {@code recipientPlayerId} when no permanent is dealt it;
-     * with neither known, it may.
-     */
-    private boolean multipliesDamageTo(GameData gameData, UUID you, MultiplyDamageFromSourcesEffect multiplying,
-                                       Permanent recipientPermanent, UUID recipientPlayerId) {
-        if (recipientPermanent != null) {
-            return multiplying.toPermanents() instanceof PermanentSubject.ControlledBy permanents
-                    && namesDamagePermanent(gameData, you, recipientPermanent, recipientPlayerId, permanents);
-        }
-        if (recipientPlayerId != null) {
-            return multiplying.toPlayers() != null
-                    && SubjectResolutionService.namesPlayer(gameData, null, you, recipientPlayerId,
-                    multiplying.toPlayers());
-        }
-        return true;
-    }
-
     /**
      * Returns whether the damage source has lifelink, including a permanent dealing damage
      * through an ability. Instant and sorcery spells can also gain lifelink from a
@@ -12404,187 +7823,17 @@ public class GameQueryService {
         StackEntryType type = entry.getEntryType();
         if (type != StackEntryType.INSTANT_SPELL && type != StackEntryType.SORCERY_SPELL) return false;
 
-        boolean[] hasLifelink = {false};
-        gameData.forEachPermanent((playerId, p) -> {
-            if (!playerId.equals(entry.getControllerId()) || hasLostPrintedAbilities(gameData, p)) return;
-            for (CardEffect effect : asTextChanged(gameData, p, p.getCard().getStaticEffects())) {
-                if (effect instanceof GrantLifelinkToControllerSpellsByColorEffect glse
-                        && (glse.color() == null || getEffectiveCardColors(gameData, entry.getCard()).contains(glse.color()))
-                        && predicateEvaluationService.matchesCardPredicate(entry.getCard(), glse.filter(),
-                        p.getCard().getId(), gameData, entry.getCard().getOwnerId())) {
-                    hasLifelink[0] = true;
-                }
-            }
-        });
-        return hasLifelink[0];
-    }
-
-    /**
-     * Returns the combat damage multiplier for a creature based on
-     * {@link DoubleEquippedCreatureCombatDamageEffect} on attached equipment.
-     * Each such equipment doubles the multiplier.
-     */
-    private List<DamageMultiplier> equippedCreatureCombatDamageMultipliers(GameData gameData, Permanent creature) {
-        List<DamageMultiplier> multipliers = new ArrayList<>();
-        gameData.forEachPermanent((playerId, p) -> {
-            if (p.isAttached() && p.getAttachedTo() != null && p.getAttachedTo().equals(creature.getId())) {
-                forEachStaticEffect(p, (effect, instance) -> {
-                    if (effect instanceof DoubleEquippedCreatureCombatDamageEffect) {
-                        multipliers.add(staticMultiplier(gameData, p, instance,
-                                MaroGoneNutsSupport.apply(gameData, effect, 2)));
-                    }
-                });
-            }
-        });
-        return multipliers;
-    }
-
-    /** The multipliers for combat damage {@code source} deals because of its controller or itself, one entry per effect. */
-    public List<DamageMultiplier> getCombatSourceDamageMultipliers(GameData gameData, Permanent source,
-                                                                   Permanent recipientPermanent,
-                                                                   UUID recipientPlayerId) {
-        UUID controllerId = findPermanentController(gameData, source.getId());
-        List<DamageMultiplier> multipliers = new ArrayList<>(
-                controllerDamageMultipliers(gameData, controllerId, null, true, null));
-        multipliers.addAll(sourceDamageMultipliers(gameData, controllerId, source, true, recipientPermanent,
-                recipientPlayerId));
-        multipliers.addAll(floatingSourceDamageMultipliers(gameData, source.getId(), source, controllerId, true,
-                recipientPermanent, recipientPlayerId));
-        multipliers.addAll(equippedCreatureCombatDamageMultipliers(gameData, source));
-        return multipliers;
-    }
-
-    /** The multipliers for combat damage dealt to the creature {@code target} itself, its Equipment's, one per effect. */
-    public List<DamageMultiplier> getCombatDamageToCreatureMultipliers(GameData gameData, Permanent target) {
-        return equippedCreatureCombatDamageMultipliers(gameData, target);
-    }
-
-    /** The perpetual noncombat damage bonuses granted to the resolving spell card, one per grant. */
-    public List<DamageBonus> getPerpetualNoncombatDamageBonuses(GameData gameData, StackEntry entry) {
-        if (entry == null || entry.getEffectiveDamageSourceCard() == null) {
-            return List.of();
-        }
-        return grantBonuses("perpetual", gameData.perpetualNoncombatDamageBonuses.get(
-                entry.getEffectiveDamageSourceCard().getId()), null);
-    }
-
-    /**
-     * One "deals that much damage plus N" effect: {@code instance} identifies the effect (a static
-     * ability of a permanent, a floating effect, or one grant of a turn-scoped or perpetual bonus),
-     * {@code sourceName} names where it comes from in the prompt that orders it, a face-down permanent only to the
-     * players who may look at it (CR 708.5), or is {@code null}, and {@code amount} is N.
-     */
-    public record DamageBonus(String instance, GameText sourceName, int amount) {}
-
-    /**
-     * One damage-multiplying effect: {@code instance} identifies it (a static ability of a permanent or a floating
-     * effect), {@code sourceName} names where it comes from in the prompt that orders it, a face-down permanent only
-     * to the players who may look at it (CR 708.5), or is {@code null}, and {@code factor} is what it multiplies the
-     * damage by. Each is a replacement effect of its own, ordered by the affected player (CR 616.1).
-     */
-    public record DamageMultiplier(String instance, GameText sourceName, int factor) {}
-
-    private static DamageMultiplier staticMultiplier(GameData gameData, Permanent permanent, String instance,
-                                                     int factor) {
-        return new DamageMultiplier(instance, GameText.of(FaceDownVisibility.ref(gameData, permanent)), factor);
-    }
-
-    private static DamageMultiplier floatingMultiplier(GameData gameData, FloatingContinuousEffect floating,
-                                                       int factor) {
-        return new DamageMultiplier(String.valueOf(floating.id()), FaceDownVisibility.effectSource(gameData, floating),
-                factor);
-    }
-
-    /**
-     * A source name every player reads, such as a damage bonus grant's source card's, as text; {@code null} for none.
-     */
-    private static GameText namedOrNull(String sourceName) {
-        return sourceName == null ? null : GameText.plain(sourceName);
-    }
-
-    /**
-     * One bonus per grant in {@code grants}, keyed by its place in the list; with {@code sourceColors}
-     * only the grants of one of those colors count.
-     */
-    private static List<DamageBonus> grantBonuses(String family, List<DamageBonusGrant> grants,
-                                                  List<CardColor> sourceColors) {
-        if (grants == null || grants.isEmpty()) {
-            return List.of();
-        }
-        List<DamageBonus> bonuses = new ArrayList<>();
-        for (int i = 0; i < grants.size(); i++) {
-            DamageBonusGrant grant = grants.get(i);
-            if (grant.amount() != 0 && (sourceColors == null || sourceColors.contains(grant.color()))) {
-                bonuses.add(new DamageBonus(family + "/" + i, namedOrNull(grant.sourceName()), grant.amount()));
-            }
-        }
-        return bonuses;
-    }
-
-    /**
-     * Whether {@code permanent}'s card, as a layered pass reads it, prints a static effect that is an
-     * instance of one of {@code types}. A scan over the printed static effects tests this before its
-     * layered ability-loss query: the loss only matters to a permanent that has the effect, and outside a
-     * query scope every such query fingerprints the whole board, so an unscoped scan would otherwise cost
-     * the board's size squared.
-     */
-    private static boolean printsStaticEffect(GameData gameData, Permanent permanent, Class<?>... types) {
-        for (CardEffect effect : LayerSystemService.currentCard(gameData, permanent).getStaticEffects()) {
-            for (Class<?> type : types) {
-                if (type.isInstance(effect)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** Visits each static effect of {@code permanent} with an instance key unique to that effect. */
-    private static void forEachStaticEffect(Permanent permanent,
-                                            java.util.function.BiConsumer<CardEffect, String> visitor) {
-        List<CardEffect> statics = permanent.getCard().getStaticEffects();
-        for (int i = 0; i < statics.size(); i++) {
-            visitor.accept(statics.get(i), permanent.getId() + "/" + i);
-        }
-    }
-
-    /** Returns whether a permanent's own static slot currently carries the requested effect. */
-    public boolean hasActiveStaticEffect(GameData gameData, Permanent source,
-                                         Class<? extends CardEffect> effectType) {
-        return hasActiveStaticEffect(gameData, source, effectType, effect -> true);
-    }
-
-    /**
-     * {@link #hasActiveStaticEffect(GameData, Permanent, Class)} counting only the effects {@code matching} accepts
-     * ("this creature" rather than "enchanted creature" of a record with a subject).
-     */
-    public <T extends CardEffect> boolean hasActiveStaticEffect(GameData gameData, Permanent source,
-                                                                Class<T> effectType, Predicate<T> matching) {
-        return ownActiveStaticEffects(gameData, source, effectType).anyMatch(matching);
-    }
-
-    /**
-     * The effects of {@code effectType} in {@code source}'s own active static abilities, as
-     * {@link #hasActiveStaticEffect(GameData, Permanent, Class, Predicate)} judges them: none while it is face down,
-     * has lost its printed abilities or has that ability removed; a conditional one once its condition holds.
-     */
-    private <T extends CardEffect> Stream<T> ownActiveStaticEffects(GameData gameData, Permanent source,
-                                                                   Class<T> effectType) {
-        UUID controllerId = findPermanentController(gameData, source.getId());
-        if (controllerId == null || source.isFaceDown() || gameData.removesOwnStaticAbility(source.getId(), effectType)
-                || LayerSystemService.currentCard(gameData, source).getStaticEffects().isEmpty()
-                || hasLostPrintedAbilities(gameData, source)) return Stream.empty();
-        return asTextChanged(gameData, source, source.getCard().getStaticEffects()).stream()
-                .filter(effect -> !gameData.removesOwnStaticAbility(source.getId(), effect.getClass()))
-                .map(effect -> staticEffectConditionResolver.resolve(gameData, source, controllerId, effect))
-                .filter(effect -> effect != null && !gameData.removesOwnStaticAbility(source.getId(), effect.getClass()))
-                .filter(effectType::isInstance)
-                .map(effectType::cast);
+        return staticAbilitiesInForce.controlledBy(gameData, entry.getControllerId(),
+                        GrantLifelinkToControllerSpellsByColorEffect.class).stream()
+                .anyMatch(active -> (active.effect().color() == null
+                        || getEffectiveCardColors(gameData, entry.getCard()).contains(active.effect().color()))
+                        && predicateEvaluationService.matchesCardPredicate(entry.getCard(), active.effect().filter(),
+                        active.card() == null ? null : active.card().getId(), gameData, entry.getCard().getOwnerId()));
     }
 
     /**
      * Every "must be blocked [by a [quality] creature] if able" requirement on {@code attacker} (CR 509.1c): the floating
-     * ones a resolution put on it or on a set that names it now (Joraga Invocation), its own active static abilities
+     * ones a resolution put on it or on a set that names it now (Joraga Invocation), its own static abilities in force
      * (not an Equipment's), and those of the Auras and Equipment attached to it (an
      * {@link EnchantedPermanentConditionalEffect} or {@link ConditionalEffect} one while it applies; none from an
      * Aura whose effects are ignored this turn). Each is its own requirement.
@@ -12603,23 +7852,9 @@ public class GameQueryService {
         // An Equipment's "equipped creature must be blocked" is its creature's, not the Equipment's own while it is an
         // attacking creature.
         if (!attacker.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)) {
-            ownActiveStaticEffects(gameData, attacker, MustBeBlockedIfAbleEffect.class).forEach(requirements::add);
+            requirements.addAll(staticAbilitiesInForce.of(gameData, attacker, MustBeBlockedIfAbleEffect.class));
         }
-        gameData.forEachPermanent((id, attachment) -> {
-            if (!attachment.isAttached() || !attacker.getId().equals(attachment.getAttachedTo())
-                    || gameData.ignoresEffectOf(attachment.getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class,
-                    attackerControllerId)) {
-                return;
-            }
-            for (CardEffect effect : asTextChanged(gameData, attachment, attachment.getCard().getStaticEffects())) {
-                isActiveEffect(gameData, attachment, attacker, effect, active -> {
-                    if (active instanceof MustBeBlockedIfAbleEffect requirement) {
-                        requirements.add(requirement);
-                    }
-                    return false;
-                });
-            }
-        });
+        requirements.addAll(collectAuraEffects(gameData, attacker, MustBeBlockedIfAbleEffect.class));
         return requirements;
     }
 
@@ -12652,9 +7887,9 @@ public class GameQueryService {
         if (blockerControllerId == null) {
             return 0;
         }
-        long printed = activeStaticEffects(gameData, MustBlockEachCombatEffect.class).stream()
+        long printed = staticAbilitiesInForce.all(gameData, MustBlockEachCombatEffect.class).stream()
                 .filter(active -> !(active.effect().subject() instanceof PermanentSubject.Source))
-                .filter(active -> staticSubjectNames(gameData, active.source(), active.controllerId(),
+                .filter(active -> staticSubjectNames(gameData, active.permanent(), active.controllerId(),
                         blockerControllerId, blocker, active.effect().subject()))
                 .count();
         long floating = gameData.floatingEffectsOnNamedPlayers(MustBlockEachCombatEffect.class).stream()
@@ -12670,26 +7905,11 @@ public class GameQueryService {
      * of the Auras and Equipment attached to it, and other permanents' over a set that names it (Grand Melee).
      */
     public int mustBlockRequirementCount(GameData gameData, Permanent blocker) {
-        int[] count = {gameData.floatingEffectsOnPermanent(blocker.getId(), MustBlockEachCombatEffect.class).size()
-                + mustBlockSetsNaming(gameData, blocker)};
-        count[0] += (int) ownActiveStaticEffects(gameData, blocker, MustBlockEachCombatEffect.class)
+        int count = gameData.floatingEffectsOnPermanent(blocker.getId(), MustBlockEachCombatEffect.class).size()
+                + mustBlockSetsNaming(gameData, blocker);
+        count += (int) staticAbilitiesInForce.of(gameData, blocker, MustBlockEachCombatEffect.class).stream()
                 .filter(effect -> effect.subject() instanceof PermanentSubject.Source).count();
-        count[0] += (int) computeStaticBonus(gameData, blocker).grantedEffects().stream()
-                .filter(MustBlockEachCombatEffect.class::isInstance).count();
-        hasAuraWithEffect(gameData, blocker, effect -> {
-            if (effect instanceof MustBlockEachCombatEffect) {
-                count[0]++;
-            }
-            return false;
-        });
-        return count[0];
-    }
-
-    /** Returns whether a permanent carries the requested active static effect, including a grant. */
-    public boolean hasActiveStaticEffectIncludingGranted(GameData gameData, Permanent source,
-                                                         Class<? extends CardEffect> effectType) {
-        return hasActiveStaticEffect(gameData, source, effectType)
-                || hasGrantedEffect(gameData, source, effectType);
+        return count + collectAuraEffects(gameData, blocker, MustBlockEachCombatEffect.class).size();
     }
 
     /** Returns the current land-play allowance, including conditional static permissions. */
@@ -12712,7 +7932,7 @@ public class GameQueryService {
 
     private boolean isDamageSourceColorNullified(GameData gameData, CardColor sourceColor) {
         if (sourceColor == null) return false;
-        return activeStaticEffects(gameData, DamageSourcesOfColorsAreColorlessEffect.class).stream()
+        return staticAbilitiesInForce.all(gameData, DamageSourcesOfColorsAreColorlessEffect.class).stream()
                 .anyMatch(active -> active.effect().colors().contains(sourceColor));
     }
 
@@ -12889,10 +8109,7 @@ public class GameQueryService {
      * auto-picking, playable hints and the prompt see the same candidates.
      */
     public boolean cantBeChosen(GameData gameData, Permanent permanent) {
-        return !permanent.isFaceDown()
-                && permanent.getCard().getStaticEffects().stream()
-                .anyMatch(com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect.class::isInstance)
-                && !hasLostAllAbilities(gameData, permanent);
+        return hasStaticEffect(gameData, permanent, com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect.class);
     }
 
     /**
@@ -12969,18 +8186,9 @@ public class GameQueryService {
 
     /** Whether a battlefield permanent's static ability forbids choosing this card name. */
     public boolean isCardNameUnchoosable(GameData gameData, String name) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-                if (!permanent.isFaceDown()
-                        && permanent.getCard().getName().equalsIgnoreCase(name)
-                        && permanent.getCard().getStaticEffects().stream().anyMatch(
-                                com.github.laxika.magicalvibes.model.effect.SourceNameCantBeChosenEffect.class::isInstance)
-                        && !hasLostAllAbilities(gameData, permanent)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return staticAbilitiesInForce.all(gameData,
+                        com.github.laxika.magicalvibes.model.effect.SourceNameCantBeChosenEffect.class).stream()
+                .anyMatch(active -> active.card() != null && active.card().getName().equalsIgnoreCase(name));
     }
 
     /**
@@ -13100,16 +8308,6 @@ public class GameQueryService {
     }
 
     /**
-     * Whether {@code target}'s own (printed) protection abilities are gone: it lost its printed abilities, or a
-     * "loses all protection" effect removed them (CR 613.1f). Nothing gives them back; protection a later effect
-     * grants (CR 613.7) is a new ability, read from the computed static bonus.
-     */
-    public boolean hasLostPrintedProtection(GameData gameData, Permanent target) {
-        return hasLostPrintedAbilities(gameData, target)
-                || computeStaticBonus(gameData, target).printedProtectionRemoved();
-    }
-
-    /**
      * Returns {@code true} if the permanent's mana abilities can currently be activated,
      * i.e. no static lock (Stony Silence, Pithing Needle with blocksManaAbilities, Phyrexian Revoker)
      * or aura-based lock (Arrest, Ice Cage, Serra Bestiary) prevents it.
@@ -13164,23 +8362,24 @@ public class GameQueryService {
         if (!anyManaAbilityLock(gameData)) {
             return true;
         }
-        for (ActiveStaticEffect<CardEffect> active : activeStaticEffects(gameData, CardEffect.class)) {
+        for (var active : staticAbilitiesInForce.all(gameData, CardEffect.class)) {
             UUID pid = active.controllerId();
-            Permanent p = active.source();
+            Permanent p = active.permanent();
             CardEffect effect = active.effect();
             if (effect instanceof ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect lock
                     && lock.blocksManaAbilities()) {
                 FilterContext filterContext = FilterContext.of(gameData)
-                        .withSourceCardId(p.getCard().getId())
+                        .withSourceCardId(active.card() == null ? null : active.card().getId())
                         .withSourceControllerId(pid)
-                        .withSourcePermanentId(p.getId());
+                        .withSourcePermanentId(p == null ? null : p.getId());
                 if (predicateEvaluationService.matchesPermanentPredicate(
                         permanent, lock.predicate(), filterContext)) {
                     return false;
                 }
             }
             if (effect instanceof ActivatedAbilitiesOfChosenNameCantBeActivatedEffect lock) {
-                if (lock.blocksManaAbilities() && permanentHasName(gameData, permanent, p.getChosenName())) {
+                if (lock.blocksManaAbilities() && p != null
+                        && permanentHasName(gameData, permanent, p.getChosenName())) {
                     return false;
                 }
             }
@@ -13196,8 +8395,8 @@ public class GameQueryService {
      */
     private boolean anyManaAbilityLock(GameData gameData) {
         return boardScan(gameData, new BoardScan(BoardScan.Kind.MANA_ABILITY_LOCK, null), () ->
-                activeStaticEffects(gameData, CardEffect.class).stream()
-                        .map(ActiveStaticEffect::effect)
+                staticAbilitiesInForce.all(gameData, CardEffect.class).stream()
+                        .map(StaticAbilitiesInForce.InForce::effect)
                         .anyMatch(effect -> (effect instanceof ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect
                                 matchingLock && matchingLock.blocksManaAbilities())
                                 || (effect instanceof ActivatedAbilitiesOfChosenNameCantBeActivatedEffect namedLock
@@ -13215,23 +8414,22 @@ public class GameQueryService {
                 && lock.locksAttachedPermanent())) {
             return true;
         }
-        if (!anyBattlefieldPrintsStaticEffect(gameData, MatchingPermanentsCantActivateTapAbilitiesEffect.class)) {
+        if (!anyStaticEffect(gameData, MatchingPermanentsCantActivateTapAbilitiesEffect.class)) {
             return false;
         }
         UUID controllerId = findPermanentController(gameData, permanent.getId());
-        for (ActiveStaticEffect<MatchingPermanentsCantActivateTapAbilitiesEffect> active
-                : activeStaticEffects(gameData, MatchingPermanentsCantActivateTapAbilitiesEffect.class)) {
+        for (var active : staticAbilitiesInForce.all(gameData, MatchingPermanentsCantActivateTapAbilitiesEffect.class)) {
             if (!active.effect().locksAttachedPermanent()
                     && active.effect().subject() instanceof PermanentSubject.ControlledBy set
-                    && staticSubjectNames(gameData, active.source(), active.controllerId(), controllerId, permanent,
+                    && staticSubjectNames(gameData, active.permanent(), active.controllerId(), controllerId, permanent,
                     new PermanentSubject.ControlledBy(set.players(), new PermanentTruePredicate()))
                     // The set's filter is judged on the permanent as it is now ("creatures with flying": a creature
                     // given flying is one, CR 613), not on its printed characteristics.
                     && predicateEvaluationService.matchesPermanentPredicate(permanent, set.filter(),
                     FilterContext.of(gameData)
-                            .withSourceCardId(active.source().getCard().getId())
+                            .withSourceCardId(active.card() == null ? null : active.card().getId())
                             .withSourceControllerId(active.controllerId())
-                            .withSourcePermanentId(active.source().getId()))) {
+                            .withSourcePermanentId(active.permanent() == null ? null : active.permanent().getId()))) {
                 return true;
             }
         }
@@ -13264,7 +8462,7 @@ public class GameQueryService {
                 .toList();
     }
 
-    private static List<FloatingContinuousEffect> concat(List<FloatingContinuousEffect> first,
+    public static List<FloatingContinuousEffect> concat(List<FloatingContinuousEffect> first,
                                                          List<FloatingContinuousEffect> second) {
         List<FloatingContinuousEffect> all = new ArrayList<>(first);
         all.addAll(second);

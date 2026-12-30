@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.a.AmoeboidChangeling;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.n.NamelessInversion;
@@ -109,13 +110,19 @@ class BoggartBirthRiteTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Boggart Birth Rite requires a target even when a Goblin is available")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void cannotCastWithoutTarget() {
-        harness.setGraveyard(player1, List.of(new BoggartHarbinger()));
+        Card card = new BoggartHarbinger();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new BoggartBirthRite()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0))
+        harness.castSorcery(player1, 0);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

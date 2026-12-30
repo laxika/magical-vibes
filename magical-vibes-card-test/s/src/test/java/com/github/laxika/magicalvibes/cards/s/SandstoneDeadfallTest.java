@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.a.AshayaSoulOfTheWild;
 import com.github.laxika.magicalvibes.cards.d.DwarvenGrunt;
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -54,6 +56,43 @@ class SandstoneDeadfallTest extends BaseCardTest {
         harness.assertNotInGraveyard(player2, "Dwarven Grunt");
         harness.assertNotOnBattlefield(player1, "Sandstone Deadfall");
         harness.assertInGraveyard(player1, "Sandstone Deadfall");
+    }
+
+    @Test
+    @CardUsed({SandstoneDeadfall.class, DwarvenGrunt.class, MarchOfTheMachines.class, AshayaSoulOfTheWild.class})
+    @DisplayName("Can't be one of the two lands itself when it is a land too")
+    void cannotBeOneOfItsOwnTwoLands() {
+        Permanent deadfall = addCreatureReady(player1, new SandstoneDeadfall());
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+        Permanent ashaya = harness.addToBattlefieldAndReturn(player1, new AshayaSoulOfTheWild());
+        Permanent attacker = addAttacker(player2);
+
+        assertThat(gs.canActivateAbility(gd, player1.getId(), deadfall, 0,
+                gd.playerManaPools.get(player1.getId()))).isFalse();
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, attacker.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(deadfall, ashaya);
+        assertThat(deadfall.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({SandstoneDeadfall.class, DwarvenGrunt.class, Mountain.class, MarchOfTheMachines.class,
+            AshayaSoulOfTheWild.class})
+    @DisplayName("Sacrifices the two other lands unasked when it is a land too")
+    void sacrificesTheOtherLandsWhenItIsALandToo() {
+        addCreatureReady(player1, new SandstoneDeadfall());
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+        harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
+        harness.addToBattlefield(player1, new Mountain());
+        Permanent attacker = addAttacker(player2);
+
+        harness.activateAbility(player1, 0, null, attacker.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(card -> card.getName())
+                .containsExactlyInAnyOrder("Sandstone Deadfall", "Ashaya, Soul of the Wild", "Mountain");
+        harness.assertInGraveyard(player2, "Dwarven Grunt");
     }
 
     @Test

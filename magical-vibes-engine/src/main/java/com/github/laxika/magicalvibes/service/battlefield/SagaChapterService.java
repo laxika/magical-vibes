@@ -75,7 +75,7 @@ public class SagaChapterService {
 
     private void initializeSagaAtChapter(GameData gameData, Permanent sagaPermanent, Card card,
                                          UUID controllerId, int chapter) {
-        int loreCounters = gameQueryService.replaceCounters(
+        int loreCounters = gameQueryService.counterReplacements().replaceCounters(
                 gameData, sagaPermanent, CounterType.LORE, chapter, controllerId);
         sagaPermanent.setCounterCount(CounterType.LORE, loreCounters);
         gameLogService.append(gameData, GameLog.cardThen(card, " enters with " + chapter + " lore counter(s)."));
@@ -93,17 +93,16 @@ public class SagaChapterService {
     }
 
     private boolean hasReadAhead(GameData gameData, UUID controllerId, Permanent sagaPermanent) {
-        return gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
-                .anyMatch(source -> gameQueryService.getActiveStaticEffects(gameData, source).stream()
-                        .anyMatch(effect -> effect instanceof ReadAheadEffect readAhead
-                                && (readAhead.appliesToAllControlledSagas()
-                                || sagaPermanent != null && source.getId().equals(sagaPermanent.getId()))));
+        return gameQueryService.staticAbilitiesInForce().controlledBy(gameData, controllerId, ReadAheadEffect.class).stream()
+                .anyMatch(active -> active.effect().appliesToAllControlledSagas()
+                        || sagaPermanent != null && sagaPermanent.getId().equals(active.sourceId()));
     }
 
     public void addLoreCounterAndTriggerChapter(GameData gameData, Permanent sagaPermanent,
                                                   Card card, UUID controllerId) {
         int previousLoreCounters = sagaPermanent.getCounterCount(CounterType.LORE);
-        int placed = gameQueryService.replaceCounters(gameData, sagaPermanent, CounterType.LORE, 1, controllerId);
+        int placed = gameQueryService.counterReplacements()
+                .replaceCounters(gameData, sagaPermanent, CounterType.LORE, 1, controllerId);
         if (placed <= 0) {
             return;
         }

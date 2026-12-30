@@ -15,10 +15,9 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -41,17 +40,10 @@ public class LordWindgrace extends Card {
 
         CardTypePredicate land = new CardTypePredicate(CardType.LAND);
         addActivatedAbility(new ActivatedAbility(
-                false,
-                null,
-                List.of(new ReturnTargetCardsFromGraveyardToBattlefieldEffect(land, 2, false, false)),
-                "−3: Return up to two target land cards from your graveyard to the battlefield.",
-                new GraveyardCardPredicateTargetFilter(land, GraveyardSearchScope.CONTROLLERS_GRAVEYARD),
                 -3,
-                null,
-                null,
-                List.of(),
-                0,
-                2
+                List.of(new PutCardsOntoBattlefieldEffect(
+                        Subjects.targetGraveyardCards(land, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2))),
+                "−3: Return up to two target land cards from your graveyard to the battlefield."
         ));
 
         addActivatedAbility(new ActivatedAbility(

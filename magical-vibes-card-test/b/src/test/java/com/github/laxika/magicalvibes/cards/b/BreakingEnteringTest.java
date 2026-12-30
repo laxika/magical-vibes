@@ -55,7 +55,6 @@ class BreakingEnteringTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0, ENTERING, (UUID) null);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(returned.getCard()).isSameAs(target);
@@ -86,9 +85,9 @@ class BreakingEnteringTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
-        PendingInteraction.GraveyardChoice choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.cardPool()).contains(target);
-        harness.handleGraveyardCardChosen(player1, choice.cardPool().indexOf(target));
+        PendingInteraction.LibraryRevealChoice choice = gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        assertThat(choice.allCards()).contains(target);
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         Permanent returned = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(returned.getCard()).isSameAs(target);
         assertThat(gqs.hasKeyword(gd, returned, Keyword.HASTE)).isTrue();
@@ -124,10 +123,6 @@ class BreakingEnteringTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0, ENTERING, (UUID) null);
         harness.passBothPriorities();
-
-        PendingInteraction.GraveyardChoice choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.cardPool()).containsExactly(creature);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(returned.getCard()).isSameAs(creature);

@@ -101,6 +101,7 @@ class WhatMustBeDoneTest extends BaseCardTest {
 
     @Test
     void releaseJunoReturnsLegendaryAuraAttachedToChosenCreature() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
         java.util.UUID creatureId = harness.getPermanentId(player2, "Grizzly Bears");
         Card aura = new OnSerrasWings();

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /**
@@ -22,5 +25,10 @@ public record TapAnyNumberOfPermanentsCost(PermanentPredicate filter) implements
     @Override
     public PermanentPredicate consumedPermanentFilter() {
         return filter;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.permanents(CostAction.TAP, "Tap any number of untapped permanents", PaidWith.OPEN, Takes.ANY);
     }
 }

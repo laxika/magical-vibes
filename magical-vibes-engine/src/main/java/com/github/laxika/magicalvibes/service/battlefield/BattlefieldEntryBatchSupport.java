@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingTokenEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -25,6 +26,8 @@ import com.github.laxika.magicalvibes.model.SimultaneousTokenEntry;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -35,7 +38,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSup
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -154,7 +157,8 @@ public class BattlefieldEntryBatchSupport {
                     || gameQueryService.cantEnterFaceUp(candidate.enteringCard())) {
                 continue;
             }
-            if (candidate.preparedPermanent() == null && cloneService.prepareCloneReplacementEffect(
+            if (candidate.preparedPermanent() == null && !entersWithoutAbilities(candidate)
+                    && cloneService.prepareCloneReplacementEffect(
                     gameData, candidate.controllerId(), candidate.card(), null)) {
                 gameData.cloneOperation.preparedPermanent = new Permanent(candidate.card(), candidate.origin());
                 gameData.cloneOperation.battlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(
@@ -182,7 +186,17 @@ public class BattlefieldEntryBatchSupport {
                 continue;
             }
             if (!enteringCard.isAura() || enteringCard.isEnchantZone()) {
-                ready.add(attachedToItsHost(gameData, candidate));
+                List<UUID> equippable = equippableHosts(gameData, candidate);
+                if (equippable.size() > 1) {
+                    playerInputService.beginPermanentChoice(gameData, candidate.controllerId(), equippable,
+                            new PermanentChoiceContext.AuraEntryBatchChoice(remaining.subList(i, remaining.size()), ready, false, libraryRemainders),
+                            "Choose what to attach " + enteringCard.getName() + " to.");
+                    return;
+                }
+                if (equippable.isEmpty() && staysWhenNotAttached(candidate)) {
+                    continue;
+                }
+                ready.add(equippable.isEmpty() ? candidate : candidate.withAttachment(equippable.getFirst()));
                 continue;
             }
             if (auraAttachmentService.enchantsGraveyardCard(enteringCard)) {
@@ -200,26 +214,19 @@ public class BattlefieldEntryBatchSupport {
                 continue;
             }
             List<UUID> hosts = new ArrayList<>();
-            // A return may allow fewer hosts than the Aura's enchant ability ("only creatures can be enchanted this
-            // way"); the rule still makes the choice among them.
-            PermanentPredicate restriction = candidate.returnRiders() == null
-                    ? null : candidate.returnRiders().hostRestriction();
             if (!enteringCard.isEnchantPlayer()) {
                 gameData.forEachPermanent((controllerId, permanent) -> {
                     // Only a host choice the effect makes leaves out what can't be chosen; the rule's choice
                     // (CR 303.4f) doesn't.
                     if (!gameQueryService.cantBeEnchantedByOtherAuras(gameData, permanent)
-                            && (candidate.hosts() == null || !gameQueryService.cantBeChosen(gameData, permanent))
-                            && (restriction == null || predicateEvaluationService.matchesPermanentPredicate(
-                            gameData, permanent, restriction))
+                            && (!effectChoosesHost(candidate) || !gameQueryService.cantBeChosen(gameData, permanent))
                             && auraAttachmentService.canEnchant(gameData, enteringCard, candidate.controllerId(), permanent)) {
                         hosts.add(permanent.getId());
                     }
                 });
             }
             for (UUID playerId : gameData.orderedPlayerIds) {
-                if (restriction == null
-                        && auraAttachmentService.canEnchantPlayer(gameData, enteringCard, candidate.controllerId(), playerId)) {
+                if (auraAttachmentService.canEnchantPlayer(gameData, enteringCard, candidate.controllerId(), playerId)) {
                     hosts.add(playerId);
                 }
             }
@@ -230,7 +237,7 @@ public class BattlefieldEntryBatchSupport {
             if (hosts.isEmpty()) continue;
             if (hosts.size() == 1) {
                 ready.add(candidate.withAttachment(hosts.getFirst()));
-            } else if (candidate.hosts() == null) {
+            } else if (!effectChoosesHost(candidate)) {
                 playerInputService.beginRulePermanentChoice(gameData, candidate.controllerId(), hosts,
                         new PermanentChoiceContext.AuraEntryBatchChoice(remaining.subList(i, remaining.size()), ready, false, libraryRemainders),
                         "Choose what " + enteringCard.getName() + " will enchant.");
@@ -245,20 +252,46 @@ public class BattlefieldEntryBatchSupport {
         prepareNativeChoices(gameData, ready, new ArrayList<>(), libraryRemainders, null);
     }
 
+    /** Whether the instruction that puts {@code candidate} there says it has no abilities, so none lets it enter as a copy. */
+    private static boolean entersWithoutAbilities(BattlefieldEntryCard candidate) {
+        return candidate.entering() != null && candidate.entering().grants().stream()
+                .anyMatch(LosesAllAbilitiesEffect.class::isInstance);
+    }
+
     /**
-     * {@code candidate}, no Aura, attached to what the effect says it enters attached to when it is an Equipment that can
-     * be attached to that; with the creature gone or one it can't equip it enters unattached (Rohirrim Chargers' ruling).
+     * Whether the effect that puts {@code candidate} there has its controller choose what it is attached to ("attached
+     * to a creature you control"), so a permanent that can't be chosen isn't offered: not when the effect names the
+     * host or only narrows the game rule's choice (CR 303.4f).
      */
-    private BattlefieldEntryCard attachedToItsHost(GameData gameData, BattlefieldEntryCard candidate) {
+    private static boolean effectChoosesHost(BattlefieldEntryCard candidate) {
         if (candidate.hosts() == null) {
-            return candidate;
+            return false;
+        }
+        var host = candidate.entering() == null ? null : candidate.entering().host();
+        return host == null || !host.limitsOnly() && (host.permanents() == null || host.permanents().isSet());
+    }
+
+    /** Whether the effect that puts {@code candidate} there leaves it where it is unless it enters attached. */
+    private static boolean staysWhenNotAttached(BattlefieldEntryCard candidate) {
+        var host = candidate.entering() == null ? null : candidate.entering().host();
+        return host != null && host.orLeftThere();
+    }
+
+    /**
+     * What {@code candidate}, no Aura, can enter attached to of what the effect says when it is an Equipment; with the
+     * creature gone or none it can equip it enters unattached (Rohirrim Chargers' ruling).
+     */
+    private List<UUID> equippableHosts(GameData gameData, BattlefieldEntryCard candidate) {
+        if (candidate.hosts() == null) {
+            return List.of();
         }
         Permanent equipment = candidate.preparedPermanent() != null ? candidate.preparedPermanent()
                 : new Permanent(candidate.card(), candidate.origin());
         return candidate.hosts().stream()
                 .map(hostId -> gameQueryService.findPermanentById(gameData, hostId))
-                .filter(host -> host != null && equipSupport.canAttachEquipment(gameData, equipment, host))
-                .findFirst().map(host -> candidate.withAttachment(host.getId())).orElse(candidate);
+                .filter(host -> host != null && equipSupport.canAttachEquipment(gameData, equipment, host)
+                        && (!effectChoosesHost(candidate) || !gameQueryService.cantBeChosen(gameData, host)))
+                .map(Permanent::getId).toList();
     }
 
     /**
@@ -269,8 +302,7 @@ public class BattlefieldEntryBatchSupport {
     private List<Card> enchantableGraveyardCards(GameData gameData, BattlefieldEntryCard candidate, Card aura,
                                                  List<BattlefieldEntryCard> remaining,
                                                  List<BattlefieldEntryCard> ready) {
-        if (candidate.hosts() != null
-                || candidate.returnRiders() != null && candidate.returnRiders().hostRestriction() != null) {
+        if (candidate.hosts() != null) {
             return List.of();
         }
         Set<UUID> entering = Stream.concat(remaining.stream(), ready.stream())
@@ -509,6 +541,9 @@ public class BattlefieldEntryBatchSupport {
             if (tokenEntry == null) {
                 // continueChoices already offered every member its copy replacement before any of them moved.
                 permanent.setCopyEntryResolved(true);
+                // What it is now may itself say who controls it as it enters (Abby, Merciless Soldier).
+                candidate = candidate.withController(battlefieldPlacementService.resolveEnteringController(
+                        gameData, candidate.controllerId(), permanent));
             } else if (cloneService.offersEntryCopy(gameData, candidate.controllerId(), permanent)) {
                 // A token that may enter as a copy is asked that first, as it is placed.
                 ready.add(candidate);
@@ -522,6 +557,12 @@ public class BattlefieldEntryBatchSupport {
                 // What the return gives it as it enters applies before its own choices are asked (no abilities).
                 prepared = prepared.withReturnRiders(
                         graveyardReturnSupport.prepareReturnedEntry(gameData, prepared, permanent));
+            }
+            if (prepared.entering() != null && !prepared.entering().grants().isEmpty()) {
+                // What it "is" or "has" is so as it enters (CR 611.2e), before its own choices are asked: one that has
+                // no abilities has none to ask about.
+                grantAsEntering(gameData, prepared, permanent);
+                prepared = prepared.withEntering(prepared.entering().withoutGrants());
             }
             boolean attacks = candidate.entering() != null && candidate.entering().attacking();
             if (attacks && permanent.getAttackTarget() == null) {
@@ -722,6 +763,24 @@ public class BattlefieldEntryBatchSupport {
         return false;
     }
 
+    /** Gives {@code permanent} what the instruction that puts it there says it is or has, a keyword only if it can have it. */
+    private void grantAsEntering(GameData gameData, BattlefieldEntryCard candidate, Permanent permanent) {
+        UUID controllerId = candidate.controllerId();
+        for (CardEffect grant : candidate.entering().grants()) {
+            CardEffect applied = grant;
+            if (grant instanceof GrantKeywordEffect keywordGrant) {
+                Set<Keyword> keywords = GainableAbilities.keywordsAsEntering(gameQueryService, gameData, permanent,
+                        controllerId, keywordGrant.keywords());
+                if (keywords.isEmpty()) {
+                    continue;
+                }
+                applied = new GrantKeywordEffect(keywords, keywordGrant.subject(), keywordGrant.duration());
+            }
+            gameData.addEffectOnPermanent(candidate.card().getName(), permanent.getId(), controllerId, applied,
+                    permanent.getId(), Duration.PERMANENT);
+        }
+    }
+
     /** The counters and effects the instruction that puts it onto the battlefield gives it (CR 614.1c). */
     private void applyEnteringAs(GameData gameData, BattlefieldEntryCard candidate, Permanent permanent) {
         var as = candidate.entering();
@@ -731,10 +790,6 @@ public class BattlefieldEntryBatchSupport {
                 || predicateEvaluationService.matchesCardPredicate(permanent.getCard(), as.countersIf(), null,
                 gameData, controllerId))) {
             instructEntryCounters(permanent, as.counter(), as.counterCount());
-        }
-        for (CardEffect grant : as.grants()) {
-            gameData.addEffectOnPermanent(candidate.card().getName(), permanent.getId(), controllerId, grant,
-                    permanent.getId(), Duration.PERMANENT);
         }
         if (as.exiledIfItLeaves()) {
             // "It gains 'If this permanent would leave the battlefield, exile it instead …'" (Realmbreaker).

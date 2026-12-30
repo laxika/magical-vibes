@@ -6,10 +6,10 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -22,14 +22,11 @@ public class XuIfitOsteoharmonist extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .targetGraveyard(true)
-                        .grantSubtype(CardSubtype.SKELETON)
-                        .battlefieldEffectGrants(List.of(
-                                new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT)))
-                        .build()),
+                List.of(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardTypePredicate(
+                        CardType.CREATURE))
+                        .enteringWith(
+                                new GrantSubtypeEffect(CardSubtype.SKELETON, Subjects.target()),
+                                new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT))),
                 "Return target creature card from your graveyard to the battlefield. It's a Skeleton in addition to its other types and has no abilities. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED));
     }

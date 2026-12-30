@@ -211,7 +211,7 @@ class RiveteersProvocateurTest extends BaseCardTest {
     }
 
     private String blitzCostId(Card card) {
-        return gqs.handAlternativeCosts(gd, player1.getId(), card, null).stream()
+        return gqs.castGrants().handAlternativeCosts(gd, player1.getId(), card, null).stream()
                 .filter(cost -> cost.cast().blitz())
                 .map(HandAlternativeCost::id)
                 .findFirst().orElseThrow();

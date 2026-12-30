@@ -50,7 +50,7 @@ class TreacherousVampireTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(1).getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(vampire);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(cardToKeep);
@@ -71,7 +71,7 @@ class TreacherousVampireTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleGraveyardCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(gd.playerGraveyards.get(player2.getId()).get(1).getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(vampire);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(cardToKeep);
@@ -114,7 +114,7 @@ class TreacherousVampireTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 6);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(6).getId()));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(6);
         assertThat(gqs.getEffectivePower(gd, vampire)).isEqualTo(4);
@@ -205,7 +205,7 @@ class TreacherousVampireTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gqs.getEffectivePower(gd, vampire)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, vampire)).isEqualTo(4);

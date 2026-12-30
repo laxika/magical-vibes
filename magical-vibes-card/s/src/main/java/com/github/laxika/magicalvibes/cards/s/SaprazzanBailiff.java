@@ -3,11 +3,10 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -28,11 +27,8 @@ public class SaprazzanBailiff extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileCardsEffect(
                 0, GraveyardExileScope.ALL_PLAYERS, artifactOrEnchantment));
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                        .filter(artifactOrEnchantment)
-                        .returnAll(true)
-                        .build());
+                new PutCardsIntoHandEffect(Subjects.cardsInGraveyards(
+                        Subjects.eachPlayer(),
+                        artifactOrEnchantment)));
     }
 }

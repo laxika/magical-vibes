@@ -29,9 +29,9 @@ targets, whether a static ability may use it.
   only its `target(filter)` group declares, read by its steps through `targetPlayerDeclaredElsewhere()` /
   `targetDeclaredElsewhere()` (Intuition, Early Harvest), still requires that target to be cast
   (`EffectResolution.requiresTargetOnlyThroughTargetGroup`, CR 601.2c): no `DeclareTargetEffect` is needed for it.
-- `CardSubject`: cards outside the battlefield. `cardsThisWay(kind[, filter])`, `targetCard(filter, scope)`,
-  `targetCardDeclaredElsewhere(group, filter, scope)` (the graveyard card of one target group of a multi-target or fused spell,
-  declared by that group's filter, so `ExileCardsEffect.cards(...)` can exile it: Flesh // Blood's Flesh is that step +
+- `CardSubject`: cards outside the battlefield. `cardsThisWay(kind[, filter])`, `targetCard(filter, scope)` and
+  `upToOneTargetCard(filter, scope)` (a target group of one graveyard card, which the effect naming it declares, also in a multi-target
+  or fused spell: Flesh // Blood's Flesh is `ExileCardsEffect.cards(targetCard(...))` +
   `PutCountersEffect(target(creatureGroup), +1/+1, AmountThisWay.exiledPower())`; a `PutCountersEffect` over `target(group)`
   reads only that group), `triggeringCards(filter)`, `sourceCard()`, `exiledWithSource()`, `exiledCards(...)`, `cardsInYourHand(filter)` and the other zone
   sets, `revealedThisWay()`, `cardsThisWay(LOOK)` / `cardsThisWay(PUT_INTO_LIBRARY)` (a card still in the library a step looked at it
@@ -137,7 +137,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - A face-down permanent's mana value is 0 and it has none of its card's abilities or perpetual changes (CR 708.2a): read the
   permanent, not its card. The reads: `GameQueryService.getPermanentManaValue` (a sacrificed permanent's snapshot too),
   `getEffectiveName` (null while face down unless an effect sets a name, CR 612.8) to show; to compare names, `namesOf` /
-  `permanentHasName` with `CardNames.share` / `allDifferent` (never `getName()` equality: split halves, no name, all card names); `hasEffectiveCardType`, `activeStaticEffects` for a static ability;
+  `permanentHasName` with `CardNames.share` / `allDifferent` (never `getName()` equality: split halves, no name, all card names); `hasEffectiveCardType`, `StaticAbilitiesInForce` for a static ability;
   a spell being cast face down has no subtypes or abilities (`CostModificationContext.castFaceDown`).
 - Turning a permanent on the battlefield face down goes through `TurnFaceDownEffectHandler.turnFaceDown` (the
   `TurnFaceDownEffect` verb over a `PermanentSubject`, and Ixidron's as-enters turn): a face-down, double-faced or meld
@@ -321,7 +321,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   [cost]. If you do": Kuldotha Flamefiend); the fight records (`FightTargetsEffect`,
   `FightEffect`, `EachFightsADifferentOneEffect`: fight is its own keyword action, CR 701.14b); `DrawUpToNCardsEffect` (the drawer
   chooses how many, CR 121.2b); Grist's `BecomeCreatureOutsideBattlefieldEffect`; the one-rule costs `ExileTopCardOfGraveyardCost`,
-  `ExileCardsCost(CardSubject)`, `ExileCardsFromHandCastingCost`, `SacrificeCreaturesWithTotalPowerCost`,
+  `ExileCardsCost(CardSubject)`, `SacrificeCreaturesWithTotalPowerCost`,
   `SacrificeDistinctNamePermanentsCost`, `SacrificePermanentsSequenceCost`, `ExileArtifactsWithTotalManaValueCost`,
   `ExileInstantOrSorcerySpellCost`, `ExileTopCardOfLibraryCost`, `ReturnCardFromGraveyardToHandCost` and
   `PutCounterOnOpponentCreatureCost`; the engine-internal `PlayersLoseLifeEffect`; and three records fixed in place under the
@@ -544,7 +544,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `UnlessPaysEffectHandler.alternatives` as the cost it names and paid through that cost's case; an `AlternativeEchoCostEffect` makes it
   `AnyOfCost({0}, echo cost)`; "when its echo cost is paid" is `ifPaid` = `QueueReflexiveAbilityEffect` (a trigger on the stack).
 - `ResolutionCostPaymentService` (`service/effect/cost`, D25): a cost a resolving effect asks any player for (CR 118.12, 118.12a). A new
-  ransom kind is a case here. `couldPossiblyPay(gd, payerId, cost, sourceCard)` (takes the resolving entry) answers "no" only when it
+  ransom kind needs only its `CostHandler`: `pay` asks the handler's `question` (unasked when no more can be chosen than it takes),
+  judges the answer with its `check`, asks the death replacements of what it says is `sacrificed`, and pays; a case here is for a
+  payment that isn't one choice of objects (mana, an X, counters or opponents picked one by one). `couldPossiblyPay(gd, payerId, cost, sourceCard)` (takes the resolving entry) answers "no" only when it
   is certain (owner's rule): life alone that `canPayLife` refuses (CR 119.4, 119.8); mana the pool can't pay ({B} as life under K'rrik
   included) **and** no mana source at all (`hasManaSource`: a permanent with an intrinsic or an activated mana ability, printed or
   granted, tapped or not; another player's "any player may activate" mana ability; an owned card in hand, graveyard, exile or the
@@ -577,16 +579,15 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `ActivationSources.handAbilityAt`, CR 605.3a).
 - Ransom cost types (`model/effect`): `AnyOfCost(List<CostEffect>)` / `AnyOfCost.of(a, b[, c])` (at least two alternatives, none nested;
   payable while any is, CR 118.3; run U7a: also an additional cast cost, `addCastingCost(AnyOfCost.of(...))` of standalone cast costs,
-  the alternative read from the request field it consumes by `AdditionalSpellCostService.chosenAlternative` (none: mana, else life;
-  two: refused) and swapped into its own `ExtractedCosts` slot by `withChosenAlternative` before validation and payment, CR 601.2b,
-  601.2h; every cast is asked among the payable ones by the cast session
+  the side the request announces (`CastCosts.announcedSides`; two: refused; none: mana, else life,
+  `AdditionalSpellCostService.chosenAlternative`) checked and paid in its place, CR 601.2b, 601.2h; every cast is asked among the payable ones by the cast session
   (`CastStep.COST_WAY`); option text is
   `alternativeLabel`; AI facets read the first alternative;
-  run U7b: a `PayManaCost` alternative is `ExtractedCosts.additionalManaCost`, paid as part of the total cost (CR 601.2f) and
-  chosen when no other alternative's field is filled; `chosenFrom` keeps the any-of; exile casts take a sacrifice through
+  run U7b: a `PayManaCost` alternative is paid as part of the total cost (`AdditionalCosts.mana`, CR 601.2f);
+  `AdditionalCosts.Part.chosenFrom` keeps the any-of; exile casts take a sacrifice through
   the payment keyed to its side; run U7c: `ForageCost()` (CR 701.61a), "forage or pay {B}" an any-of; entry 16 C101: a
   life-or-mana any-of, `AnyOfCost.lifeOrMana(life, mana)` (Redirect Lightning), is paid with the life-or-mana costs a
-  `PayLifeToReduceColoredCastCostEffect` adds (the Defilers) as `ExtractedCosts.lifeOrManaCost` units, each paying its
+  `PayLifeToReduceColoredCastCostEffect` adds (the Defilers), each paying its
   life when the request announces its life side by an empty keyed payment, else its mana); `AllOfCost(List<CostEffect> parts)` / `AllOfCost.of(...)` (all or none, CR 601.2h, 118.3; at most one
   mana part, no nesting); `ExileCardsFromGraveyardCost.all()` (always payable); `GetPoisonCountersCost(int)`; `DamageFromSourceCost(DynamicAmount)`
   (paid even if prevented, CR 118.12; every "unless [P] has [this] deal N damage to them" since U5, `new DamageFromSourceCost(new SourcePower())` for "equal to his power"; `DamageFromSourceCost.of(int)`); `ExileCardsCost(CardSubject)` (the entry's EXILE
@@ -602,7 +603,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   non-mana cost (`TapMultiplePermanentsCost`, `ReturnPermanentToHandCost`, `SacrificePermanentCost`) paid at declaration by `CombatCostPaymentService`,
   `.creaturesPaying(creatures, cost, Side)` for one a permanent imposes on every matching creature; `RequirePaymentToAttackEffect`
   / `RequirePaymentToBlockEffect` floated on players, `AmountsFixedWhenFloatedEffect.withAmountsFixed` (CR 608.2h), judged for the attacked
-  player or planeswalker's controller (CR 506.2a, 508.5), `.includingAttacksOnBattles()`; `getGlobalBlockManaTax`.
+  player or planeswalker's controller (CR 506.2a, 508.5), `.includingAttacksOnBattles()`; `CombatTaxes`
+  (`GameQueryService.combatTaxes()`) sums what attacking and blocking cost, for combat and the AI.
 - Other costs: `PayLifeCost(DynamicAmount)` / `PayLifeCost.x()`, `PayEnergyCost(DynamicAmount)` / `.x()`, `fixedAmount()`
   (CR 601.2f, 602.2b); `AmountEvaluationService.evaluateCost` / `isUnpayableCost` (CR 903.4f); `GameQueryService.canPayLifeForCosts`
   (CR 119.8); `PutCounterOnControlledCreatureCost.blight(n)` / `.blightX()` (CR 701.68a, 701.68b); `EscalateCost` (`escalate`, `entwine`;
@@ -661,7 +663,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   "you may suspect one of the other creatures. If you do, this creature is no longer suspected" is
   `MayEffect(SequenceEffect.of(ChoosePermanentsEffect.exactly(1, triggeringAll(), ..), SuspectEffect(thisWay(CHOOSE)),
   ConditionalEffect(HappenedThisWay.suspected(), UnsuspectEffect(source()))))`, Frantic Scapegoat, entry 54),
-  SEARCH (`HappenedThisWay.searched()`, `toACard(SEARCH, filter)` (its amounts bound as judged: "if that card's mana value is less than or equal to the sacrificed artifact's" is `CardManaValueAtMostAmountPredicate(sacrificedManaValue())`, Transmute Artifact), `AmountThisWay.searchedManaValue()`, `Subjects.foundThisWay()`), SEEK
+  SEARCH (`HappenedThisWay.searched()`, `toACard(SEARCH, filter)` (its amounts bound as judged: "if that card's mana value is less than or equal to the sacrificed artifact's" is `CardStatAmountPredicate.manaValueAtMost(sacrificedManaValue())`, Transmute Artifact), `AmountThisWay.searchedManaValue()`, `Subjects.foundThisWay()`), SEEK
   (`SeekLibraryEffect`), CONJURE (`ConjureCardsEffect`, the drafts; `toACard(CONJURE, filter)` judges a card conjured into a hand, library, graveyard or exile as it is there, "if it has mana value 3 or less, you may put it onto the battlefield", Viconia, Disciple of Rebirth), VOTE (`VoteEffect`, `VoteResult`, `VotesFor`, `VotesReceived`,
   `Subjects.mostVoted()` / `votedFor()` / `mostVotedCards()` / `playersWithNoVotes()`), BID (`BidLifeEffect`), ATTACH, FLIP
   (`FlipUntilLoseEffect`; a coin for each object or player, `.forEach` / `.headsOrTailsForEach` / `.eachFlips`, is one set flipped
@@ -786,7 +788,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `ExileTargetSpellEffect` (`.triggeringSpellWithSource()`), `ExileTopCardOfOwnLibraryEffect.exiledFaceDown()` (`.exiledBy(p)`, `.lookedAtByExiler()`), `RevealCardsFromTopUntilEffect`,
   `RevealCardsFromHandEffect`, `RevealTopCardOfLibraryEffect` (shown to every player, CR 701.20a; `.wholeLibrary(p)` reveals all of it, the cards staying where they are, CR 701.20b), `DiscardCardsEffect`,
   `DiscardEffect.matching` / `.eachEvaluatedFor`, `DiscardHandEffectHandler.discardHand` (the one discard-hand primitive),
-  `ReturnCardFromGraveyardEffect` (records `returnedThisResolution()`), `PutCardsOntoBattlefieldEffect.fromGraveyardsOf`.
+  `PutCardsOntoBattlefieldEffect` (of cards in a graveyard; records `returnedThisResolution()`).
 - Planar deck (entry 16 C4): `RevealCardsFromTopUntilEffect.ofPlanarDeck(planeCard, n)` / `.topOfPlanarDeck(n)` record the planar
   deck's cards as REVEAL, still in it (command zone, CR 901.4; `SubjectResolutionService` locates them there); then
   `ChooseCardEffect`, `PutCardsIntoLibraryEffect` (back into the planar deck), `PlaneswalkEffect.to` / `.toWithoutDeparting` and
@@ -923,7 +925,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   (`byChosenSource()`, or `andPrevent(...)` on the choice), `DoubleNextDamageEffect`, `EyeForAnEyeEffect`.
 - Multipliers and plus-N: `DoubleDamageFromCreaturesEffect.fromSourcesYouControl` / `.onlyDoubling(DamageScope)`,
   `DoubleDamageToOpponentsAndTheirPermanentsEffect`, `DoubleControllerDamageEffect`,
-  `AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect`, read by `GameQueryService.getAdditionalDamageBonuses` (one option per
+  `AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect`, read by `DamageModifiers.getAdditionalDamageBonuses` (one option per
   instance); `GameQueryService.asDamageSourcePredicate` (Ghostly Flame, CR 609.7b). A resolved "[sources] deal double / triple
   [combat] damage to [recipients]" is `MultiplyDamageFromSourcesEffect` (`doubling`, `multiplying`, `.combatDamageOnly()`,
   `.onlyTo(players, permanents)`, `.untilYourNextTurn()`): a floating rule, never an ability grant (CR 611.2c), fixed on each target
@@ -933,7 +935,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 
 - `AddOnePlusOneCountersEffect` (every static counter-placement replacement; a placement naming no placer is put by the affected
   controller; CR 614.12; `CounterCause` says whether an effect, a cost, combat damage or a turn-based action puts them, for
-  `.byAnEffect()`, CR 614.16) judged by `GameQueryService.placementReplacementApplies` / `placementAffects`; `GameQueryService.entersWithCardType`
+  `.byAnEffect()`, CR 614.16) judged by `CounterReplacements.placementReplacementApplies` / `placementAffects`
+  (`GameQueryService.counterReplacements()`); `GameQueryService.entersWithCardType`
   (CR 614.12); `ControlledPermanentsEnterWithAdditionalCountersByAmountEffect.ofEnteringPermanent`.
 - Moves and removals among several: `MoveCounterFromSourceToTargetCreatureEffect` (`move`, `all`, `anyNumber`; CR 122.5 per kind;
   `PermanentCounterSupport.moveCounters`), `RemoveUpToCountersFromAllPermanentsEffect` (`anyNumber`, `exactly`, `matchingTarget`,
@@ -953,7 +956,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `putOnBeforeNextChoice` (`AfterPlannedCounters.NextCounterChoice`, resumed by `CounterChoiceContinuation.askNext`); one that
   repeats itself, or whose later instruction only needs the counters to be there, inserts that as a step
   (`StackEntry.insertEffectsToResolve`). A cost that puts player counters asks
-  `GameQueryService.playerCantGetCounters` and `replacePlayerCounters(gameData, player, kind, amount, placer)`. "You get" is put by
+  `CounterReplacements.playerCantGetCounters` and `replacePlayerCounters(gameData, player, kind, amount, placer)`. "You get" is put by
   the effect's controller, proliferate's by the proliferating player, a ransom's by its payer (CR 118.12a).
 
 **Copies, tokens, conjures:**
@@ -1079,10 +1082,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `GrantColorEffect.chosenColor`, `SetNameEffect`, `GrantStaticEffectToPermanentsEffect` (every resolving change of card types,
   subtypes and supertypes: `GrantSubtypeEffect.adds` / `.becomes`, CR 205.1a; the set is fixed, CR 611.2c; "perpetually becomes" is
   `PerpetuallyGrantCardCharacteristicsEffect.to(cardsOf(target()))`).
-- Protection and hexproof: `ProtectionFromColorsEffect.ColorSet` + `GameQueryService.protectionColors`, `ProtectionFromManaValueEffect`,
+- Protection and hexproof: `ProtectionFromColorsEffect.ColorSet` + `ProtectionRules.protectionColors`, `ProtectionFromManaValueEffect`,
   `ProtectionFromMulticoloredEffect`, `ProtectionFromPermanentsMatchingEffect` (a quality of only types also covers spells and cards
   off the battlefield, CR 702.16a), `PlayerHasProtectionEffect` +
-  `GameQueryService.playerProtectionFrom` (CR 702.16k), `GrantControllerAndPermanentsHexproofFromColorsEffect`, `IgnoreOpponentHexproofEffect`; what they do to targeting is `TargetabilityService` alone.
+  `ProtectionRules.playerProtectionFrom` (CR 702.16k), `GrantControllerAndPermanentsHexproofFromColorsEffect`, `IgnoreOpponentHexproofEffect`; what they do to targeting is `TargetabilityService` alone.
 - Mana: `ReplaceLandManaWithColorEffect` (`GameQueryService.landManaColorReplacements`), `AddManaOfTypeProducedByTappedPermanentEffect`,
   `AwardPersistentManaEffect`, `AwardAnyColorManaEffect(DynamicAmount)`, `AwardManaToActivePlayerEffect.to`, `ArtifactManaSpentToCast`.
 - Players and turns: `SkipDrawStepEffect(SkipStepOrPhaseKind, PlayerSubject)`, `SkipDrawsEffect`, `SetControllerMaximumHandSizeEffect`,

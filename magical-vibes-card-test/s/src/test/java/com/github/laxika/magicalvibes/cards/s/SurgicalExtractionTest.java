@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
@@ -26,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 
-@CardUsed({SurgicalExtraction.class, GrizzlyBears.class, Peek.class, Plains.class, PhyrexiasCore.class})
+@CardUsed({SnapcasterMage.class, Twincast.class, SurgicalExtraction.class, GrizzlyBears.class, Peek.class, Plains.class, PhyrexiasCore.class})
 class SurgicalExtractionTest extends BaseCardTest {
 
     @Test
@@ -133,7 +134,7 @@ class SurgicalExtractionTest extends BaseCardTest {
         StackEntry entry = gd.stack.getFirst();
         assertThat(entry.getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
         assertThat(entry.getCard().getName()).isEqualTo("Surgical Extraction");
-        assertThat(entry.getTargetId()).isEqualTo(bears.getId());
+        assertThat(entry.getTargetCardIds()).containsExactly(bears.getId());
     }
 
     @Test
@@ -461,5 +462,70 @@ class SurgicalExtractionTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(bears1.getId(), bears2.getId()));
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("exiles 2 cards"));
+    }
+
+    @Test
+    @DisplayName("Cast without naming its target card, it asks for one before it is cast")
+    void asksForItsTargetCard() {
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(bears, new Plains()));
+        harness.setHand(player1, List.of(new SurgicalExtraction()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castInstant(player1, 0);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(bears.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(bears.getId());
+    }
+
+    @Test
+    @DisplayName("A copy of it can be given another target card")
+    void aCopyCanTargetAnotherCard() {
+        Card bears = new GrizzlyBears();
+        Card core = new PhyrexiasCore();
+        harness.setGraveyard(player2, List.of(bears, core));
+        SurgicalExtraction extraction = new SurgicalExtraction();
+        harness.setHand(player1, List.of(extraction, new Twincast()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castInstant(player1, 0, bears.getId());
+
+        harness.castAndResolveInstant(player1, 0, extraction.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, core.getId());
+
+        assertThat(gd.stack).extracting(StackEntry::getTargetCardIds)
+                .containsExactly(List.of(bears.getId()), List.of(core.getId()));
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(core.getId()));
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactlyInAnyOrder(core, bears);
+    }
+
+    @Test
+    @DisplayName("Cast from its owner's graveyard with the flashback Snapcaster Mage gives, it exiles its target card")
+    void castFromTheGraveyard() {
+        Card bears = new GrizzlyBears();
+        SurgicalExtraction extraction = new SurgicalExtraction();
+        harness.setGraveyard(player2, List.of(bears));
+        harness.setGraveyard(player1, List.of(extraction));
+        harness.setHand(player1, List.of(new SnapcasterMage()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(extraction.getId()));
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castFlashback(player1, 0, bears.getId());
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(bears);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(extraction);
     }
 }

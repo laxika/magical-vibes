@@ -67,4 +67,11 @@ public class TeamworkCostHandler extends PowerBasedTapCostHandler<TeamworkCost> 
             }
         };
     }
+
+    @Override
+    public Optional<CostQuestion> question(CostContext context, TeamworkCost cost, int xValue) {
+        return Optional.of(new CostQuestion(candidates(context, cost, xValue), 0, Integer.MAX_VALUE,
+                cost.requiredPower(), null, 0,
+                "untapped creatures with total power " + cost.requiredPower() + " or greater", "to tap for teamwork"));
+    }
 }

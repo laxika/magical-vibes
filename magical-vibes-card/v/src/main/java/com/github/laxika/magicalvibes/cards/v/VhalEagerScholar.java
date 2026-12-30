@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.cards.v;
 
-import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -11,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
@@ -19,8 +16,9 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
@@ -31,7 +29,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
@@ -44,7 +42,6 @@ import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostEventValue
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -115,11 +112,8 @@ public class VhalEagerScholar extends Card {
                     CounterType.PLUS_ONE_PLUS_ONE, new EventValue(), null);
             // "Look at that many cards from the top of your library."
             case BLUE -> LookAtTopCardsEffect.chooseNToHandRestOnBottomRandom(removed, 1);
-            case BLACK -> new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                    new CardTypePredicate(CardType.CREATURE), 1, false, false,
-                    null, 0, new EventValue(), null, null, null, 0,
-                    com.github.laxika.magicalvibes.model.GraveyardSearchScope.ALL_GRAVEYARDS,
-                    false, false, false, 1);
+            case BLACK -> PutCardsOntoBattlefieldEffect.targetFromAGraveyard(new CardAllOfPredicate(List.of(
+                    new CardTypePredicate(CardType.CREATURE), new CardManaValueAtMostEventValuePredicate())));
             case RED -> DealDamageEffect.toTargetCreatureOrPlaneswalker(new EventValue(), creatureOrPlaneswalkerAnOpponentControls());
             // "Seek two creature cards with mana value less than or equal to the number of study counters removed this
             // way. Put one of them onto the battlefield and shuffle the other into your library."
@@ -183,12 +177,6 @@ public class VhalEagerScholar extends Card {
         switch (color) {
             case WHITE -> specialized.targetUpTo(new com.github.laxika.magicalvibes.model.amount.EventValue(),
                     TargetFilters.creature(), 100);
-            case BLACK -> specialized.target(
-                    new GraveyardCardPredicateTargetFilter(
-                            new CardAllOfPredicate(List.of(
-                                    new CardTypePredicate(CardType.CREATURE),
-                                    new CardManaValueAtMostEventValuePredicate())),
-                            GraveyardSearchScope.ALL_GRAVEYARDS));
             case RED -> specialized.target(new PermanentPredicateTargetFilter(
                     creatureOrPlaneswalkerAnOpponentControls(),
                     "Target must be a creature or planeswalker an opponent controls"));

@@ -10,9 +10,9 @@ import com.github.laxika.magicalvibes.model.effect.ReplaceLandExcessManaWithColo
 import com.github.laxika.magicalvibes.model.effect.TwistBasicLandManaColorsEffect;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
-import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.springframework.stereotype.Component;
@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * Land-mana replacements printed on permanents, one option per effect instance:
@@ -32,8 +31,7 @@ import java.util.UUID;
  *   <li>{@link ManaReflectionEffect} — Mana Reflection multiplies the mana its controller taps a
  *       matching permanent for.</li>
  * </ul>
- * Effects on permanents that have lost all abilities do nothing. The printed
- * {@code ReplaceLandManaWithColorEffect}s are {@link LandManaColorReplacements}'.
+ * The printed {@code ReplaceLandManaWithColorEffect}s are {@link LandManaColorReplacements}'.
  */
 @Component
 class StaticLandManaReplacements extends LandManaCandidateSource {
@@ -50,36 +48,25 @@ class StaticLandManaReplacements extends LandManaCandidateSource {
         this.predicateEvaluationService = predicateEvaluationService;
     }
 
-    private record SourcedEffect(Permanent source, UUID controllerId, int index, CardEffect effect) {
-
-        String key(String family) {
-            return family + source.getId() + ":" + index;
-        }
-
-        /** The source, named only to the players who may look at it (CR 708.5). */
-        GameText name(GameData gameData) {
-            return GameText.of(FaceDownVisibility.ref(gameData, source));
-        }
-    }
-
     @Override
     protected List<ReplacementOption> applicable(GameData gameData, LandManaEvent event, Permanent land) {
         Set<CardSubtype> landTypes = gameQueryService.effectiveBasicLandTypes(gameData, land);
         List<ReplacementOption> options = new ArrayList<>();
-        for (SourcedEffect sourced : activeEffects(gameData)) {
+        for (InForce<?> sourced : activeEffects(gameData)) {
             CardEffect effect = sourced.effect();
             if (effect instanceof TwistBasicLandManaColorsEffect twist
                     && landTypes.stream().anyMatch(twist.landColorMapping()::containsKey)) {
-                options.add(option(sourced.key(TWIST), sourced(sourced.name(gameData), "produces "
+                options.add(option(TWIST + sourced.key(), sourced(sourced.source(), "produces "
                         + String.join(" or ", twistedColors(twist, landTypes).stream()
                                 .map(LandManaCandidateSource::manaText).toList()))));
             } else if (effect instanceof ReplaceLandExcessManaWithColorlessEffect && event.amount() >= 2) {
-                options.add(option(sourced.key(DAMPING), sourced(sourced.name(gameData), "produces {C} instead")));
+                options.add(option(DAMPING + sourced.key(), sourced(sourced.source(), "produces {C} instead")));
             } else if (effect instanceof ManaReflectionEffect reflection
-                    && sourced.controllerId().equals(event.playerId())
+                    && event.playerId().equals(sourced.controllerId())
                     && predicateEvaluationService.matchesPermanentPredicate(gameData, land, reflection.permanentFilter())) {
-                options.add(option(sourced.key(MULTIPLIER), sourced(sourced.name(gameData), "produces "
-                        + MaroGoneNutsSupport.apply(gameData, reflection, reflection.multiplier()) + " times as much")));
+                options.add(option(MULTIPLIER + sourced.key(), sourced(sourced.source(), "produces "
+                        + MaroGoneNutsSupport.apply(gameQueryService, gameData, reflection,
+                        reflection.multiplier()) + " times as much")));
             }
         }
         return options;
@@ -87,8 +74,8 @@ class StaticLandManaReplacements extends LandManaCandidateSource {
 
     @Override
     public LandManaEvent transform(GameData gameData, LandManaEvent event, ReplacementOption option) {
-        SourcedEffect sourced = activeEffects(gameData).stream()
-                .filter(candidate -> option.key().endsWith(candidate.source().getId() + ":" + candidate.index()))
+        InForce<?> sourced = activeEffects(gameData).stream()
+                .filter(candidate -> option.key().endsWith(candidate.key()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Mana replacement source left: " + option.key()));
         CardEffect effect = sourced.effect();
@@ -100,27 +87,16 @@ class StaticLandManaReplacements extends LandManaCandidateSource {
             return event.withColors(Set.of(ManaColor.COLORLESS)).withAmount(1);
         }
         ManaReflectionEffect reflection = (ManaReflectionEffect) effect;
-        return event.withAmount(event.amount() * MaroGoneNutsSupport.apply(gameData, reflection, reflection.multiplier()));
+        return event.withAmount(event.amount() * MaroGoneNutsSupport.apply(gameQueryService, gameData, reflection,
+                        reflection.multiplier()));
     }
 
-    private List<SourcedEffect> activeEffects(GameData gameData) {
-        List<SourcedEffect> effects = new ArrayList<>();
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            for (Permanent source : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-                if (gameQueryService.hasLostAllAbilities(gameData, source)) {
-                    continue;
-                }
-                List<CardEffect> statics = source.getCard().getStaticEffects();
-                for (int i = 0; i < statics.size(); i++) {
-                    CardEffect effect = statics.get(i);
-                    if (effect instanceof TwistBasicLandManaColorsEffect
-                            || effect instanceof ReplaceLandExcessManaWithColorlessEffect
-                            || effect instanceof ManaReflectionEffect) {
-                        effects.add(new SourcedEffect(source, playerId, i, effect));
-                    }
-                }
-            }
-        }
+    private List<InForce<?>> activeEffects(GameData gameData) {
+        List<InForce<?>> effects = new ArrayList<>();
+        StaticAbilitiesInForce inForce = gameQueryService.staticAbilitiesInForce();
+        effects.addAll(inForce.all(gameData, TwistBasicLandManaColorsEffect.class));
+        effects.addAll(inForce.all(gameData, ReplaceLandExcessManaWithColorlessEffect.class));
+        effects.addAll(inForce.all(gameData, ManaReflectionEffect.class));
         return effects;
     }
 

@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.ExileTopCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -23,7 +23,7 @@ public class SpinningDarkness extends Card {
     public SpinningDarkness() {
         // You may exile the top three black cards of your graveyard rather than pay this spell's mana cost.
         addCastingOption(new AlternateHandCast(List.of(
-                new ExileTopCardsFromGraveyardCastingCost(new CardColorPredicate(CardColor.BLACK), "black", 3))));
+                new ExileTopCardOfGraveyardCost(null, new CardColorPredicate(CardColor.BLACK), 3))));
 
         // Spinning Darkness deals 3 damage to target nonblack creature.
         target(new PermanentPredicateTargetFilter(

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -115,14 +116,14 @@ public class SpellCastFinalizer {
         if (castEntry != null && gameQueryService.hasArtifactManaSplitSecond(gameData, playerId, card.getId())) {
             castEntry.setArtifactManaSplitSecond(true);
         }
-        if (castEntry != null && gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card,
+        if (castEntry != null && gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card,
                 Keyword.SPLIT_SECOND, castEntry.getSourceZone() != null ? castEntry.getSourceZone() : castZone)) {
             castEntry.getGrantedKeywordsWhileOnStack().add(Keyword.SPLIT_SECOND);
         }
 
         UUID commanderId = gameData.pendingCommandCasts.remove(card.getId());
-        if (commanderId == null && playerId.equals(gameData.commandCastPlayerId)) {
-            commanderId = gameData.commandCastCardId;
+        if (commanderId == null && gameData.castSourceOf(playerId) instanceof CastSource.Command command) {
+            commanderId = command.cardId();
         }
         if (commanderId == null && castZone == Zone.COMMAND) {
             commanderId = card.getId();

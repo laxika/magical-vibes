@@ -54,6 +54,20 @@ public class PutCardExiledWithSourceIntoGraveyardCostHandler
     }
 
     @Override
+    public Optional<CostQuestion> question(CostContext context, PutCardExiledWithSourceIntoGraveyardCost cost,
+                                           int xValue) {
+        return Optional.of(CostQuestion.exactly(1, candidates(context, cost, xValue),
+                "a card exiled with this permanent", "to put into its owner's graveyard"));
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, PutCardExiledWithSourceIntoGraveyardCost cost,
+                                        int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain("No card is exiled with this permanent"));
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, PutCardExiledWithSourceIntoGraveyardCost cost, int xValue,
                                     CostObjects objects) {
         List<Card> cards = objects.exiledCards();

@@ -28,9 +28,9 @@ class BloatedToadTest extends BaseCardTest {
     void hasProtectionFromBlue() {
         Permanent toad = addCreatureReady(player1, new BloatedToad());
 
-        assertThat(gqs.hasProtectionFrom(gd, toad, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, toad, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, toad, null)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, toad, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, toad, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, toad, null)).isFalse();
     }
 
     @Test

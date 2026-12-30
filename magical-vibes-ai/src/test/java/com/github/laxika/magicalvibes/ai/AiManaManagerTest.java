@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -36,7 +35,6 @@ import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerGainsControlOfSourceCreatureEffect;
@@ -2532,50 +2530,6 @@ class AiManaManagerTest {
         }
 
         @Test
-        @DisplayName("matches mana value for requiresManaValueEqualsX spells")
-        void matchesManaValueForGraveyardReturn() {
-            Card card = new Card();
-            card.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                    .targetGraveyard(true)
-                    .requiresManaValueEqualsX(true)
-                    .build());
-
-            Card graveyardCreature = createCreature("Bear", 2, 2, CardColor.GREEN);
-            graveyardCreature.setManaCost("{1}{G}");
-            gd.playerGraveyards.get(player1Id).add(graveyardCreature);
-
-            when(gameQueryService.findCardInGraveyardById(gd, graveyardCreature.getId()))
-                    .thenReturn(graveyardCreature);
-
-            int x = manager.calculateSmartX(gd, card, graveyardCreature.getId(), 4);
-            // Bear has mana value 2, so X should be 2
-            assertThat(x).isEqualTo(2);
-        }
-
-        @Test
-        @DisplayName("returns 0 for requiresManaValueEqualsX when mana value exceeds maxX")
-        void returnsZeroWhenManaValueExceedsMaxX() {
-            Card card = new Card();
-            card.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                    .targetGraveyard(true)
-                    .requiresManaValueEqualsX(true)
-                    .build());
-
-            Card expensiveCreature = createCreature("Dragon", 5, 5, CardColor.RED);
-            expensiveCreature.setManaCost("{4}{R}{R}");
-            gd.playerGraveyards.get(player1Id).add(expensiveCreature);
-
-            when(gameQueryService.findCardInGraveyardById(gd, expensiveCreature.getId()))
-                    .thenReturn(expensiveCreature);
-
-            int x = manager.calculateSmartX(gd, card, expensiveCreature.getId(), 1);
-            // Dragon has mana value 6, maxX = 1, so X = 0
-            assertThat(x).isZero();
-        }
-
-        @Test
         @DisplayName("returns maxX when target is not a creature")
         void maxXWhenTargetNotCreature() {
             Card card = new Card();
@@ -2605,24 +2559,6 @@ class AiManaManagerTest {
             assertThat(x).isEqualTo(4);
         }
 
-        @Test
-        @DisplayName("requiresManaValueEqualsX falls through when graveyard card not found")
-        void requiresManaValueEqualsXGraveyardCardNotFound() {
-            Card card = new Card();
-            card.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                    .targetGraveyard(true)
-                    .requiresManaValueEqualsX(true)
-                    .build());
-
-            UUID fakeTargetId = UUID.randomUUID();
-            when(gameQueryService.findCardInGraveyardById(gd, fakeTargetId)).thenReturn(null);
-            // After break, falls through to findPermanentById which also returns null → maxX
-            when(gameQueryService.findPermanentById(gd, fakeTargetId)).thenReturn(null);
-
-            int x = manager.calculateSmartX(gd, card, fakeTargetId, 4);
-            assertThat(x).isEqualTo(4);
-        }
     }
 
     // ── addCardManaToPool ───────────────────────────────────────────

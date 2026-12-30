@@ -3,10 +3,8 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -21,11 +19,8 @@ public class ExtractFromDarkness extends Card {
         // Each player mills two cards.
         addSpellEffect(new MillEffect(2, Subjects.eachPlayer()));
         // Then put a creature card from a graveyard onto the battlefield under your control.
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .mandatory(true)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.oneOf(Subjects.cardsInGraveyards(
+                Subjects.eachPlayer(),
+                new CardTypePredicate(CardType.CREATURE))));
     }
 }

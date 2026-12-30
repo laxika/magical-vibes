@@ -36,11 +36,7 @@ class UnderTheSkinTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.isManifested()
                         && permanent.getCard().getId().equals(manifestedCard.getId()));
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardCard);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class))
-                .isNotNull();
-
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Forest");
         harness.assertNotInGraveyard(player1, "Forest");
@@ -58,13 +54,12 @@ class UnderTheSkinTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
                 .isNotNull();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).validIndices())
-                .containsExactly(1);
-        harness.handleGraveyardCardChosen(player1, 1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(graveyardCard.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardCard.getId()));
 
         harness.assertInGraveyard(player1, "Say Its Name");
         harness.assertInHand(player1, "Forest");
@@ -80,7 +75,7 @@ class UnderTheSkinTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         harness.assertInGraveyard(player1, "Forest");
         harness.assertNotInHand(player1, "Forest");
@@ -95,8 +90,7 @@ class UnderTheSkinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Cautious Survivor");
         harness.assertNotInGraveyard(player1, "Cautious Survivor");
@@ -114,8 +108,7 @@ class UnderTheSkinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.isManifested()
@@ -138,8 +131,7 @@ class UnderTheSkinTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Cautious Survivor");
         harness.assertInGraveyard(player1, "Forest");
@@ -158,7 +150,6 @@ class UnderTheSkinTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
         if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
-            harness.handleMayAbilityChosen(player1, true);
         }
 
         harness.assertInGraveyard(player1, "Say Its Name");

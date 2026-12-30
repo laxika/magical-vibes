@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -93,9 +92,8 @@ public class TargetValidationService {
     }
 
     /**
-     * Conditional and optional wrappers preserve the wrapped effect's target specification, but cast-time
-     * rules such as an optional graveyard target also need the concrete effect's extra targeting
-     * flags (for example {@code ReturnCardFromGraveyardEffect.upTo()}).
+     * The effect a conditional or optional wrapper is about: the wrapper keeps its target specification, but a
+     * validator is registered for the concrete effect.
      */
     private static CardEffect unwrapTargetingEffect(CardEffect effect, boolean teamworkCostPaid) {
         CardEffect unwrapped = effect;
@@ -161,11 +159,6 @@ public class TargetValidationService {
 
         boolean graveyardTarget = predicate.admits(TargetPredicate.Kind.GRAVEYARD_CARD)
                 && ctx.targetZone() == Zone.GRAVEYARD;
-        boolean omittedOptionalGraveyardTarget = ctx.targetId() == null
-                && effect instanceof ReturnCardFromGraveyardEffect returnEffect && returnEffect.upTo();
-        if (omittedOptionalGraveyardTarget) {
-            return Optional.empty();
-        }
         if (graveyardTarget
                 && !gameQueryService.canGraveyardCardsBeTargeted(ctx.gameData())) {
             return Optional.of(GameText.plain("Cards in graveyards can't be the targets of spells or abilities"));

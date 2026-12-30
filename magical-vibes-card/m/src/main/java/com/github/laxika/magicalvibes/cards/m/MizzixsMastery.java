@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 
 import java.util.List;
 
@@ -32,7 +31,6 @@ public class MizzixsMastery extends Card {
         CardPredicate instantOrSorcery = new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.INSTANT),
                 new CardTypePredicate(CardType.SORCERY)));
-        GraveyardSearchScope ownGraveyard = GraveyardSearchScope.CONTROLLERS_GRAVEYARD;
 
         addCastingOption(new AlternateHandCast("{5}{R}{R}{R}"));
         addSpellEffect(new ConditionalReplacementEffect(
@@ -44,7 +42,6 @@ public class MizzixsMastery extends Card {
                 SequenceEffect.of(
                         new ExileCardsEffect(0, GraveyardExileScope.OWN_ALL_MATCHING, instantOrSorcery),
                         CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)))));
-        target(new GraveyardCardPredicateTargetFilter(instantOrSorcery, ownGraveyard));
         addSpellEffect(new ExileSpellEffect());
     }
 }

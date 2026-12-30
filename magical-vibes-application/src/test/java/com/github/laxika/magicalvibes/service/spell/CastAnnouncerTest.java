@@ -119,7 +119,7 @@ class CastAnnouncerTest {
         void chooseOneMayChooseTwo() {
             ChooseOneEffect modal = new ChooseOneEffect(options(3));
 
-            ChooseOneEffect widened = SpellCastingService.withAdditionalMode(modal);
+            ChooseOneEffect widened = CastModes.withAdditionalMode(modal);
 
             assertThat(widened.choicesRequired()).isEqualTo(1);
             assertThat(widened.choicesMax()).isEqualTo(2);
@@ -131,7 +131,7 @@ class CastAnnouncerTest {
         void everyModeAlreadyChosenIsUnchanged() {
             ChooseOneEffect modal = new ChooseOneEffect(options(2), false, 1, 2, false);
 
-            assertThat(SpellCastingService.withAdditionalMode(modal)).isSameAs(modal);
+            assertThat(CastModes.withAdditionalMode(modal)).isSameAs(modal);
         }
     }
 

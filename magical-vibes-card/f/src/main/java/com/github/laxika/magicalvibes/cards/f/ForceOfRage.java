@@ -5,11 +5,11 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ScheduleCreatedPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 
@@ -23,7 +23,7 @@ public class ForceOfRage extends Card {
         // If it's not your turn, you may exile a red card from your hand rather than pay this
         // spell's mana cost.
         addCastingOption(new AlternateHandCast(
-                List.of(new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.RED), "red")),
+                List.of(new ExileCardFromHandCost(new CardColorPredicate(CardColor.RED), "red", 1)),
                 new NotControllerTurn(),
                 false));
 

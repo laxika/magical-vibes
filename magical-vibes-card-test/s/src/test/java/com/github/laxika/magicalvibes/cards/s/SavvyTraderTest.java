@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +19,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SavvyTrader.class, GrizzlyBears.class, Shock.class, Island.class, LesserMasticore.class})
+@CardUsed({SavvyTrader.class, GrizzlyBears.class, Shock.class, Island.class, LesserMasticore.class,
+        SenTriplets.class})
 class SavvyTraderTest extends BaseCardTest {
 
     private void castSavvyTrader() {
@@ -71,6 +73,25 @@ class SavvyTraderTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A spell cast from an opponent's hand costs {1} less, as it isn't cast from your hand")
+    void reducesSpellsCastFromAnOpponentsHand() {
+        harness.addToBattlefield(player1, new SenTriplets());
+        harness.addToBattlefield(player1, new SavvyTrader());
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castCreature(player1, 0));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 
     @Test

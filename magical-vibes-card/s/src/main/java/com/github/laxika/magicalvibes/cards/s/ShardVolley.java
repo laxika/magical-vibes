@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 public class ShardVolley extends Card {
 
     public ShardVolley() {
-        addCastingCost(new SacrificePermanentCost(new PermanentIsLandPredicate(), "Sacrifice a land"));
+        addCastingCost(new SacrificePermanentCost(new PermanentIsLandPredicate(), "a land"));
         addSpellEffect(DealDamageEffect.toAnyTarget(3));
     }
 }

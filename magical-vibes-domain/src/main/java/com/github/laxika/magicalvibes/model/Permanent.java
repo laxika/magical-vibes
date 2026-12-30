@@ -311,12 +311,8 @@ public class Permanent {
      * an ability the permanent has, printed or gained, is {@code ExileIfLeavesBattlefieldEffect}.
      */
     @Setter private boolean exileIfLeavesBattlefield;
-    /** If true, this permanent is exiled instead of being put into a graveyard from the battlefield. */
-    @Setter private boolean exileIfDying;
-    @Setter private long exileIfDyingTimestamp;
     @Setter private Integer lastKnownAuraCount;
     @Setter private Integer lastKnownEquipmentCount;
-    @Setter private boolean enteredViaUnearth;
     /** When this permanent entered the battlefield from a graveyard, the ID of the player whose graveyard
      *  it came from; {@code null} otherwise. Read during the entering creature's ETB processing to fire
      *  "whenever a creature enters from your graveyard" triggers (e.g. Flayer of the Hatebound). */
@@ -435,10 +431,6 @@ public class Permanent {
     /** Whether this permanent is renowned (CR 702.111): set the first time a renown trigger resolves,
      *  and read by "if it's renowned" abilities. Permanent state; never cleared by the cleanup step. */
     @Setter private boolean renowned;
-    /** Makeshift Mannequin's "for as long as this creature has a mannequin counter on it" grant (CR 611.2b).
-     *  Set when the creature enters with its mannequin counter, cleared when its last mannequin counter is
-     *  removed, and never restarted by a later counter. */
-    @Setter private boolean mannequinGrantActive;
     /** Whether this permanent has become monstrous. Permanent state; never cleared by the cleanup step. */
     @Setter private boolean monstrous;
     /** The player who paid this permanent's motivate cost, or null if it has not been motivated. Motivation belongs to that
@@ -1218,9 +1210,6 @@ public class Permanent {
         }
         int previousCount = counters.getOrDefault(counterType, 0);
         int newCount = Math.max(0, count);
-        if (counterType == CounterType.MANNEQUIN && newCount == 0) {
-            mannequinGrantActive = false;
-        }
         if (previousCount > 0 && newCount == 0) {
             lastCounterRemovalVersions.merge(counterType, 1L, Long::sum);
         }

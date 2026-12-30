@@ -46,13 +46,13 @@ class ReincarnationTest extends BaseCardTest {
         harness.castInstant(player1, 0, 0, targetId);
         resolveAllTriggers();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.cardPool()).contains(returned).doesNotContain(nonCreature).hasSize(2);
+        assertThat(choice.cards()).contains(returned).doesNotContain(nonCreature).hasSize(2);
 
-        harness.handleGraveyardCardChosen(player1, choice.cardPool().indexOf(returned));
+        harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Kobolds of Kher Keep");
@@ -113,13 +113,13 @@ class ReincarnationTest extends BaseCardTest {
         harness.castInstant(player2, 0, 0, targetId);
         resolveAllTriggers();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).contains(returned).doesNotContain(nonCreature).hasSize(2);
+        assertThat(choice.cards()).contains(returned).doesNotContain(nonCreature).hasSize(2);
 
-        harness.handleGraveyardCardChosen(player2, choice.cardPool().indexOf(returned));
+        harness.handleMultipleCardsChosen(player2, List.of(returned.getId()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Kobolds of Kher Keep");
@@ -201,15 +201,15 @@ class ReincarnationTest extends BaseCardTest {
         harness.castInstant(player1, 0, 0, targetId);
         resolveAllTriggers();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.cardPool()).hasSize(2);
-        int drakeIndex = java.util.stream.IntStream.range(0, choice.cardPool().size())
-                .filter(i -> choice.cardPool().get(i).getName().equals("Azure Drake"))
+        assertThat(choice.cards()).hasSize(2);
+        int drakeIndex = java.util.stream.IntStream.range(0, choice.cards().size())
+                .filter(i -> choice.cards().get(i).getName().equals("Azure Drake"))
                 .findFirst().orElseThrow();
-        harness.handleGraveyardCardChosen(player1, drakeIndex);
+        harness.handleMultipleCardsChosen(player1, List.of(choice.cards().get(drakeIndex).getId()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Azure Drake");

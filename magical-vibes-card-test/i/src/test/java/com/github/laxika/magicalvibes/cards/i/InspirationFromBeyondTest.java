@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -35,10 +34,6 @@ class InspirationFromBeyondTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-
-        int instantIndex = indexOfCard(player1, instant);
-        harness.handleGraveyardCardChosen(player1, instantIndex);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(instant);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(instant);
@@ -57,11 +52,6 @@ class InspirationFromBeyondTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, indexOfCard(player1, creature)))
-                .isInstanceOf(IllegalStateException.class);
-
-        harness.handleGraveyardCardChosen(player1, indexOfCard(player1, sorcery));
-
         assertThat(gd.playerHands.get(player1.getId())).contains(sorcery);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
     }
@@ -79,30 +69,26 @@ class InspirationFromBeyondTest extends BaseCardTest {
         harness.castAndResolveFlashback(player1, 0, null);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-
-        harness.handleGraveyardCardChosen(player1, indexOfCard(player1, instant));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(instant);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(inspiration);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(inspiration);
     }
 
-
     @Test
     @DisplayName("Returning a spell is mandatory when a qualifying card is available")
     void cannotDeclineReturn() {
         Card instant = new Opt();
         harness.setLibrary(player1, List.of(new Plains(), new Forest(), new Plains()));
-        harness.setGraveyard(player1, List.of(instant));
+        harness.setGraveyard(player1, List.of(instant, new Opt()));
         harness.setHand(player1, List.of(new InspirationFromBeyond()));
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, indexOfCard(player1, instant));
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(indexOfCard(player1, instant)).getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(instant);
     }
 
@@ -121,7 +107,6 @@ class InspirationFromBeyondTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, indexOfCard(player1, sorcery));
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(land);

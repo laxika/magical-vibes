@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -37,5 +39,10 @@ public record AllOfCost(List<CostEffect> parts) implements CostEffect {
     public PayManaCost manaPart() {
         return parts.stream().filter(PayManaCost.class::isInstance).map(PayManaCost.class::cast).findFirst()
                 .orElse(null);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

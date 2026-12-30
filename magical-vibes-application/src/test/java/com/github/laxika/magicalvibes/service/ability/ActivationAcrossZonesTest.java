@@ -846,7 +846,7 @@ class ActivationAcrossZonesTest extends BaseCardTest {
                             .pay(CostPayment.permanent(CostKey.ability(1), bears.getId()))
                             .build()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("already being sacrificed");
+                    .hasMessageContaining("already pays another of the ability's costs");
             assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
             assertThat(gd.stack).isEmpty();
         }

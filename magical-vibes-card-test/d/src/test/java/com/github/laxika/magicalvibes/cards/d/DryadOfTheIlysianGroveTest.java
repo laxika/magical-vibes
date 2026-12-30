@@ -25,8 +25,8 @@ class DryadOfTheIlysianGroveTest extends BaseCardTest {
     void controllerGetsAdditionalLandPlay() {
         harness.addToBattlefield(player1, new DryadOfTheIlysianGrove());
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     @Test
@@ -108,7 +108,7 @@ class DryadOfTheIlysianGroveTest extends BaseCardTest {
 
         Permanent forest = findPermanent(player1, "Forest");
         assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactly(CardSubtype.FOREST);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
         assertThatThrownBy(() -> harness.playLand(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 

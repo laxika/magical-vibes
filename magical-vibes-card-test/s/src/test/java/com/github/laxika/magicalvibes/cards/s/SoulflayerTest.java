@@ -88,7 +88,7 @@ class SoulflayerTest extends BaseCardTest {
         Permanent soulflayer = findPermanent(player1, "Soulflayer");
 
         assertThat(gqs.computeStaticBonus(gd, soulflayer).keywords()).doesNotContain(Keyword.SWAMPWALK);
-        assertThat(gqs.hasProtectionFrom(gd, soulflayer, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, soulflayer, CardColor.GREEN)).isFalse();
     }
 
     @Test

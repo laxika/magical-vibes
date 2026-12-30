@@ -34,11 +34,10 @@ class HaloChargedSkaabTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
 
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                (PendingInteraction.GraveyardChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validIndices()).contains(0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
+        assertThat(choice.validCardIds()).contains(gd.playerGraveyards.get(player1.getId()).get(0).getId());
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId()).getFirst().getName()).isEqualTo("Shock");
         harness.assertNotInGraveyard(player1, "Shock");
@@ -54,7 +53,7 @@ class HaloChargedSkaabTest extends BaseCardTest {
         harness.castFromHand(player1, new HaloChargedSkaab(), "{4}{U}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
@@ -69,11 +68,10 @@ class HaloChargedSkaabTest extends BaseCardTest {
         harness.castFromHand(player1, new HaloChargedSkaab(), "{4}{U}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                (PendingInteraction.GraveyardChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validIndices()).containsExactly(1);
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
+        assertThat(choice.validCardIds()).containsExactly(gd.playerGraveyards.get(player1.getId()).get(1).getId());
     }
     @Test
     @DisplayName("A just-milled instant can be chosen, but the opponent's milled instant cannot")
@@ -89,12 +87,11 @@ class HaloChargedSkaabTest extends BaseCardTest {
         harness.castFromHand(player1, new HaloChargedSkaab(), "{4}{U}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                (PendingInteraction.GraveyardChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
+        assertThat(choice.validCardIds()).containsExactly(gd.playerGraveyards.get(player1.getId()).get(0).getId());
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownInstant, remaining);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(ownInstant);
@@ -118,8 +115,7 @@ class HaloChargedSkaabTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(sorcery, milled);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(sorcery);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(milled);
@@ -137,12 +133,11 @@ class HaloChargedSkaabTest extends BaseCardTest {
         harness.castFromHand(player1, new HaloChargedSkaab(), "{4}{U}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                (PendingInteraction.GraveyardChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
+        assertThat(choice.validCardIds()).containsExactly(gd.playerGraveyards.get(player1.getId()).get(0).getId());
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(battle);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(battle);
@@ -161,7 +156,6 @@ class HaloChargedSkaabTest extends BaseCardTest {
         harness.castFromHand(player1, new HaloChargedSkaab(), "{4}{U}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();

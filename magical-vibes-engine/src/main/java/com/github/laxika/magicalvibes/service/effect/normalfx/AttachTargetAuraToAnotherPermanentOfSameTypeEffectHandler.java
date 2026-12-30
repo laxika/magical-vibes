@@ -71,7 +71,7 @@ public class AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler implement
                     && sameType(gameData, currentHost, permanent)
                     && canMoveAuraTo(aura, permanent)
                     && auraAttachmentService.canEnchant(gameData, aura.getCard(), auraControllerId, permanent)
-                    && !gameQueryService.hasProtectionFromSource(gameData, permanent, aura)
+                    && !gameQueryService.protectionRules().hasProtectionFromSource(gameData, permanent, aura)
                     && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 validTargetIds.add(permanent.getId());
             }
@@ -110,7 +110,7 @@ public class AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler implement
                 || !sameType(gameData, currentHost, target)
                 || !canMoveAuraTo(aura, target)
                 || !auraAttachmentService.canEnchant(gameData, aura.getCard(), auraControllerId, target)
-                || gameQueryService.hasProtectionFromSource(gameData, target, aura)) {
+                || gameQueryService.protectionRules().hasProtectionFromSource(gameData, target, aura)) {
             return;
         }
 

@@ -308,7 +308,7 @@ class SpellskiteTest extends BaseCardTest {
 
         StackEntry spell = spellOnStack(offering);
         assertThat(spell.targetSlots().stream().map(spell::targetAt))
-                .containsExactly(dead.getId(), spellskite.getId());
+                .containsExactly(spellskite.getId(), dead.getId());
     }
 
     private void redirectTopSpell() {

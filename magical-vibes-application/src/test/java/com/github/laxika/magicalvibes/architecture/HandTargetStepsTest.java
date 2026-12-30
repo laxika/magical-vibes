@@ -262,8 +262,8 @@ class HandTargetStepsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A card in a graveyard and a player are asked as the two targets they are, in the text's order")
-    void graveyardCardThenPlayer() {
+    @DisplayName("A card in a graveyard and a player are asked as the two targets they are, the player first")
+    void playerThenGraveyardCard() {
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
         harness.setGraveyard(player1, List.of(bears, giant));
@@ -272,10 +272,11 @@ class HandTargetStepsTest extends BaseCardTest {
 
         GraveExchange exchange = new GraveExchange();
         begin(exchange);
-        assertThat(askedTarget().validIds()).containsExactlyInAnyOrder(bears.getId(), giant.getId());
-        harness.handlePermanentChosen(player1, giant.getId());
         assertThat(askedTarget().validIds()).containsExactlyInAnyOrder(player1.getId(), player2.getId());
         harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactlyInAnyOrder(bears.getId(), giant.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
 
         assertCast(exchange);
         harness.passBothPriorities();

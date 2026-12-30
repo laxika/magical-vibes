@@ -28,8 +28,8 @@ class SilverKnightTest extends BaseCardTest {
     void hasProtectionFromRed() {
         Permanent knight = harness.addToBattlefieldAndReturn(player1, new SilverKnight());
 
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.BLACK)).isFalse();
     }
 
     @Test

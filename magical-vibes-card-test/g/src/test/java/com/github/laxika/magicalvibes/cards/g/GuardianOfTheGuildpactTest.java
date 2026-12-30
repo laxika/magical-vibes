@@ -34,9 +34,9 @@ class GuardianOfTheGuildpactTest extends BaseCardTest {
         Permanent multicoloredSource = addCreatureReady(player2, new AzoriusFirstWing());
         Permanent colorlessSource = harness.addToBattlefieldAndReturn(player2, new AzoriusSignet());
 
-        assertThat(gqs.hasProtectionFromSource(gd, guardian, monocoloredSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, guardian, multicoloredSource)).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, guardian, colorlessSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, guardian, monocoloredSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, guardian, multicoloredSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, guardian, colorlessSource)).isFalse();
     }
 
     @Test

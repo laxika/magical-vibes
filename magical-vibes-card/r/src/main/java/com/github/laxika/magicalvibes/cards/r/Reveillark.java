@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPowerAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -30,11 +32,10 @@ public class Reveillark extends Card {
         // power 2 or less from your graveyard to the battlefield." The targets are chosen when the
         // trigger is put on the stack.
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                        new CardAllOfPredicate(List.of(
+                new PutCardsOntoBattlefieldEffect(
+                        Subjects.targetGraveyardCards(new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
-                                new CardPowerAtMostPredicate(2))),
-                        2, false, false));
+                                new CardPowerAtMostPredicate(2))), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2)));
 
         // Evoke {5}{W}: cast for the alternate cost instead of the mana cost; it's sacrificed on entry.
         addCastingOption(new AlternateHandCast("{5}{W}"));

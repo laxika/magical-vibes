@@ -98,7 +98,7 @@ class CastLegalityTest {
         when(castingPermissionService.isSpellCastingFromHandRestricted(gd, playerId, false)).thenReturn(true);
 
         assertThat(reason(new CastCandidate(playerId, instant, Zone.HAND, handOwnerId))).isEqualTo("Card is not playable");
-        assertThat(gd.foreignHandPlayPlayerId).isNull();
+        assertThat(gd.castSource).isNull();
     }
 
     @Test

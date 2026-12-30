@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CastCreatureCardsAsNamedCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdventureToCreatureCardsInHandEffect;
@@ -105,35 +105,21 @@ public final class HandCastCardCharacteristicsService {
 
     /** The card a {@link CastCreatureCardsAsNamedCardEffect} of {@code playerId}'s has creature cards cast as, if any. */
     private static Card namedCopyFace(GameData gameData, UUID playerId, GameQueryService gameQueryService) {
-        for (Permanent source : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-            if (!gameQueryService.hasActiveStaticEffect(gameData, source, CastCreatureCardsAsNamedCardEffect.class)) {
-                continue;
-            }
-            for (var effect : source.getCard().getStaticEffects()) {
-                if (effect instanceof CastCreatureCardsAsNamedCardEffect castAs) {
-                    return castAs.card();
-                }
-            }
-        }
-        return null;
+        return gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, playerId, CastCreatureCardsAsNamedCardEffect.class).stream()
+                .findFirst().map(active -> active.effect().card()).orElse(null);
     }
 
     /** Whether a {@link GrantAdventureToCreatureCardsInHandEffect} of {@code playerId}'s is active. */
     private static boolean grantsAdventure(GameData gameData, UUID playerId, GameQueryService gameQueryService) {
-        for (Permanent source : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-            if (gameQueryService.hasActiveStaticEffect(gameData, source, GrantAdventureToCreatureCardsInHandEffect.class)
-                    && source.getCard().getStaticEffects().stream()
-                    .anyMatch(GrantAdventureToCreatureCardsInHandEffect.class::isInstance)) {
-                return true;
-            }
-        }
-        return false;
+        return !gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, playerId, GrantAdventureToCreatureCardsInHandEffect.class).isEmpty();
     }
 
     public static Card effectiveCardIfInHand(GameData gameData, UUID playerId, Card card,
                                              GameQueryService gameQueryService) {
         if (card == null || playerId == null
-                || playerId.equals(gameData.commandCastPlayerId)
+                || gameData.castSourceOf(playerId) instanceof CastSource.Command
                 || gameData.playerHands.getOrDefault(playerId, List.of()).stream()
                 .noneMatch(handCard -> handCard.getId().equals(card.getId()))) {
             return card;

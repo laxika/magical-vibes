@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.b.BorealDruid;
 import com.github.laxika.magicalvibes.cards.k.KrovikanRot;
+import com.github.laxika.magicalvibes.cards.r.RaiseDead;
 import com.github.laxika.magicalvibes.cards.r.RiteOfFlame;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredMountain;
@@ -20,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ThrummingStone.class, BorealDruid.class, RiteOfFlame.class, KrovikanRot.class,
+@CardUsed({ThrummingStone.class, BorealDruid.class, RaiseDead.class, RiteOfFlame.class, KrovikanRot.class,
         SnowCoveredForest.class, SnowCoveredMountain.class})
 class ThrummingStoneTest extends BaseCardTest {
 
@@ -209,6 +210,53 @@ class ThrummingStoneTest extends BaseCardTest {
         }
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(firstMatch, secondMatch);
+    }
+
+    @Test
+    @DisplayName("A rippled spell that targets a card in a graveyard asks for it as it is cast")
+    void rippledSpellAsksForItsGraveyardCard() {
+        RaiseDead rippled = new RaiseDead();
+        BorealDruid first = new BorealDruid();
+        BorealDruid second = new BorealDruid();
+        prepareSpellCast(player1, List.of(rippled));
+        harness.setGraveyard(player1, List.of(first, second));
+        rippleRaiseDeadAt(first);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactlyInAnyOrder(first.getId(), second.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getId().equals(rippled.getId()))
+                .anySatisfy(entry -> assertThat(entry.getTargetCardIds()).containsExactly(second.getId()));
+    }
+
+    @Test
+    @DisplayName("A rippled spell with no card in a graveyard to target goes to the bottom of the library")
+    void rippledSpellWithoutGraveyardCardIsNotCast() {
+        RaiseDead rippled = new RaiseDead();
+        BorealDruid only = new BorealDruid();
+        prepareSpellCast(player1, List.of(rippled));
+        harness.setGraveyard(player1, List.of(only));
+        rippleRaiseDeadAt(only, () -> harness.setGraveyard(player1, List.of()));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(rippled.getId()));
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(rippled);
+    }
+
+    private void rippleRaiseDeadAt(Card target) {
+        rippleRaiseDeadAt(target, () -> { });
+    }
+
+    /** Casts a Raise Dead at {@code target} and accepts its ripple and the one cast it offers. */
+    private void rippleRaiseDeadAt(Card target, Runnable beforeTheRipple) {
+        harness.setHand(player1, List.of(new RaiseDead()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castSorcery(player1, 0, target.getId());
+        beforeTheRipple.run();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
     }
 
     private void prepareSpellCast(Player caster, List<? extends Card> library) {

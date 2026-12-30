@@ -50,18 +50,11 @@ class LostMonarchOfIfnirTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        int creatureIndex = choice.validIndices().stream()
-                .filter(index -> gd.playerGraveyards.get(player1.getId()).get(index).getId()
-                        .equals(returnedCreature.getId()))
-                .findFirst()
-                .orElseThrow();
-        harness.handleGraveyardCardChosen(player1, creatureIndex);
+        assertThat(choice.validCardIds()).contains(returnedCreature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(returnedCreature.getId()));
 
         harness.assertInHand(player1, "Grizzly Bears");
     }

@@ -325,7 +325,7 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(raiseDead.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);

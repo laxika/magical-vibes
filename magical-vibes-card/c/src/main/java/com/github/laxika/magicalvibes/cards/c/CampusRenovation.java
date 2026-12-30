@@ -3,10 +3,11 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -19,15 +20,12 @@ import java.util.List;
 public class CampusRenovation extends Card {
 
     public CampusRenovation() {
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAnyOfPredicate(List.of(
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.upToOneTargetCard(
+                new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.ARTIFACT),
-                        new CardTypePredicate(CardType.ENCHANTMENT))))
-                .targetGraveyard(true)
-                .upTo(true)
-                .chooseAuraAttachment(true)
-                .build());
+                        new CardTypePredicate(CardType.ENCHANTMENT))),
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                .underControlOf(Subjects.you()));
         addSpellEffect(new ExileTopCardMayPlayThisTurnEffect(2, false).until(Duration.UNTIL_END_OF_YOUR_NEXT_TURN));
     }
 }

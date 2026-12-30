@@ -3,18 +3,20 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.BuybackPaid;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import java.util.List;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 /**
  * Corpse Dance — {@code {2}{B}} instant.
@@ -31,14 +33,11 @@ public class CorpseDance extends Card {
 
     public CorpseDance() {
         addStaticEffect(new BuybackEffect("{2}"));
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .topmost(true)
-                .battlefieldEffectGrants(List.of(new GrantKeywordEffect(Keyword.HASTE, Subjects.target())))
-                .battlefieldEffectGrantDuration(Duration.UNTIL_END_OF_TURN)
-                .exileAtEndStep(true)
-                .build());
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(
+                Subjects.topMatchingOfGraveyard(Subjects.you(), new CardTypePredicate(CardType.CREATURE))));
+        addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.returnedThisResolution(), Duration.UNTIL_END_OF_TURN));
+        addSpellEffect(RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(Triggers.endStep(ActivePlayer.ANY),
+                                new ExileTargetPermanentEffect(Subjects.triggering())));
         addSpellEffect(new ConditionalEffect(new BuybackPaid(), ReturnToHandEffect.selfSpell()));
     }
 }

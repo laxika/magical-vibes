@@ -9,9 +9,11 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.AttachAurasToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileNonlandCardFromTargetHandOrGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOnTopOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.ScrollRackEffect;
 import com.github.laxika.magicalvibes.model.effect.TurtlesForeverEffect;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -94,14 +96,20 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
     }
 
     private static boolean exilesFromOwnGraveyardAsCost(PendingInteraction.CardPick interaction) {
-        return interaction.context() instanceof CardChoiceContext.ActivationCost payment
-                && (payment.cost() instanceof CollectEvidenceCost
-                || payment.cost() instanceof ExileCardsFromGraveyardCost exile && !exile.fromSingleGraveyard());
+        CostEffect cost = switch (interaction.context()) {
+            case CardChoiceContext.ActivationCost payment -> payment.cost();
+            case CardChoiceContext.ResolutionCostPayment payment -> payment.cost();
+            default -> null;
+        };
+        return cost instanceof CollectEvidenceCost
+                || cost instanceof ExileCardsFromGraveyardCost exile && !exile.fromSingleGraveyard();
     }
 
     private static boolean prefersExpensive(PendingInteraction.CardPick interaction) {
         return switch (interaction.context()) {
             case CardChoiceContext.PutOnLibrary ignored -> true;
+            case CardChoiceContext.ResolutionCostPayment payment ->
+                    payment.cost() instanceof PutCardFromHandOnTopOfLibraryCost;
             case CardChoiceContext.ForEffect step -> step.effect() instanceof ScrollRackEffect
                     || step.effect() instanceof ExileNonlandCardFromTargetHandOrGraveyardEffect;
             default -> false;

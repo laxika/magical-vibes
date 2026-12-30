@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.d.DazzlingTheaterPropRoom;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -14,9 +15,26 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({GhostlyDancers.class, DazzlingTheaterPropRoom.class})
 class GhostlyDancersTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Once the return is chosen, an enchantment card has to be returned")
+    void chosenReturnIsNotOptional() {
+        Card first = new DazzlingTheaterPropRoom();
+        Card second = new DazzlingTheaterPropRoom();
+        harness.setGraveyard(player1, List.of(first, second));
+        castDancers(0);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first);
+    }
 
     @Test
     void enteringEnchantmentCreatesAThreeOneFlyingSpirit() {
@@ -36,7 +54,6 @@ class GhostlyDancersTest extends BaseCardTest {
         Card enchantment = new DazzlingTheaterPropRoom();
         harness.setGraveyard(player1, List.of(enchantment));
         castDancers(0);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(enchantment);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(enchantment);
@@ -121,7 +138,6 @@ class GhostlyDancersTest extends BaseCardTest {
         addDancers();
         harness.setGraveyard(player1, List.of(new DazzlingTheaterPropRoom()));
         castDancers(0);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(findSpiritTokens(player1)).isEmpty();
     }

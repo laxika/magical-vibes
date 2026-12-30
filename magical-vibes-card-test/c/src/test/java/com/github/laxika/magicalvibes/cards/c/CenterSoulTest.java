@@ -134,13 +134,13 @@ class CenterSoulTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, bear.getId());
         harness.handleListChoice(player1, "BLACK");
-        assertThat(gqs.hasProtectionFrom(gd, bear, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bear, CardColor.BLACK)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, bear, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bear, CardColor.BLACK)).isFalse();
         assertThat(PermanentGrants.protectionColorsOf(gd, bear)).isEmpty();
     }
 }

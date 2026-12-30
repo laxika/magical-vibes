@@ -257,16 +257,8 @@ public class TurnProgressionService {
         applyCleanupResets(gameData);
     }
 
-    /** Whether a Runed Terror effect is active; the board walk only reads, so it shares one query scope. */
     private boolean hasRunedTerror(GameData gameData) {
-        java.util.function.Supplier<Boolean> scan = () -> gameData.orderedPlayerIds.stream()
-                .map(gameData.playerBattlefields::get)
-                .filter(java.util.Objects::nonNull)
-                .flatMap(List::stream)
-                .filter(permanent -> !gameQueryService.hasLostAllAbilities(gameData, permanent))
-                .flatMap(permanent -> permanent.getCard().getStaticEffects().stream())
-                .anyMatch(RunedTerrorEffect.class::isInstance);
-        return gameQueryService == null ? scan.get() : gameQueryService.withQueryScope(gameData, scan);
+        return gameQueryService.staticAbilitiesInForce().any(gameData, RunedTerrorEffect.class);
     }
 
     /**
@@ -621,20 +613,10 @@ public class TurnProgressionService {
     }
 
     private boolean hasApplicableExtraTurnSkipReplacement(GameData gameData, UUID extraTurnPlayerId) {
-        for (var battlefieldEntry : gameData.playerBattlefields.entrySet()) {
-            UUID sourceControllerId = battlefieldEntry.getKey();
-            for (Permanent permanent : battlefieldEntry.getValue()) {
-                if (gameQueryService.hasLostPrintedAbilities(gameData, permanent)) continue;
-                boolean applies = permanent.getCard().getStaticEffects().stream()
-                        .filter(ExtraTurnSkipReplacementEffect.class::isInstance)
-                        .map(ExtraTurnSkipReplacementEffect.class::cast)
-                        .anyMatch(effect -> !(effect instanceof SkipAllExtraTurnsReplacementEffect skip)
-                                || SubjectResolutionService.namesPlayer(gameData, permanent, sourceControllerId,
-                                extraTurnPlayerId, skip.players()));
-                if (applies) return true;
-            }
-        }
-        return false;
+        return gameQueryService.staticAbilitiesInForce().all(gameData, ExtraTurnSkipReplacementEffect.class).stream()
+                .anyMatch(active -> !(active.effect() instanceof SkipAllExtraTurnsReplacementEffect skip)
+                        || SubjectResolutionService.namesPlayer(gameData, active.permanent(), active.controllerId(),
+                        extraTurnPlayerId, skip.players()));
     }
 
     /**
@@ -876,9 +858,7 @@ public class TurnProgressionService {
         return battlefield.stream()
                 .filter(permanent -> !excludedPermanentIds.contains(permanent.getId()))
                 .filter(Permanent::isTapped)
-                .filter(permanent -> !permanent.isFaceDown())
-                .filter(permanent -> !gameQueryService.hasLostAllAbilities(gameData, permanent))
-                .filter(permanent -> gameQueryService.hasActiveStaticEffect(
+                .filter(permanent -> gameQueryService.staticAbilitiesInForce().has(
                         gameData, permanent, TimeVaultReplacementEffect.class))
                 .findFirst()
                 .orElse(null);

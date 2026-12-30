@@ -73,19 +73,6 @@ public sealed interface ChoiceContext {
     record CastCounterTypeChoice(GameData.SpellCastReplay cast) implements ChoiceContext {
     }
 
-    /**
-     * The caster of a spell with several "up to one target [quality] card" groups chooses which of them its next target
-     * is chosen for, when it fits more than one (CR 601.2c): {@code groups} maps each option to that group's index, and
-     * {@code cast} is the cast to make again, its request carrying the groups chosen so far
-     * ({@link CastRequest#chosenTargetGroups}).
-     */
-    record CastTargetGroupChoice(GameData.SpellCastReplay cast, java.util.Map<String, Integer> groups)
-            implements ChoiceContext {
-        public CastTargetGroupChoice {
-            groups = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(groups));
-        }
-    }
-
     /** A controller chooses which of their exiled permanents is replaced next. */
     record PermanentReplacementOrder(List<UUID> permanentIds) implements ChoiceContext {
         public PermanentReplacementOrder {
@@ -1236,12 +1223,6 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * The controller chooses a permanent type at resolution time (e.g. Creeping Renaissance),
-     * then all cards of that type are returned from the controller's graveyard.
-     */
-    record PermanentTypeChoice(UUID controllerId) implements ChoiceContext {}
-
-    /**
      * The controller chooses a color at resolution, then {@code targetPlayerId} reveals their hand
      * and discards every card of that color (Persecute).
      */
@@ -1473,16 +1454,15 @@ public sealed interface ChoiceContext {
      * time, the permanent and the kind of the next counter removed ({@code ResolutionCostPaymentService}); the asking
      * resolution resumes once {@code remaining} reaches zero.
      *
-     * @param payerId           who pays
-     * @param cost              the ransom
-     * @param sourcePermanentId the asking entry's source, left out when the cost says so
-     * @param remaining         the counters still to remove, this pick included
-     * @param permanentOptions  each option's permanent and counter kind, by option key
-     * @param picked            the counters picked so far, removed together with the last pick
+     * @param payerId          who pays
+     * @param cost             the ransom
+     * @param remaining        the counters still to remove, this pick included
+     * @param permanentOptions each option's permanent and counter kind, by option key
+     * @param picked           the counters picked so far, removed together with the last pick
      */
     record ResolutionCostCounterRemoval(UUID payerId,
                                         com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost cost,
-                                        UUID sourcePermanentId, int remaining,
+                                        int remaining,
                                         Map<String, CounterSelection> permanentOptions,
                                         List<CounterSelection> picked)
             implements ChoiceContext {

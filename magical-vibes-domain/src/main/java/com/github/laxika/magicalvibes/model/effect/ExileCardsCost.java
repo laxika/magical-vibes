@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 import java.util.Objects;
 
 /**
@@ -14,5 +16,10 @@ public record ExileCardsCost(CardSubject cards) implements CostEffect {
 
     public ExileCardsCost {
         Objects.requireNonNull(cards, "cards");
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

@@ -10,7 +10,9 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,7 +23,8 @@ import java.util.function.Predicate;
  * for each counter (a permanent named twice gives two), or, {@link #fromOnePermanent}, all of them from the one
  * permanent chosen. The payer may choose the kind of each counter ({@link CostObjects#counterKinds}); a kind left
  * unchosen is a -1/-1 counter, then a +1/+1 counter, then any other the cost allows. Every counter of the payment comes
- * off together through {@link CounterPaymentSupport#remove}. The payment's X is the number of counters removed.
+ * off together through {@link CounterPaymentSupport#remove}. The payment of an X cost gives the
+ * number of counters removed as the X.
  *
  * @param <C> the cost record
  */
@@ -112,10 +115,20 @@ public abstract class ChosenCountersCostHandler<C extends CostEffect> implements
                 .toList();
     }
 
+    /** How many counters the cost could still take from each permanent that has any left after {@code chosenSoFar}. */
+    public Map<UUID, Integer> countersLeft(CostContext context, C cost, List<UUID> chosenSoFar) {
+        Map<UUID, Integer> left = new LinkedHashMap<>();
+        for (Permanent permanent : controlled(context, cost)) {
+            int available = available(context, cost, permanent, chosenSoFar);
+            if (available > 0) {
+                left.put(permanent.getId(), available);
+            }
+        }
+        return left;
+    }
+
     private int total(CostContext context, C cost, List<UUID> chosenSoFar) {
-        return controlled(context, cost).stream()
-                .mapToInt(permanent -> Math.max(0, available(context, cost, permanent, chosenSoFar)))
-                .sum();
+        return countersLeft(context, cost, chosenSoFar).values().stream().mapToInt(Integer::intValue).sum();
     }
 
     @Override
@@ -126,6 +139,12 @@ public abstract class ChosenCountersCostHandler<C extends CostEffect> implements
         }
         return fromOnePermanent(cost) ? !candidates(context, cost, xValue).permanentIds().isEmpty()
                 : total(context, cost, List.of()) >= counters;
+    }
+
+    /** A cost that must remove at least one counter can't be paid with an X of 0. */
+    @Override
+    public boolean canPayWithSomeX(CostContext context, C cost) {
+        return canPay(context, cost, allowsZero(cost) ? 0 : 1);
     }
 
     @Override
@@ -184,7 +203,8 @@ public abstract class ChosenCountersCostHandler<C extends CostEffect> implements
             }
         }
         return support.removableKinds(context.gameData(), permanent, allows(cost)).stream()
-                .filter(kind -> gameQueryService.removableCounterCount(context.gameData(), permanent, kind)
+                .filter(kind -> gameQueryService.counterReplacements()
+                        .removableCounterCount(context.gameData(), permanent, kind)
                         > Collections.frequency(taken, kind))
                 .toList();
     }
@@ -271,7 +291,8 @@ public abstract class ChosenCountersCostHandler<C extends CostEffect> implements
             support.remove(context, List.of(new CounterPaymentSupport.Removal(permanent, chosen)));
             removed = counters;
         }
-        return new PaidCost(List.of(), ids.stream().filter(Objects::nonNull).distinct().toList(), removed);
+        return new PaidCost(List.of(), ids.stream().filter(Objects::nonNull).distinct().toList(),
+                cost.paidWith().includesX() ? removed : null);
     }
 
     @Override

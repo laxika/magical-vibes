@@ -8,7 +8,12 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 
 /**
  * Pays {@link RemoveOneOrMoreCountersFromControlledPermanentsCost}: remove X counters, X announced with the ability,
@@ -63,5 +68,16 @@ public class RemoveOneOrMoreCountersFromControlledPermanentsCostHandler
     @Override
     protected CounterType namedKind(RemoveOneOrMoreCountersFromControlledPermanentsCost cost) {
         return cost.counterType() == CounterType.ANY ? null : cost.counterType();
+    }
+
+    /** An X as large as the counters that could be removed. */
+    @Override
+    public Optional<XBounds> xBounds(CostContext context, RemoveOneOrMoreCountersFromControlledPermanentsCost cost,
+                                     CostObjects free) {
+        Map<UUID, Integer> left = countersLeft(context, cost, List.of());
+        left.keySet().retainAll(free.permanentIds());
+        IntStream counters = left.values().stream().mapToInt(Integer::intValue);
+        return Optional.of(new XBounds(cost.allowsZero() ? 0 : 1,
+                cost.fromOnePermanent() ? counters.max().orElse(0) : counters.sum()));
     }
 }

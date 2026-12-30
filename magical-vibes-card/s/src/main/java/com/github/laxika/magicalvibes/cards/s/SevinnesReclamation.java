@@ -3,19 +3,16 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.CastFromZone;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyThisSpellForControllerEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 
 import java.util.List;
 
@@ -33,14 +30,7 @@ public class SevinnesReclamation extends Card {
                 new CardIsPermanentPredicate(),
                 new CardMaxManaValuePredicate(3)));
 
-        target(new GraveyardCardPredicateTargetFilter(
-                permanentCard, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
-                .addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(permanentCard)
-                        .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                        .targetGraveyard(true)
-                        .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(permanentCard));
         addSpellEffect(new ConditionalEffect(
                 new CastFromZone(Zone.GRAVEYARD),
                 new MayEffect(new CopyThisSpellForControllerEffect(),

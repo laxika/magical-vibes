@@ -34,9 +34,9 @@ class SanctifierEnVecTest extends BaseCardTest {
     void hasProtectionFromBlackAndRed() {
         Permanent sanctifier = harness.addToBattlefieldAndReturn(player1, new SanctifierEnVec());
 
-        assertThat(gqs.hasProtectionFrom(gd, sanctifier, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, sanctifier, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, sanctifier, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, sanctifier, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, sanctifier, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, sanctifier, CardColor.GREEN)).isFalse();
     }
 
     @Test

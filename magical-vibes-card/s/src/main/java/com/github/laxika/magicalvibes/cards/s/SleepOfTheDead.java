@@ -2,8 +2,8 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
@@ -20,7 +20,7 @@ public class SleepOfTheDead extends Card {
                 .addSpellEffect(new SkipNextUntapEffect(Subjects.target()));
 
         addCastingOption(new GraveyardCast(null, "{2}{U}",
-                List.of(new ExileNCardsFromGraveyardCastingCost(null, "other cards", 3)),
+                List.of(new ExileCardsFromGraveyardCost(3, null)),
                 null, false, false, true));
     }
 }

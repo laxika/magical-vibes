@@ -31,7 +31,7 @@ class WishmongerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -45,12 +45,12 @@ class WishmongerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -66,7 +66,7 @@ class WishmongerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         harness.handleListChoice(player2, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -92,7 +92,7 @@ class WishmongerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "WHITE");
 
-        assertThat(gqs.hasProtectionFrom(gd, wishmonger, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, wishmonger, CardColor.WHITE)).isTrue();
         assertThat(wishmonger.isTapped()).isTrue();
     }
 
@@ -126,6 +126,6 @@ class WishmongerTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
     }
 }

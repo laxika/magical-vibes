@@ -68,7 +68,7 @@ class TheStasisCoffinTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.playerHasProtectionFromEverything(gd, player1.getId())).isFalse();
+        assertThat(gqs.protectionRules().playerHasProtectionFromEverything(gd, player1.getId())).isFalse();
     }
 
     @Test

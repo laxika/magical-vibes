@@ -108,6 +108,6 @@ class FootstepsOfTheGoryoTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("your graveyard");
+                .hasMessageContaining("Not enough matching cards in your graveyard");
     }
 }

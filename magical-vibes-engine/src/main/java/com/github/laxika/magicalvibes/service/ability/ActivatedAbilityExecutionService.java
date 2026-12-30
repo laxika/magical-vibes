@@ -130,6 +130,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -152,8 +153,9 @@ public class ActivatedAbilityExecutionService {
 
     /** Performs a paid special action immediately, without activation triggers or a stack entry. */
     public void performSpecialAction(GameData gameData, Player player, Permanent source, ActivatedAbility action) {
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player.getId(),
-                action.getDescription(), action.getEffects(), null, source.getId());
+        StackEntry entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player.getId(),
+                action.getDescription(), action.getEffects())
+                .sourcePermanentId(source.getId()).build();
         entry.setGrantingPermanentId(action.getGrantSourcePermanentId());
         for (CardEffect effect : action.getEffects()) {
             if (effect instanceof CostEffect) continue;
@@ -213,10 +215,10 @@ public class ActivatedAbilityExecutionService {
 
     /**
      * The permanents an activation of {@code ability} of {@code permanent} would sacrifice once its costs are paid,
-     * whose death replacement questions (CR 616.1) it asks before it pays anything (CR 601.2h via 602.2b): its source
-     * for a sacrifice-self cost, {@code chosenSacrificeIds} (the permanents chosen for its other sacrifice costs), its
-     * granting Equipment, the source a mana ability sacrifices as it resolves, and the Lich's Duel Mastery its life
-     * payments or a mana ability's life loss would sacrifice instead ({@link #lifeLossSacrifices}). The completion
+     * whose death replacement questions (CR 616.1) it asks before it pays anything (CR 601.2h via 602.2b):
+     * {@code costSacrificeIds}, those its costs sacrifice, the source a mana ability sacrifices as it resolves, and the
+     * Lich's Duel Mastery its life payments or a mana ability's life loss would sacrifice instead
+     * ({@link #lifeLossSacrifices}). The completion
      * ({@link #completeActivation}) sacrifices them, consuming the answers.
      *
      * @param xValue            the ability's X once its costs are chosen
@@ -225,30 +227,14 @@ public class ActivatedAbilityExecutionService {
      */
     public List<DepartureIntent> costDepartures(GameData gameData, Player player, Permanent permanent,
                                                 ActivatedAbility ability, List<CardEffect> abilityEffects, int xValue,
-                                                List<UUID> chosenSacrificeIds, int otherLifePayments) {
-        boolean sacrificeSource = abilityEffects.stream().anyMatch(SacrificeSelfCost.class::isInstance);
-        List<UUID> sacrificedIds = new ArrayList<>();
-        if (sacrificeSource) {
-            sacrificedIds.add(permanent.getId());
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(player.getId(), List.of());
-        for (UUID chosenId : chosenSacrificeIds) {
-            if (!sacrificedIds.contains(chosenId)
-                    && battlefield.stream().anyMatch(candidate -> candidate.getId().equals(chosenId))) {
-                sacrificedIds.add(chosenId);
-            }
-        }
-        if (!sacrificeSource && AbilityActivationService.isManaAbility(ability, abilityEffects)
+                                                List<UUID> costSacrificeIds, int otherLifePayments) {
+        List<UUID> sacrificedIds = new ArrayList<>(new LinkedHashSet<>(costSacrificeIds));
+        if (!sacrificedIds.contains(permanent.getId())
+                && AbilityActivationService.isManaAbility(ability, abilityEffects)
                 && abilityEffects.stream().anyMatch(effect -> effect instanceof SacrificeSelfEffect sacrifice
                         && sacrifice.sacrificesSource())
                 && !gameQueryService.cantBeSacrificed(gameData, permanent)) {
             sacrificedIds.add(permanent.getId());
-        }
-        if (abilityEffects.stream().anyMatch(SacrificeSourceEquipmentCost.class::isInstance)
-                && ability.getGrantSourcePermanentId() != null
-                && gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId()) != null
-                && !sacrificedIds.contains(ability.getGrantSourcePermanentId())) {
-            sacrificedIds.add(ability.getGrantSourcePermanentId());
         }
         for (DepartureIntent sacrifice : lifeLossSacrifices(gameData, player.getId(), permanent, ability,
                 abilityEffects, xValue, otherLifePayments)) {
@@ -415,7 +401,7 @@ public class ActivatedAbilityExecutionService {
                 untapsFirst.add(part);
             }
         }
-        List<PaidCost> untapPayments = untapsFirst.isEmpty() ? List.of() : activationCosts.pay(costContext, ability,
+        List<PaidCost> untapPayments = untapsFirst.isEmpty() ? List.of() : activationCosts.pay(costContext,
                 untapsFirst.stream().map(paid.costs()::get).toList(), effectiveXValue,
                 untapsFirst.stream().map(paid.costObjects()::get).toList()).paid();
         List<StackEntry> deferredTapTriggers = List.of();
@@ -481,7 +467,7 @@ public class ActivatedAbilityExecutionService {
                 paidNow.add(part);
             }
         }
-        ActivationCosts.Payment payment = activationCosts.pay(costContext, ability,
+        ActivationCosts.Payment payment = activationCosts.pay(costContext,
                 paidNow.stream().map(paid.costs()::get).toList(), effectiveXValue,
                 paidNow.stream().map(paid.costObjects()::get).toList());
         effectiveXValue = payment.xValue();
@@ -860,9 +846,9 @@ public class ActivatedAbilityExecutionService {
      */
     private void resolveThroughSteps(GameData gameData, UUID playerId, Permanent permanent, List<CardEffect> effects,
                                      int xValue, int manaMultiplier) {
-        StackEntry resolving = new StackEntry(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(),
-                playerId, FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
-                new ArrayList<>(effects), xValue, permanent.getId());
+        StackEntry resolving = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(), playerId,
+                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability", new ArrayList<>(effects))
+                .xValue(xValue).sourcePermanentId(permanent.getId()).build();
         resolving.setActivePlayerId(gameData.activePlayerId);
         resolving.setSourcePermanentSnapshot(new Permanent(permanent));
         resolving.setManaAbility(true);
@@ -1004,7 +990,7 @@ public class ActivatedAbilityExecutionService {
                 log.info("Game {} - Awaiting {} to choose a player to receive mana", gameData.id, player.getUsername());
             } else if (effect instanceof DoubleManaPoolEffect) {
                 ManaPool pool = gameData.playerManaPools.get(playerId);
-                int multiplier = MaroGoneNutsSupport.apply(gameData, effect, 2);
+                int multiplier = MaroGoneNutsSupport.apply(gameQueryService, gameData, effect, 2);
                 var manaBeforeDoubling = pool.getAllManaTotals();
                 for (ManaColor color : ManaColor.values()) {
                     int current = manaBeforeDoubling.getOrDefault(color, 0);
@@ -1187,10 +1173,10 @@ public class ActivatedAbilityExecutionService {
             } else if (effect instanceof DealDamageEffect dmg && dmg.players() instanceof PlayerSubject.You) {
                 int damage = amountEvaluationService.evaluate(gameData, dmg.damage(),
                         new AmountContext(playerId, permanent, null, 0, 0));
-                StackEntry damageEntry = new StackEntry(StackEntryType.ACTIVATED_ABILITY,
-                        permanent.getCard(), playerId,
-                        FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability", List.of(dmg),
-                        playerId, permanent.getId());
+                StackEntry damageEntry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(),
+                        playerId, FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
+                        List.of(dmg))
+                        .targetId(playerId).sourcePermanentId(permanent.getId()).build();
                 damageSupport.dealDamageToPlayer(gameData, damageEntry, playerId,
                         damage);
             } else if (effect instanceof RegisterDelayedStepTriggerEffect delayed && delayed.about() == null
@@ -1335,7 +1321,7 @@ public class ActivatedAbilityExecutionService {
                 }
             } else if (effect instanceof DoubleManaPoolEffect) {
                 total += gameData.playerManaPools.get(playerId).getTotalAllMana()
-                        * (MaroGoneNutsSupport.apply(gameData, effect, 2) - 1);
+                        * (MaroGoneNutsSupport.apply(gameQueryService, gameData, effect, 2) - 1);
             } else {
                 ManaAbilityEffectHandler handler = manaAbilityEffectHandlerRegistry.getHandler(effect);
                 if (handler != null) {

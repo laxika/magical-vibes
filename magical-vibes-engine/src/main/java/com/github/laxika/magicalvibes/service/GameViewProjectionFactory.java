@@ -25,8 +25,6 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayWithHandsRevealedEffect;
 import com.github.laxika.magicalvibes.model.layer.ModifierLine;
 import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
@@ -55,6 +53,7 @@ import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory.GrantedAbilityText;
 import com.github.laxika.magicalvibes.service.effect.GrantedEffectAttribution;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.service.library.LibrarySearchRestrictions;
 import com.github.laxika.magicalvibes.service.spell.SplitCards;
 import java.util.*;
 import java.util.function.BiFunction;
@@ -638,7 +637,7 @@ public class GameViewProjectionFactory {
         if (available.stream().anyMatch(permission -> castingPermissionService.graveyardPermissionPaysManaCost(
                 data, viewerId, card, permission))) {
             view = withAlternativeCosts(data, viewerId, List.of(card), view,
-                    cast -> gameQueryService.graveyardAlternativeCosts(data, viewerId, cast, null));
+                    cast -> gameQueryService.castGrants().graveyardAlternativeCosts(data, viewerId, cast, null));
         }
         if (permissions.size() == 1 && !listOnlyPermission) {
             return view;
@@ -735,8 +734,8 @@ public class GameViewProjectionFactory {
         if (gameData.hasFloatingEffectOnPlayer(playerId, PlayWithHandsRevealedEffect.class)) {
             return true;
         }
-        for (var active : gameQueryService.activeStaticEffects(gameData, PlayWithHandsRevealedEffect.class)) {
-            if (SubjectResolutionService.namesPlayer(gameData, active.source(), active.controllerId(), playerId,
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, PlayWithHandsRevealedEffect.class)) {
+            if (SubjectResolutionService.namesPlayer(gameData, active.permanent(), active.controllerId(), playerId,
                     active.effect().players())) {
                 return true;
             }
@@ -1248,7 +1247,7 @@ public class GameViewProjectionFactory {
      */
     private CardView withHandAlternativeCosts(GameData gameData, UUID playerId, List<Card> faces, CardView view) {
         return withAlternativeCosts(gameData, playerId, faces, view,
-                face -> gameQueryService.handAlternativeCosts(gameData, playerId, face, null));
+                face -> gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, face, null));
     }
 
     /**
@@ -1258,7 +1257,7 @@ public class GameViewProjectionFactory {
      */
     private List<HandAlternativeCost> libraryTopAlternativeCosts(GameData gameData, UUID playerId, Card face) {
         List<HandAlternativeCost> costs = new ArrayList<>(
-                gameQueryService.handAlternativeCosts(gameData, playerId, face, null, Zone.LIBRARY));
+                gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, face, null, Zone.LIBRARY));
         if (castingPermissionService.canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, face)) {
             costs.add(HandAlternativeCost.permissionLife(gameData.manaValueOf(face),
                     new PayLifeEqualToSpellManaValueCost()));
@@ -1409,22 +1408,7 @@ public class GameViewProjectionFactory {
     }
 
     int getSearchTaxCost(GameData gameData, UUID playerId) {
-        int unpaidCount = 0;
-        Set<UUID> paidSet = gameData.turnRecords.paidSearchTaxPermanentIds.get(playerId);
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (effect instanceof CantSearchLibrariesEffect restriction && restriction.payableToIgnore()) {
-                        if (paidSet == null || !paidSet.contains(perm.getId())) {
-                            unpaidCount++;
-                        }
-                    }
-                }
-            }
-        }
-        return unpaidCount * 2;
+        return 2 * LibrarySearchRestrictions.unpaidTaxes(gameData, gameQueryService, playerId).size();
     }
 
 }

@@ -67,7 +67,7 @@ Why: later type-setting effects must overwrite the rewritten type, not be overwr
 
 ### An Aura's own protection grant does not make it illegal
 Attachment legality is checked in a fresh layer pass that leaves out only that Aura's protection grant; other protection still counts, and the cached board is not touched.
-Owner: `GameQueryService.hasProtectionFromAuraIgnoringOwnGrant`; `LayerSystemService.beginPassWithoutProtectionFrom`.
+Owner: `ProtectionRules.hasProtectionFromAuraIgnoringGrantsOf` (`GameQueryService.protectionRules()`); `LayerSystemService.beginPassWithoutProtectionFrom`.
 Why: an Aura granting protection from its own colour would otherwise fall off the creature it enchants.
 
 ### "If you cast it" compares the recorded caster

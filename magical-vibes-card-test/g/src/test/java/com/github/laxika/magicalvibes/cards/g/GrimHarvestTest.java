@@ -45,7 +45,7 @@ class GrimHarvestTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, nonCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Target card must be a creature");
+                .hasMessageContaining("Not enough matching cards in your graveyard");
     }
 
     @Test

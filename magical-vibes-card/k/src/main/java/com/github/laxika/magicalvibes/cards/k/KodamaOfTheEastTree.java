@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPutOntoBattlefieldBySourcePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -24,7 +24,7 @@ public class KodamaOfTheEastTree extends Card {
                 new MayEffect(
                         PutCardsOntoBattlefieldEffect.fromYourHand(new CardAllOfPredicate(List.of(
                                         new CardIsPermanentPredicate(),
-                                        new CardManaValueAtMostAmountPredicate(new TriggeringPermanentManaValue()))),
+                                        CardStatAmountPredicate.manaValueAtMost(new TriggeringPermanentManaValue()))),
                                 "a permanent card with equal or lesser mana value"),
                         "Put a permanent card with equal or lesser mana value from your hand onto the battlefield?"));
     }

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.Ixidron;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
@@ -10,8 +11,11 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.networking.model.GrantedAbilityView;
+import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TrueNameNemesis.class, Shock.class, GrizzlyBears.class, Pacifism.class,
-        Pyroclasm.class, WrathOfGod.class})
+        Pyroclasm.class, WrathOfGod.class, Ixidron.class})
 class TrueNameNemesisTest extends BaseCardTest {
 
     @Test
@@ -177,6 +181,28 @@ class TrueNameNemesisTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castEnchantment(player2, 0, nemesis.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
+    }
+
+    @Test
+    @DisplayName("Turned face down, it shows nobody the protection that would tell which card it is")
+    void faceDownShowsNoProtection() {
+        Permanent nemesis = castTrueNameNemesis();
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(shownAbilities(nemesis)).contains("Protection from the chosen player");
+
+        harness.castFromHand(player1, new Ixidron(), "{3}{U}{U}");
+        harness.passBothPriorities();
+
+        assertThat(nemesis.isFaceDown()).isTrue();
+        assertThat(shownAbilities(nemesis)).isEmpty();
+    }
+
+    private List<String> shownAbilities(Permanent permanent) {
+        return GameTestEngineContext.get().getBean(GameViewProjectionFactory.class)
+                .createGameStateMessages(gd, List.of(), List.of(player2.getId())).get(player2.getId())
+                .battlefields().stream().flatMap(List::stream)
+                .filter(view -> view.id().equals(permanent.getId())).findFirst().orElseThrow()
+                .grantedAbilities().stream().map(GrantedAbilityView::text).toList();
     }
 
     private Permanent castTrueNameNemesis() {

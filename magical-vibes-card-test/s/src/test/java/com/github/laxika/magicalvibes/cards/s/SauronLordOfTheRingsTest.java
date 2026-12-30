@@ -39,13 +39,7 @@ class SauronLordOfTheRingsTest extends BaseCardTest {
                 .isEqualTo(5);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(0);
-        assertThat(choice.mandatory()).isTrue();
-        harness.handleGraveyardCardChosen(player1, 0);
-
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(creature.getId()));
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -103,11 +97,6 @@ class SauronLordOfTheRingsTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Sauron, Lord of the Rings")).isZero();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(creature.getId()));
         resolveAllTriggers();

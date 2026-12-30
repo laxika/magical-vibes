@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -32,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -62,6 +65,7 @@ class LibrarySelectionServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, mock(ConditionEvaluationService.class));
         service = new LibrarySelectionService(
                 new LibrarySearchSupport(gameLogService, interactionHandlerRegistry, gameQueryService), interactionHandlerRegistry,
                 inputCompletionService, gameLogService, graveyardService, exileService);

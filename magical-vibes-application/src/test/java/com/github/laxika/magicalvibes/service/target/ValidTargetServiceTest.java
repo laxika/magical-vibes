@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -34,8 +33,8 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -159,6 +158,7 @@ class ValidTargetServiceTest {
                 amountEvaluationService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
                 targetabilityService, new GraveyardTargetGroups(gameQueryService, predicateEvaluationService,
                 amountEvaluationService));
+        com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs.stub(gameQueryService, predicateEvaluationService);
         // The "any target" narrowing evaluates TargetPredicates.anyTarget() for real, so it gets a
         // real PredicateEvaluationService over the same mocked GameQueryService the rest of the
         // structural core uses — the mocked one would reject every candidate.
@@ -166,7 +166,12 @@ class ValidTargetServiceTest {
                 gameQueryService, predicateEvaluationService, targetLegalityService,
                 targetabilityService, targetValidationService,
                 new TargetPredicateEvaluationService(
-                        new PredicateEvaluationService(gameQueryService), targetLegalityService));
+                        new PredicateEvaluationService(gameQueryService), targetLegalityService),
+                amountEvaluationService, new GraveyardTargetGroups(gameQueryService,
+                new PredicateEvaluationService(gameQueryService), new AmountEvaluationService(
+                new PredicateEvaluationService(gameQueryService), gameQueryService)));
+        lenient().when(gameQueryService.targetableGraveyardCards(eq(gameData), any(), any())).thenAnswer(invocation ->
+                gameData.playerGraveyards.getOrDefault(invocation.<UUID>getArgument(1), List.of()));
         lenient().when(targetValidationService.checkEffectTargets(any(), any())).thenReturn(Optional.empty());
         lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
@@ -1936,15 +1941,52 @@ class ValidTargetServiceTest {
         static Stream<Arguments> graveyardEffectFilterCases() {
             return Stream.of(
                     Arguments.of(
-                            "A return of a creature card from an opponent's graveyard filters to creatures only",
-                            ReturnCardFromGraveyardEffect.builder()
-                                    .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                    .filter(new CardTypePredicate(CardType.CREATURE))
-                                    .source(GraveyardSearchScope.OPPONENT_GRAVEYARD)
-                                    .targetGraveyard(true)
-                                    .build(),
-                            Set.of("GY Creature")
-                    ),
+                            "ExileGraveyardCardWithConditionalBonus allows all card types",
+                            new ExileGraveyardCardWithConditionalBonusEffect(3, 1, 1),
+                            Set.of("GY Creature", "GY Instant", "GY Sorcery", "GY Artifact", "GY Enchantment", "GY Basic Land")
+                    )
+            );
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("graveyardEffectFilterCases")
+        @DisplayName("spell graveyard targets filtered by effect type")
+        void spellGraveyardTargets_filteredByEffectType(String description, CardEffect effect, Set<String> expectedNames) {
+            Card spell = createCard();
+            spell.addSpellEffect(effect);
+
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
+                    gameData, spell, player1Id, null);
+
+            // Map result IDs back to names for assertion clarity
+            Set<String> resultNames = response.validGraveyardCardIds().stream()
+                    .map(id -> gameData.playerGraveyards.values().stream()
+                            .flatMap(List::stream)
+                            .filter(c -> c.getId().equals(id))
+                            .findFirst().map(Card::getName).orElse("unknown"))
+                    .collect(Collectors.toSet());
+            assertThat(resultNames).isEqualTo(expectedNames);
+        }
+
+        @Test
+        @DisplayName("The cards a spell is asked for as it is cast are among its possible targets only")
+        void cardsAskedForAreAmongThePossibleTargets() {
+            Card spell = createCard();
+            spell.setType(CardType.SORCERY);
+            spell.addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromAnOpponentsGraveyard(
+                    new CardTypePredicate(CardType.CREATURE)));
+
+            assertThat(validTargetService.computeValidTargetsForSpell(gameData, spell, player1Id, null)
+                    .validGraveyardCardIds()).isEmpty();
+
+            ValidTargetsResponse possible = validTargetService.computePossibleTargetsForSpell(gameData, spell, player1Id);
+            assertThat(possible.validGraveyardCardIds()).containsExactly(gyCreature.getId());
+            assertThat(possible.minTargets()).isEqualTo(1);
+            assertThat(possible.maxTargets()).isEqualTo(1);
+        }
+
+        static Stream<Arguments> targetCardCases() {
+            return Stream.of(
                     Arguments.of(
                             "Casting a target instant or sorcery card filters to instants and sorceries",
                             CastCardEffect.of(Subjects.targetCard(CardPredicateUtils.instantOrSorcery(),
@@ -1981,72 +2023,52 @@ class ValidTargetServiceTest {
                             Set.of()
                     ),
                     Arguments.of(
-                            "PutCardFromOpponentGraveyard filters to artifacts and creatures",
-                            new PutCardFromOpponentGraveyardOntoBattlefieldEffect(),
-                            Set.of("GY Creature", "GY Artifact")
-                    ),
-                    Arguments.of(
                             "ExileCardsWithSameName of a target card excludes basic lands",
                             ExileCardsWithSameNameEffect.anyNumber(Subjects.targetCard(
                                     new CardNotPredicate(CardPredicateUtils.basicLand()),
                                             GraveyardSearchScope.ALL_GRAVEYARDS)),
                             Set.of("GY Creature", "GY Instant", "GY Sorcery", "GY Artifact", "GY Enchantment")
-                    ),
-                    Arguments.of(
-                            "ExileGraveyardCardWithConditionalBonus allows all card types",
-                            new ExileGraveyardCardWithConditionalBonusEffect(3, 1, 1),
-                            Set.of("GY Creature", "GY Instant", "GY Sorcery", "GY Artifact", "GY Enchantment", "GY Basic Land")
                     )
             );
         }
 
         @ParameterizedTest(name = "{0}")
-        @MethodSource("graveyardEffectFilterCases")
-        @DisplayName("spell graveyard targets filtered by effect type")
-        void spellGraveyardTargets_filteredByEffectType(String description, CardEffect effect, Set<String> expectedNames) {
-            Card spell = createCard();
-            spell.addSpellEffect(effect);
+        @MethodSource("targetCardCases")
+        @DisplayName("an ability's target card is one its filter and scope allow")
+        void abilityTargetCard_filteredByItsSubject(String description, CardEffect effect, Set<String> expectedNames) {
+            ActivatedAbility ability = new ActivatedAbility(false, "{1}", List.of(effect), description);
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
-                    gameData, spell, player1Id, null);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
+                    gameData, createCard(), ability, player1Id, 0, List.of(), null);
 
-            // Map result IDs back to names for assertion clarity
-            Set<String> resultNames = response.validGraveyardCardIds().stream()
-                    .map(id -> gameData.playerGraveyards.values().stream()
-                            .flatMap(List::stream)
-                            .filter(c -> c.getId().equals(id))
-                            .findFirst().map(Card::getName).orElse("unknown"))
-                    .collect(Collectors.toSet());
-            assertThat(resultNames).isEqualTo(expectedNames);
+            assertThat(response.validGraveyardCardIds()).extracting(id -> gameData.playerGraveyards.values().stream()
+                    .flatMap(List::stream).filter(card -> card.getId().equals(id)).findFirst().orElseThrow().getName())
+                    .containsExactlyInAnyOrderElementsOf(expectedNames);
         }
 
         @Test
         @DisplayName("a controller-scoped effect enumerates the controller's own graveyard, not an opponent's")
-        void spellGraveyardTargets_controllerScopedReachesOwnGraveyard() {
+        void abilityTargetCard_controllerScopedReachesOwnGraveyard() {
             Card ownInstant = makeGraveyardCard("Own Instant", CardType.INSTANT);
             gameData.playerGraveyards.get(player1Id).add(ownInstant);
 
-            Card spell = createCard();
-            spell.addSpellEffect(GrantAbilityToGraveyardCardsEffect.flashback(Subjects.targetCard(
-                    CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));
+            ActivatedAbility ability = new ActivatedAbility(false, "{1}", List.of(
+                    GrantAbilityToGraveyardCardsEffect.flashback(Subjects.targetCard(
+                            CardPredicateUtils.instantOrSorcery(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD))), "");
 
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
-                    gameData, spell, player1Id, null);
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
+                    gameData, createCard(), ability, player1Id, 0, List.of(), null);
 
             assertThat(response.validGraveyardCardIds()).containsExactly(ownInstant.getId());
         }
 
         @Test
-        @DisplayName("an ability's ReturnCardFromGraveyard target enumeration honours the effect's card filter")
+        @DisplayName("an ability's graveyard target enumeration honours the effect's card filter")
         void abilityGraveyardTargets_filteredByReturnEffectFilter() {
             Card source = createCard();
             ActivatedAbility ability = new ActivatedAbility(false, "{1}",
-                    List.of(ReturnCardFromGraveyardEffect.builder()
-                            .destination(GraveyardChoiceDestination.HAND)
-                            .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                            .filter(new CardTypePredicate(CardType.CREATURE))
-                            .targetGraveyard(true)
-                            .build()),
+                    List.of(new PutCardsIntoHandEffect(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                GraveyardSearchScope.ALL_GRAVEYARDS))),
                     "{1}: Return target creature card from a graveyard to your hand.");
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(gameData, source, ability, player1Id, 0, List.of(), null);
@@ -2088,12 +2110,8 @@ class ValidTargetServiceTest {
             gameData.playerGraveyards.put(player2Id, new ArrayList<>(List.of(gyInstant, gyBasicLand)));
 
             Card spell = createCard();
-            spell.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                    .filter(new CardTypePredicate(CardType.CREATURE))
-                    .source(GraveyardSearchScope.OPPONENT_GRAVEYARD)
-                    .targetGraveyard(true)
-                    .build());
+            spell.addSpellEffect(new PutCardsIntoHandEffect(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                GraveyardSearchScope.OPPONENT_GRAVEYARD)));
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
                     gameData, spell, player1Id, null);
@@ -2142,10 +2160,7 @@ class ValidTargetServiceTest {
             Card granter = new Card();
             granter.setType(CardType.CREATURE);
             granter.addStaticEffect(new GrantAdventureToCreatureCardsInHandEffect());
-            Permanent source = new Permanent(granter);
-            gameData.playerBattlefields.get(player1Id).add(source);
-            lenient().when(gameQueryService.hasActiveStaticEffect(gameData, source,
-                    GrantAdventureToCreatureCardsInHandEffect.class)).thenReturn(true);
+            gameData.playerBattlefields.get(player1Id).add(new Permanent(granter));
             Card creature = new Card();
             creature.setName("Grizzly Bears");
             creature.setType(CardType.CREATURE);

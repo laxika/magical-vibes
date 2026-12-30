@@ -29,8 +29,8 @@ class MaskOfLawAndGraceTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new MaskOfLawAndGrace());
         aura.setAttachedTo(creature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -41,9 +41,9 @@ class MaskOfLawAndGraceTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new MaskOfLawAndGrace());
         aura.setAttachedTo(creature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -55,10 +55,10 @@ class MaskOfLawAndGraceTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new MaskOfLawAndGrace());
         aura.setAttachedTo(enchantedCreature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, enchantedCreature, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, enchantedCreature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, otherCreature, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, otherCreature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchantedCreature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchantedCreature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherCreature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherCreature, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -69,13 +69,13 @@ class MaskOfLawAndGraceTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new MaskOfLawAndGrace());
         aura.setAttachedTo(creature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -93,8 +93,8 @@ class MaskOfLawAndGraceTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == mask
                         && creature.getId().equals(permanent.getAttachedTo()));
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
     }
 
     @Test

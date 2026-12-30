@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.model.Card;
@@ -39,6 +41,7 @@ public class PutCardsIntoHandEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final GraveyardService graveyardService;
     private final PermanentRemovalService permanentRemovalService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -50,6 +53,10 @@ public class PutCardsIntoHandEffectHandler implements NormalEffectHandlerBean {
         var put = (PutCardsIntoHandEffect) effect;
         List<SubjectResolutionService.LocatedCard> named =
                 subjectResolutionService.locatedCards(gameData, entry, put, put.cards());
+        // "Damage equal to that card's power": a card from a graveyard as it last existed there (CR 608.2h).
+        List<LastKnownCardStats> asInGraveyard = gameQueryService.asInGraveyard(gameData, named.stream()
+                .filter(located -> located.zone() == Zone.GRAVEYARD)
+                .map(SubjectResolutionService.LocatedCard::card).toList());
         returnFromGraveyards(gameData, named);
         for (SubjectResolutionService.LocatedCard located : named) {
             Card card = located.card();
@@ -107,7 +114,7 @@ public class PutCardsIntoHandEffectHandler implements NormalEffectHandlerBean {
                     : GameLog.textCardText(ownerName + " puts ", card, " into their hand."));
             log.info("Game {} - {} puts {} from exile into their hand", gameData.id, ownerName, card.getName());
         }
-        recordPutIntoHand(gameData, entry, named);
+        recordPutIntoHand(gameData, entry, named, asInGraveyard);
     }
 
     /**
@@ -115,7 +122,8 @@ public class PutCardsIntoHandEffectHandler implements NormalEffectHandlerBean {
      * ("discard those cards" of a delayed ability, {@code RegisterDelayedStepTriggerEffect.aboutPutIntoHand}).
      */
     private static void recordPutIntoHand(GameData gameData, StackEntry entry,
-                                          List<SubjectResolutionService.LocatedCard> named) {
+                                          List<SubjectResolutionService.LocatedCard> named,
+                                          List<LastKnownCardStats> asInGraveyard) {
         List<UUID> cardIds = new ArrayList<>();
         List<UUID> ownerIds = new ArrayList<>();
         List<MovedCard> moved = new ArrayList<>();
@@ -134,7 +142,8 @@ public class PutCardsIntoHandEffectHandler implements NormalEffectHandlerBean {
             }
             moved.add(new MovedCard(card.getId(), card.getId(), Zone.HAND, ownerId));
         }
-        entry.recordStep(StepKind.RETURN, StepOutcome.ofObjects(cardIds, ownerIds, moved));
+        entry.recordStep(StepKind.RETURN, StepOutcome.ofObjects(cardIds, ownerIds, moved)
+                .withLastKnownCards(asInGraveyard.stream().filter(known -> cardIds.contains(known.cardId())).toList()));
     }
 
     /** Whether a reveal step of the resolution showed {@code card}. */

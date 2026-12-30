@@ -28,7 +28,7 @@ Why: an effect applied outside the pool is applied in a fixed order, or twice.
 
 ### Effects pass the unmodified damage amount
 Multipliers and "plus N" bonuses are pool options, one per effect instance (`multiplierRule`, `bonusRule`). Nothing multiplies damage outside the pool (`DamageMultiplierRatchetTest`).
-Owner: `DamageSupport`; `GameQueryService.DamageMultiplier` / `DamageBonus` lists; `DamageBonusGrant`.
+Owner: `DamageSupport`; `DamageModifiers` (`GameQueryService.damageModifiers()`), whose `DamageMultiplier` / `DamageBonus` lists `PermanentDamageModifiers` and `PlayerDamageModifiers` offer; `DamageBonusGrant`. In a unit test over a mocked `GameQueryService`, `ActiveStaticEffectStubs.stub` makes it a mock that changes nothing.
 Why: the recipient may apply a multiplier between two bonuses.
 
 ### A replacement that makes the permanent leave asks first (CR 616.1f)

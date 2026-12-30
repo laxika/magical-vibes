@@ -3,11 +3,10 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -28,18 +27,12 @@ public class TheMirariConjecture extends Card {
 
     public TheMirariConjecture() {
         // Chapter I: Return target instant card from your graveyard to your hand
-        addTrigger(Triggers.chapter(1), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardTypePredicate(CardType.INSTANT))
-                .targetGraveyard(true)
-                .build());
+        addTrigger(Triggers.chapter(1), PutCardsIntoHandEffect.targetFromYourGraveyard(new CardTypePredicate(
+                CardType.INSTANT)));
 
         // Chapter II: Return target sorcery card from your graveyard to your hand
-        addTrigger(Triggers.chapter(2), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardTypePredicate(CardType.SORCERY))
-                .targetGraveyard(true)
-                .build());
+        addTrigger(Triggers.chapter(2), PutCardsIntoHandEffect.targetFromYourGraveyard(new CardTypePredicate(
+                CardType.SORCERY)));
 
         // Chapter III: Until end of turn, whenever you cast an instant or sorcery spell,
         // copy it. You may choose new targets for the copy.

@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -85,12 +85,11 @@ public class ScavengersTalent extends Card {
                                                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()))),
                                         Subjects.you()),
                                 new ConditionalEffect(HappenedThisWay.atLeast(StepKind.SACRIFICE, 3),
-                                        ReturnCardFromGraveyardEffect.builder()
-                                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                                .filter(new CardTypePredicate(CardType.CREATURE))
-                                                .enterWithCounter(CounterType.FINALITY)
-                                                .enterWithCounterCount(1)
-                                                .build())),
+                                        PutCardsOntoBattlefieldEffect.fromYourGraveyard(
+                                                new Fixed(1),
+                                                new CardTypePredicate(CardType.CREATURE),
+                                                "a creature card",
+                                                put -> put.withCounters(CounterType.FINALITY, 1)))),
                         "Sacrifice three other nonland permanents?"));
     }
 

@@ -75,9 +75,9 @@ class LordOfTheNazgLTest extends BaseCardTest {
 
         gd.ringStates.put(player2.getId(), new RingState(1, ringBearer.getId()));
 
-        assertThat(gqs.hasProtectionFromSource(gd, wraith, ringBearer)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, lord, ringBearer)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, wraith,
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, wraith, ringBearer)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, lord, ringBearer)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, wraith,
                 addCreatureReady(player2, new GrizzlyBears()))).isFalse();
     }
 
@@ -177,15 +177,15 @@ class LordOfTheNazgLTest extends BaseCardTest {
         Permanent secondBearer = addCreatureReady(player2, new GrizzlyBears());
         Permanent opponentWraith = harness.addToBattlefieldAndReturn(player2, wraith.getCard());
         gd.ringStates.put(player2.getId(), new RingState(1, firstBearer.getId()));
-        assertThat(gqs.hasProtectionFromSource(gd, wraith, firstBearer)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, ownBear, firstBearer)).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, opponentWraith, firstBearer)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, wraith, firstBearer)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, ownBear, firstBearer)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, opponentWraith, firstBearer)).isFalse();
         gd.setRingBearer(player2.getId(), secondBearer.getId());
-        assertThat(gqs.hasProtectionFromSource(gd, wraith, firstBearer)).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, wraith, secondBearer)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, wraith, firstBearer)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, wraith, secondBearer)).isTrue();
         gd.playerBattlefields.get(player1.getId()).remove(lord);
         gd.playerGraveyards.get(player1.getId()).add(lord.getCard());
-        assertThat(gqs.hasProtectionFromSource(gd, wraith, secondBearer)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, wraith, secondBearer)).isFalse();
     }
 
     private Permanent addLord() {

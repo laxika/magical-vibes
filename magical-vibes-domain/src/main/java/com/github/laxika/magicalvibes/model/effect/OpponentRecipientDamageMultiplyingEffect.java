@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * {@link #permanents()} names: the opponents of the effect's controller and their permanents unless an implementation
  * names others.
  */
-public interface OpponentRecipientDamageMultiplyingEffect extends CardEffect {
+public interface OpponentRecipientDamageMultiplyingEffect extends StaticDamageMultiplierEffect {
 
     int damageMultiplier();
 

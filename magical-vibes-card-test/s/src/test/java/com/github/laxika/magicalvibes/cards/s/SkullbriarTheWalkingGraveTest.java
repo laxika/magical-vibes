@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.f.Frogify;
 import com.github.laxika.magicalvibes.cards.r.Reveillark;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.u.Unearth;
@@ -11,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SkullbriarTheWalkingGrave.class, Zombify.class, Unearth.class,
-        Reveillark.class, YixlidJailer.class})
+        Reveillark.class, YixlidJailer.class, Frogify.class})
 class SkullbriarTheWalkingGraveTest extends BaseCardTest {
 
     @Test
@@ -124,6 +126,25 @@ class SkullbriarTheWalkingGraveTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Skullbriar, the Walking Grave")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Keeps its counters when it leaves a graveyard while Yixlid Jailer has lost its abilities")
+    void keepsCountersUnderAYixlidJailerWithoutAbilities() {
+        Card card = new SkullbriarTheWalkingGrave();
+        Permanent skullbriar = addCreatureReady(player1, card);
+        skullbriar.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, skullbriar));
+        Permanent jailer = harness.addToBattlefieldAndReturn(player2, new YixlidJailer());
+        harness.addToBattlefieldAndReturn(player1, new Frogify()).setAttachedTo(jailer.getId());
+        harness.setHand(player1, List.of(new Unearth()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castSorcery(player1, 0, card.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Skullbriar, the Walking Grave")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     @Test

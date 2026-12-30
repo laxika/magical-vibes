@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.cards.k.KarmicGuide;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.a.AuthorityOfTheConsuls;
 import com.github.laxika.magicalvibes.cards.d.DukharaPeafowl;
 import com.github.laxika.magicalvibes.cards.e.ElvishVisionary;
@@ -27,7 +30,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Panharmonicon.class, AuthorityOfTheConsuls.class, ElvishVisionary.class,
+@CardUsed({KarmicGuide.class, GrizzlyBears.class, Panharmonicon.class, AuthorityOfTheConsuls.class, ElvishVisionary.class,
         Forest.class, FugitiveWizard.class, IchorWellspring.class, TatyovaBenthicDruid.class,
         PropheticPrism.class, DukharaPeafowl.class, NikoAris.class, WoodlandChampion.class,
         RecklessFireweaver.class, InallaArchmageRitualist.class, FlametongueKavu.class, GiantSpider.class,
@@ -230,5 +233,24 @@ class PanharmoniconTest extends BaseCardTest {
 
         assertThat(gqs.isLockedFromAttacking(gd, first.getId())).isTrue();
         assertThat(gqs.isLockedFromAttacking(gd, second.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("Two entering abilities that target different cards in a graveyard are put on the stack in the chosen order")
+    void ordersDoubledAbilitiesWithDifferentCardTargets() {
+        Card first = new GrizzlyBears();
+        Card second = new ElvishVisionary();
+        harness.addToBattlefield(player1, new Panharmonicon());
+        harness.setAutoOrderTriggers(player1, false);
+        harness.setGraveyard(player1, List.of(first, second));
+        harness.setHand(player1, List.of(new KarmicGuide()));
+        harness.addMana(player1, ManaColor.WHITE, 5);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options()).hasSize(2);
     }
 }

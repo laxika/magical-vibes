@@ -31,8 +31,8 @@ class FlickeringWardTest extends BaseCardTest {
         Permanent turtle = addCreatureReady(player1, new HornedTurtle());
         attachWard(turtle, CardColor.BLACK);
 
-        assertThat(gqs.hasProtectionFrom(gd, turtle, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, turtle, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, turtle, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, turtle, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -43,7 +43,7 @@ class FlickeringWardTest extends BaseCardTest {
 
         harness.runStateBasedActions();
         harness.assertOnBattlefield(player1, "Flickering Ward");
-        assertThat(gqs.hasProtectionFrom(gd, turtle, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, turtle, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -58,7 +58,7 @@ class FlickeringWardTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
 
         harness.assertOnBattlefield(player1, "Flickering Ward");
-        assertThat(gqs.hasProtectionFrom(gd, turtle, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, turtle, CardColor.BLUE)).isTrue();
     }
 
     @Test
@@ -73,7 +73,7 @@ class FlickeringWardTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLACK");
 
         harness.assertOnBattlefield(player1, "Flickering Ward");
-        assertThat(gqs.hasProtectionFrom(gd, turtle, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, turtle, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -88,7 +88,7 @@ class FlickeringWardTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Flickering Ward");
         harness.assertNotOnBattlefield(player1, "Flickering Ward");
-        assertThat(gqs.hasProtectionFrom(gd, turtle, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, turtle, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -120,8 +120,8 @@ class FlickeringWardTest extends BaseCardTest {
                 .noneMatch(permanent -> permanent.getId().equals(firstWard.getId()));
         harness.assertInGraveyard(player1, "Flickering Ward");
         assertThat(countPermanents(player1, "Flickering Ward")).isEqualTo(1);
-        assertThat(gqs.hasProtectionFrom(gd, turtle, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, turtle, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, turtle, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, turtle, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -135,15 +135,15 @@ class FlickeringWardTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
         harness.assertInHand(player1, "Flickering Ward");
-        assertThat(gqs.hasProtectionFrom(gd, turtle, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, turtle, CardColor.GREEN)).isFalse();
 
         harness.castEnchantment(player1, 0, turtle.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLACK");
 
         harness.assertOnBattlefield(player1, "Flickering Ward");
-        assertThat(gqs.hasProtectionFrom(gd, turtle, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, turtle, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, turtle, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, turtle, CardColor.GREEN)).isFalse();
     }
 
     @Test

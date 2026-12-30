@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
@@ -28,6 +29,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.cast.PerpetualCardCastCostSupport;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 import com.github.laxika.magicalvibes.testutil.Prevention;
@@ -40,7 +42,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.SettledEntry;
@@ -112,8 +113,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GraveyardReturnRiders;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.TriggeringSpellExile;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -1084,7 +1083,7 @@ class GameDataDeepCopyTest {
     void deepCopyPreservesPerpetualAlternateCastsIndependently() {
         Card card = new GrizzlyBears();
         GrantedAlternateCast evoke = new GrantedAlternateCast(new AlternateHandCast(List.of(
-                new ExileCardsFromHandCastingCost(null, "a card"))), true);
+                new ExileCardFromHandCost(null, "a card", 1))), true);
         GrantedAlternateCast red = new GrantedAlternateCast(new AlternateHandCast("{R}"), false);
         gd.grantPerpetualAlternateCast(card.getId(), evoke);
 
@@ -1165,14 +1164,14 @@ class GameDataDeepCopyTest {
         gd.addToExile(ownerId, new Card());
         gd.addToExile(ownerId, exiled);
         ExiledCardEntry entry = gd.findExiledCard(exiled.getId());
-        gd.takeOutExiledCastCard(entry);
+        gd.takeOutCardBeingCast(entry);
 
         GameData copy = gd.simulationCopy();
-        copy.putBackExiledCastCard();
+        copy.putBackCardBeingCast();
 
         assertThat(copy.exiledCards.get(1)).isSameAs(entry);
-        assertThat(gd.castSourceExiledEntry).isSameAs(entry);
-        assertThat(gd.castSourceExiledIndex).isEqualTo(1);
+        assertThat(gd.cardBeingCast.exiledEntry()).isSameAs(entry);
+        assertThat(gd.cardBeingCast.index()).isEqualTo(1);
         assertThat(gd.exiledCards).hasSize(1);
     }
 
@@ -1183,15 +1182,15 @@ class GameDataDeepCopyTest {
         cast.setName("Cast From Library");
         UUID ownerId = UUID.randomUUID();
         gd.playerDecks.put(ownerId, new ArrayList<>(List.of(new Card(), cast, new Card())));
-        gd.takeOutLibraryCastCard(ownerId, cast);
+        gd.takeOutCardBeingCast(Zone.LIBRARY, ownerId, cast);
 
         GameData copy = gd.simulationCopy();
-        copy.putBackLibraryCastCard();
+        copy.putBackCardBeingCast();
 
         assertThat(copy.playerDecks.get(ownerId)).hasSize(3);
         assertThat(copy.playerDecks.get(ownerId).get(1).getId()).isEqualTo(cast.getId());
-        assertThat(gd.castSourceLibraryCard).isSameAs(cast);
-        assertThat(gd.castSourceLibraryIndex).isEqualTo(1);
+        assertThat(gd.cardBeingCast.card()).isSameAs(cast);
+        assertThat(gd.cardBeingCast.index()).isEqualTo(1);
         assertThat(gd.playerDecks.get(ownerId)).hasSize(2);
     }
 
@@ -1202,15 +1201,15 @@ class GameDataDeepCopyTest {
         cast.setName("Cast From Graveyard");
         UUID ownerId = UUID.randomUUID();
         gd.playerGraveyards.put(ownerId, new ArrayList<>(List.of(new Card(), cast, new Card())));
-        gd.takeOutGraveyardCastCard(ownerId, cast);
+        gd.takeOutCardBeingCast(Zone.GRAVEYARD, ownerId, cast);
 
         GameData copy = gd.simulationCopy();
-        copy.putBackGraveyardCastCard();
+        copy.putBackCardBeingCast();
 
         assertThat(copy.playerGraveyards.get(ownerId)).hasSize(3);
         assertThat(copy.playerGraveyards.get(ownerId).get(1).getId()).isEqualTo(cast.getId());
-        assertThat(gd.castSourceGraveyardCard).isSameAs(cast);
-        assertThat(gd.castSourceGraveyardIndex).isEqualTo(1);
+        assertThat(gd.cardBeingCast.card()).isSameAs(cast);
+        assertThat(gd.cardBeingCast.index()).isEqualTo(1);
         assertThat(gd.playerGraveyards.get(ownerId)).hasSize(2);
     }
 
@@ -1854,8 +1853,8 @@ class GameDataDeepCopyTest {
                         .openSteps(java.util.EnumSet.of(com.github.laxika.magicalvibes.model.CastStep.MODES,
                                 com.github.laxika.magicalvibes.model.CastStep.TARGETS))
                         .build();
-        GameData.SpellCastReplay cast = new GameData.SpellCastReplay(player1, request, card.getId(), null, null,
-                null, null, false, null);
+        GameData.SpellCastReplay cast = new GameData.SpellCastReplay(player1, request, card.getId(), CastSource.OWN_HAND,
+                null, false, null);
         gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(player1.getId(), null, null,
                 new com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice(cast,
                         com.github.laxika.magicalvibes.model.CastStep.MODES, card,
@@ -2135,9 +2134,8 @@ class GameDataDeepCopyTest {
         UUID playerId = UUID.randomUUID();
         Card card = new GrizzlyBears();
         Permanent prepared = new Permanent(card);
-        GraveyardReturnRiders riders = GraveyardReturnRiders.of(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD).returnAll(true).grantHaste(true).build())
-                .preparedWith(true);
+        GraveyardReturnRiders riders = GraveyardReturnRiders.of(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(null))
+                .given();
         gd.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(List.of(
                 new BattlefieldEntryCard(playerId, playerId, card, Zone.GRAVEYARD, null)
                         .withPreparedPermanent(prepared, List.of())

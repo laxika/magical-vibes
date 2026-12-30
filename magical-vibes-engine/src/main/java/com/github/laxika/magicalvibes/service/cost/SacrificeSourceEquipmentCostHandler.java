@@ -57,6 +57,17 @@ public class SacrificeSourceEquipmentCostHandler implements CostHandler<Sacrific
         return CostObjects.permanents(attached);
     }
 
+    @Override
+    public CostObjects ownObjects(CostContext context, SacrificeSourceEquipmentCost cost) {
+        return context.granter();
+    }
+
+    /** The granting permanent alone is judged, not every candidate. */
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, SacrificeSourceEquipmentCost cost, int xValue) {
+        return check(context, cost, xValue, ownObjects(context, cost));
+    }
+
     /**
      * Checks that the one permanent named, the granting Equipment, is on the battlefield under the payer's control and
      * may be sacrificed for costs.
@@ -76,6 +87,11 @@ public class SacrificeSourceEquipmentCostHandler implements CostHandler<Sacrific
             return Optional.of(GameText.plain("Players can't sacrifice this Equipment to activate abilities"));
         }
         return Optional.empty();
+    }
+
+    @Override
+    public List<UUID> sacrificed(CostContext context, SacrificeSourceEquipmentCost cost, CostObjects objects) {
+        return objects.permanentIds();
     }
 
     @Override

@@ -42,7 +42,7 @@ public record GraveyardExileReplacementEffect(
         boolean exemptWhenCycled,
         boolean onlyCardsYouDidntControl,
         Rider rider
-) implements CardEffect {
+) implements PermanentMoveReplacementEffect {
 
     /** Whose graveyard a replaced move goes to, relative to the replacement's controller. */
     public enum Graveyards {

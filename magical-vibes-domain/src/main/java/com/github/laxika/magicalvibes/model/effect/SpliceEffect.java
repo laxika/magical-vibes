@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ExileTopCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 
@@ -68,7 +67,7 @@ public record SpliceEffect(SpliceHost host, ManaCastingCost mana, List<CostEffec
     /** Splice cost whose only component is exiling {@code count} cards from your graveyard. */
     public static SpliceEffect exilingGraveyard(CardSubtype ontoSubtype, int count) {
         return new SpliceEffect(SpliceHost.subtype(ontoSubtype),
-                List.of(new ExileTopCardsFromGraveyardCastingCost(null, "a card", count)), List.of());
+                List.of(new ExileCardsFromGraveyardCost(count, null)), List.of());
     }
 
     /** Whether this splice ability can be used with the supplied host spell. */
@@ -79,14 +78,6 @@ public record SpliceEffect(SpliceHost host, ManaCastingCost mana, List<CostEffec
     /** The mana portion of this splice cost, or an empty string when it has no mana component. */
     public String cost() {
         return mana == null ? "" : mana.manaCost();
-    }
-
-    /** The number of cards exiled from the graveyard by this splice cost. */
-    public int exileFromGraveyardCount() {
-        return costs.stream()
-                .filter(ExileTopCardsFromGraveyardCastingCost.class::isInstance)
-                .mapToInt(cost -> ((ExileTopCardsFromGraveyardCastingCost) cost).count())
-                .sum();
     }
 
     private static ManaCastingCost manaOf(String manaCost) {

@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -22,13 +23,13 @@ public class CelestialGatekeeper extends Card {
     public CelestialGatekeeper() {
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(
                 ExileCardsEffect.cards(Subjects.sourceCard()),
-                new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                        new CardAllOfPredicate(List.of(
+                new PutCardsOntoBattlefieldEffect(
+                        Subjects.targetGraveyardCards(new CardAllOfPredicate(List.of(
                                 new CardIsPermanentPredicate(),
                                 new CardAnyOfPredicate(List.of(
                                         new CardSubtypePredicate(CardSubtype.BIRD),
                                         new CardSubtypePredicate(CardSubtype.CLERIC)
                                 ))
-                        )), 2, false, false)));
+                        )), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2))));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cost;
 
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ExileArtifactsWithTotalManaValueCost;
@@ -84,6 +85,28 @@ public class ExileArtifactsWithTotalManaValueCostHandler implements CostHandler<
                 .filter(Objects::nonNull)
                 .mapToInt(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent))
                 .sum();
+    }
+
+    @Override
+    public Optional<CostQuestion> question(CostContext context, ExileArtifactsWithTotalManaValueCost cost, int xValue) {
+        int least = Math.max(1, cost.minimumCount());
+        CostObjects candidates = candidates(context, cost, xValue);
+        return Optional.of(cost.allowsAdditionalArtifacts()
+                ? CostQuestion.between(least, Integer.MAX_VALUE, candidates, "other artifacts", "to exile")
+                : CostQuestion.exactly(least, candidates, least == 1 ? "another artifact"
+                : CountWords.of(least) + " other artifacts", "to exile"));
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, ExileArtifactsWithTotalManaValueCost cost, int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain("Must control at least " + cost.minimumCount()
+                + " other artifacts to exile as a cost"));
+    }
+
+    @Override
+    public List<UUID> taken(CostContext context, ExileArtifactsWithTotalManaValueCost cost, CostObjects objects) {
+        return objects.permanentIds();
     }
 
     @Override

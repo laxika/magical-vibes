@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * Cost effect for a graveyard activated ability that requires exiling its own source card from
  * the controller's graveyard (e.g. Embalm / Eternalize: "Exile this card from your graveyard").
@@ -10,4 +12,8 @@ package com.github.laxika.magicalvibes.model.effect;
  * twice off the same graveyard card.
  */
 public record ExileSelfFromGraveyardCost() implements CostEffect {
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
+    }
 }

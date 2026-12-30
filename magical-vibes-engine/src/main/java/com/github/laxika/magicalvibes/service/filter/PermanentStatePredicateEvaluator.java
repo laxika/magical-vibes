@@ -205,10 +205,13 @@ final class PermanentStatePredicateEvaluator {
             case PermanentCanBecomeTappedPredicate ignored ->
                     !permanent.isTapped() && (permanent.isAttacking() || !permanent.isTapRestrictedUnlessAttacking());
             case PermanentCanHaveCountersPredicate counters -> gameData == null
-                    || !gameQueryService.cantHaveCounters(gameData, permanent) && switch (counters.counterType()) {
-                        case PLUS_ONE_PLUS_ONE -> !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent);
+                    || !gameQueryService.counterReplacements()
+                            .cantHaveCounters(gameData, permanent) && switch (counters.counterType()) {
+                        case PLUS_ONE_PLUS_ONE -> !gameQueryService.counterReplacements()
+                                .cantHavePlusOnePlusOneCounters(gameData, permanent);
                         case MINUS_ONE_MINUS_ONE ->
-                                !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent);
+                                !gameQueryService.counterReplacements()
+                                        .cantHaveMinusOneMinusOneCounters(gameData, permanent);
                         default -> true;
                     };
             case PermanentIsBestowedPredicate ignored ->

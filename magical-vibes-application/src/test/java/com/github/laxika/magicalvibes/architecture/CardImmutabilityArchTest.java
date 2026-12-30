@@ -39,7 +39,11 @@ class CardImmutabilityArchTest {
             "SpellTarget",             // construction-time builder callback into Card
             "CardPrinting",            // stamps printing data on freshly constructed cards and their back faces
             "GameSetupService",        // stamps ownerId, then freezes
-            "SpellCastingService",     // mutates the modal runtime copy it just created
+            "SpellCastingService",     // adds what the cast announces to the runtime copy it just created
+            "CastModes",               // gives the runtime copy a cast just made its chosen modes' characteristics
+            "CastCostPayment",         // puts the printed mana cost back on the runtime copy the cast made
+            "GraveyardCastRules",      // puts the announced X in the runtime copy a permission's filter judges
+            "LandPlayService",         // sets the owner of the runtime copy it just created
             "AlternateHandCast",       // sets the cleave or mutate target filter on a fresh runtime copy
             "SpellCastFinalizer",      // assembles a fresh face-down spell's characteristics, then freezes them
             "ReduceCastCostForMatchingSpellsEffectHandler", // assembles a fresh face-down card for cost evaluation
@@ -103,6 +107,7 @@ class CardImmutabilityArchTest {
             "ActivatedAbilityExecutionService", // records effective keywords on a fresh runtime copy of the sacrificed equipment
             "BattlefieldPlacementService", // as-enters characteristics, Mystic Reflection and token-Aura mana cost on fresh runtime copies
             "GameQueryService", // effective-characteristics and chosen-X snapshots on fresh runtime copies
+            "TriggerCounts", // effective types and subtypes of an entering permanent on a fresh runtime copy
             "MutationSupport", // assembles the fresh merged card and token-status copies for mutate
             "PermanentRemovalService", // last-known-information snapshots on fresh runtime copies
             "CastingPermissionService", // assembles fresh face-down spell characteristics

@@ -5,9 +5,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -18,12 +17,8 @@ public class Wolfbat extends Card {
     public Wolfbat() {
         addTrigger(new TriggerCondition(Triggers.youDrawSecondCardEachTurn(), AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,
-                UnlessPaysEffect.youMayPay("{B}", ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardIsSelfPredicate())
-                                .returnAll(true)
-                                .enterWithCounter(CounterType.FINALITY)
-                                .enterWithCounterCount(1)
-                                .build()).withPrompt("Pay {B} to return Wolfbat from your graveyard to the battlefield?"));
+                UnlessPaysEffect.youMayPay("{B}", new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard())
+                        .withCounters(CounterType.FINALITY, 1))
+                                .withPrompt("Pay {B} to return Wolfbat from your graveyard to the battlefield?"));
     }
 }

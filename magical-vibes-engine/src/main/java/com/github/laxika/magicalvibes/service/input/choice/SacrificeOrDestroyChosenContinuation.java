@@ -238,8 +238,7 @@ public class SacrificeOrDestroyChosenContinuation
                 // The payer chose the permanents that pay the cost; the asking resolution resumes with the choice to
                 // pay made.
                 resolutionCostPaymentService.completeMultiPermanentChoice(gameData, playerId, permanentIds, ctx);
-                yield killsBeforeChangingAnything(ctx, permanentIds) ? Epilogue.FINISH
-                        : Epilogue.FINISH;
+                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.ForcedDestroy ctx -> forcedDestroy(gameData, permanentIds, ctx);
             case MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount ignored ->

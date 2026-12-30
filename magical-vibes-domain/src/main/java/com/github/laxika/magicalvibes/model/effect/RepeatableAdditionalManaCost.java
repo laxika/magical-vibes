@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 import java.util.Collection;
 import java.util.List;
 import java.util.function.ToIntFunction;
@@ -97,8 +99,7 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
     }
 
     /**
-     * The one cost {@code costs} are paid as: the payment options of each, in order, with the cards each option takes
-     * ({@link #graveyardCards}, {@link #handCards}).
+     * The one cost {@code costs} are paid as: the payment options of each, in order, with the cards each option takes.
      */
     public static RepeatableAdditionalManaCost combine(List<RepeatableAdditionalManaCost> costs) {
         List<PaymentOption> options = costs.stream()
@@ -112,14 +113,12 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
         return new RepeatableAdditionalManaCost(manaCosts, multikicker, options);
     }
 
-    /** The graveyard cards {@code payments}, the mana costs paid, exile together. */
-    public int graveyardCards(List<String> payments) {
-        return total(payments, PaymentOption::graveyardCards);
-    }
-
-    /** The hand cards {@code payments}, the mana costs paid, discard together. */
-    public int handCards(List<String> payments) {
-        return total(payments, PaymentOption::handCards);
+    /** The costs of this kind among {@code costs} as one ({@link #combine}); {@code null} when there is none. */
+    public static RepeatableAdditionalManaCost among(List<? extends CardEffect> costs) {
+        List<RepeatableAdditionalManaCost> repeatable = costs.stream()
+                .filter(RepeatableAdditionalManaCost.class::isInstance)
+                .map(RepeatableAdditionalManaCost.class::cast).toList();
+        return repeatable.isEmpty() ? null : repeatable.size() == 1 ? repeatable.getFirst() : combine(repeatable);
     }
 
     /** Counts payments assigned to options that are multikicker payments. */
@@ -148,5 +147,10 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
             }
         }
         return total;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

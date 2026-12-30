@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -25,5 +27,10 @@ public record RevealCardFromHandCost(CardPredicate predicate, @RulesTextLabel St
     /** Creates an optional additional cost that reveals a matching card without moving it. */
     public static RevealCardFromHandCost optional(CardPredicate predicate, String label) {
         return new RevealCardFromHandCost(predicate, label, false, false, true);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.handCards(CostAction.REVEAL, "Reveal a card from your hand", 1);
     }
 }

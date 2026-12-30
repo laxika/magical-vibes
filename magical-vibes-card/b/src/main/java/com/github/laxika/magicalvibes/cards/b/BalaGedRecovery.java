@@ -2,11 +2,8 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 
 import java.util.List;
 
@@ -21,12 +18,7 @@ public class BalaGedRecovery extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Bala Ged Recovery",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .targetGraveyard(true)
-                                .build(),
-                        new GraveyardCardPredicateTargetFilter(null,
-                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
+                        PutCardsIntoHandEffect.targetFromYourGraveyard(null)),
                 new ChooseOneEffect.ChooseOneOption("Bala Ged Sanctuary", List.of())
         )));
     }

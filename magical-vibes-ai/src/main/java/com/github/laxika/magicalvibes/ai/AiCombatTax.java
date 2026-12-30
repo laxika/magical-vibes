@@ -241,7 +241,8 @@ public final class AiCombatTax {
             return battlefield.stream().map(Permanent::getId).collect(Collectors.toSet());
         }
         Set<UUID> spared = new HashSet<>(tax.creatures().stream().map(Permanent::getId).toList());
-        if (tax.creatures().stream().flatMap(creature -> creature.getCard().getStaticEffects().stream())
+        if (tax.creatures().stream()
+                .flatMap(creature -> gameQueryService.combatTaxes().combatCostEffects(gameData, creature).stream())
                 .anyMatch(effect -> effect instanceof CantAttackOrBlockUnlessPaysEffect unless
                         && unless.cost() != null && unless.cost().tappedPermanentCount() != null)) {
             battlefield.stream().filter(permanent -> gameQueryService.isCreature(gameData, permanent))
@@ -277,7 +278,7 @@ public final class AiCombatTax {
             Permanent attacker = battlefield.get(attack.getKey());
             creatures.add(attacker);
             generic += castingCostService.getAttackPaymentPerCreature(gameData, payer, attack.getValue(), attacker)
-                    + gameQueryService.getCreatureAttackTax(gameData, attacker);
+                    + gameQueryService.combatTaxes().getCreatureAttackTax(gameData, attacker);
             phyrexian.addAll(castingCostService.getPhyrexianAttackPaymentsPerCreature(gameData, payer,
                     attack.getValue()));
             life += castingCostService.getAttackLifePaymentPerCreature(gameData, payer, attack.getValue(), attacker);
@@ -296,10 +297,10 @@ public final class AiCombatTax {
         for (BlockerAssignment assignment : assignments) {
             Permanent blocker = blockerOf(gameData, defenderId, assignment);
             if (blockers.put(blocker.getId(), blocker) == null) {
-                mana += gameQueryService.getGlobalBlockManaTax(gameData, blocker);
+                mana += gameQueryService.combatTaxes().getGlobalBlockManaTax(gameData, blocker);
             }
             mana += pairMana(gameData, defenderId, assignment);
-            life.merge(blocker.getId(), gameQueryService.getGlobalBlockLifeTax(gameData, blocker,
+            life.merge(blocker.getId(), gameQueryService.combatTaxes().getGlobalBlockLifeTax(gameData, blocker,
                     attackerOf(gameData, assignment)), Math::max);
         }
         return new Tax(defenderId, mayTap, List.copyOf(blockers.values()), mana, List.of(),
@@ -307,7 +308,7 @@ public final class AiCombatTax {
     }
 
     private int pairMana(GameData gameData, UUID defenderId, BlockerAssignment assignment) {
-        return gameQueryService.getBlockManaTax(gameData, blockerOf(gameData, defenderId, assignment),
+        return gameQueryService.combatTaxes().getBlockManaTax(gameData, blockerOf(gameData, defenderId, assignment),
                 attackerOf(gameData, assignment));
     }
 

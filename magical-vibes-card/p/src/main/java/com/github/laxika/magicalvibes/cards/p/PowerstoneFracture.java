@@ -21,7 +21,7 @@ public class PowerstoneFracture extends Card {
                         new PermanentIsArtifactPredicate(),
                         new PermanentIsCreaturePredicate()
                 )),
-                "Sacrifice an artifact or creature"));
+                "an artifact or creature"));
 
         target(new PermanentPredicateTargetFilter(
                 new PermanentAnyOfPredicate(List.of(

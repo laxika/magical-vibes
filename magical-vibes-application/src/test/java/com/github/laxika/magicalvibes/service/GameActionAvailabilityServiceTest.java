@@ -78,6 +78,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -88,6 +90,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -202,10 +205,23 @@ class GameActionAvailabilityServiceTest {
         @DisplayName("Playable-card hand scan runs in one shared query scope")
         void playableCardScanUsesSharedQueryScope() {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            // A scope opened within another one joins it.
+            AtomicInteger open = new AtomicInteger();
+            AtomicInteger outermost = new AtomicInteger();
+            doAnswer(invocation -> {
+                if (open.getAndIncrement() == 0) {
+                    outermost.incrementAndGet();
+                }
+                try {
+                    return invocation.<Supplier<?>>getArgument(1).get();
+                } finally {
+                    open.decrementAndGet();
+                }
+            }).when(gameQueryService).withQueryScope(same(gd), any());
 
             assertThat(svc.getPlayableCardIndices(gd, player1Id)).isEmpty();
 
-            verify(gameQueryService).withQueryScope(same(gd), any());
+            assertThat(outermost).hasValue(1);
         }
 
         @Test
@@ -370,7 +386,7 @@ class GameActionAvailabilityServiceTest {
             creatureCard.setType(CardType.CREATURE);
             Permanent creature = new Permanent(creatureCard);
             gd.playerBattlefields.get(player2Id).add(creature);
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(creature.getId()), List.of(), 1, 1,
                             "Target must be a nonland permanent"));
             when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
@@ -415,11 +431,11 @@ class GameActionAvailabilityServiceTest {
             ManaPool pool = new ManaPool();
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.RED);
 
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(other.getId()), List.of(), 1, 1, "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isFalse();
 
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(other.getId(), source.getId()), List.of(), 1, 1,
                             "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
@@ -449,11 +465,11 @@ class GameActionAvailabilityServiceTest {
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.WHITE);
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS);
 
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(untappedCreature.getId()), List.of(), 1, 1, "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isFalse();
 
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(untappedCreature.getId(), tappedCreature.getId()),
                             List.of(), 1, 1, "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
@@ -476,7 +492,7 @@ class GameActionAvailabilityServiceTest {
             lenient().when(predicateEvaluationService.matchesCardPredicate(buried, creatureCard, spell.getId(), gd))
                     .thenReturn(true);
             lenient().when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(), List.of(), List.of(buried.getId()), 1, 1,
                             "target"));
             gd.currentStep = TurnStep.PRECOMBAT_MAIN;
@@ -510,12 +526,12 @@ class GameActionAvailabilityServiceTest {
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.BLUE);
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS);
 
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(), List.of(), 1, 1, "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isFalse();
 
             gd.stack.add(boltEntry);
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(bolt.getId()), List.of(), 1, 1, "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
         }
@@ -536,7 +552,7 @@ class GameActionAvailabilityServiceTest {
             gd.playerBattlefields.get(player1Id).add(yours);
             lenient().when(gameQueryService.findPermanentById(gd, yours.getId())).thenReturn(yours);
             lenient().when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(yours.getId()), List.of(), 2, 2, "target"));
             ManaPool pool = new ManaPool();
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
@@ -637,8 +653,6 @@ class GameActionAvailabilityServiceTest {
         @DisplayName("A card with its own Adventure is playable through the second Adventure a permanent grants it, as in the list")
         void secondGrantedAdventureAgreesWithList() {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
-            lenient().when(gameQueryService.hasActiveStaticEffect(any(GameData.class), any(Permanent.class),
-                    eq(GrantAdventureToCreatureCardsInHandEffect.class))).thenReturn(true);
             Card granter = new Card();
             granter.setName("Starting Town NPC");
             granter.setType(CardType.CREATURE);
@@ -718,7 +732,7 @@ class GameActionAvailabilityServiceTest {
             com.github.laxika.magicalvibes.model.GrantedAlternateCast redCost =
                     new com.github.laxika.magicalvibes.model.GrantedAlternateCast(
                             new com.github.laxika.magicalvibes.model.AlternateHandCast("{R}"), false);
-            lenient().when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id),
+            lenient().when(gameQueryService.castGrants().handAlternativeCosts(eq(gd), eq(player1Id),
                     argThat(card -> card != null && card.getName().equals("Back Face")
                             && card.getId().equals(front.getId())), isNull(), eq(Zone.HAND)))
                     .thenReturn(List.of(com.github.laxika.magicalvibes.model.HandAlternativeCost.perpetual(0, redCost)));
@@ -766,8 +780,6 @@ class GameActionAvailabilityServiceTest {
         @DisplayName("A card with its own Adventure is playable when only the Adventure a permanent grants it is affordable")
         void cardIsPlayableThroughGrantedSecondAdventure() {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
-            lenient().when(gameQueryService.hasActiveStaticEffect(any(GameData.class), any(Permanent.class),
-                    eq(GrantAdventureToCreatureCardsInHandEffect.class))).thenReturn(true);
             Card granter = new Card();
             granter.setName("Starting Town NPC");
             granter.setType(CardType.CREATURE);
@@ -979,8 +991,7 @@ class GameActionAvailabilityServiceTest {
                     .extracting(com.github.laxika.magicalvibes.service.cast.CastOption::cardId,
                             com.github.laxika.magicalvibes.service.cast.CastOption::zoneOwnerId)
                     .containsExactly(org.assertj.core.groups.Tuple.tuple(opponentsCard.getId(), player2Id));
-            assertThat(gd.foreignHandPlayPlayerId).isNull();
-            assertThat(gd.foreignHandOwnerId).isNull();
+            assertThat(gd.castSource).isNull();
         }
 
         @Test
@@ -1003,8 +1014,7 @@ class GameActionAvailabilityServiceTest {
             assertThat(svc.getPlayableCommanders(gd, player1Id)).isEmpty();
             assertThat(svc.isCastableAsItself(gd, new CastCandidate(player1Id, commander, Zone.COMMAND),
                     gd.playerManaPools.get(player1Id), 0)).isFalse();
-            assertThat(gd.commandCastPlayerId).isNull();
-            assertThat(gd.commandCastCardId).isNull();
+            assertThat(gd.castSource).isNull();
         }
     }
 

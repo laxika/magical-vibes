@@ -4,10 +4,8 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.EnchantGraveyardCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReanimateEnchantedCreatureCardEffect;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedEventTriggerEffect;
@@ -26,16 +24,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class DanceOfTheDead extends Card {
 
     public DanceOfTheDead() {
-        // "Enchant creature card in a graveyard." Reanimation Aura: targets a creature card in a
-        // graveyard at cast. StackResolutionService reanimates it (tapped) under this Aura's
-        // controller and attaches this Aura to it.
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .targetGraveyard(true)
-                .enterTapped(true)
-                .build());
+        // "Enchant creature card in a graveyard."
+        addSpellEffect(new EnchantGraveyardCardEffect(new CardTypePredicate(CardType.CREATURE)));
         // "When this Aura leaves the battlefield, that creature's controller sacrifices it": a delayed triggered ability
         // the same ability makes (CR 603.7a).
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ReanimateEnchantedCreatureCardEffect(true),

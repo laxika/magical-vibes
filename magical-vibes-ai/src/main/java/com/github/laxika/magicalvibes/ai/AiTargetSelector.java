@@ -1,18 +1,16 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
-import com.github.laxika.magicalvibes.model.CardNames;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -56,9 +54,7 @@ import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventedAmount;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.TargetType;
@@ -486,10 +482,9 @@ class AiTargetSelector {
     /** Whether {@code id} is a permanent with "prevent all damage that would be dealt to this", whatever it does then. */
     private boolean preventsAllDamageToItself(GameData gameData, UUID id) {
         Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-        return permanent != null && !gameData.removesOwnStaticAbility(id, PreventDamageEffect.class)
-                && gameQueryService.getActiveStaticEffects(gameData, permanent).stream()
-                .anyMatch(effect -> effect instanceof PreventDamageEffect prevention
-                        && prevention.amount() instanceof PreventedAmount.All
+        return permanent != null
+                && gameQueryService.staticAbilitiesInForce().of(gameData, permanent, PreventDamageEffect.class).stream()
+                .anyMatch(prevention -> prevention.amount() instanceof PreventedAmount.All
                         && prevention.damage().equals(PreventDamageEffect.to(Subjects.source()).damage()));
     }
 
@@ -817,16 +812,13 @@ class AiTargetSelector {
     }
 
     /**
-     * Whether a spell with X returning "up to" a number of target cards from its caster's graveyard to the battlefield
-     * finds one with this X, as the AI doesn't cast it for nothing. True for any other spell.
+     * Whether a spell with X that only acts on cards it targets in graveyards ("return up to X target cards ...") finds
+     * one with this X, as the AI doesn't cast it for nothing. True for any other spell.
      */
     boolean findsCardsToReturn(GameData gameData, Card card, UUID aiPlayerId, int xValue) {
-        return card.getSpellEffects().stream()
-                .filter(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::cast)
-                .allMatch(returned -> gameQueryService.targetableGraveyardCards(gameData, aiPlayerId, aiPlayerId)
-                        .stream().anyMatch(candidate -> predicateEvaluationService.matchesCardPredicate(candidate,
-                                returned.filter(), card.getId(), gameData, aiPlayerId, null, null, xValue)));
+        List<CardEffect> effects = card.getSpellEffects();
+        return effects.stream().anyMatch(effect -> effect.graveyardTargets().isEmpty())
+                || graveyardTargetGroups.asks(gameData, GraveyardTargets.of(card, aiPlayerId, effects, xValue, null));
     }
 
     /**
@@ -1013,16 +1005,9 @@ class AiTargetSelector {
                 .orElse(null);
 
         boolean graveyardTargetRequired = card.getCastingCostsAndSpellEffects().stream()
-                .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
-                .map(this::unwrapConditionalEffect)
-                .anyMatch(effect -> !(effect instanceof ReturnCardFromGraveyardEffect returnEffect)
-                        || !returnEffect.upTo());
+                .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
         return graveyardTarget == null && graveyardTargetRequired ? null
                 : new SpellTargetSelection(graveyardTarget, List.of());
-    }
-
-    private CardEffect unwrapConditionalEffect(CardEffect effect) {
-        return effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
     }
 
     /**
@@ -1605,10 +1590,6 @@ class AiTargetSelector {
                 case ATTACHED_TO_FIRST_TARGET -> java.util.Objects.equals(other.getId(), candidate.getAttachedTo());
                 case BLOCKED_BY_FIRST_TARGET -> BlockHistory.attackersBlockedBy(gameData.turnHistory(), other.getId())
                         .contains(candidate.getId());
-                case DIFFERENT_NAMES -> CardNames.allDifferent(List.of(
-                        gameQueryService.namesOf(gameData, other), gameQueryService.namesOf(gameData, candidate)));
-                case DIFFERENT_MANA_VALUES -> gameQueryService.getPermanentManaValue(gameData, other)
-                        != gameQueryService.getPermanentManaValue(gameData, candidate);
                 case MANA_VALUE_AT_MOST_FIRST_TARGET ->
                         gameQueryService.getPermanentManaValue(gameData, candidate)
                                 <= gameQueryService.getPermanentManaValue(gameData, other);
@@ -1620,7 +1601,7 @@ class AiTargetSelector {
                      AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_ONE_PLANESWALKER_AND_ONE_LAND,
                      ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE, ONE_PER_PLAYER,
                      AT_MOST_ONE_INSTANT_AND_ONE_SORCERY,
-                     AT_MOST_ONE_PER_COLOR, SINGLE_GRAVEYARD -> true; // handled above
+                     SINGLE_GRAVEYARD -> true; // handled above
                 case SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST ->
                         isAnotherPermanentOfAuraHostType(gameData, other, candidate);
             };
@@ -1793,49 +1774,12 @@ class AiTargetSelector {
      * Examines the card's SPELL effects to determine the correct graveyard scope and filter.
      */
     List<Card> findValidGraveyardTargets(GameData gameData, Card card, UUID aiPlayerId) {
-        return findValidGraveyardTargets(gameData, card, aiPlayerId, Integer.MAX_VALUE);
-    }
-
-    /**
-     * Returns all valid graveyard cards that the given spell can target,
-     * filtering by mana value for requiresManaValueEqualsX effects.
-     *
-     * @param maxAffordableX the maximum affordable X value — candidates with mana value
-     *                       exceeding this are excluded for requiresManaValueEqualsX effects
-     */
-    List<Card> findValidGraveyardTargets(GameData gameData, Card card, UUID aiPlayerId, int maxAffordableX) {
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayerId);
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (!effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)) continue;
 
-            List<Card> candidates;
-            if (effect instanceof ReturnCardFromGraveyardEffect rge) {
-                candidates = getGraveyardCandidates(gameData, rge.source(), aiPlayerId, opponentId);
-                if (rge.filter() != null) {
-                    candidates = candidates.stream()
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, rge.filter(), card.getId(), gameData))
-                            .toList();
-                }
-                if (rge.requiresManaValueEqualsX() && maxAffordableX < Integer.MAX_VALUE) {
-                    candidates = candidates.stream()
-                            .filter(c -> gameData.manaValueOf(c) >= 1 && gameData.manaValueOf(c) <= maxAffordableX)
-                            .toList();
-                }
-                if (rge.requiresManaValueAtMostX() && maxAffordableX < Integer.MAX_VALUE) {
-                    candidates = candidates.stream()
-                            .filter(c -> gameData.manaValueOf(c) <= maxAffordableX + rge.manaValueXOffset())
-                            .toList();
-                }
-            } else {
-                GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElseThrow();
-                candidates = getGraveyardCandidates(gameData, scope, aiPlayerId, opponentId);
-
-                // Apply card-type filters matching what GraveyardTargetValidators enforces
-                if (effect instanceof PutCardFromOpponentGraveyardOntoBattlefieldEffect) {
-                    candidates = candidates.stream()
-                            .filter(c -> c.hasType(CardType.ARTIFACT) || c.hasType(CardType.CREATURE)).toList();
-                }
-            }
+            GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElseThrow();
+            List<Card> candidates = getGraveyardCandidates(gameData, scope, aiPlayerId, opponentId);
 
             CardEffect effectToValidate = effect instanceof ConditionalEffect conditional
                     ? conditional.wrapped()

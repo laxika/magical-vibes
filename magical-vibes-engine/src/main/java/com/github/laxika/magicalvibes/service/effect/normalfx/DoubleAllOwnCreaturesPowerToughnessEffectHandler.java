@@ -43,8 +43,8 @@ public class DoubleAllOwnCreaturesPowerToughnessEffectHandler implements NormalE
             int currentPower = gameQueryService.getEffectivePower(gameData, permanent);
             int currentToughness = gameQueryService.getEffectiveToughness(gameData, permanent);
             gameData.addPowerToughnessBoost(entry, permanent.getId(),
-                    MaroGoneNutsSupport.doublingIncrease(gameData, effect, currentPower),
-                    MaroGoneNutsSupport.doublingIncrease(gameData, effect, currentToughness));
+                    MaroGoneNutsSupport.doublingIncrease(gameQueryService, gameData, effect, currentPower),
+                    MaroGoneNutsSupport.doublingIncrease(gameQueryService, gameData, effect, currentToughness));
             count++;
         }
 

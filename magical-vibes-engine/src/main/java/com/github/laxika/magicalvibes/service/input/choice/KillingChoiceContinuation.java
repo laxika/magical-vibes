@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
@@ -216,22 +217,20 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
 
     /**
      * Sacrifices the chosen land for one Land Equilibrium replacement, then applies the next one; when none is left,
-     * the land play's entry abilities and "plays a land" triggers follow.
+     * the land play's entry abilities follow.
      */
     private Epilogue landEquilibriumSacrifice(GameData gameData, UUID permanentId,
                                               PermanentChoiceContext.LandEquilibriumSacrifice context) {
         Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
         destructionSupport.sacrificeAndLog(gameData, target, context.sacrificingPlayerId());
         if (landEquilibriumSupport.getObject().beginNext(gameData, context.sacrificingPlayerId(),
-                context.enteringCard(), context.landPlayZone(), context.remainingReplacements() - 1)) {
+                context.enteringCard(), context.landPlay(), context.remainingReplacements() - 1)) {
             return Epilogue.NONE;
         }
 
-        if (context.landPlayZone() != null) {
+        if (context.landPlay()) {
             battlefieldEntryService.processLandETBEffects(
                     gameData, context.sacrificingPlayerId(), context.enteringCard());
-            ActionEvents.landPlayed(
-                    gameData, context.sacrificingPlayerId(), context.enteringCard(), context.landPlayZone());
         }
         return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
@@ -368,7 +367,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
                         ctx.sourceCard().getName() + "'s effect", recordEffects, 0, sourcePermanentId);
         if (originalEntry != null && originalEntry.getTargetCardIds() != null
                 && !originalEntry.getTargetCardIds().isEmpty()
-                && ctx.thenEffect().targetSpec().declaredTarget() == null
+                && !EffectResolution.declaresTarget(ctx.thenEffect())
                 && ctx.sourceCard().getEffectTargetIndex(ctx.thenEffect()) < 0) {
             // "Those cards": the cards the resolving entry targeted, which an ability that chooses no target of its
             // own acts on.

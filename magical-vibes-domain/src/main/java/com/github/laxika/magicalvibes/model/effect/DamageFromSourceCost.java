@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import java.util.Objects;
@@ -20,5 +21,10 @@ public record DamageFromSourceCost(DynamicAmount amount) implements CostEffect {
     /** "Have [this] deal {@code amount} damage to you." */
     public static DamageFromSourceCost of(int amount) {
         return new DamageFromSourceCost(new Fixed(amount));
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

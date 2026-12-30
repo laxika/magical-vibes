@@ -5,8 +5,12 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -124,6 +128,12 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
             this(faceDown, counter, counters, grants, host, false);
         }
 
+        /** This, once its {@code grants} were given to the entering permanent. */
+        public EnteringAs withoutGrants() {
+            return new EnteringAs(faceDown, counter, counters, List.of(), host, exiledIfItLeaves, entryCounters,
+                    tappedIf, attacking, attackRestriction, attackSide, blocking, countersIf);
+        }
+
         /** This, with its counter count worked out as {@code count}. */
         public EnteringAs withCounterCount(int count) {
             return new EnteringAs(faceDown, counter, new Fixed(count), grants, host, exiledIfItLeaves, entryCounters,
@@ -190,9 +200,15 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      * What an Aura put onto the battlefield enters attached to: one of these, as whoever it enters under the control
      * of chooses among those it can enchant (CR 303.4f), and with none it stays where it is (CR 303.4g). A subject
      * that names one permanent or player leaves no choice. An Equipment enters attached to the one it names, or
-     * unattached when it can't be attached to that.
+     * unattached when it can't be attached to that; of several its controller chooses one it can be attached to.
+     *
+     * @param limitsOnly whether they only narrow what an Aura may enchant ("only creatures can be enchanted this way"):
+     *                   the choice among them is then the game rule's, which "can't be chosen" doesn't limit
+     * @param orLeftThere whether an Equipment that can't be attached to one of them stays where it is, as an Aura does,
+     *                   instead of entering unattached
      */
-    public record AttachedTo(PermanentSubject permanents, PlayerSubject players) {
+    public record AttachedTo(PermanentSubject permanents, PlayerSubject players, boolean limitsOnly,
+                             boolean orLeftThere) {
 
         public AttachedTo {
             if ((permanents == null) == (players == null)) {
@@ -368,6 +384,39 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
                         .underControlOf(Subjects.itsChooser()));
     }
 
+    /**
+     * What unearth does (CR 702.84a): "Return this card from your graveyard to the battlefield. It gains haste. Exile
+     * it at the beginning of the next end step. If it would leave the battlefield, exile it instead of putting it
+     * anywhere else."
+     */
+    public static SequenceEffect unearthed() {
+        return SequenceEffect.of(
+                new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()),
+                new GrantKeywordEffect(Keyword.HASTE, Subjects.returnedThisResolution(), Duration.PERMANENT),
+                RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(Triggers.endStep(ActivePlayer.ANY),
+                        new ExileTargetPermanentEffect(Subjects.triggering())),
+                new ExileIfItWouldLeaveEffect(Subjects.returnedThisResolution()));
+    }
+
+    /** "Return target [card] from your graveyard to the battlefield", under your control (CR 110.2a). */
+    public static PutCardsOntoBattlefieldEffect targetFromYourGraveyard(CardPredicate filter) {
+        return target(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
+    }
+
+    /** "Put target [card] from a graveyard onto the battlefield under your control". */
+    public static PutCardsOntoBattlefieldEffect targetFromAGraveyard(CardPredicate filter) {
+        return target(filter, GraveyardSearchScope.ALL_GRAVEYARDS);
+    }
+
+    /** "Put target [card] from an opponent's graveyard onto the battlefield under your control". */
+    public static PutCardsOntoBattlefieldEffect targetFromAnOpponentsGraveyard(CardPredicate filter) {
+        return target(filter, GraveyardSearchScope.OPPONENT_GRAVEYARD);
+    }
+
+    private static PutCardsOntoBattlefieldEffect target(CardPredicate filter, GraveyardSearchScope scope) {
+        return new PutCardsOntoBattlefieldEffect(Subjects.targetCard(filter, scope)).underControlOf(Subjects.you());
+    }
+
     /** "Return all [cards] from your graveyard to the battlefield": every card of it matching {@code filter}. */
     public static PutCardsOntoBattlefieldEffect allFromYourGraveyard(CardPredicate filter) {
         return new PutCardsOntoBattlefieldEffect(Subjects.cardsInYourGraveyard(filter));
@@ -392,6 +441,12 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
                 ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(filter), max, fromGraveyard(what)));
     }
 
+    /** {@link #upToFromYourGraveyard(DynamicAmount, CardPredicate, String)}, the cards entering as {@code how} says. */
+    public static SequenceEffect upToFromYourGraveyard(DynamicAmount max, CardPredicate filter, String what,
+                                                       UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        return chosen(ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(filter), max, fromGraveyard(what)), how);
+    }
+
     /**
      * "Return {@code count} [cards] from your graveyard to the battlefield": {@link #upToFromYourGraveyard} that many,
      * all of them unasked when there are no more.
@@ -399,6 +454,12 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
     public static SequenceEffect fromYourGraveyard(DynamicAmount count, CardPredicate filter, String what) {
         return chosenFromYourGraveyard(
                 ChooseCardEffect.exactly(Subjects.cardsInYourGraveyard(filter), count, fromGraveyard(what)));
+    }
+
+    /** {@link #fromYourGraveyard(DynamicAmount, CardPredicate, String)}, the cards entering as {@code how} says. */
+    public static SequenceEffect fromYourGraveyard(DynamicAmount count, CardPredicate filter, String what,
+                                                   UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        return chosen(ChooseCardEffect.exactly(Subjects.cardsInYourGraveyard(filter), count, fromGraveyard(what)), how);
     }
 
     /** The cards of your graveyard {@code choice} chooses, put onto the battlefield together. */
@@ -543,14 +604,27 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
                         as.attackRestriction(), as.attackSide(), as.blocking(), as.countersIf()));
     }
 
+    /**
+     * {@link #attachedTo(PermanentSubject)}, where a card that can't be attached to one of {@code hosts} stays where it is,
+     * an Equipment too: "return Aura and/or Equipment cards to the battlefield attached to enchanted creature".
+     */
+    public PutCardsOntoBattlefieldEffect attachedOrLeftThere(PermanentSubject hosts) {
+        return attachedTo(new AttachedTo(hosts, null, false, true));
+    }
+
     /** These Aura or Equipment cards each entering attached to one of the permanents {@code hosts} names ({@link AttachedTo}). */
     public PutCardsOntoBattlefieldEffect attachedTo(PermanentSubject hosts) {
-        return attachedTo(new AttachedTo(hosts, null));
+        return attachedTo(new AttachedTo(hosts, null, false, false));
     }
 
     /** These Aura cards each entering attached to one of the players {@code hosts} names ("attached to you"). */
     public PutCardsOntoBattlefieldEffect attachedTo(PlayerSubject hosts) {
-        return attachedTo(new AttachedTo(null, hosts));
+        return attachedTo(new AttachedTo(null, hosts, false, false));
+    }
+
+    /** These Aura cards each entering attached to one of {@code hosts} alone ("only creatures can be enchanted this way"). */
+    public PutCardsOntoBattlefieldEffect enchantingOnly(PermanentSubject hosts) {
+        return attachedTo(new AttachedTo(hosts, null, true, false));
     }
 
     private PutCardsOntoBattlefieldEffect attachedTo(AttachedTo host) {

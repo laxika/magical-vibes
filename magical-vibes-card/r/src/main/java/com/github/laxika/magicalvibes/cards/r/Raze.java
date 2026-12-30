@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class Raze extends Card {
 
     public Raze() {
-        addCastingCost(new SacrificePermanentCost(new PermanentIsLandPredicate(), "Sacrifice a land"));
+        addCastingCost(new SacrificePermanentCost(new PermanentIsLandPredicate(), "a land"));
         target(TargetFilters.land()).addSpellEffect(new DestroyTargetPermanentEffect());
     }
 }

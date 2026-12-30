@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.combat;
 
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
@@ -125,6 +127,7 @@ class CombatDamageServiceTest {
 
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
+        ActiveStaticEffectStubs.stub(gameQueryService, org.mockito.Mockito.mock(ConditionEvaluationService.class));
         TestDepartures.withoutReplacements(permanentRemovalService);
         com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry registry =
                 new com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry(
@@ -363,7 +366,7 @@ class CombatDamageServiceTest {
      * controller lookups, redirect, and win condition. Requires stubCombatSetup().
      */
     private void stubDamageResolution() {
-        lenient().when(gameQueryService.applyDamageReplacementEffects(eq(gameData), anyInt()))
+        lenient().when(gameQueryService.damageModifiers().applyDamageReplacementEffects(eq(gameData), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(1));
         // The SBA check decides deaths from the live battlefield, so the removal mock must
         // actually remove — otherwise the casualty diff and the SBA repeat passes see ghosts.
@@ -411,9 +414,9 @@ class CombatDamageServiceTest {
 
     /** Stubs for infect damage to player (poison counters via accumulatePlayerDamage path). */
     private void stubInfectToPlayer() {
-        when(gameQueryService.canPlayerGetPoisonCounters(eq(gameData), any(UUID.class)))
+        when(gameQueryService.counterReplacements().canPlayerGetPoisonCounters(eq(gameData), any(UUID.class)))
                 .thenReturn(true);
-        when(gameQueryService.applyPoisonCounterReplacement(eq(gameData), any(UUID.class), anyInt()))
+        when(gameQueryService.counterReplacements().applyPoisonCounterReplacement(eq(gameData), any(UUID.class), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(2));
     }
 

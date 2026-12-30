@@ -33,7 +33,7 @@ class ScaleTheHeightsTest extends BaseCardTest {
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 
@@ -47,7 +47,7 @@ class ScaleTheHeightsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 
@@ -77,8 +77,8 @@ class ScaleTheHeightsTest extends BaseCardTest {
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 20);
         harness.assertInHand(player1, "Forest");
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     @Test
@@ -94,7 +94,7 @@ class ScaleTheHeightsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         harness.assertInGraveyard(player1, "Scale the Heights");
@@ -120,7 +120,7 @@ class ScaleTheHeightsTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -136,7 +136,7 @@ class ScaleTheHeightsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 24);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(3);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(3);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
 }

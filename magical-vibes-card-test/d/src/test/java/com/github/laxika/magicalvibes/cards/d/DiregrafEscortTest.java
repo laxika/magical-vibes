@@ -41,8 +41,8 @@ class DiregrafEscortTest extends BaseCardTest {
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new UndeadExecutioner());
 
         assertThat(escort.getPairedWithId()).isEqualTo(swine.getId());
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, escort, zombie)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, swine, zombie)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, escort, zombie)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, swine, zombie)).isTrue();
     }
 
     @Test
@@ -53,7 +53,7 @@ class DiregrafEscortTest extends BaseCardTest {
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new UndeadExecutioner());
 
         assertThat(escort.getPairedWithId()).isNull();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, escort, zombie)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, escort, zombie)).isFalse();
     }
 
     @Test
@@ -63,8 +63,8 @@ class DiregrafEscortTest extends BaseCardTest {
         Permanent escort = findEscort();
         Permanent vanilla = harness.addToBattlefieldAndReturn(player2, new NettleSwine());
 
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, escort, vanilla)).isFalse();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, swine, vanilla)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, escort, vanilla)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, swine, vanilla)).isFalse();
     }
 
     @Test
@@ -81,8 +81,8 @@ class DiregrafEscortTest extends BaseCardTest {
 
         assertThat(escort.getPairedWithId()).isNull();
         assertThat(swine.getPairedWithId()).isNull();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, escort, zombie)).isFalse();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, swine, zombie)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, escort, zombie)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, swine, zombie)).isFalse();
     }
 
     @Test
@@ -109,8 +109,8 @@ class DiregrafEscortTest extends BaseCardTest {
         Permanent swine = findPermanent(player1, "Nettle Swine");
         assertThat(escort.getPairedWithId()).isEqualTo(swine.getId());
         assertThat(swine.getPairedWithId()).isEqualTo(escort.getId());
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, escort, zombie)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, swine, zombie)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, escort, zombie)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, swine, zombie)).isTrue();
     }
 
     @Test
@@ -142,7 +142,7 @@ class DiregrafEscortTest extends BaseCardTest {
         harness.assertInHand(player1, "Nettle Swine");
         assertThat(escort.getPairedWithId()).isNull();
         Permanent otherZombie = harness.addToBattlefieldAndReturn(player2, new UndeadExecutioner());
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, escort, otherZombie)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, escort, otherZombie)).isFalse();
     }
 
     @Test

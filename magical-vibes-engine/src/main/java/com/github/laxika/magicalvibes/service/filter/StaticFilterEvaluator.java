@@ -159,6 +159,7 @@ import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
@@ -645,7 +646,7 @@ final class StaticFilterEvaluator {
             case PermanentNamedPredicate ignored -> matchesStaticLeaf(permanent, predicate);
             case PermanentHasNoNamePredicate ignored -> matchesStaticLeaf(permanent, predicate);
             case PermanentNameInPredicate ignored -> matchesStaticLeaf(permanent, predicate);
-            // Recursion-safe: asking GameQueryService.hasProtectionFrom would re-enter the
+            // Recursion-safe: asking ProtectionRules.hasProtectionFrom would re-enter the
             // static-bonus assembly that is currently running for another permanent.
             case PermanentHasProtectionFromColorPredicate p ->
                     characteristics.hasRecursionSafeProtectionFrom(permanent, p.color());

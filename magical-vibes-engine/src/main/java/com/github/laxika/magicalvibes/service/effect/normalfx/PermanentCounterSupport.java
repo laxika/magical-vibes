@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.rules.CounterHistory;
+import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -92,7 +93,7 @@ public class PermanentCounterSupport {
     }
 
     public void applyPlusOnePlusOneCounters(GameData gameData, StackEntry entry, Permanent target, int counters) {
-        if (counters <= 0 || gameQueryService.cantHavePlusOnePlusOneCounters(gameData, target)) {
+        if (counters <= 0 || gameQueryService.counterReplacements().cantHavePlusOnePlusOneCounters(gameData, target)) {
             return;
         }
         applyPlusOnePlusOneCounters(gameData, entry, target, counters, placingPlayerId(gameData, entry, target));
@@ -101,10 +102,11 @@ public class PermanentCounterSupport {
     /** As above, for an effect whose controller (the player putting the counters, CR 122.1) is already known. */
     public void applyPlusOnePlusOneCounters(GameData gameData, StackEntry entry, Permanent target, int counters,
                                             UUID placingPlayerId) {
-        if (counters <= 0 || gameQueryService.cantHavePlusOnePlusOneCounters(gameData, target)) {
+        if (counters <= 0 || gameQueryService.counterReplacements().cantHavePlusOnePlusOneCounters(gameData, target)) {
             return;
         }
-        counters = gameQueryService.replaceCounters(gameData, target, CounterType.PLUS_ONE_PLUS_ONE,
+        counters = gameQueryService.counterReplacements()
+                .replaceCounters(gameData, target, CounterType.PLUS_ONE_PLUS_ONE,
                 counters, placingPlayerId);
         if (counters <= 0) {
             return;
@@ -145,7 +147,7 @@ public class PermanentCounterSupport {
 
         if (eligibleIds.size() == 1) {
             Permanent target = gameQueryService.findPermanentById(gameData, eligibleIds.getFirst());
-            if (target != null && !gameQueryService.cantHaveCounters(gameData, target)) {
+            if (target != null && !gameQueryService.counterReplacements().cantHaveCounters(gameData, target)) {
                 placeCounterOnPermanent(gameData, entry, target, counterType, count);
             }
         } else {
@@ -345,7 +347,7 @@ public class PermanentCounterSupport {
                                         CounterType counterType, int count, CounterCause cause,
                                         UUID placingPlayerIdOverride, boolean replacementsApplied,
                                         boolean batched, boolean logged) {
-        if (gameQueryService.cantHaveCounters(gameData, target)) return 0;
+        if (gameQueryService.counterReplacements().cantHaveCounters(gameData, target)) return 0;
 
         int previousLoreCount = counterType == CounterType.LORE
                 ? target.getCounterCount(CounterType.LORE) : 0;
@@ -353,9 +355,9 @@ public class PermanentCounterSupport {
         UUID counterPlacingPlayerId = placingPlayerIdOverride != null
                 ? placingPlayerIdOverride : placingPlayerId(gameData, entry, target);
         count = replacementsApplied
-                ? gameQueryService.limitCounters(gameData, target,
+                ? gameQueryService.counterReplacements().limitCounters(gameData, target,
                 gameQueryService.findPermanentController(gameData, target.getId()), counterType, count)
-                : gameQueryService.replaceCounters(gameData, target, counterType, count,
+                : gameQueryService.counterReplacements().replaceCounters(gameData, target, counterType, count,
                 counterPlacingPlayerId, cause);
 
         String counterName = switch (counterType) {
@@ -366,7 +368,8 @@ public class PermanentCounterSupport {
             case LUCK -> { target.setCounterCount(CounterType.LUCK, target.getCounterCount(CounterType.LUCK) + count); yield "luck"; }
             case OIL -> { target.setCounterCount(CounterType.OIL, target.getCounterCount(CounterType.OIL) + count); yield "oil"; }
             case PLUS_ONE_PLUS_ONE -> {
-                if (count <= 0 || gameQueryService.cantHavePlusOnePlusOneCounters(gameData, target)) {
+                if (count <= 0 || gameQueryService.counterReplacements()
+                        .cantHavePlusOnePlusOneCounters(gameData, target)) {
                     yield null;
                 }
                 target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + count);
@@ -383,17 +386,20 @@ public class PermanentCounterSupport {
                 yield "+2/+0";
             }
             case PLUS_ONE_PLUS_TWO -> {
-                if (count <= 0 || gameQueryService.cantHaveCounters(gameData, target)) { yield null; }
+                if (count <= 0 || gameQueryService.counterReplacements()
+                        .cantHaveCounters(gameData, target)) { yield null; }
                 target.setCounterCount(CounterType.PLUS_ONE_PLUS_TWO, target.getCounterCount(CounterType.PLUS_ONE_PLUS_TWO) + count);
                 yield "+1/+2";
             }
             case PLUS_TWO_PLUS_TWO -> {
-                if (count <= 0 || gameQueryService.cantHaveCounters(gameData, target)) { yield null; }
+                if (count <= 0 || gameQueryService.counterReplacements()
+                        .cantHaveCounters(gameData, target)) { yield null; }
                 target.setCounterCount(CounterType.PLUS_TWO_PLUS_TWO, target.getCounterCount(CounterType.PLUS_TWO_PLUS_TWO) + count);
                 yield "+2/+2";
             }
             case MINUS_ONE_MINUS_ONE -> {
-                if (count <= 0 || gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, target)) { yield null; }
+                if (count <= 0 || gameQueryService.counterReplacements()
+                        .cantHaveMinusOneMinusOneCounters(gameData, target)) { yield null; }
                 target.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, target.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) + count);
                 yield "-1/-1";
             }
@@ -685,12 +691,14 @@ public class PermanentCounterSupport {
      * before the first half removes anything (CR 122.5).
      */
     public boolean canReceiveCounter(GameData gameData, Permanent permanent, CounterType counterType) {
-        if (gameQueryService.cantHaveCounters(gameData, permanent)) {
+        if (gameQueryService.counterReplacements().cantHaveCounters(gameData, permanent)) {
             return false;
         }
         return switch (counterType) {
-            case PLUS_ONE_PLUS_ONE -> !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent);
-            case MINUS_ONE_MINUS_ONE -> !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent);
+            case PLUS_ONE_PLUS_ONE -> !gameQueryService.counterReplacements()
+                    .cantHavePlusOnePlusOneCounters(gameData, permanent);
+            case MINUS_ONE_MINUS_ONE -> !gameQueryService.counterReplacements()
+                    .cantHaveMinusOneMinusOneCounters(gameData, permanent);
             default -> true;
         };
     }
@@ -753,7 +761,7 @@ public class PermanentCounterSupport {
 
     /**
      * The kinds of counter {@code permanent} has, in {@link CounterType} order. What a removal may take is
-     * {@link GameQueryService#removableCounterKinds} instead.
+     * {@link CounterReplacements#removableCounterKinds} instead.
      */
     public static List<CounterType> counterKindsOn(Permanent permanent) {
         return java.util.Arrays.stream(CounterType.values())
@@ -774,7 +782,8 @@ public class PermanentCounterSupport {
             ChoiceContext.CounterMoveSlot slot = slots.get(i);
             Permanent from = gameQueryService.findPermanentById(gameData, slot.fromPermanentId());
             Permanent to = gameQueryService.findPermanentById(gameData, slot.toPermanentId());
-            int max = from == null ? 0 : gameQueryService.removableCounterCount(gameData, from, slot.counterType());
+            int max = from == null ? 0 : gameQueryService.counterReplacements()
+                    .removableCounterCount(gameData, from, slot.counterType());
             if (max <= 0 || to == null || from.getId().equals(to.getId())
                     || !canReceiveCounter(gameData, to, slot.counterType())) {
                 continue;
@@ -950,7 +959,8 @@ public class PermanentCounterSupport {
      * Sleep Paralysis keeps on it, which no removal or move takes off (its rulings).
      */
     private boolean cantBeRemoved(GameData gameData, Permanent permanent, CounterType counterType) {
-        return counterType == CounterType.STUN && gameQueryService.stunCountersLocked(gameData, permanent);
+        return counterType == CounterType.STUN && gameQueryService.counterReplacements()
+                .stunCountersLocked(gameData, permanent);
     }
 
     /** Vanishing's sacrifice ability triggers whenever the last time counter is removed. */

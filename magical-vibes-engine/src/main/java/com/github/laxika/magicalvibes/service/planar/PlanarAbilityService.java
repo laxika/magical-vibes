@@ -195,8 +195,9 @@ public class PlanarAbilityService {
                 effects.add(effect);
             }
         }
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), playerId,
-                ability.getDescription(), effects, targetId, zone, null);
+        StackEntry entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, source.getCard(), playerId,
+                ability.getDescription(), effects)
+                .targetId(targetId).targetZone(zone).build();
         entry.setXValue(xValue);
         entry.setSourcePlanarObject(source.copy());
         entry.setTargetFilter(ability.getTargetFilter());

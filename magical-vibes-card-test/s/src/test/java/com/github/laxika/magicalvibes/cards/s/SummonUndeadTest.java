@@ -26,7 +26,6 @@ class SummonUndeadTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -43,7 +42,6 @@ class SummonUndeadTest extends BaseCardTest {
         castSummonUndead();
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -53,13 +51,13 @@ class SummonUndeadTest extends BaseCardTest {
 
     @Test
     void cannotDeclineReturningAnAvailableCreature() {
-        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        harness.setGraveyard(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         castSummonUndead();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
         harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
 
@@ -70,10 +68,6 @@ class SummonUndeadTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), creature, new Forest(), new Forest()));
         castSummonUndead();
         harness.handleMayAbilityChosen(player1, true);
-
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 1);
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         harness.assertOnBattlefield(player1, "Grizzly Bears");

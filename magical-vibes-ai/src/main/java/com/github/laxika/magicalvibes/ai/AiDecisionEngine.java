@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.GraveyardTargets;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
@@ -31,7 +30,9 @@ import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
+import com.github.laxika.magicalvibes.service.spell.CastModes;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -88,7 +89,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
-import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.GameRegistry;
@@ -2005,12 +2005,7 @@ public abstract class AiDecisionEngine {
         LinkedHashSet<Integer> blockerIndices = assignments.stream()
                 .map(BlockerAssignment::blockerIndex)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        boolean hasTapCost = blockerIndices.stream()
-                .map(defenderBattlefield::get)
-                .flatMap(blocker -> blocker.getCard().getStaticEffects().stream())
-                .anyMatch(effect -> effect instanceof CantAttackOrBlockUnlessPaysEffect unlessPays
-                        && unlessPays.nonManaCostOf(false));
-        if (!hasTapCost) {
+        if (!gameQueryService.staticAbilitiesInForce().any(gameData, CantAttackOrBlockUnlessPaysEffect.class)) {
             return assignments;
         }
 
@@ -2181,9 +2176,9 @@ public abstract class AiDecisionEngine {
                 Permanent attacker = attackerBattlefield.get(attackerIdx);
                 if (!canBlockPair(gameData, blocker, attacker, defenderBattlefield)
                         || !hasBlockCapacity(gameData, assignments, attackerIdx, blockerIdx, attacker)
-                        || gameQueryService.getBlockManaTax(gameData, blocker, attacker) > 0
-                        || gameQueryService.getGlobalBlockManaTax(gameData, blocker) > 0
-                        || gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker) > 0) {
+                        || gameQueryService.combatTaxes().getBlockManaTax(gameData, blocker, attacker) > 0
+                        || gameQueryService.combatTaxes().getGlobalBlockManaTax(gameData, blocker) > 0
+                        || gameQueryService.combatTaxes().getGlobalBlockLifeTax(gameData, blocker, attacker) > 0) {
                     continue;
                 }
                 List<BlockerAssignment> original = List.copyOf(assignments);
@@ -2766,7 +2761,7 @@ public abstract class AiDecisionEngine {
             return null;
         }
         return castingCostService.costCandidates(gameData, aiPlayer.getId(), card.getId(),
-                        new CastCosts.CastChoices(null, null, false, false), 0).stream()
+                        new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false), 0).stream()
                 .anyMatch(part -> part.action() == CostAction.SACRIFICE && !part.permanents().isEmpty()) ? 1 : 0;
     }
 
@@ -2784,8 +2779,9 @@ public abstract class AiDecisionEngine {
 
     /**
      * Whether {@code card} can't be cast at these targets with the announced {@code xValue}: a casting restriction
-     * forbids that X ({@link #isCastingRestrictedAtX}), or the mana value it gives the spell makes a chosen target
-     * illegal (Blaze with X 2 can't target Mistmeadow Skulk, CR 202.3e, 702.16b).
+     * forbids that X ({@link #isCastingRestrictedAtX}), the mana value it gives the spell makes a chosen target
+     * illegal (Blaze with X 2 can't target Mistmeadow Skulk, CR 202.3e, 702.16b), or graveyards hold too few cards it
+     * may target with that X ("target creature card with mana value X", CR 601.2c).
      */
     protected boolean isCastRestrictedAtX(GameData gameData, Card card, UUID targetId, List<UUID> targetIds,
                                           int xValue) {
@@ -2794,7 +2790,14 @@ public abstract class AiDecisionEngine {
             targets.add(targetId);
         }
         return isCastingRestrictedAtX(gameData, card, xValue)
-                || !targetSelector.canTargetAllAtX(gameData, card, aiPlayer.getId(), targets, xValue);
+                || !targetSelector.canTargetAllAtX(gameData, card, aiPlayer.getId(), targets, xValue)
+                || lacksGraveyardTargetsAtX(gameData, card, card.getCastingCostsAndSpellEffects(), xValue);
+    }
+
+    /** Whether graveyards hold too few cards for {@code card} with {@code effects} to target with {@code xValue} as X. */
+    private boolean lacksGraveyardTargetsAtX(GameData gameData, Card card, List<CardEffect> effects, int xValue) {
+        return targetSelector.graveyardTargetGroups().refusal(gameData,
+                GraveyardTargets.of(card, aiPlayer.getId(), effects, xValue, null)).isPresent();
     }
 
     /**
@@ -2933,9 +2936,9 @@ public abstract class AiDecisionEngine {
     /**
      * Plans the X an ordinary {X} modal spell announces beside {@code plan}'s modes (CR 601.2b): the largest the AI
      * can pay on top of what its chosen targets change the cost by (CR 601.2f), held to the targets an "X target" mode
-     * found — preferring targets it doesn't control — and to a graveyard target's mana value where a mode returns a
-     * card "with mana value X or less". When it can pay no X of at least 1 it announces none, which is X = 0. Returns
-     * {@code plan} as it is when the cost paid has no {X}, and null when a graveyard target's mana value exceeds X.
+     * found — preferring targets it doesn't control. When it can pay no X of at least 1 it announces none, which is
+     * X = 0. Returns {@code plan} as it is when the cost paid has no {X}, and null when graveyards hold too few cards
+     * for that X ("target card with mana value X or less").
      */
     private ModalCastPlan planModalXValue(GameData gameData, Card card, ChooseOneEffect coe, ModalCastPlan plan,
                                           ManaPool virtualPool) {
@@ -2970,13 +2973,9 @@ public abstract class AiDecisionEngine {
                 x = Math.min(x, targetIds.size());
             }
         }
-        boolean returnsAtMostX = modeIndices.stream()
-                .flatMap(modeIndex -> coe.options().get(modeIndex).effects().stream())
-                .anyMatch(effect -> effect instanceof ReturnCardFromGraveyardEffect returnEffect
-                        && returnEffect.requiresManaValueAtMostX());
-        Card graveyardTarget = plan.targetId() == null ? null
-                : gameQueryService.findCardInGraveyardById(gameData, plan.targetId());
-        if (returnsAtMostX && graveyardTarget != null && gameData.manaValueOf(graveyardTarget) > x) {
+        List<CardEffect> effects = modeIndices.stream()
+                .flatMap(modeIndex -> coe.options().get(modeIndex).effects().stream()).toList();
+        if (lacksGraveyardTargetsAtX(gameData, card, effects, x)) {
             return null;
         }
         return new ModalCastPlan(plan.modeIndex(), plan.targetId(), targetIds, plan.damageAssignments(),
@@ -3129,7 +3128,7 @@ public abstract class AiDecisionEngine {
             if (isModalModeValid(gameData, card, i, option)
                     && !modeAdmitsTarget(option, TargetPredicate.Kind.PERMANENT)
                     && !modeAdmitsTarget(option, TargetPredicate.Kind.PLAYER)
-                    && !modeAdmitsTarget(option, TargetPredicate.Kind.GRAVEYARD_CARD)) {
+                    && option.effects().stream().noneMatch(EffectResolution::targetsGraveyardCard)) {
                 modes.add(i);
             }
         }
@@ -3194,7 +3193,7 @@ public abstract class AiDecisionEngine {
             return false;
         }
         if (targetSelector.graveyardTargetGroups().refusal(gameData,
-                GraveyardTargets.of(card, aiPlayer.getId(), option.effects(), 0, null)).isPresent()) {
+                GraveyardTargets.asCastBegins(gameData, card, aiPlayer.getId(), option.effects())).isPresent()) {
             return false;
         }
         if (option.effects().stream().anyMatch(EffectResolution::targetsSpellOnStack)) return false;
@@ -3226,7 +3225,7 @@ public abstract class AiDecisionEngine {
         int encoded = coe.variableModeCount()
                 ? coe.encodingOf(List.of(optionIndex)).orElseThrow()
                 : optionIndex;
-        Card spell = SpellCastingService.selectedModeTimingCharacteristics(card, encoded);
+        Card spell = CastModes.selectedModeTimingCharacteristics(card, encoded);
         boolean frontFace = optionIndex == 0 && CastAnnouncer.selectsFace(card);
         if (spell == card && !frontFace) {
             return true;

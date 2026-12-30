@@ -140,7 +140,7 @@ class ShredsOfSanityTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(first.getId(), second.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Target must be a instant card");
+                .hasMessageContaining("doesn't target that card");
     }
 
     @Test
@@ -171,7 +171,7 @@ class ShredsOfSanityTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorcery(
                 player1, 0, List.of(firstInstant.getId(), secondInstant.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Target must be a sorcery card");
+                .hasMessageContaining("doesn't target that card");
     }
 
     @Test

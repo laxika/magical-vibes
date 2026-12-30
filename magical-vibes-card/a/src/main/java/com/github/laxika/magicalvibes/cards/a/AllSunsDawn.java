@@ -4,31 +4,25 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneCardOfEachColorFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 
 @CardRegistration(set = "5DN", collectorNumber = "81")
 @CardRegistration(set = "MM2", collectorNumber = "138")
 public class AllSunsDawn extends Card {
 
     public AllSunsDawn() {
-        setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_COLOR);
-
-        targetColor(CardColor.WHITE);
-        targetColor(CardColor.BLUE);
-        targetColor(CardColor.BLACK);
-        targetColor(CardColor.RED);
-        targetColor(CardColor.GREEN);
-
-        addSpellEffect(new ReturnUpToOneCardOfEachColorFromGraveyardToHandEffect());
+        addSpellEffect(new PutCardsIntoHandEffect(Subjects.allOf(target(CardColor.WHITE),
+                target(CardColor.BLUE), target(CardColor.BLACK), target(CardColor.RED), target(CardColor.GREEN))));
         addSpellEffect(new ExileSpellEffect());
     }
 
-    private void targetColor(CardColor color) {
-        target(new GraveyardCardPredicateTargetFilter(
-                new CardColorPredicate(color), GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1);
+    /** Up to one target card of {@code color}, none that is targeted for a color before it. */
+    private static CardSubject target(CardColor color) {
+        return Subjects.upToOneTargetCard(new CardColorPredicate(color), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
+                .otherThanEarlierTargets();
     }
 }

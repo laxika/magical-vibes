@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -23,11 +22,7 @@ public class ScourForScrap extends Card {
                         new SearchLibraryEffect(artifact)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target artifact card from your graveyard to your hand",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(artifact)
-                                .targetGraveyard(true)
-                                .build())
+                        PutCardsIntoHandEffect.targetFromYourGraveyard(artifact))
         )));
     }
 }

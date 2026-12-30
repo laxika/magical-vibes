@@ -672,20 +672,6 @@ stack entries.
 
 ---
 
-## 750. A copy of a trigger that targets a card in a graveyard is offered no new target
-
-**Found:** 2026-12-29, refactors entry 160 (the cause read in the code; the test that showed it was not run on the commit before)
-
-
-Copy the combat damage trigger of Zombie Cannibal ("you may exile target card from that player's graveyard") with Strionic Resonator ("you may choose new targets for the copy",
-CR 707.10c): the copy keeps its target and its controller is not asked. `CopyControllerActivatedAbilityEffectHandler.retargetPrompt` returns no prompt for an ability marked
-`nonTargeting`, which such a trigger is for its event's player (`targetId`), though it has a target in `targetCardIds`; it also reads "one target" from `targetId` alone. Behind it,
-`TargetLegalityService.isLegalNewTarget` judges an ability with one target by `checkAbilityTargeting` and the target zone, which is empty for a card kept in `targetCardIds`;
-it needs `isLegalNewCardTarget` there. Any trigger with an event player or object and one target card in a graveyard is concerned. Test: the copy offers both cards of the damaged
-player's graveyard and none of its controller's.
-
----
-
 ## 751. A cast that splices never asks which replacement effect applies to the permanents it sacrifices
 
 **Found:** 2026-12-29, reading `SpellCastingService.askCastCostSacrificesFirst` while testing the splice costs (a debug run confirmed the ids reach it and no question follows).
@@ -693,3 +679,59 @@ player's graveyard and none of its controller's.
 CR 616.1: when several replacement effects apply to a permanent leaving, its controller chooses one. A cast asks that before anything is paid and is then made again, but only while nothing has been logged since it began (`CastStartState.logSize`). `resolveAndAppendSpliceEffects` logs "X splices Y onto Z" as the choices are worked out, before that check, so a cast that splices is never asked, whichever cost makes the sacrifice.
 
 Likely fix: log the spliced cards once the cast is past the questions (where the alternative cost is logged). Test: splice a card onto a spell with casualty or a kicker sacrifice and sacrifice a Gravebane Zombie while the opponent controls Kalitas, Traitor of Ghet.
+
+---
+
+## 752. A card exiled with Dawnhand Dissident is offered without the counters its cast must remove
+
+**Found:** 2026-12-29, moving the cast costs of exile permissions to their cost handlers (a probe on the engine confirmed it).
+
+Dawnhand Dissident lets its controller cast creature cards exiled with it "by removing three counters from among
+creatures you control in addition to paying their other costs". With no counter on any creature, `CastLegality.exileCasts`
+still offers such a card when its mana can be paid (the hint, and the AI's candidates); the cast is then refused. A cost
+that can't be paid can't be chosen (CR 118.3). Casts from a graveyard and from the top of a library are judged right.
+
+Likely fix: in the exile branch of `CastLegality`, when the source's permission is the only one that covers the card, ask
+`optionCosts.canPayAll` with `castCosts.permissionCostRecords` of the `CastSource.Exile`, as
+`graveyardPermissionCostsPayable` does. `ExileCastRules.check` shows when the counters aren't owed (a direct play permission).
+
+---
+
+## 754. Share the Spoils exiles another card when another effect casts a card exiled with it
+
+**Found:** 2026-12-30, while making a cast an effect makes from exile use no other permission (entry 139)
+
+**Rule.** "During each player's turn, that player may play a land or cast a spell from among cards exiled with this
+enchantment, and [...]. When they do, exile the top card of their library." "When they do" is a play made through that
+permission. A spell another effect has cast as it resolves (CR 608.2g) isn't one.
+
+**What the engine does.** The card's triggers ask `exiledWithThis()`, which any cast or land play of a card exiled with it
+matches, so the top card is exiled then too. (For Voltaic Visionary and other cards that say "a card exiled with this" that
+is right.) Seen by reading the stack in a test that casts such a card with `castDuringResolution`.
+
+**Likely fix.** A form of the trigger that also asks for the permission: the cast event would have to carry which permission
+it used, as the exile rules know it (`ExileCastRules.Use`).
+
+---
+
+## 755. A cast's costs don't agree on which objects its other costs leave free
+
+**Found:** entry 138 stage 5, `CastCostQuestions.candidates`. For an additional, kicker or buyback cost the question still offers an object the cast already names for another cost; the cast is then refused as a whole. For a permission's or an alternative cost every named object is left out, even where tapping a permanent for one cost and sacrificing it for the other is legal.
+
+**What happens:** the first offers an answer that can't be paid, the second hides a legal one. Rule 601.2h (costs are paid in any order), 118.3 (a tapped permanent can't be tapped).
+
+**Likely fix:** leave out what `ChosenPermanentsCostHandler.permanentUse` and `CostHandler.cardsTaken` say two costs can't share, for every part alike.
+
+---
+
+## 756. A face-down creature that lost its morph to Blood Moon or Blood Sun can still be turned face up
+
+**Found:** 2026-12-30, by reading, while moving the cast grants (not reproduced).
+
+Ashaya, Soul of the Wild makes a face-down nontoken creature you control a Forest land. With Blood Moon it is a Mountain and loses the abilities
+its rules text gives it (CR 305.7); with Blood Sun it loses all abilities except mana abilities. Either way it wouldn't have a morph cost if it
+were face up, so it can't be turned face up for it (CR 702.37e). `TurnFaceUpService` refuses only a permanent that loses all abilities
+(`losesAllAbilitiesByEffect`, `StaticBonus.losesAllAbilities`), which is neither of these. `BattlefieldCastRules` (spellmorph) asks
+`GameQueryService.hasLostAllAbilities`, which knows Blood Moon's case but not Blood Sun's. **Fix.** Ask both through one question of
+`GameQueryService` that covers all three ways to lose printed abilities as `hasLostPrintedAbilities` does, without its "face down" answer; test with
+Ashaya, each of the two and a morph creature.

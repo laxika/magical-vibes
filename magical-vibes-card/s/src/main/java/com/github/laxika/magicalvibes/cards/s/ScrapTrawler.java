@@ -4,10 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.amount.SourceManaValueMinusOne;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentManaValue;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -24,12 +25,10 @@ import java.util.List;
 public class ScrapTrawler extends Card {
 
     public ScrapTrawler() {
-        ReturnCardFromGraveyardEffect returnArtifact = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardTypePredicate(CardType.ARTIFACT))
-                .targetGraveyard(true)
-                .dynamicMaxManaValue(new SourceManaValueMinusOne())
-                .build();
+        PutCardsIntoHandEffect returnArtifact = PutCardsIntoHandEffect.targetFromYourGraveyard(
+                new CardAllOfPredicate(List.of(
+                        new CardTypePredicate(CardType.ARTIFACT),
+                        CardStatAmountPredicate.manaValueLessThan(new TriggeringPermanentManaValue()))));
         addTriggeredAbility(new TriggeredAbility(List.of(
                 new TriggerCondition(Triggers.dies(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL)),
                 new TriggerCondition(Triggers.dies(ObjectRelation.THIS))),

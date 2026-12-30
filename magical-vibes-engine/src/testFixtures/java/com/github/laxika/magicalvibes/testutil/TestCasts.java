@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.testutil;
 
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
@@ -129,6 +130,18 @@ public final class TestCasts {
                 .spliceCastRequest(gameData, seatId, cardIndex, orEmpty(spliceHandCardIndices),
                         orEmpty(splicePermanentIds)))
                 .xValue(xValue).targetId(targetId).damageAssignments(damageAssignments).targetIds(targetIds).build());
+    }
+
+    /**
+     * Casts the hand card at {@code cardIndex} splicing onto it the hand card at {@code spliceHandCardIndex}, whose
+     * splice cost exiles the cards at {@code graveyardCardIndices} from the caster's graveyard.
+     */
+    public void playCardWithSpliceExiling(Player player, int cardIndex, UUID targetId, int spliceHandCardIndex,
+                                          List<Integer> graveyardCardIndices) {
+        gameService.playCard(gameData, player, fromSeatHand(player, seatId -> spellCastingService
+                .spliceCastRequest(gameData, seatId, cardIndex, List.of(spliceHandCardIndex), List.of()))
+                .targetId(targetId)
+                .pay(CostPayment.graveyardCards(CostKey.of(CostKey.Group.SPLICE, 1), graveyardCardIndices)).build());
     }
 
     /** Casts the hand card at {@code cardIndex} as its Adventure (CR 716.3). */

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfIfUncastOrUnpaidEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileUncastEnteringCreaturesEffect;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 public final class UncastEnteringCreatureExileSupport {
 
@@ -12,13 +13,10 @@ public final class UncastEnteringCreatureExileSupport {
     }
 
     public static boolean hasActiveStaticReplacement(GameData gameData, Card enteringCard,
-                                                    com.github.laxika.magicalvibes.service.battlefield.GameQueryService query) {
-        return gameData.anyPermanentMatches(source -> !source.getCard().getId().equals(enteringCard.getId())
-                && source.getCard().getStaticEffects().stream()
-                .filter(ExileUncastEnteringCreaturesEffect.class::isInstance)
-                .map(ExileUncastEnteringCreaturesEffect.class::cast)
-                .anyMatch(effect -> !effect.nontokenOnly() || !enteringCard.isToken())
-                && !query.hasLostAllAbilities(gameData, source));
+                                                    GameQueryService query) {
+        return query.staticAbilitiesInForce().all(gameData, ExileUncastEnteringCreaturesEffect.class).stream()
+                .anyMatch(active -> !enteringCard.getId().equals(active.cardId())
+                        && (!active.effect().nontokenOnly() || !enteringCard.isToken()));
     }
 
     public static boolean hasSelfEntryReplacement(Permanent enteringPermanent) {

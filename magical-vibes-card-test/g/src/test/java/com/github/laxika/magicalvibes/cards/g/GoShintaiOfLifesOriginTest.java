@@ -134,6 +134,7 @@ class GoShintaiOfLifesOriginTest extends BaseCardTest {
     void returnedAuraChoosesLegalAttachment() {
         Permanent source = addReadySource();
         Card aura = new Pacifism();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(aura));
         addFiveColorMana();
 

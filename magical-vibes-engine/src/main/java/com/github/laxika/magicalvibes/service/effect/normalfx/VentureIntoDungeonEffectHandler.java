@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityS
 import com.github.laxika.magicalvibes.model.Dungeon;
 import com.github.laxika.magicalvibes.model.DungeonProgress;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -170,20 +169,8 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
     }
 
     private int countAdditionalDungeonRoomTriggers(GameData gameData, java.util.UUID controllerId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) {
-            return 0;
-        }
-        int count = 0;
-        for (Permanent permanent : battlefield) {
-            if (gameQueryService.hasLostAllAbilities(gameData, permanent)) {
-                continue;
-            }
-            count += (int) permanent.getCard().getStaticEffects().stream()
-                    .filter(AdditionalDungeonRoomTriggerEffect.class::isInstance)
-                    .count();
-        }
-        return count;
+        return gameQueryService.staticAbilitiesInForce().controlledBy(gameData, controllerId,
+                AdditionalDungeonRoomTriggerEffect.class).size();
     }
 
     private List<CardEffect> roomEffects(DungeonProgress progress) {

@@ -141,7 +141,7 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                 }
             } else {
                 int current = target.getCounterCount(kind);
-                if (gameQueryService.removableCounterCount(gameData, target, kind) > 0) {
+                if (gameQueryService.counterReplacements().removableCounterCount(gameData, target, kind) > 0) {
                     target.setCounterCount(kind, current - 1);
                     // The last time counter's removal triggers vanishing's sacrifice (CR 702.63a), and the
                     // removal is seen by "when you remove the last [kind] counter" abilities.
@@ -231,7 +231,8 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                 if (ChoiceContext.AdjustChosenCounterActionChoice.ADD.equals(choice)) {
                     simultaneousCounterSupport.putOn(gameData, gameData.pendingEffectResolutionEntry, target,
                             ctx.counterType(), 1, placerId(gameData, ctx.controllerId()));
-                } else if (gameQueryService.removableCounterCount(gameData, target, ctx.counterType()) > 0) {
+                } else if (gameQueryService.counterReplacements()
+                        .removableCounterCount(gameData, target, ctx.counterType()) > 0) {
                     int previousCount = target.getCounterCount(ctx.counterType());
                     target.setCounterCount(ctx.counterType(), previousCount - 1);
                     permanentCounterSupport.checkLastTimeCounterRemoved(gameData, target, ctx.counterType(),

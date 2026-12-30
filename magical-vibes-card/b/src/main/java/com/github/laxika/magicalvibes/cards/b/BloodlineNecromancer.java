@@ -4,9 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -23,17 +22,11 @@ public class BloodlineNecromancer extends Card {
 
     public BloodlineNecromancer() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardAllOfPredicate(List.of(
-                                new CardTypePredicate(CardType.CREATURE),
-                                new CardAnyOfPredicate(List.of(
-                                        new CardSubtypePredicate(CardSubtype.VAMPIRE),
-                                        new CardSubtypePredicate(CardSubtype.WIZARD)
-                                ))
-                        )))
-                        .targetGraveyard(true)
-                        .build(),
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                        new CardTypePredicate(CardType.CREATURE),
+                        new CardAnyOfPredicate(List.of(
+                                new CardSubtypePredicate(CardSubtype.VAMPIRE),
+                                new CardSubtypePredicate(CardSubtype.WIZARD)))))),
                 "Return target Vampire or Wizard creature card from your graveyard to the battlefield?"));
     }
 }

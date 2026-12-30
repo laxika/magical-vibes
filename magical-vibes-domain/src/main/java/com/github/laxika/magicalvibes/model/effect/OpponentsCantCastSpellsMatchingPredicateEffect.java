@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * Omen).
  *
  * <p>The predicate sees the spell as it would be cast (its chosen X counted in its mana value, CR 202.3e); before X is
- * chosen, a spell with {X} is stopped only if every X would be. An amount in it ({@code CardManaValueAtMostAmountPredicate},
+ * chosen, a spell with {X} is stopped only if every X would be. An amount in it ({@code CardStatAmountPredicate},
  * "greater than the number of lands that player controls" under a {@code CardNotPredicate}) is evaluated for the
  * casting player: "you" and "that player" of the amount are the player who would cast the spell.
  *

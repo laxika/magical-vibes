@@ -190,10 +190,10 @@ class CrimsonAcolyteTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, bears.getId());
         harness.passBothPriorities();
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.RED)).isTrue();
 
         harness.addToBattlefield(player2, new Humility());
 
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.RED)).isFalse();
     }
 }

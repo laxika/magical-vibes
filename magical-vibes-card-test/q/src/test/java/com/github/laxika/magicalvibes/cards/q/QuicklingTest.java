@@ -36,10 +36,7 @@ class QuicklingTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-
-        UUID bearsId = harness.getPermanentId(player1, "Runeclaw Bear");
-        harness.handlePermanentChosen(player1, bearsId);
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         harness.assertOnBattlefield(player1, "Quickling");
         harness.assertInHand(player1, "Runeclaw Bear");
@@ -70,25 +67,24 @@ class QuicklingTest extends BaseCardTest {
 
     @Test
     void quicklingIsNotAValidReturnChoice() {
-        harness.addToBattlefield(player1, new RuneclawBear());
+        UUID firstBearId = harness.addToBattlefieldAndReturn(player1, new RuneclawBear()).getId();
+        UUID secondBearId = harness.addToBattlefieldAndReturn(player1, new RuneclawBear()).getId();
 
         castQuickling();
         harness.handleMayAbilityChosen(player1, true);
 
-        UUID quicklingId = harness.getPermanentId(player1, "Quickling");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .doesNotContain(quicklingId);
+                .containsExactlyInAnyOrder(firstBearId, secondBearId);
     }
 
     @Test
     void canReturnAnAnimatedLandWhenItIsTheOnlyOtherCreature() {
-        Permanent forest = animateForest();
+        animateForest();
 
         castQuickling();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, forest.getId());
 
         harness.assertOnBattlefield(player1, "Quickling");
         harness.assertNotOnBattlefield(player1, "Forest");
@@ -118,7 +114,6 @@ class QuicklingTest extends BaseCardTest {
 
         castQuickling();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, otherQuickling.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(otherQuickling.getId()));

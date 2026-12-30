@@ -64,10 +64,7 @@ final class CastTargets {
     /** Whether one of the spell's effects targets a graveyard card through a target group. */
     boolean hasBoundGraveyardTargetGroup;
 
-    /** Whether the spell returns one targeted graveyard card that no target group carries. */
-    boolean needsSingleGraveyardTargeting;
-
-    /** Whether another of the spell's effects targets a graveyard card that no target group carries. */
+    /** Whether one of the spell's effects targets a graveyard card that no target group carries. */
     boolean needsGraveyardEffectTargeting;
 
     /** Whether one of the spell's effects targets a card in a hand. */
@@ -99,6 +96,9 @@ final class CastTargets {
      * else null.
      */
     GraveyardTargets graveyardSpell;
+
+    /** The cards in graveyards the cast names as targets for those groups. */
+    List<UUID> namedGraveyardCardIds = List.of();
 
     /** The cards chosen for each of those groups. */
     List<List<UUID>> graveyardCardIds = List.of();

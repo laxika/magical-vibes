@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
  * <p>Which player pays and how often the amount is charged is a property of {@link CombatTaxKind},
  * not of this record. All three kinds are read directly (there is no handler): the attack side is
  * summed in {@code CombatAttackService.declareAttackers} via
- * {@code GameQueryService.getCreatureAttackTax}, and both block sides in
+ * {@code CombatTaxes.getCreatureAttackTax}, and both block sides in
  * {@code CombatBlockService.blockTaxFor}.
  *
  * <p>Contrast the uniform, defender-side {@link RequirePaymentToAttackEffect} (Windborn Muse), which

@@ -17,7 +17,7 @@ public class Tinker extends Card {
     public Tinker() {
         // As an additional cost to cast this spell, sacrifice an artifact.
         addCastingCost(new SacrificePermanentCost(
-                new PermanentIsArtifactPredicate(), "Sacrifice an artifact"));
+                new PermanentIsArtifactPredicate(), "an artifact"));
 
         // Search your library for an artifact card, put that card onto the battlefield, then shuffle.
         addSpellEffect(new SearchLibraryEffect(

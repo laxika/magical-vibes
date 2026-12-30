@@ -40,8 +40,6 @@ class PollutedCisternDimOublietteTest extends BaseCardTest {
 
         castRoom(1);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -81,8 +79,6 @@ class PollutedCisternDimOublietteTest extends BaseCardTest {
 
         castRoom(1);
 
-        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
-        harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -96,7 +92,6 @@ class PollutedCisternDimOublietteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
         castRoom(1);
-        harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -105,15 +100,15 @@ class PollutedCisternDimOublietteTest extends BaseCardTest {
 
     @Test
     void dimOublietteCannotDeclineReturningAnAvailableCreature() {
-        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        harness.setGraveyard(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         castRoom(1);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
     }

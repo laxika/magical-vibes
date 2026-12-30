@@ -145,15 +145,14 @@ public final class AiCastPayment {
         if (named == null && !cast.request().forceAlternateCost()) {
             return null;
         }
-        return gameQueryService.handAlternativeCosts(gameData, playerId, face, cast.request().xValue(),
+        return gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, face, cast.request().xValue(),
                         castZone(cast)).stream()
                 .filter(cost -> named == null || cost.id().equals(named)).findFirst().orElse(null);
     }
 
     /** The zone {@code cast} casts its card from. */
     public static Zone castZone(GameData.SpellCastReplay cast) {
-        return cast.castSource() != null ? cast.castSource().zone()
-                : cast.commandCastCardId() != null ? Zone.COMMAND : Zone.HAND;
+        return cast.castSource().zone();
     }
 
     private boolean covers(GameData gameData, UUID playerId, ManaDue due) {

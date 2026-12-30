@@ -89,7 +89,7 @@ public class EndureEffectHandler implements NormalEffectHandlerBean {
                 enduringPermanentId);
         CreateTokenEffect spiritForController = spirit.forController(Subjects.player(enduringPlayerId));
         if (enduringPermanent == null
-                || gameQueryService.cantHavePlusOnePlusOneCounters(gameData, enduringPermanent)) {
+                || gameQueryService.counterReplacements().cantHavePlusOnePlusOneCounters(gameData, enduringPermanent)) {
             insertAfterCurrent(entry, spiritForController);
             return;
         }

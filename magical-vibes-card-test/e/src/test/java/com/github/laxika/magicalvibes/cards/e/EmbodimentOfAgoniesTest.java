@@ -69,14 +69,14 @@ class EmbodimentOfAgoniesTest extends BaseCardTest {
     @Test
     void countsItselfWhenReturnedFromGraveyard() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
-        harness.setGraveyard(player1, List.of(new EmbodimentOfAgonies(), new Shock()));
+        EmbodimentOfAgonies embodiment = new EmbodimentOfAgonies();
+        harness.setGraveyard(player1, List.of(embodiment, new Shock()));
         harness.setHand(player1, List.of(new BloodForBones()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         harness.castSorceryWithSacrifice(player1, 0, sacrifice.getId());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(embodiment.getId()));
 
         assertThat(findPermanent(player1, "Embodiment of Agonies")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -85,14 +85,14 @@ class EmbodimentOfAgoniesTest extends BaseCardTest {
     @Test
     void doesNotCountItsOwnManaCostTwiceWhenAlreadyRepresentedInGraveyard() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
-        harness.setGraveyard(player1, List.of(new EmbodimentOfAgonies(), new Murder()));
+        EmbodimentOfAgonies embodiment = new EmbodimentOfAgonies();
+        harness.setGraveyard(player1, List.of(embodiment, new Murder()));
         harness.setHand(player1, List.of(new BloodForBones()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         harness.castSorceryWithSacrifice(player1, 0, sacrifice.getId());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(embodiment.getId()));
 
         assertThat(findPermanent(player1, "Embodiment of Agonies")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({DeathknellKami.class, DeathmaskNezumi.class, GhostLitRedeemer.class,
@@ -64,6 +65,7 @@ class DeathknellKamiTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of(spirit.getId()));
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .anyMatch(card -> card.getId().equals(spirit.getId()));
@@ -82,8 +84,9 @@ class DeathknellKamiTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
                 .isNotNull();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of(spirit.getId()));
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .noneMatch(card -> card.getId().equals(spirit.getId()));
@@ -216,5 +219,17 @@ class DeathknellKamiTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("The target has to be chosen though the return is optional")
+    void targetHasToBeChosen() {
+        addCreatureReady(player1, new DeathknellKami());
+        harness.setGraveyard(player1, List.of(new GhostLitRedeemer()));
+
+        killKamiWithKagemaro();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

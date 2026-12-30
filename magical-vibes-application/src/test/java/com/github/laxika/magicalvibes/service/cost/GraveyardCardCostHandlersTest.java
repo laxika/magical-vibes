@@ -173,6 +173,43 @@ class GraveyardCardCostHandlersTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Exiling any number of cards with enough card types among them needs those types, not a number")
+        void needsCardTypesAmongTheCards() {
+            Card forest = new Forest();
+            Card bears = new GrizzlyBears();
+            Card reunion = new CatharticReunion();
+            ExileCardsFromGraveyardCost cost = ExileCardsFromGraveyardCost.anyNumberWithCardTypes(2);
+            CostContext context = CostContext.spellCast(gd, player1, new GrizzlyBears());
+            harness.setGraveyard(player1, List.of(forest, new Island()));
+
+            assertThat(handler(cost).canPay(context, cost, 0)).isFalse();
+
+            harness.setGraveyard(player1, List.of(forest, bears, reunion));
+
+            assertThat(handler(cost).canPay(context, cost, 0)).isTrue();
+            assertThat(handler(cost).check(context, cost, 0, CostObjects.graveyardCards(List.of(forest)))).isPresent();
+            assertThat(handler(cost).check(context, cost, 0, CostObjects.graveyardCards(List.of(forest, bears))))
+                    .isEmpty();
+            assertThat(handler(cost).check(context, cost, 0,
+                    CostObjects.graveyardCards(List.of(forest, bears, reunion)))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Exiling X cards of a quality takes X cards that match it")
+        void exilesXMatchingCards() {
+            Card forest = new Forest();
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player1, List.of(forest, bears));
+            ExileCardsFromGraveyardCost cost = ExileCardsFromGraveyardCost.x(new CardTypePredicate(CardType.LAND));
+            CostContext context = CostContext.spellCast(gd, player1, new GrizzlyBears());
+
+            assertThat(handler(cost).canPay(context, cost, 1)).isTrue();
+            assertThat(handler(cost).canPay(context, cost, 2)).isFalse();
+            assertThat(handler(cost).check(context, cost, 1, CostObjects.graveyardCards(List.of(forest)))).isEmpty();
+            assertThat(handler(cost).check(context, cost, 1, CostObjects.graveyardCards(List.of(bears)))).isPresent();
+        }
+
+        @Test
         @DisplayName("Exiling the whole graveyard takes every card")
         void allFormTakesTheGraveyard() {
             harness.setGraveyard(player1, List.of(new Forest(), new Island(), new GrizzlyBears()));
@@ -318,6 +355,27 @@ class GraveyardCardCostHandlersTest extends BaseCardTest {
 
             assertThat(paid.cards()).containsExactly(island);
             assertThat(graveyard()).extracting(Card::getName).containsExactly("Forest");
+        }
+
+        @Test
+        @DisplayName("Exiles the topmost matching cards, skipping others, and needs as many as it takes")
+        void exilesTheTopMatchingCards() {
+            Card bottom = new Forest();
+            Card middle = new Island();
+            Card top = new Forest();
+            Card bears = new GrizzlyBears();
+            ExileTopCardOfGraveyardCost cost =
+                    new ExileTopCardOfGraveyardCost(null, new CardTypePredicate(CardType.LAND), 2);
+            CostContext context = CostContext.spellCast(gd, player1, new GrizzlyBears());
+            harness.setGraveyard(player1, List.of(bottom, bears));
+
+            assertThat(handler(cost).canPay(context, cost, 0)).isFalse();
+            assertThat(handler(cost).check(context, cost, 0, CostObjects.NONE)).isPresent();
+
+            harness.setGraveyard(player1, List.of(bottom, middle, bears, top));
+
+            assertThat(pay(cost, context, 0, CostObjects.NONE).cards()).containsExactlyInAnyOrder(top, middle);
+            assertThat(graveyard()).containsExactly(bottom, bears);
         }
 
         @Test

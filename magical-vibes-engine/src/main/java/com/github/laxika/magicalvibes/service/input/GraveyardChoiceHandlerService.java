@@ -1,13 +1,8 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.OpponentsExiledCardsSupport;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -20,16 +15,10 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
@@ -40,7 +29,6 @@ import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -74,7 +62,6 @@ public class GraveyardChoiceHandlerService {
     private final PermanentRemovalService permanentRemovalService;
     private final TargetTriggers targetTriggers;
     private final PlayerInputService playerInputService;
-    private final LifeSupport lifeSupport;
     private final ExileService exileService;
     private final GraveyardService graveyardService;
     private final GraveyardReturnSupport graveyardReturnSupport;
@@ -83,7 +70,6 @@ public class GraveyardChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     private final SpellGraveyardTargetChoices spellGraveyardTargetChoices;
     private final DredgeSupport dredgeSupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport equipSupport;
     private final com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry
             choiceContinuationRegistry;
     @org.springframework.beans.factory.annotation.Autowired
@@ -136,33 +122,8 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (destination == GraveyardChoiceDestination.ENCHANT_GRAVEYARD_CARD) {
-            graveyardReturnSupport.putAuraOntoBattlefieldEnchantingGraveyardCard(gameData, playerId,
-                    graveyardChoice.mayAbilitySourceCard(), cardPool.get(cardIndex));
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (graveyardChoice.returnEffect() != null) {
-            if (cardIndex >= 0) {
-                StackEntry entry = gameData.pendingEffectResolutionEntry;
-                graveyardReturnSupport.resolvePreTargetedById(gameData, entry, graveyardChoice.returnEffect(),
-                        entry.getControllerId(), entry.getSourceObjectCardId(), cardPool.get(cardIndex).getId());
-            }
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        boolean gainLifeEqualToManaValue = graveyardChoice.gainLifeEqualToManaValue();
-        UUID attachToSourcePermanentId = graveyardChoice.attachToSourcePermanentId();
-        CardColor grantColor = graveyardChoice.grantColor();
-        CardSubtype grantSubtype = graveyardChoice.grantSubtype();
         int exileRemainingCount = graveyardChoice.exileRemainingCount();
         UUID trackWithSourcePermanentId = graveyardChoice.trackWithSourcePermanentId();
-        CardSubtype grantSourceHasteIfSubtype = graveyardChoice.grantSourceHasteIfSubtype();
-        UUID grantSourceHasteSourcePermanentId = graveyardChoice.grantSourceHasteSourcePermanentId();
-        boolean enterTapped = graveyardChoice.enterTapped();
-        CardEffect grantOnDeathEffect = graveyardChoice.grantOnDeathEffect();
         UUID destinationControllerId = graveyardChoice.destinationControllerId();
         // May ability graveyard targeting context
         Card mayAbilitySourceCard = graveyardChoice.mayAbilitySourceCard();
@@ -250,25 +211,6 @@ public class GraveyardChoiceHandlerService {
 
                     gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " returns " , card, " from graveyard to hand."));
                     log.info("Game {} - {} returns {} from graveyard to hand", gameData.id, player.getUsername(), card.getName());
-
-                    if (gainLifeEqualToManaValue) {
-                        int manaValue = gameData.manaValueOf(card);
-                        if (manaValue > 0) {
-                            lifeSupport.applyGainLife(gameData, playerId, manaValue);
-                        }
-                    }
-
-                    // Warren Pilferers: "If that card is a Goblin card, this creature gains haste
-                    // until end of turn." The subtype is checked against the returned card (changeling-aware).
-                    if (grantSourceHasteIfSubtype != null && grantSourceHasteSourcePermanentId != null
-                            && gameQueryService.cardHasSubtype(card, grantSourceHasteIfSubtype, gameData, playerId)) {
-                        Permanent sourcePerm = gameQueryService.findPermanentById(gameData, grantSourceHasteSourcePermanentId);
-                        if (sourcePerm != null) {
-                            gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, sourcePerm).renderPublic(),
-                                    null, playerId, new GrantKeywordEffect(com.github.laxika.magicalvibes.model.Keyword.HASTE, Subjects.target()), sourcePerm.getId(), Duration.UNTIL_END_OF_TURN);
-                            gameLogService.append(gameData, GameLog.cardThen(sourcePerm.getCard(), " gains haste until end of turn."));
-                        }
-                    }
                 }
                 case BATTLEFIELD -> {
                     if (blockedFromEntering) {
@@ -289,88 +231,22 @@ public class GraveyardChoiceHandlerService {
                     }
                     Permanent perm = new Permanent(card);
                     perm.setEnteredFromGraveyardOwnerId(cardGraveyardOwnerId);
-                    if (grantColor != null) {
-                        gameData.addEffectOnPermanent(card.getName(), perm.getId(), playerId,
-                                new GrantColorEffect(grantColor, Subjects.target()), perm.getId(), Duration.PERMANENT);
-                    }
-                    if (grantSubtype != null) {
-                        gameData.addEffectOnPermanent(card.getName(), perm.getId(), playerId,
-                                new GrantSubtypeEffect(grantSubtype, Subjects.target()), perm.getId(),
-                                Duration.PERMANENT);
-                    }
-                    if (enterTapped) {
-                        perm.tap();
-                    }
                     UUID battlefieldControllerId = destinationControllerId != null
                             ? destinationControllerId : playerId;
-                    if (graveyardChoice.enterWithCounter() != null
-                            && graveyardChoice.enterWithCounterCount() > 0) {
-                        perm.enterWithCounters(graveyardChoice.enterWithCounter(),
-                                graveyardChoice.enterWithCounterCount());
-                    }
-                    if (graveyardChoice.enterWithCounters() != null) {
-                        for (CounterType counterType : graveyardChoice.enterWithCounters()) {
-                            perm.enterWithCounters(counterType, 1);
-                        }
-                    }
                     battlefieldEntryService.putPermanentOntoBattlefield(gameData, battlefieldControllerId, perm);
                     if (cardGraveyardOwnerId != null && !cardGraveyardOwnerId.equals(battlefieldControllerId)) {
                         graveyardReturnSupport.trackStolenCreature(
                                 gameData, perm.getId(), battlefieldControllerId, cardGraveyardOwnerId);
                     }
 
-                    graveyardReturnSupport.grantOnDeathEffect(gameData, perm, grantOnDeathEffect, null);
-
                     gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " puts " , card, " from a graveyard onto the battlefield."));
                     log.info("Game {} - {} puts {} from graveyard onto battlefield", gameData.id, player.getUsername(), card.getName());
 
                     battlefieldEntryService.processEntry(gameData, perm);
 
-                    if (attachToSourcePermanentId != null) {
-                        Permanent sourcePerm = gameQueryService.findPermanentById(gameData, attachToSourcePermanentId);
-                        // An Equipment that can't be attached to it leaves nothing to choose (CR 608.2d).
-                        if (sourcePerm != null && equipSupport.canAttachEquipment(gameData, perm, sourcePerm)) {
-                            gameData.interaction.setPendingEquipmentAttach(perm.getId(), sourcePerm.getId());
-                            gameData.pendingMayAbilities.add(new PendingMayAbility(
-                                    sourcePerm.getCard(), playerId, List.of(),
-                                    GameText.builder()
-                                            .ref(FaceDownVisibility.ref(gameData, sourcePerm))
-                                            .text(" — Attach ")
-                                            .ref(FaceDownVisibility.ref(gameData, card))
-                                            .text(" to ")
-                                            .ref(FaceDownVisibility.ref(gameData, sourcePerm))
-                                            .text("?")
-                                            .build()
-                            ));
-                            if (!gameData.interaction.isAwaitingInput()) {
-                                playerInputService.processNextMayAbility(gameData);
-                            }
-                        }
-                    }
-
                     if (!gameData.interaction.isAwaitingInput()) {
                         legendRuleService.checkLegendRule(gameData, battlefieldControllerId);
                     }
-                }
-                case SHUFFLE_INTO_OWNERS_LIBRARY -> {
-                    // Card already removed from the graveyard above; shuffle it into the owner's library.
-                    gameData.playerDecks.get(playerId).add(card);
-                    com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper
-                            .shuffleLibrary(gameData, playerId);
-
-                    
-                    gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " shuffles ").card(card).text(" from their graveyard into their library.").build());
-                    log.info("Game {} - {} shuffles {} from graveyard into library", gameData.id,
-                            player.getUsername(), card.getName());
-                }
-                case TOP_OF_OWNERS_LIBRARY -> {
-                    UUID libraryOwnerId = cardGraveyardOwnerId != null ? cardGraveyardOwnerId : playerId;
-                    gameData.playerDecks.get(libraryOwnerId).addFirst(card);
-
-                    
-                    gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " puts ").card(card).text(" on top of their library from their graveyard.").build());
-                    log.info("Game {} - {} puts {} on top of library from graveyard", gameData.id,
-                            player.getUsername(), card.getName());
                 }
                 case BOTTOM_OF_OWNERS_LIBRARY -> {
                     UUID libraryOwnerId = cardGraveyardOwnerId != null ? cardGraveyardOwnerId : playerId;

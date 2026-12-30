@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link PerpetuallyGrantAlternateCastEffect} into the card store {@code GameData.perpetualAlternateCasts},
- * listed with the card's other alternative costs ({@code GameQueryService.handAlternativeCosts}); logged as {@link PerpetualChangeLog}
- * says.
+ * listed with the card's other alternative costs ({@code CastGrants.handAlternativeCosts}); logged as
+ * {@link PerpetualChangeLog} says.
  */
 @Component
 @RequiredArgsConstructor

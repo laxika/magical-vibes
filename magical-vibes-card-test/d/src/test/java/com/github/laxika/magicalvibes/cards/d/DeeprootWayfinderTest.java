@@ -36,11 +36,8 @@ class DeeprootWayfinderTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
-        harness.handleMayAbilityChosen(player1, true);
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
         Permanent returnedLand = findPermanent(player1, "Forest");
         assertThat(returnedLand.isTapped()).isTrue();
@@ -60,7 +57,7 @@ class DeeprootWayfinderTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land);
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(
@@ -83,9 +80,7 @@ class DeeprootWayfinderTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land);
         // The trigger stays on the stack until it finishes resolving (CR 608.2n).
         assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Deeproot Wayfinder");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -101,8 +96,7 @@ class DeeprootWayfinderTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -117,8 +111,7 @@ class DeeprootWayfinderTest extends BaseCardTest {
         addWayfinderAttacking();
         resolveCombat();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -135,8 +128,7 @@ class DeeprootWayfinderTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
@@ -161,8 +153,7 @@ class DeeprootWayfinderTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
         harness.assertLife(player2, 20);
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
@@ -181,9 +172,8 @@ class DeeprootWayfinderTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(nonland);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentsLand);
         harness.assertNotOnBattlefield(player1, "Forest");

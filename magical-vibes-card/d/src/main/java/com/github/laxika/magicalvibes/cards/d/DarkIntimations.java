@@ -5,12 +5,12 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalLoyaltyCountersToCastSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -40,14 +40,12 @@ public class DarkIntimations extends Card {
                 Subjects.eachOpponent()
         ));
         addSpellEffect(new DiscardEffect(1, Subjects.eachOpponent()));
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardAnyOfPredicate(List.of(
+        addSpellEffect(PutCardsIntoHandEffect.fromYourGraveyard(
+                new Fixed(1),
+                new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardTypePredicate(CardType.PLANESWALKER)
-                )))
-                .mandatory(true)
-                .build());
+                        new CardTypePredicate(CardType.PLANESWALKER))),
+                "a creature or planeswalker card"));
         addSpellEffect(new DrawCardEffect());
 
         addTrigger(new TriggerCondition(Triggers.youCastSpell()

@@ -49,7 +49,7 @@ class UnderworldBreachTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyardTargeting(player1, 0, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("escape");
+                .hasMessageContaining("exile exactly 3 cards from your graveyard");
     }
 
     @Test

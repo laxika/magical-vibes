@@ -3,15 +3,12 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.RecordReturnedGraveyardCardValueEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnedGraveyardCardValue;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -30,20 +27,16 @@ public class GolbezCrystalCollector extends Card {
     public GolbezCrystalCollector() {
         addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL), new SurveilEffect(1));
 
-        ReturnCardFromGraveyardEffect returnCreature = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .targetGraveyard(true)
-                .build();
+        PutCardsIntoHandEffect returnCreature = PutCardsIntoHandEffect.targetFromYourGraveyard(
+                new CardTypePredicate(CardType.CREATURE));
         PermanentIsArtifactPredicate artifact = new PermanentIsArtifactPredicate();
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(4, artifact)),
                 SequenceEffect.of(
                         returnCreature,
-                        new RecordReturnedGraveyardCardValueEffect(ReturnedGraveyardCardValue.POWER),
                         new ConditionalEffect(
                                 Conditions.controlsAtLeast(8, artifact),
-                                new LoseLifeEffect(new EventValue(), Subjects.eachOpponent()))));
+                                new LoseLifeEffect(AmountThisWay.returnedPower(), Subjects.eachOpponent()))));
     }
 }

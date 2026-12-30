@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
 
 /**
  * What paying a spell's total cost (CR 601.2h) leaves for its stack entry and its stamps.
- * {@code SpellCastingService.payTotalCost} fills it for both kinds of spell; the components only a permanent spell's
+ * {@code CastCostPayment.payTotalCost} fills it for both kinds of spell; the components only a permanent spell's
  * payment produces are {@code null} or 0 for an instant or sorcery.
  *
  * @param additionalCostPayment               what the additional costs paid: the sacrificed, exiled, tapped and
@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
  * @param waterbendCostPaid                   whether the spell's waterbend cost was paid
  * @param chosenObject                        the creature or warped card a "choose a creature or warped card" cost
  *                                            chose, or {@code null}
- * @param beholdPayment                       the card beheld and exiled for a behold-and-exile cost; permanent spells
- *                                            only, {@code null} for an instant or sorcery
  * @param phyrexianManaPaidWithLife           how many phyrexian mana symbols were paid with life; permanent spells
  *                                            only, 0 for an instant or sorcery
  * @param alternateCostSacrificedToughness    the total toughness sacrificed for an alternative cost; permanent spells
@@ -28,9 +26,9 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
  *                                            the mana spent where the card reads them
  * @param casualtyCopies                      how many granted casualty abilities were paid, each copying the spell
  */
-record CastPayment(SpellCastingService.AdditionalCostPayment additionalCostPayment, KickerEffect kickerEffect,
+record CastPayment(CastCostPayment.AdditionalCostPayment additionalCostPayment, KickerEffect kickerEffect,
                    boolean waterbendCostPaid, AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject,
-                   SpellCastingService.BeheldCardPayment beholdPayment, int phyrexianManaPaidWithLife,
+                   int phyrexianManaPaidWithLife,
                    int alternateCostSacrificedToughness, Integer webSlingingReturnedCreatureManaValue, int xOnStack,
                    int casualtyCopies) {
 }

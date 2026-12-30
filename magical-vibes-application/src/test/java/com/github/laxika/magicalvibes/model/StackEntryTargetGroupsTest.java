@@ -143,8 +143,8 @@ class StackEntryTargetGroupsTest {
         UUID first = UUID.randomUUID();
         UUID second = UUID.randomUUID();
         UUID third = UUID.randomUUID();
-        StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card, CONTROLLER, "test",
-                List.of(), 0, first, null, java.util.Map.of(), null, List.of(), List.of(second, third));
+        StackEntry entry = StackEntry.builder(StackEntryType.INSTANT_SPELL, card, CONTROLLER, "test", List.of())
+                .targetId(first).damageAssignments(java.util.Map.of()).targetIds(List.of(second, third)).build();
 
         assertThat(entry.targetsForGroup(0)).containsExactly(first);
         assertThat(entry.targetsForGroup(1)).containsExactly(second);
@@ -169,8 +169,9 @@ class StackEntryTargetGroupsTest {
         card.target(1, 1);
         UUID spell = UUID.randomUUID();
         UUID creature = UUID.randomUUID();
-        StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card, CONTROLLER, "test",
-                List.of(), 0, spell, null, java.util.Map.of(), Zone.STACK, List.of(), List.of(creature));
+        StackEntry entry = StackEntry.builder(StackEntryType.INSTANT_SPELL, card, CONTROLLER, "test", List.of())
+                .targetId(spell).damageAssignments(java.util.Map.of()).targetZone(Zone.STACK)
+                .targetIds(List.of(creature)).build();
 
         entry.setTargetIdForEffectResolution(creature);
 
@@ -190,9 +191,9 @@ class StackEntryTargetGroupsTest {
 
         UUID graveyardTarget = UUID.randomUUID();
         UUID battlefieldTarget = UUID.randomUUID();
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, CONTROLLER, "test",
-                List.of(effect), 0, graveyardTarget, null, java.util.Map.of(), Zone.GRAVEYARD,
-                List.of(), List.of(battlefieldTarget));
+        StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, card, CONTROLLER, "test", List.of(effect))
+                .targetId(graveyardTarget).damageAssignments(java.util.Map.of()).targetZone(Zone.GRAVEYARD)
+                .targetIds(List.of(battlefieldTarget)).build();
 
         assertThat(entry.targetsForGroup(0)).containsExactly(battlefieldTarget);
         assertThat(entry.targetsForEffect(effect)).containsExactly(battlefieldTarget);
@@ -291,8 +292,8 @@ class StackEntryTargetGroupsTest {
 
         UUID enchanted = UUID.randomUUID();
         UUID etbTarget = UUID.randomUUID();
-        StackEntry entry = new StackEntry(StackEntryType.ENCHANTMENT_SPELL, card, CONTROLLER, "test",
-                List.of(), 0, enchanted, null, java.util.Map.of(), null, List.of(), List.of(etbTarget));
+        StackEntry entry = StackEntry.builder(StackEntryType.ENCHANTMENT_SPELL, card, CONTROLLER, "test", List.of())
+                .targetId(enchanted).damageAssignments(java.util.Map.of()).targetIds(List.of(etbTarget)).build();
 
         assertThat(entry.targetsForGroup(0)).containsExactly(enchanted);
         assertThat(entry.targetsForGroup(1)).containsExactly(etbTarget);
@@ -309,8 +310,8 @@ class StackEntryTargetGroupsTest {
         card.target(0, 1).addTrigger(Triggers.enters(ObjectRelation.THIS), etbEffect);
 
         UUID enchanted = UUID.randomUUID();
-        StackEntry entry = new StackEntry(StackEntryType.ENCHANTMENT_SPELL, card, CONTROLLER, "test",
-                List.of(), 0, enchanted, null, java.util.Map.of(), null, List.of(), List.of());
+        StackEntry entry = StackEntry.builder(StackEntryType.ENCHANTMENT_SPELL, card, CONTROLLER, "test", List.of())
+                .targetId(enchanted).damageAssignments(java.util.Map.of()).build();
 
         assertThat(entry.targetsForGroup(0)).containsExactly(enchanted);
         assertThat(entry.targetsForEffect(etbEffect)).isEmpty();

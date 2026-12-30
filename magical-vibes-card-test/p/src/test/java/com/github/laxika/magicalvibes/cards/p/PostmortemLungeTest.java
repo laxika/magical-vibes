@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.p;
 
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -14,14 +13,12 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -44,8 +41,7 @@ class PostmortemLungeTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         StackEntry entry = gd.stack.getFirst();
         assertThat(entry.getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
-        assertThat(entry.getTargetId()).isEqualTo(target.getId());
-        assertThat(entry.getTargetZone()).isEqualTo(Zone.GRAVEYARD);
+        assertThat(entry.getTargetCardIds()).containsExactly(target.getId());
         assertThat(entry.getXValue()).isEqualTo(2);
     }
 
@@ -68,12 +64,6 @@ class PostmortemLungeTest extends BaseCardTest {
         // Creature should have haste
         Permanent creature = findPermanent(player1, "Grizzly Bears");
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isTrue();
-
-        // Creature should be marked for exile at end step
-        assertThat(DelayedPermanentMoves.waiting(gd)).anySatisfy(action -> {
-            assertThat(action.permanentId()).isEqualTo(creature.getId());
-            assertThat(action.kind()).isEqualTo(DelayedPermanentActionKind.EXILE_AT_END_STEP);
-        });
     }
 
     @Test
@@ -108,7 +98,7 @@ class PostmortemLungeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 2, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("mana value must equal X");
+                .hasMessageContaining("Not enough matching cards in your graveyard");
     }
 
     @Test

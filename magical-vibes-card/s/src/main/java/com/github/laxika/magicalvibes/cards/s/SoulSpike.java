@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 
@@ -16,7 +16,7 @@ public class SoulSpike extends Card {
 
     public SoulSpike() {
         addCastingOption(new AlternateHandCast(List.of(
-                new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.BLACK), "black", 2))));
+                new ExileCardFromHandCost(new CardColorPredicate(CardColor.BLACK), "black", 2))));
 
         addSpellEffect(DealDamageEffect.toAnyTarget(4));
         addSpellEffect(new GainLifeEffect(4));

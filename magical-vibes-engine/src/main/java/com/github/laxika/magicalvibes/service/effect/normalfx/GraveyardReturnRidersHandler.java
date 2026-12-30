@@ -11,7 +11,6 @@ import java.util.List;
 /**
  * The handler of a graveyard return whose cards enter through the entry batch carrying its riders
  * ({@link GraveyardReturnRiders}): {@link GraveyardReturnSupport} hands it the members whose riders are its effect.
- * {@code ReturnCardFromGraveyardEffect}'s riders are {@link GraveyardReturnSupport}'s own.
  */
 public interface GraveyardReturnRidersHandler {
 

@@ -55,31 +55,32 @@ class MoreCardsDrawReplacements extends DrawCandidateSource {
         UUID playerId = draw.playerId();
         boolean firstOfDrawStep = isFirstOfDrawStep(gameData, playerId);
         addFirst(gameData, draw, "DoubleDraw",
-                gameQueryService.activeStaticEffects(gameData, playerId, DoubleDrawReplacementEffect.class).stream()
+                gameQueryService.staticAbilitiesInForce()
+                        .controlledBy(gameData, playerId, DoubleDrawReplacementEffect.class).stream()
                         .filter(doubler -> !(firstOfDrawStep && doubler.effect().exceptFirstDrawStepDraw()))
                         .toList(),
                 into, (doubler, replaced) -> doubleDraw(gameData, replaced));
         if (!firstOfDrawStep) {
             addFirst(gameData, draw, "FirstDraw",
-                    gameQueryService.activeStaticEffects(gameData, playerId,
+                    gameQueryService.staticAbilitiesInForce().controlledBy(gameData, playerId,
                                     FirstNonDrawStepDrawReplacementEffect.class).stream()
                             .filter(source -> !gameData.turnRecords.firstNonDrawStepDrawReplacementsUsed
-                                    .contains(source.source().getId()))
+                                    .contains(source.sourceId()))
                             .toList(),
-                    into, (source, replaced) -> replaceFirstDraw(gameData, replaced, source.source(),
+                    into, (source, replaced) -> replaceFirstDraw(gameData, replaced, source.permanent(),
                             source.effect().replacementDrawCount()));
         }
         List<Card> hand = gameData.playerHands.get(playerId);
         if (hand == null || hand.isEmpty()) {
             addFirst(gameData, draw, "EmptyHandDraw",
-                    gameQueryService.activeStaticEffects(gameData, playerId,
+                    gameQueryService.staticAbilitiesInForce().controlledBy(gameData, playerId,
                             EmptyHandDrawExtraCardAndLoseLifeEffect.class),
-                    into, (scrivener, replaced) -> drawTwoAndLoseLife(gameData, replaced, scrivener.source()));
+                    into, (scrivener, replaced) -> drawTwoAndLoseLife(gameData, replaced, scrivener.permanent()));
         }
     }
 
     private void doubleDraw(GameData gameData, DrawEvent draw) {
-        int drawCount = 2 * MaroGoneNutsSupport.doublingFactor(gameData);
+        int drawCount = 2 * MaroGoneNutsSupport.doublingFactor(gameQueryService, gameData);
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(draw.playerId())
                 + "'s draw is doubled \u2014 they draw " + drawCount + " cards instead."));
         drawService.resolveDrawCards(gameData, draw.playerId(), drawCount, draw.spentKeys());

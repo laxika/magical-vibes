@@ -2,9 +2,9 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -17,13 +17,9 @@ public class Nephalia extends Card {
     public Nephalia() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
                 new MillEffect(7, Subjects.you()),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .returnAtRandom(true)
-                        .build()));
-        addTrigger(Triggers.chaosEnsues(), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .targetGraveyard(true)
-                .build());
+                PutCardsIntoHandEffect.chosenFromYourGraveyard(ChooseCardEffect.atRandom(
+                        Subjects.cardsInYourGraveyard(null),
+                        "cards in your graveyard"))));
+        addTrigger(Triggers.chaosEnsues(), PutCardsIntoHandEffect.targetFromYourGraveyard(null));
     }
 }

@@ -187,7 +187,7 @@ and frontend tests. Run only touched test classes by FQCN. Don't commit.
 
 **What the rules require.** A player casting a spell from a graveyard chooses which permission or alternative cost they
 cast it through as the cast begins (CR 601.2b, 118.9a), and the engine now refuses a graveyard cast that names none
-when several apply (`SpellCastingService.graveyardCastPermission`). The graveyard view lists a card's permissions
+when several apply (`GraveyardCastRules.permission`). The graveyard view lists a card's permissions
 (`CardView.castPermissions`, `GameViewProjectionFactory.withGraveyardCastPermissions`) only for its front face, and the
 client sends a graveyard cast only from the flashback route (`game.component.ts` `playFlashback`). It offers no
 Adventure, modal double-faced back-face or Dream Halls discard-instead cast from a graveyard, though the dispatch takes

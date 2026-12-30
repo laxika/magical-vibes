@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -24,12 +23,9 @@ public class KamiOfTheTendedGarden extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 UnlessPaysEffect.unlessYouPay("{G}", new SacrificeSelfEffect()));
 
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardAllOfPredicate(List.of(
+        addTrigger(Triggers.dies(ObjectRelation.THIS), new MayEffect(PutCardsIntoHandEffect.targetFromYourGraveyard(
+                new CardAllOfPredicate(List.of(
                         new CardSubtypePredicate(CardSubtype.SPIRIT),
-                        new CardMaxManaValuePredicate(3))))
-                .targetGraveyard(true)
-                .build(), "Return target Spirit card to your hand?"));
+                        new CardMaxManaValuePredicate(3)))), "Return target Spirit card to your hand?"));
     }
 }

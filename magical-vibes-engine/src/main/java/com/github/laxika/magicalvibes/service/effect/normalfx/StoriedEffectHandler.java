@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.StoriedEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -43,31 +43,20 @@ public class StoriedEffectHandler implements NormalEffectHandlerBean {
         }
 
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null || !controlsStoriedPermanent(gameData, battlefield)
+        List<StaticAbilitiesInForce.InForce<StoriedEffect>> storied =
+                gameQueryService.staticAbilitiesInForce().controlledBy(gameData, controllerId, StoriedEffect.class);
+        if (battlefield == null || storied.isEmpty()
                 || battlefield.stream().filter(permanent -> isQualifyingPermanent(gameData, permanent)).count() < 3) {
             return;
         }
 
         gameData.playersWithEnduringStory.add(controllerId);
-        Card sourceCard = battlefield.stream()
-                .filter(permanent -> !gameQueryService.hasLostPrintedAbilities(gameData, permanent))
-                .map(Permanent::getCard)
-                .filter(card -> card.getStaticEffects().stream().anyMatch(StoriedEffect.class::isInstance))
-                .findFirst()
-                .orElse(null);
+        Card sourceCard = storied.getFirst().card();
         if (sourceCard != null) {
             gameLogService.append(gameData,
                     GameLog.cardThen(sourceCard, "'s controller has an enduring story."));
         }
         log.info("Game {} - {} has an enduring story", gameData.id, controllerId);
-    }
-
-    private boolean controlsStoriedPermanent(GameData gameData, List<Permanent> battlefield) {
-        return battlefield.stream()
-                .filter(permanent -> !permanent.isFaceDown())
-                .filter(permanent -> LayerSystemService.currentCard(gameData, permanent).getStaticEffects().stream()
-                        .anyMatch(StoriedEffect.class::isInstance))
-                .anyMatch(permanent -> !gameQueryService.hasLostPrintedAbilities(gameData, permanent));
     }
 
     private boolean isQualifyingPermanent(GameData gameData, Permanent permanent) {

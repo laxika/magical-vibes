@@ -12,7 +12,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -28,7 +27,7 @@ class TragicLessonTest extends BaseCardTest {
     @Test
     @DisplayName("Draws two, then returning a land avoids the discard")
     void returningALandAvoidsDiscard() {
-        UUID landId = harness.addToBattlefieldAndReturn(player1, new Plains()).getId();
+        harness.addToBattlefield(player1, new Plains());
 
         castTragicLesson();
 
@@ -37,7 +36,6 @@ class TragicLessonTest extends BaseCardTest {
                 .isEqualTo(player1.getId());
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, landId);
 
         // The land is back in hand (2 drawn + returned land), the battlefield lost it, nothing discarded.
         harness.assertNotOnBattlefield(player1, "Plains");
@@ -105,13 +103,11 @@ class TragicLessonTest extends BaseCardTest {
         Plains land = new Plains();
         land.setOwnerId(player2.getId());
         Permanent borrowed = harness.addToBattlefieldAndReturn(player1, land);
-        UUID landId = borrowed.getId();
         setOwnerAndController(borrowed, player2, player1);
 
         castTragicLesson();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, landId);
 
         harness.assertNotOnBattlefield(player1, "Plains");
         harness.assertInHand(player2, "Plains");
@@ -132,7 +128,6 @@ class TragicLessonTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, bears.getId());
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Grizzly Bears");

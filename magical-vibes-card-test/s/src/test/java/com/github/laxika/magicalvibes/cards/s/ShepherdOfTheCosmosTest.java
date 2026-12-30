@@ -114,6 +114,7 @@ class ShepherdOfTheCosmosTest extends BaseCardTest {
     @DisplayName("Returning an Aura allows choosing a legal creature to enchant")
     void returnsAuraAttachedToChosenCreature() {
         BindTheMonster aura = new BindTheMonster();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(aura));
 
         castShepherd();

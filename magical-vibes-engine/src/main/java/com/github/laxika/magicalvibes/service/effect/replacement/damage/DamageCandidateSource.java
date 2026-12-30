@@ -1,16 +1,15 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.NextDamageDoublingShield;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GlobalDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.ReduceSpellDamageEffect;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
@@ -20,7 +19,6 @@ import java.util.HashMap;
 import java.util.stream.Stream;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementCandidateSource;
 
@@ -192,11 +190,11 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
      * the affected player can apply a multiplier between two of them (CR 616.1).
      */
     protected static <C extends DamageContext> Rule<C> bonusRule(
-            String family, Function<C, List<GameQueryService.DamageBonus>> bonuses) {
+            String family, Function<C, List<DamageModifiers.DamageBonus>> bonuses) {
         return new Rule<C>(family, ReplacementOption.Kind.REPLACEMENT, true,
-                ctx -> bonuses.apply(ctx).stream().map(GameQueryService.DamageBonus::instance).toList(),
+                ctx -> bonuses.apply(ctx).stream().map(DamageModifiers.DamageBonus::instance).toList(),
                 (ctx, instance) -> {
-                    GameQueryService.DamageBonus bonus = bonus(bonuses.apply(ctx), instance);
+                    DamageModifiers.DamageBonus bonus = bonus(bonuses.apply(ctx), instance);
                     GameText.Builder label = GameText.builder().text("Deal " + bonus.amount() + " more damage");
                     if (bonus.sourceName() != null) {
                         label.text(" (").append(bonus.sourceName()).text(")");
@@ -213,12 +211,12 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
      * Fiery Emancipations), so the affected player can apply a "plus N" between two of them (CR 616.1).
      */
     protected static <C extends DamageContext> Rule<C> multiplierRule(
-            String family, Function<C, List<GameQueryService.DamageMultiplier>> multipliers) {
+            String family, Function<C, List<DamageModifiers.DamageMultiplier>> multipliers) {
         return new Rule<C>(family, ReplacementOption.Kind.REPLACEMENT, true,
                 ctx -> multipliers.apply(ctx).stream().filter(multiplier -> multiplier.factor() > 1)
-                        .map(GameQueryService.DamageMultiplier::instance).toList(),
+                        .map(DamageModifiers.DamageMultiplier::instance).toList(),
                 (ctx, instance) -> {
-                    GameQueryService.DamageMultiplier multiplier = multiplier(multipliers.apply(ctx), instance);
+                    DamageModifiers.DamageMultiplier multiplier = multiplier(multipliers.apply(ctx), instance);
                     GameText.Builder label = GameText.builder();
                     if (multiplier.sourceName() != null) {
                         label.append(multiplier.sourceName()).text(": ");
@@ -232,7 +230,8 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     }
 
     /** "The next time this source would deal damage, it deals double that damage", one option per effect. */
-    protected static <C extends DamageContext> Rule<C> nextDamageDoubledRule(DamageMatcher matcher) {
+    protected static <C extends DamageContext> Rule<C> nextDamageDoubledRule(
+            DamageMatcher matcher, GameQueryService gameQueryService) {
         Function<C, List<FloatingContinuousEffect>> applicable = ctx -> Stream.concat(
                         ctx.gameData().shieldEffects(NextDamageDoublingShield.class).stream(),
                         List.copyOf(ctx.gameData().nextDamageShieldsUsedInOpenEvent).stream()
@@ -259,7 +258,8 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                         ctx.gameData().nextDamageShieldsUsedInOpenEvent.add(doubling);
                     }
                     return new ApplyResult.Applied<>(ctx.event().withAmount(SaturatingMath.multiply(
-                            SaturatingMath.multiply(ctx.amount(), 2), MaroGoneNutsSupport.doublingFactor(ctx.gameData()))));
+                            SaturatingMath.multiply(ctx.amount(), 2),
+                            MaroGoneNutsSupport.doublingFactor(gameQueryService, ctx.gameData()))));
                 });
     }
 
@@ -269,15 +269,15 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     /** Logs that {@code prevented} of the source's damage is prevented. */
     protected abstract void logPartPrevented(C ctx, int prevented);
 
-    private static GameQueryService.DamageMultiplier multiplier(List<GameQueryService.DamageMultiplier> multipliers,
+    private static DamageModifiers.DamageMultiplier multiplier(List<DamageModifiers.DamageMultiplier> multipliers,
                                                                 String instance) {
         return multipliers.stream().filter(multiplier -> multiplier.instance().equals(instance)).findFirst()
-                .orElse(new GameQueryService.DamageMultiplier(instance, null, 1));
+                .orElse(new DamageModifiers.DamageMultiplier(instance, null, 1));
     }
 
-    private static GameQueryService.DamageBonus bonus(List<GameQueryService.DamageBonus> bonuses, String instance) {
+    private static DamageModifiers.DamageBonus bonus(List<DamageModifiers.DamageBonus> bonuses, String instance) {
         return bonuses.stream().filter(bonus -> bonus.instance().equals(instance)).findFirst()
-                .orElse(new GameQueryService.DamageBonus(instance, null, 0));
+                .orElse(new DamageModifiers.DamageBonus(instance, null, 0));
     }
 
     /** One effect instance: its option label and the number it multiplies or subtracts by. */
@@ -299,34 +299,32 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
 
     private static Map<String, NumericInstance> globalMultipliers(GameData gameData, GameQueryService gameQueryService) {
         Map<String, NumericInstance> multipliers = new LinkedHashMap<>();
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if (permanent.isFaceDown()) return;
-            Card card = LayerSystemService.currentCard(gameData, permanent);
-            if (card.getStaticEffects().stream().noneMatch(GlobalDamageMultiplyingEffect.class::isInstance)
-                    || gameQueryService.hasLostPrintedAbilities(gameData, permanent)) return;
-            collectGlobalMultipliers(gameData, permanent.getId().toString(), card, multipliers);
-        });
-        if (gameData.planechase != null) {
-            for (var plane : gameData.planechase.faceUp) {
-                collectGlobalMultipliers(gameData, plane.getCard().getId().toString(), plane.getCard(), multipliers);
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, GlobalDamageMultiplyingEffect.class)) {
+            int factor = MaroGoneNutsSupport.apply(gameQueryService, gameData, active.effect(),
+                    active.effect().damageMultiplierFactor());
+            if (factor > 1) {
+                multipliers.put(active.key(), new NumericInstance(GameText.builder().append(active.source())
+                        .text(": multiply damage by " + factor).build(), factor));
             }
         }
         return multipliers;
     }
 
-    private static void collectGlobalMultipliers(GameData gameData, String sourceKey, Card card,
-                                                 Map<String, NumericInstance> multipliers) {
-        List<CardEffect> statics = card.getStaticEffects();
-        for (int i = 0; i < statics.size(); i++) {
-            if (statics.get(i) instanceof GlobalDamageMultiplyingEffect global) {
-                int factor = MaroGoneNutsSupport.apply(gameData, global, global.damageMultiplierFactor());
-                if (factor > 1) {
-                    multipliers.put(sourceKey + "#" + i,
-                            new NumericInstance(GameText.builder().ref(GameText.ObjectRef.visible(card))
-                                    .text(": multiply damage by " + factor).build(), factor));
-                }
+    /**
+     * What each {@link ReduceSpellDamageEffect} in force subtracts from a spell's damage (Benevolent Unicorn), each its
+     * own option, so a multiplier can be applied between two reductions.
+     */
+    protected static Map<String, NumericInstance> spellDamageReductions(GameData gameData,
+                                                                        GameQueryService gameQueryService) {
+        Map<String, NumericInstance> reductions = new LinkedHashMap<>();
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, ReduceSpellDamageEffect.class)) {
+            int amount = active.effect().amount();
+            if (amount > 0) {
+                reductions.put(active.key(), new NumericInstance(GameText.builder().append(active.source())
+                        .text(": subtract " + amount + " from the damage").build(), amount));
             }
         }
+        return reductions;
     }
 
     /**

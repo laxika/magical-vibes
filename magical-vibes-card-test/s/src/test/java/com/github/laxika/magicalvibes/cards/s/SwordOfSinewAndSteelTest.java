@@ -31,9 +31,9 @@ class SwordOfSinewAndSteelTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -73,7 +73,7 @@ class SwordOfSinewAndSteelTest extends BaseCardTest {
 
         assertThat(sword.getAttachedTo()).isEqualTo(creature.getId());
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -150,7 +150,7 @@ class SwordOfSinewAndSteelTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sword.getCard());
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
     }
 
     @Test

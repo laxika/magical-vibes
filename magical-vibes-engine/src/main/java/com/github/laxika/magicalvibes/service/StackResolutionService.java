@@ -1244,7 +1244,7 @@ public class StackResolutionService {
         Card card = entry.getCard();
         if (!card.getKeywords().contains(Keyword.REBOUND)
                 && !entry.hasKeywordOnEntry(Keyword.REBOUND)
-                && !gameQueryService.hasSpellCastingAbilityGrant(
+                && !gameQueryService.castGrants().hasSpellCastingAbilityGrant(
                         gameData, entry.getControllerId(), card, Keyword.REBOUND)) {
             return false;
         }

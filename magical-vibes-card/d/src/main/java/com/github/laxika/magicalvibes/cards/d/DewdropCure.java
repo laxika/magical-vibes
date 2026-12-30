@@ -4,17 +4,16 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.condition.GiftPromised;
+import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.condition.GiftPromised;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
 
 import java.util.List;
 
@@ -28,13 +27,15 @@ public class DewdropCure extends Card {
         ));
 
         addStaticEffect(new GiftEffect(2));
-        target(new GraveyardCardPredicateTargetFilter(
-                creatureCards, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 3)
-                .addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                        new DrawCardEffect(1, Subjects.giftOpponent())))
-                .addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                        new ReturnTargetCardsFromGraveyardToBattlefieldEffect(creatureCards, 3, false, false)))
-                .addSpellEffect(new ConditionalEffect(new NotCondition(new GiftPromised()),
-                        new ReturnTargetCardsFromGraveyardToBattlefieldEffect(creatureCards, 2, false, false)));
+        addSpellEffect(new ConditionalEffect(new GiftPromised(),
+                        new DrawCardEffect(1, Subjects.giftOpponent())));
+        addSpellEffect(new ConditionalEffect(new GiftPromised(),
+                        new PutCardsOntoBattlefieldEffect(
+                                Subjects.targetGraveyardCards(creatureCards,
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3))));
+        addSpellEffect(new ConditionalEffect(new NotCondition(new GiftPromised()),
+                        new PutCardsOntoBattlefieldEffect(
+                                Subjects.targetGraveyardCards(creatureCards,
+                                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2))));
     }
 }

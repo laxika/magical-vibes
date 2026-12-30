@@ -6,13 +6,14 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.effect.cost.AdditionalCosts;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 
 import java.util.List;
 import java.util.UUID;
 
 /**
- * What a cast chose and paid (CR 601.2b-h), fixed as it was cast, for {@code SpellCastingService.stampCast} to put on
+ * What a cast chose and paid (CR 601.2b-h), fixed as it was cast, for {@code SpellStackEntries.stampCast} to put on
  * its spell. A permanent spell is stamped at once, before it goes on the stack. An instant or sorcery is stamped once
  * it is on the stack, which may be later, after its caster has answered the graveyard target choice the cast stopped
  * for; so its stamps keep their own copies of the lists they hold.
@@ -34,15 +35,13 @@ import java.util.UUID;
  * @param beholdChosenSubtype                  the creature type a behold cost named, or {@code null}
  * @param chosenCreatureType                   the creature type chosen as it was cast, or {@code null}
  * @param additionalCostPayment                what its additional costs paid
- * @param additionalCosts                      its additional costs
- * @param paymentCostSelection                 the objects its costs were paid with
+ * @param additionalCosts                      its additional costs with the objects named for them
  * @param beholdPowerSnapshot                  the power of what it beheld, or {@code null}
  * @param extraTargetCount                     how many targets it chose past its first
  * @param modalModeCount                       how many modes it chose, or {@code null} when it isn't modal
  * @param castModalBackFace                    whether it was cast as a double-faced card's back face
  * @param waterbendCostPaid                    whether its waterbend cost was paid
  * @param chosenObject                         the creature or warped card a cost chose, or {@code null}
- * @param beholdPayment                        the card beheld and exiled for its cost, or {@code null}
  * @param phyrexianManaPaidWithLife            how many phyrexian mana symbols were paid with life
  * @param alternateCostSacrificedToughness     the total toughness its alternative cost sacrificed
  * @param webSlingingReturnedCreatureManaValue the mana value of the creature returned for web-slinging, or
@@ -70,16 +69,15 @@ import java.util.UUID;
  */
 record CastStamps(Card card, UUID playerId,
                   List<UUID> convokeCreatureIds, List<String> repeatedAdditionalCosts, Card physicalSourceCard,
-                  Card printedHandCard, Zone castSourceZone, SpellCastingService.SourceCastUse sourceUse,
+                  Card printedHandCard, Zone castSourceZone, SourceCastUse sourceUse,
                   boolean adventure, boolean kicked, boolean kickerAnnounced, boolean buybackAnnounced,
                   boolean overloaded, boolean giftPromised, CardSubtype beholdChosenSubtype,
-                  CardSubtype chosenCreatureType, SpellCastingService.AdditionalCostPayment additionalCostPayment,
-                  AdditionalSpellCostService.ExtractedCosts additionalCosts,
-                  AdditionalSpellCostService.CostSelection paymentCostSelection,
-                  SpellCastingService.BeholdPowerSnapshot beholdPowerSnapshot, int extraTargetCount,
+                  CardSubtype chosenCreatureType, CastCostPayment.AdditionalCostPayment additionalCostPayment,
+                  AdditionalCosts additionalCosts,
+                  SpellStackEntries.BeholdPowerSnapshot beholdPowerSnapshot, int extraTargetCount,
                   Integer modalModeCount, boolean castModalBackFace, boolean waterbendCostPaid,
                   AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject,
-                  SpellCastingService.BeheldCardPayment beholdPayment, int phyrexianManaPaidWithLife,
+                  int phyrexianManaPaidWithLife,
                   int alternateCostSacrificedToughness, Integer webSlingingReturnedCreatureManaValue,
                   boolean alternateCostPaid, boolean usingAlternateCost, boolean grantedAlternativeCostPaid,
                   boolean payingUnprintedAlternativeCost, boolean usingBestowCost, boolean usingGrantedBlitz,
@@ -103,12 +101,13 @@ record CastStamps(Card card, UUID playerId,
         return new CastStamps(prepared.card(), ctx.player().getId(), convokeCreatureIds,
                 choices.repeatedAdditionalCosts(), origin.physicalSourceCard(), origin.printedHandCard(),
                 origin.castSourceZone(), face.sourceUse(), ctx.adventure(), ctx.kicked(),
-                ctx.kicked() && payment.kickerEffect() != null, ctx.buyback() && prepayment.buybackEffect() != null,
+                ctx.kicked() && payment.kickerEffect() != null,
+                ctx.buyback() && CastCosts.buybackOf(prepared.card()) != null,
                 ctx.overloaded(), ctx.giftPromised(), ctx.beholdChosenSubtype(), ctx.chosenCreatureType(),
-                payment.additionalCostPayment(), choices.additionalCosts(), prepayment.paymentCostSelection(),
+                payment.additionalCostPayment(), choices.additionalCosts(),
                 choices.beholdPowerSnapshot(), choices.extraTargetCount(),
                 choices.modalModeCount(), choices.castModalBackFace(), payment.waterbendCostPaid(),
-                payment.chosenObject(), payment.beholdPayment(), payment.phyrexianManaPaidWithLife(),
+                payment.chosenObject(), payment.phyrexianManaPaidWithLife(),
                 payment.alternateCostSacrificedToughness(), payment.webSlingingReturnedCreatureManaValue(),
                 alternative.usingAlternateCost() || alternative.paysOwnResolutionAlternativeCost(),
                 alternative.usingAlternateCost(), alternative.grantedAlternativeCostPaid(),

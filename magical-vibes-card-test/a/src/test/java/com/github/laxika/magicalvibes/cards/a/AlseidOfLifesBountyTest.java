@@ -33,7 +33,7 @@ class AlseidOfLifesBountyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.RED.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
         harness.assertInGraveyard(player1, "Alseid of Life's Bounty");
     }
 
@@ -48,7 +48,7 @@ class AlseidOfLifesBountyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.BLUE.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
     }
 
     @Test
@@ -96,11 +96,11 @@ class AlseidOfLifesBountyTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         harness.assertNotOnBattlefield(player1, "Alseid of Life's Bounty");
         harness.assertInGraveyard(player1, "Alseid of Life's Bounty");
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
 
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.RED.name());
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -113,11 +113,11 @@ class AlseidOfLifesBountyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.BLACK.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
         declareAttackers(List.of());
         harness.passUntil(player2, TurnStep.UPKEEP);
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -170,7 +170,7 @@ class AlseidOfLifesBountyTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, target, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, color)).isFalse();
         }
     }
 

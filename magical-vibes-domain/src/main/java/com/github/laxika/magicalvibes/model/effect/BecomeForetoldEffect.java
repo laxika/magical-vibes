@@ -16,7 +16,7 @@ public record BecomeForetoldEffect(CardSubject cards, Integer reducedBy) impleme
 
     public BecomeForetoldEffect {
         Objects.requireNonNull(cards, "cards");
-        if (cards.declaresTarget() || reducedBy != null && reducedBy < 0) {
+        if (cards.namesTargets() || reducedBy != null && reducedBy < 0) {
             throw new IllegalArgumentException("The step names the cards an earlier step moved: " + cards);
         }
     }

@@ -81,8 +81,8 @@ public class BlightEffectHandler implements NormalEffectHandlerBean, GoesOnAfter
      */
     public void placeCountersAndQueueThen(GameData gameData, StackEntry entry, Permanent creature,
                                           BlightEffect blight, UUID playerId) {
-        if (gameQueryService.cantHaveCounters(gameData, creature)
-                || gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, creature)) {
+        if (gameQueryService.counterReplacements().cantHaveCounters(gameData, creature)
+                || gameQueryService.counterReplacements().cantHaveMinusOneMinusOneCounters(gameData, creature)) {
             return;
         }
         if (blight.thenEffect() == null) {
@@ -125,8 +125,9 @@ public class BlightEffectHandler implements NormalEffectHandlerBean, GoesOnAfter
         }
         return battlefield.stream()
                 .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
-                .filter(permanent -> !gameQueryService.cantHaveCounters(gameData, permanent))
-                .filter(permanent -> !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent))
+                .filter(permanent -> !gameQueryService.counterReplacements().cantHaveCounters(gameData, permanent))
+                .filter(permanent -> !gameQueryService.counterReplacements()
+                        .cantHaveMinusOneMinusOneCounters(gameData, permanent))
                 .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .map(Permanent::getId)
                 .toList();

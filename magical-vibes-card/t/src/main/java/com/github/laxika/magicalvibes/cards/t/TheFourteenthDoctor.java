@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate.Way;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromLibraryThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CopyCreatureCardInGraveyardOnEnterEffect;
@@ -29,7 +30,7 @@ public class TheFourteenthDoctor extends Card {
         addStaticEffect(CopyCreatureCardInGraveyardOnEnterEffect.of(Subjects.cardsInYourGraveyard(
                         new CardAllOfPredicate(List.of(
                                 doctor,
-                                new CardPutIntoGraveyardFromLibraryThisTurnPredicate()))))
+                                CardPutIntoGraveyardPredicate.thisTurn(Way.FROM_LIBRARY)))))
                 .gainingHaste());
     }
 }

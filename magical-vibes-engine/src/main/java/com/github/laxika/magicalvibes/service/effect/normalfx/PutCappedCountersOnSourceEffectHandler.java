@@ -52,7 +52,7 @@ public class PutCappedCountersOnSourceEffectHandler implements NormalEffectHandl
             return;
         }
         Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (source == null || gameQueryService.cantHaveCounters(gameData, source)) {
+        if (source == null || gameQueryService.counterReplacements().cantHaveCounters(gameData, source)) {
             return;
         }
 

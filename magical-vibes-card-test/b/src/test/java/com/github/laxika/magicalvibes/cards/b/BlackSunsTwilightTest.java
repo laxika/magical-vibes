@@ -41,13 +41,6 @@ class BlackSunsTwilightTest extends BaseCardTest {
 
         cast(5, null);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(1);
-
-        harness.handleGraveyardCardChosen(player1, 1);
-
         Permanent returned = findPermanent(player1, "Grizzly Bears");
         assertThat(returned.isTapped()).isTrue();
         harness.assertInGraveyard(player1, "Colossal Dreadmaw");
@@ -67,15 +60,20 @@ class BlackSunsTwilightTest extends BaseCardTest {
     @Test
     @DisplayName("The graveyard return cannot be declined when a qualifying card exists")
     void requiresGraveyardReturn() {
-        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        var bears = new GrizzlyBears();
+        var spider = new GiantSpider();
+        harness.setGraveyard(player1, List.of(bears, spider));
 
         cast(5, null);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot decline forced graveyard choice");
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), spider.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        assertThat(findPermanent(player1, "Grizzly Bears").isTapped()).isTrue();
+        harness.assertInGraveyard(player1, "Giant Spider");
     }
 
     @Test
@@ -84,7 +82,6 @@ class BlackSunsTwilightTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new ColossalDreadmaw()));
 
         cast(6, null);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(findPermanent(player1, "Colossal Dreadmaw").isTapped()).isTrue();
         harness.assertNotInGraveyard(player1, "Colossal Dreadmaw");
@@ -113,7 +110,6 @@ class BlackSunsTwilightTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(1);
-        harness.handleGraveyardCardChosen(player1, 0);
         assertThat(findPermanent(player1, "Grizzly Bears").isTapped()).isTrue();
     }
 

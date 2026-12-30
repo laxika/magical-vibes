@@ -33,8 +33,8 @@ class MotherOfRunesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.RED.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -50,7 +50,7 @@ class MotherOfRunesTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -89,7 +89,7 @@ class MotherOfRunesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.WHITE.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
         assertThat(firstMother.isTapped()).isTrue();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 2, 0, null, target.getId()))
@@ -123,12 +123,12 @@ class MotherOfRunesTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, mother.getId());
 
         assertThat(mother.isTapped()).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, mother, color)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, mother, color)).isFalse();
 
         harness.passBothPriorities();
         harness.handleListChoice(player1, color.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, mother, color)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, mother, color)).isTrue();
     }
 
     @Test
@@ -165,7 +165,7 @@ class MotherOfRunesTest extends BaseCardTest {
         harness.handleListChoice(player1, CardColor.WHITE.name());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
@@ -184,7 +184,7 @@ class MotherOfRunesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.GREEN.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -220,7 +220,7 @@ class MotherOfRunesTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Giant Cockroach");
         harness.assertInGraveyard(player2, "Snap");
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -237,8 +237,8 @@ class MotherOfRunesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.BLUE.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isFalse();
     }
 }

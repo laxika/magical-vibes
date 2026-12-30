@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import java.util.List;
@@ -66,7 +67,7 @@ public record ExileCardsEffect(
         if ((cards != null) != (scope == GraveyardExileScope.CARDS)) {
             throw new IllegalArgumentException("Only the CARDS scope names a card subject: " + scope);
         }
-        if (randomTarget && (cards == null || !cards.declaresTarget())) {
+        if (randomTarget && !namesOneTargetCard(cards)) {
             throw new IllegalArgumentException("Only one target card is chosen at random: " + scope);
         }
         if (untilSourceLeaves && (!trackWithSource || (scope != GraveyardExileScope.OWN_ALL_MATCHING
@@ -235,6 +236,11 @@ public record ExileCardsEffect(
     public ExileCardsEffect withAbilityLink(String link) {
         return new ExileCardsEffect(count, scope, filter, trackWithSource, fromBattlefieldThisTurn, untilSourceLeaves,
                 imprint, cards, link, faceDown, randomTarget);
+    }
+
+    private static boolean namesOneTargetCard(CardSubject cards) {
+        return cards instanceof CardSubject.TargetGraveyardCards group && group.minTargets() == 1
+                && group.max().equals(new Fixed(1));
     }
 
     @Override

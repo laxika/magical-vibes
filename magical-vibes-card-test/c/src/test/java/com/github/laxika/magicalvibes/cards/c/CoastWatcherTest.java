@@ -25,8 +25,8 @@ class CoastWatcherTest extends BaseCardTest {
     void hasProtectionFromGreen() {
         Permanent coastWatcher = addCreatureReady(player1, new CoastWatcher());
 
-        assertThat(gqs.hasProtectionFrom(gd, coastWatcher, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, coastWatcher, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, coastWatcher, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, coastWatcher, CardColor.RED)).isFalse();
     }
 
     @Test

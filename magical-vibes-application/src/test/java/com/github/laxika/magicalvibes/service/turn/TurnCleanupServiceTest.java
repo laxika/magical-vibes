@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -28,6 +30,7 @@ import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.rules.RulesEventBatch;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -83,6 +86,7 @@ class TurnCleanupServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, org.mockito.Mockito.mock(ConditionEvaluationService.class));
         org.springframework.test.util.ReflectionTestUtils.setField(sut, "gameQueryService", gameQueryService);
         org.springframework.test.util.ReflectionTestUtils.setField(sut, "amountEvaluationService", amountEvaluationService);
         // The hand-size amounts these tests use: a fixed number and the source's counters.
@@ -117,33 +121,6 @@ class TurnCleanupServiceTest {
         gd.playerBattlefields.put(player2Id, new ArrayList<>());
         gd.playerManaPools.put(player1Id, new ManaPool());
         gd.playerManaPools.put(player2Id, new ManaPool());
-        // Static abilities are the printed ones: nothing in these tests removes or grants abilities.
-        lenient().when(gameQueryService.getActiveStaticEffects(org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any(Permanent.class), org.mockito.ArgumentMatchers.any(UUID.class)))
-                .thenAnswer(invocation -> ((Permanent) invocation.getArgument(1)).getCard().getStaticEffects());
-        lenient().when(gameQueryService.activeStaticEffects(org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any(Class.class)))
-                .thenAnswer(invocation -> activeStaticEffects(gd.orderedPlayerIds, invocation.getArgument(1)));
-        lenient().when(gameQueryService.activeStaticEffects(org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any(UUID.class), org.mockito.ArgumentMatchers.any(Class.class)))
-                .thenAnswer(invocation -> activeStaticEffects(List.of(invocation.<UUID>getArgument(1)),
-                        invocation.getArgument(2)));
-    }
-
-    /** The static effects of {@code type} printed on the given players' permanents, as GameQueryService walks them. */
-    private List<GameQueryService.ActiveStaticEffect<com.github.laxika.magicalvibes.model.effect.CardEffect>>
-            activeStaticEffects(List<UUID> controllerIds, Class<?> type) {
-        List<GameQueryService.ActiveStaticEffect<com.github.laxika.magicalvibes.model.effect.CardEffect>> found =
-                new ArrayList<>();
-        for (UUID controllerId : controllerIds) {
-            for (Permanent permanent : gd.playerBattlefields.get(controllerId)) {
-                permanent.getCard().getStaticEffects().stream()
-                        .filter(type::isInstance)
-                        .forEach(effect -> found.add(
-                                new GameQueryService.ActiveStaticEffect<>(effect, permanent, controllerId)));
-            }
-        }
-        return found;
     }
 
     private static Card createCardWithName(String name) {
@@ -505,8 +482,6 @@ class TurnCleanupServiceTest {
             card.addStaticEffect(new NoMaximumHandSizeEffect());
             Permanent permanent = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(permanent);
-            lenient().when(gameQueryService.getActiveStaticEffects(gd, permanent, player1Id))
-                    .thenReturn(card.getStaticEffects());
 
             assertThat(sut.hasNoMaximumHandSize(gd, player1Id)).isTrue();
         }
@@ -514,7 +489,9 @@ class TurnCleanupServiceTest {
         @Test
         @DisplayName("Returns true when a permanent is granted NoMaximumHandSizeEffect")
         void returnsTrueWithGrantedNoMaxHandSizeEffect() {
-            Permanent permanent = new Permanent(createCardWithName("Enchanted creature"));
+            Card card = createCardWithName("Enchanted creature");
+            card.addStaticEffect(new GrantEffectEffect(new NoMaximumHandSizeEffect(), Subjects.source()));
+            Permanent permanent = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(permanent);
             GameQueryService.StaticBonus bonus = new GameQueryService.StaticBonus(
                     0, 0, Set.of(), Set.of(), false, List.of(), List.of(new NoMaximumHandSizeEffect()),
@@ -552,8 +529,6 @@ class TurnCleanupServiceTest {
             card.addStaticEffect(new PlayersHaveNoMaximumHandSizeEffect());
             Permanent permanent = new Permanent(card);
             gd.playerBattlefields.get(player2Id).add(permanent);
-            lenient().when(gameQueryService.getActiveStaticEffects(gd, permanent, player2Id))
-                    .thenReturn(card.getStaticEffects());
 
             assertThat(sut.hasNoMaximumHandSize(gd, player1Id)).isTrue();
             assertThat(sut.hasNoMaximumHandSize(gd, player2Id)).isTrue();

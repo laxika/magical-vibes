@@ -60,6 +60,11 @@ public class ExilePermanentCostHandler implements ChosenPermanentsCostHandler<Ex
     }
 
     @Override
+    public Optional<CostQuestion> question(CostContext context, ExilePermanentCost cost, int xValue) {
+        return Optional.of(CostQuestion.exactly(1, candidates(context, cost, xValue), cost.description(), "to exile"));
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, ExilePermanentCost cost, int xValue, CostObjects objects) {
         if (objects.permanentIds().size() != 1) {
             return Optional.of(GameText.plain("Must exile " + cost.description()

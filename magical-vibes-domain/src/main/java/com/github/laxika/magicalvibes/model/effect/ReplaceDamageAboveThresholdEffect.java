@@ -9,5 +9,5 @@ package com.github.laxika.magicalvibes.model.effect;
  * (Equal Treatment) is this effect floated by {@code GrantStaticEffectToPlayerEffect.untilEndOfTurn}: the floated copy
  * applies to every recipient, whichever player it is on.
  */
-public record ReplaceDamageAboveThresholdEffect(int threshold, int replacementDamage) implements CardEffect {
+public record ReplaceDamageAboveThresholdEffect(int threshold, int replacementDamage) implements GlobalDamageReplacementEffect {
 }

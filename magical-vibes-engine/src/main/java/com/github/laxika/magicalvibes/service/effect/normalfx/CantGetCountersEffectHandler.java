@@ -19,8 +19,8 @@ import java.util.UUID;
 
 /**
  * Resolves {@link CantGetCountersEffect}: each named permanent and each named player gets the record as a floating
- * effect for its duration, which {@code GameQueryService.cantHaveCounters} and
- * {@code GameQueryService.playerCantGetCounters} read. A "for as long as" duration that no longer holds as the effect
+ * effect for its duration, which {@code CounterReplacements.cantHaveCounters} and
+ * {@code CounterReplacements.playerCantGetCounters} read. A "for as long as" duration that no longer holds as the effect
  * would begin (its source left or phased out) makes nothing (CR 611.2b).
  */
 @Component

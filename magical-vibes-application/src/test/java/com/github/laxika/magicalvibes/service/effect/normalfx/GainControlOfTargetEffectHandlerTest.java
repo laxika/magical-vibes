@@ -94,8 +94,8 @@ class GainControlOfTargetEffectHandlerTest {
     }
 
     private StackEntry entryWithMultiTargets(Card card, UUID controllerId, List<CardEffect> effects, List<UUID> targetIds) {
-        return new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId,
-                card.getName(), effects, null, targetIds);
+        return StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, card, controllerId, card.getName(), effects)
+                .targetIds(targetIds).build();
     }
 
     private StackEntry entryWithTargetAndSource(Card card, UUID controllerId, List<CardEffect> effects,
@@ -202,8 +202,9 @@ class GainControlOfTargetEffectHandlerTest {
             Permanent stolen = createCreature("Grizzly Bears");
             gd.playerBattlefields.get(player2Id).add(otherGroupTarget);
             gd.playerBattlefields.get(player2Id).add(stolen);
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, player1Id, card.getName(),
-                    List.of(marker, effect), (UUID) null, List.of(otherGroupTarget.getId(), stolen.getId()));
+            StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, card, player1Id, card.getName(),
+                    List.of(marker, effect))
+                    .targetIds(List.of(otherGroupTarget.getId(), stolen.getId())).build();
 
             org.mockito.Mockito.lenient().when(gameQueryService.findPermanentById(gd, otherGroupTarget.getId()))
                     .thenReturn(otherGroupTarget);

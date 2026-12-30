@@ -14,7 +14,7 @@ public record PerpetuallyChangeCastCostEffect(CardSubject cards, int change) imp
 
     public PerpetuallyChangeCastCostEffect {
         Objects.requireNonNull(cards, "cards");
-        if (cards.declaresTarget()) {
+        if (cards.namesTargets()) {
             throw new IllegalArgumentException("The step names the cards an earlier step moved: " + cards);
         }
         if (change == 0) {

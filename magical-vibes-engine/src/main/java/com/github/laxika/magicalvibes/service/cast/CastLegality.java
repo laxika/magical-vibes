@@ -122,7 +122,7 @@ public class CastLegality {
         if (!castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, face)) {
             return Optional.of(HAND_CASTS_RESTRICTED);
         }
-        if (!typeTimingAllows(gameData, candidate, xValue)) {
+        if (!timingAllows(gameData, candidate, xValue)) {
             return Optional.of(switch (candidate.zone()) {
                 case GRAVEYARD -> GRAVEYARD_TIMING;
                 case EXILE -> EXILE_TIMING;
@@ -139,7 +139,7 @@ public class CastLegality {
      * Whether the timing {@code candidate}'s card type sets, or a permission to cast it as though it had flash, lets it
      * be cast now with {@code xValue} chosen, unless what casts it ignores that timing ({@link #checkTiming}).
      */
-    private boolean typeTimingAllows(GameData gameData, CastCandidate candidate, int xValue) {
+    public boolean timingAllows(GameData gameData, CastCandidate candidate, int xValue) {
         UUID playerId = candidate.playerId();
         Card face = candidate.face();
         if (candidate.duringResolution() || castByWordOfCommand(gameData, playerId, face)
@@ -576,8 +576,9 @@ public class CastLegality {
         }
 
         // MTG rule 601.2c: "two target creature cards in your graveyard" can't be cast without two there to target.
-        return graveyardTargetGroups.refusal(gameData,
-                GraveyardTargets.of(card, playerId, targetingSpellEffects, 0, null)).isEmpty();
+        return graveyardTargetGroups.enoughCards(gameData,
+                GraveyardTargets.asCastBegins(gameData, card, playerId, targetingSpellEffects),
+                maxXValue == null ? 0 : maxXValue);
     }
 
     /**
@@ -655,7 +656,7 @@ public class CastLegality {
                 : castingCostService.canPayAdditionalSpellCost(gameData, playerId, card, cost);
         return payableOtherwise
                 || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card, candidate.zone())
-                || namedCosts && !gameQueryService.handAlternativeCosts(gameData, playerId, card, null,
+                || namedCosts && !gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, card, null,
                 candidate.zone()).isEmpty();
     }
 
@@ -729,8 +730,7 @@ public class CastLegality {
             return false;
         }
         if (kicker.hasForageCost()
-                && !additionalSpellCostService.canPayForageCost(
-                gameData, playerId, card, kicker.forageCost())) {
+                && !additionalSpellCostService.canPay(gameData, playerId, card, kicker.forageCost(), 0)) {
             return false;
         }
         if (!kicker.hasManaCost()) {
@@ -873,16 +873,14 @@ public class CastLegality {
                 + (card.getId().equals(gameData.flashSurchargeCardId()) ? 0
                 : castingPermissionService.flashSurcharge(gameData, playerId, card));
         if (castingCostService.hasTargetBasedCostIncrease(card)) {
-            ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
-                    gameData, card, playerId, List.of());
+            ValidTargetsResponse validTargets = validTargetService.computePossibleTargetsForSpell(gameData, card, playerId);
             if (validTargets != null) {
                 changeOutsideModifiers += castingCostService.getMinimumTargetBasedCostIncrease(
                         gameData, playerId, card, targetCandidates(validTargets));
             }
         }
         if (castingCostService.hasPerTargetCastCostIncrease(gameData, playerId)) {
-            ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
-                    gameData, card, playerId, List.of());
+            ValidTargetsResponse validTargets = validTargetService.computePossibleTargetsForSpell(gameData, card, playerId);
             if (validTargets != null) {
                 changeOutsideModifiers += castingCostService.getMinimumPerTargetCastCostIncrease(
                         gameData, playerId, validTargets.minTargets());
@@ -1106,10 +1104,10 @@ public class CastLegality {
                 && !castingCostService.hasTargetingSpellCostReduction(gameData, playerId)) {
             return false;
         }
-        List<HandAlternativeCost> alternativeCosts = gameQueryService.handAlternativeCosts(gameData, playerId, card,
+        List<HandAlternativeCost> alternativeCosts = gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, card,
                 null, sourceZone).stream().filter(cost -> cost.source() != HandAlternativeCost.Source.BESTOW).toList();
-        if (!alternativeCosts.isEmpty() && anyTargetChoice(card, validTargetService.computeValidTargetsForSpell(
-                gameData, card, playerId, List.of()), targets -> {
+        if (!alternativeCosts.isEmpty() && anyTargetChoice(card, validTargetService.computePossibleTargetsForSpell(
+                gameData, card, playerId), targets -> {
             int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, card, targets)
                     + castingCostService.computeTargetBasedCostReduction(gameData, playerId, card, targets);
             return reduction > 0 && alternativeCosts.stream().anyMatch(cost ->
@@ -1142,8 +1140,7 @@ public class CastLegality {
     private boolean canAffordWithTargetingReduction(GameData gameData, UUID playerId, Card card, ManaCost cost,
                                                     ManaPool paymentPool, ManaSpendContext context,
                                                     int additionalCost) {
-        ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
-                gameData, card, playerId, List.of());
+        ValidTargetsResponse validTargets = validTargetService.computePossibleTargetsForSpell(gameData, card, playerId);
         if (anyTargetChoice(card, validTargets, targets ->
                 affordableWithTargets(gameData, playerId, card, cost, paymentPool, context, additionalCost, targets,
                         true))) {
@@ -1300,32 +1297,25 @@ public class CastLegality {
                 .filteredGraveyardPermission(gameData, playerId, faceDown, permission).orElse(null);
         ManaPool paymentPool = filtered != null && filtered.permission().requiresLifeLossAbilityMana()
                 ? pool.lifeLossAbilityManaPool() : pool;
-        return graveyardPermissionCostsPayable(gameData, playerId, graveyard, graveyardCard, permission, filtered)
+        return graveyardPermissionCostsPayable(gameData, playerId, graveyardCard, permission, filtered)
                 && faceDownCastAffordable(gameData, playerId, graveyardCard, faceDown, Zone.GRAVEYARD, paymentPool);
     }
 
     /**
      * Whether what {@code permission} (its filtered form {@code filtered}, or {@code null}) has a cast of
-     * {@code graveyardCard} from {@code graveyard} pay beside its mana can be: the discard jump-start and retrace add
-     * (CR 702.133a, 702.81a), the other graveyard cards it exiles and a filtered permission's additional costs.
+     * {@code graveyardCard} by {@code playerId} pay beside its mana can be: the costs a cast through it is charged
+     * ({@link CastCosts#permissionCostRecords}), such as a flashback's sacrifice, the discard jump-start and retrace add
+     * (CR 702.133a, 702.81a), or the other graveyard cards an escape exiles (CR 702.138a).
      */
-    private boolean graveyardPermissionCostsPayable(GameData gameData, UUID playerId, List<Card> graveyard,
-                                                    Card graveyardCard, GraveyardCastPermission permission,
+    private boolean graveyardPermissionCostsPayable(GameData gameData, UUID playerId, Card graveyardCard,
+                                                    GraveyardCastPermission permission,
                                                     CastingPermissionService.FilteredGraveyardPermission filtered) {
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        if (permission.kind() == GraveyardCastPermission.Kind.JUMP_START && hand.isEmpty()
-                || permission.kind() == GraveyardCastPermission.Kind.RETRACE
-                && hand.stream().noneMatch(handCard -> handCard.hasType(CardType.LAND))) {
-            return false;
-        }
-        long otherGraveyardCards = graveyard.stream().filter(other -> other != graveyardCard).count();
-        int exiled = filtered != null ? filtered.permission().additionalGraveyardExileCount()
-                : permission.kind() == GraveyardCastPermission.Kind.CARD_PERMISSION
-                ? gameData.graveyardCardCastPermission(graveyardCard.getId(), playerId)
-                .map(GameData.GraveyardCardCastPermission::additionalGraveyardExileCount).orElse(0) : 0;
-        return otherGraveyardCards >= exiled && (filtered == null
-                || canPayFilteredGraveyardPermissionCosts(gameData, playerId, graveyardCard,
-                filtered.permission().additionalCosts()));
+        CastSource.Graveyard source = filtered != null
+                ? new CastSource.Graveyard(playerId, graveyardCard.getId(), permission.id(),
+                filtered.sourcePermanentId(), filtered.permission())
+                : castingPermissionService.graveyardCastSource(gameData, playerId, playerId, graveyardCard, permission);
+        return optionCosts.canPayAll(gameData, playerId, graveyardCard,
+                castCosts.permissionCostRecords(gameData, playerId, graveyardCard, source));
     }
 
     /** The land faces of {@code card}, in a graveyard, that could be played: its front face, or a modal back face. */
@@ -1446,7 +1436,7 @@ public class CastLegality {
                                              CastingPermissionService.FilteredGraveyardPermission filtered,
                                              ManaPool pool) {
         GraveyardCastPermission.Kind kind = permission.kind();
-        if (!graveyardPermissionCostsPayable(gameData, playerId, graveyard, graveyardCard, permission, filtered)) {
+        if (!graveyardPermissionCostsPayable(gameData, playerId, graveyardCard, permission, filtered)) {
             return false;
         }
         Optional<FlashbackCast> flashback = kind == GraveyardCastPermission.Kind.FLASHBACK
@@ -1484,18 +1474,12 @@ public class CastLegality {
                 gameData, playerId, card, permission)
                 && (castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, castHalf, Zone.GRAVEYARD)
                 && affordableWithoutOwnMana(gameData, playerId, castHalf, Zone.GRAVEYARD, pool, alternativeSurcharge)
-                || gameQueryService.graveyardAlternativeCosts(gameData, playerId, castHalf, null).stream()
+                || gameQueryService.castGrants().graveyardAlternativeCosts(gameData, playerId, castHalf, null).stream()
                 .anyMatch(cost -> castingCostService.canPayHandAlternativeCost(
                         gameData, playerId, castHalf, cost, alternativeSurcharge, pool, Zone.GRAVEYARD)));
         if (manaCostStr == null && !alternativePayable) {
             // A flashback with no mana cost: Group Project's tap cost or Dread Return's sacrifice cost.
-            return flashback.isPresent()
-                    && optionCosts.canPayAll(gameData, playerId, card, flashback.get().costs(), 0)
-                    && castingCostService.canPayFlashbackCardAndCounterCosts(gameData, playerId, flashback.get());
-        }
-        if (flashback.isPresent()
-                && !optionCosts.canPayAll(gameData, playerId, card, flashback.get().costs(), 0)) {
-            return false;
+            return flashback.isPresent();
         }
         ManaCost reducedCost = castingCostService.applyColoredManaCostReductions(
                 gameData, playerId, card, new ManaCost(manaCostStr == null ? "" : manaCostStr), cardHasFlashback);
@@ -1549,10 +1533,6 @@ public class CastLegality {
             return false;
         }
 
-        if (flashback.isPresent()
-                && !castingCostService.canPayFlashbackCardAndCounterCosts(gameData, playerId, flashback.get())) {
-            return false;
-        }
         // An exact number of qualifying cards in the graveyard, the card being cast not among them, for an own
         // graveyard cast that exiles them.
         if (graveyardCast.isPresent()) {
@@ -1574,30 +1554,6 @@ public class CastLegality {
         // Aftermath / flashback halves may carry additional cast costs (e.g. Finish's sacrifice a creature) on the
         // cast half, not the parent split card.
         return castingCostService.canPayAdditionalSpellCostsFromGraveyard(gameData, playerId, castHalf);
-    }
-
-    /**
-     * Whether {@code playerId} can pay the additional costs a filtered graveyard permission adds (Underworld Breach's
-     * exile, a sneak's returned attacker): life, a discard, returning or sacrificing enough matching permanents.
-     */
-    private boolean canPayFilteredGraveyardPermissionCosts(GameData gameData, UUID playerId, Card card,
-                                                           List<CostEffect> costs) {
-        if (!optionCosts.canPayAll(gameData, playerId, card, costs, 0)) {
-            return false;
-        }
-        for (CostEffect cost : costs) {
-            if (!(cost instanceof CastingCost)) {
-                continue;
-            }
-            if (cost instanceof DiscardCardCastingCost) {
-                if (gameData.playerHands.getOrDefault(playerId, List.of()).isEmpty()) {
-                    return false;
-                }
-            } else {
-                return false;
-            }
-        }
-        return true;
     }
 
     /**
@@ -1701,11 +1657,11 @@ public class CastLegality {
     }
 
     /**
-     * The records of the costs {@code playerId}'s cast {@code option}, of a card outside a hand and the command zone,
+     * The costs {@code playerId}'s cast {@code option}, of a card outside a hand and the command zone,
      * owes for the permission it is made through beside a price for the card itself
      * ({@link CastCosts#permissionCostRecords}).
      */
-    public List<?> permissionCosts(GameData gameData, UUID playerId, CastOption option) {
+    public List<CostEffect> permissionCosts(GameData gameData, UUID playerId, CastOption option) {
         CastSource source = switch (option.zone()) {
             case GRAVEYARD -> graveyardCastOf(gameData, playerId, option)
                     .map(cast -> castingPermissionService.graveyardCastSource(gameData, playerId,
@@ -1714,7 +1670,7 @@ public class CastLegality {
             case EXILE -> new CastSource.Exile(option.cardId(), gameData.exileCastZone(option.cardId()));
             default -> null;
         };
-        return source == null ? List.of() : characteristicsOf(gameData, option).<List<?>>map(face ->
+        return source == null ? List.of() : characteristicsOf(gameData, option).map(face ->
                 castCosts.permissionCostRecords(gameData, playerId, face, source)).orElse(List.of());
     }
 
@@ -2226,7 +2182,7 @@ public class CastLegality {
                 || (castingCostService.hasTargetBasedCastCostReduction(face)
                 || castingCostService.hasTargetingSpellCostReduction(gameData, playerId))
                 && canAffordWithTargetingReduction(gameData, playerId, face, cost, pool, context, additionalCost)
-                || gameQueryService.handAlternativeCosts(gameData, playerId, face, null, Zone.LIBRARY).stream()
+                || gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, face, null, Zone.LIBRARY).stream()
                 .filter(alternative -> !alternative.isPrinted() || face.getMorphCost() == null)
                 .anyMatch(alternative -> castingCostService.canPayHandAlternativeCost(
                         gameData, playerId, face, alternative, 0, pool, Zone.LIBRARY));
@@ -2290,13 +2246,13 @@ public class CastLegality {
                                             ManaCost cost, int additionalGenericCost, WaterbendCost waterbend,
                                             int xValue) {
         int amount = waterbend.effectiveAmount(xValue);
-        int taps = Math.min(amount, additionalSpellCostService.costPermanentCandidates(gameData, playerId, waterbend)
-                .size());
+        int taps = Math.min(amount, additionalSpellCostService.candidates(gameData, playerId, waterbend)
+                .permanentIds().size());
         return cost.canPayWithConvoke(pool, context, additionalGenericCost + amount, Collections.nCopies(taps, null));
     }
 
     private boolean hasSpellCastingAbilityGrant(GameData gameData, UUID playerId, Card card,
                                                 Keyword ability, Zone sourceZone) {
-        return gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, ability, sourceZone);
+        return gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card, ability, sourceZone);
     }
 }

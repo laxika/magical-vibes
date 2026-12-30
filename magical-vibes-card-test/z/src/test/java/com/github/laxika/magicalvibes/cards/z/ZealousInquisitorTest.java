@@ -164,7 +164,7 @@ class ZealousInquisitorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player2, "WHITE");
 
-        assertThat(gqs.hasProtectionFrom(gd, protectedCreature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, protectedCreature, CardColor.WHITE)).isTrue();
 
         Permanent inquisitor = addCreatureReady(player1, new ZealousInquisitor());
 
@@ -291,7 +291,7 @@ class ZealousInquisitorTest extends BaseCardTest {
         harness.handlePermanentChosen(player2, destination.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player2, "RED");
-        assertThat(gqs.hasProtectionFrom(gd, destination, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, destination, CardColor.RED)).isTrue();
 
         harness.setHand(player2, List.of(new SparkSpray()));
         harness.addMana(player2, ManaColor.RED, 1);

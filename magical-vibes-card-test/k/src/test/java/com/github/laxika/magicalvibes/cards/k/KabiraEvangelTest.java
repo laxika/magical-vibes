@@ -143,6 +143,6 @@ class KabiraEvangelTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         assertThat(gqs.isCreature(gd, core)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, core, com.github.laxika.magicalvibes.model.CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, core, com.github.laxika.magicalvibes.model.CardColor.RED)).isTrue();
     }
 }

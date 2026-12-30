@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.library.ZoneToLibraryService;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -63,9 +65,10 @@ public class GameResetLossReplacer implements LossReplacer {
      */
     @Override
     public List<Permanent> sources(GameData gameData, UUID losingPlayerId, LossReason reason) {
-        return gameQueryService.activeStaticEffects(gameData, losingPlayerId, ReplaceControllerLossWithGameResetEffect.class)
-                .stream()
-                .map(GameQueryService.ActiveStaticEffect::source)
+        return gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, losingPlayerId, ReplaceControllerLossWithGameResetEffect.class).stream()
+                .map(InForce::permanent)
+                .filter(Objects::nonNull)
                 .limit(1)
                 .toList();
     }

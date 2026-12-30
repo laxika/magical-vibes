@@ -48,7 +48,7 @@ public class RevealTwoCardsSharingColorCostHandler implements CostHandler<Reveal
     }
 
     /** Every two cards of the payer's hand that share a color, in hand order. */
-    public List<List<Card>> pairs(CostContext context) {
+    private static List<List<Card>> pairs(CostContext context) {
         GameData gameData = context.gameData();
         List<Card> hand = gameData.playerHands.getOrDefault(context.payerId(), List.of());
         List<List<Card>> pairs = new ArrayList<>();
@@ -61,6 +61,18 @@ public class RevealTwoCardsSharingColorCostHandler implements CostHandler<Reveal
             }
         }
         return pairs;
+    }
+
+    @Override
+    public Optional<CostQuestion> question(CostContext context, RevealTwoCardsSharingColorCost cost, int xValue) {
+        return Optional.of(CostQuestion.exactly(2, candidates(context, cost, xValue), "two cards that share a color",
+                "to reveal from your hand"));
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, RevealTwoCardsSharingColorCost cost, int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain("Must reveal two cards that share a color to activate ability"));
     }
 
     @Override

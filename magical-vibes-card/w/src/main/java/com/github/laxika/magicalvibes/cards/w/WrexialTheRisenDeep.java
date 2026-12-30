@@ -18,7 +18,7 @@ public class WrexialTheRisenDeep extends Card {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 CastCardEffect.of(Subjects.targetCard(
                                 CardPredicateUtils.instantOrSorcery(),
-                                GraveyardSearchScope.OPPONENT_GRAVEYARD))
+                                GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD))
                         .withoutPayingItsManaCost()
                         .exilingInsteadOfGraveyard());
     }

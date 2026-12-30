@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.cards.f.Fog;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -113,8 +113,7 @@ class NaturesSpiralTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         StackEntry entry = gd.stack.getFirst();
         assertThat(entry.getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
-        assertThat(entry.getTargetId()).isEqualTo(creature.getId());
-        assertThat(entry.getTargetZone()).isEqualTo(Zone.GRAVEYARD);
+        assertThat(entry.getTargetCardIds()).containsExactly(creature.getId());
     }
 
     @Test
@@ -142,13 +141,19 @@ class NaturesSpiralTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Nature's Spiral cannot be cast without a target")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void cannotCastWithoutTarget() {
-        harness.setGraveyard(player1, List.of(new RuneclawBear()));
+        Card card = new RuneclawBear();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new NaturesSpiral()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0))
+        harness.castSorcery(player1, 0);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

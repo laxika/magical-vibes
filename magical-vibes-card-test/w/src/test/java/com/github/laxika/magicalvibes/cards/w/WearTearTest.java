@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -210,13 +211,13 @@ class WearTearTest extends BaseCardTest {
         harness.addToBattlefield(player2, new FountainOfYouth());
         WearTear spell = new WearTear();
         harness.setExile(player1, List.of(spell));
-        gd.setExilePlayWithoutPayingManaCost(spell.getId(), true);
         UUID targetId = harness.getPermanentId(player2, "Fountain of Youth");
 
         harness.inMutationScope(() -> harness.getSpellCastingService()
                 .castDuringResolution(gd, player1, CastRequest.forCard(spell.getId()).xValue(WEAR).targetId(targetId).build(),
                 harness.getSpellCastingService().resolutionSource(gd, player1.getId(), spell.getId(),
-                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST))));
+                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)
+                                .forGeneric(0))));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Fountain of Youth");
@@ -324,22 +325,37 @@ class WearTearTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AngelicChorus());
         WearTear spell = new WearTear();
         harness.setExile(player1, List.of(spell));
-        gd.setExilePlayWithoutPayingManaCost(spell.getId(), true);
         UUID artifact = harness.getPermanentId(player2, "Fountain of Youth");
         UUID enchantment = harness.getPermanentId(player2, "Angelic Chorus");
 
         assertThatThrownBy(() -> harness.inMutationScope(() -> harness.getSpellCastingService()
                 .castDuringResolution(gd, player1, CastRequest.forCard(spell.getId()).xValue(TEAR).targetId(enchantment).build(),
                 harness.getSpellCastingService().resolutionSource(gd, player1.getId(), spell.getId(),
-                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)))))
+                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)
+                                .forGeneric(0)))))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
 
         harness.inMutationScope(() -> harness.getSpellCastingService()
                 .castDuringResolution(gd, player1, CastRequest.forCard(spell.getId()).xValue(WEAR).targetId(artifact).build(),
                 harness.getSpellCastingService().resolutionSource(gd, player1.getId(), spell.getId(),
-                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST))));
+                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)
+                                .forGeneric(0))));
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Wear");
+    }
+
+    @Test
+    @DisplayName("A cast from your hand that asks for its half offers both halves fused")
+    void offersBothHalvesFusedFromYourHand() {
+        harness.addToBattlefield(player2, new FountainOfYouth());
+        harness.addToBattlefield(player2, new AngelicChorus());
+        harness.setHand(player1, List.of(new WearTear()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.beginCast(player1, CastStart.fromHand(0));
+
+        assertThat(harness.optionLabels(player1)).hasSize(3);
     }
 }

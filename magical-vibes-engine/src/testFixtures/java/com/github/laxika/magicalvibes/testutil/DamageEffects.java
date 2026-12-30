@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.testutil;
 
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.DamageBonus;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.DamageMultiplier;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers.DamageBonus;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers.DamageMultiplier;
 
 import java.util.List;
 

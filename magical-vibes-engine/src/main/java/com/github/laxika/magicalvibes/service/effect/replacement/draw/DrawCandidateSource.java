@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.ActiveStaticEffect;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementCandidateSource;
 
 import java.util.ArrayList;
@@ -74,12 +74,12 @@ public abstract class DrawCandidateSource implements ReplacementCandidateSource<
      * and the permanent: the others would do the same.
      */
     static <T extends CardEffect> void addFirst(GameData gameData, DrawEvent draw, String family,
-                                                List<ActiveStaticEffect<T>> sources, List<DrawReplacement> into,
-                                                BiConsumer<ActiveStaticEffect<T>, DrawEvent> instead) {
-        for (ActiveStaticEffect<T> source : sources) {
-            String key = family + ":" + source.source().getId();
-            if (!draw.spent(key)) {
-                into.add(new DrawReplacement(key, label(gameData, source.source()),
+                                                List<InForce<T>> sources, List<DrawReplacement> into,
+                                                BiConsumer<InForce<T>, DrawEvent> instead) {
+        for (InForce<T> source : sources) {
+            String key = family + ":" + source.sourceKey();
+            if (source.permanent() != null && !draw.spent(key)) {
+                into.add(new DrawReplacement(key, source.source(),
                         replaced -> instead.accept(source, replaced)));
                 return;
             }

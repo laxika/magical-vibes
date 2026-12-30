@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -420,7 +421,7 @@ class CastTargetSupportTest {
         return new PermanentChoiceContext.CastStepTargets(new GameData.SpellCastReplay(
                 new com.github.laxika.magicalvibes.model.Player(PLAYER1_ID, "Alice"),
                 com.github.laxika.magicalvibes.model.CastRequest.forCard(card.getId()).build(), card.getId(),
-                null, null, null, null, false, null));
+                CastSource.OWN_HAND, null, false, null));
     }
 
     private static Card spell(CardType type) {

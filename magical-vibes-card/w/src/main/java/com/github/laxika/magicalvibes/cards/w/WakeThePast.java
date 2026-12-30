@@ -3,8 +3,11 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 @CardRegistration(set = "PIP", collectorNumber = "221")
@@ -16,12 +19,10 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class WakeThePast extends Card {
 
     public WakeThePast() {
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.ARTIFACT))
-                .returnAll(true)
-                .grantHaste(true)
-                .hasteUntilEndOfTurn(true)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.allFromYourGraveyard(new CardTypePredicate(CardType.ARTIFACT)));
+        addSpellEffect(new GrantKeywordEffect(
+                Keyword.HASTE,
+                Subjects.returnedThisResolution(),
+                Duration.UNTIL_END_OF_TURN));
     }
 }

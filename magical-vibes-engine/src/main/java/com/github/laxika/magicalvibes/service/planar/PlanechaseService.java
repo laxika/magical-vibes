@@ -164,18 +164,8 @@ public class PlanechaseService {
      * permanent that has lost its abilities adds no extra die.
      */
     private int numberOfRolls(GameData game, UUID rollingPlayerId) {
-        int count = 1;
-        for (Permanent permanent : game.playerBattlefields.getOrDefault(rollingPlayerId, List.of())) {
-            if (query.hasLostPrintedAbilities(game, permanent)) {
-                continue;
-            }
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof RollPlanarDieWithAdvantageEffect) {
-                    count++;
-                }
-            }
-        }
-        return count;
+        return 1 + query.staticAbilitiesInForce().controlledBy(game, rollingPlayerId, RollPlanarDieWithAdvantageEffect.class)
+                .size();
     }
 
     public void roll(GameData game, UUID playerId) {
@@ -265,19 +255,8 @@ public class PlanechaseService {
             return false;
         }
 
-        boolean replacementActive = false;
-        for (Permanent source : game.playerBattlefields.getOrDefault(state.controllerId, List.of())) {
-            if (source.isFaceDown() || game.losesAllAbilitiesByEffect(source)
-                    || query.computeStaticBonus(game, source).losesAllAbilities()) {
-                continue;
-            }
-            if (source.getCard().getStaticEffects().stream()
-                    .anyMatch(PlaneswalkTopTwoReplacementEffect.class::isInstance)) {
-                replacementActive = true;
-                break;
-            }
-        }
-        if (!replacementActive) {
+        if (query.staticAbilitiesInForce().controlledBy(game, state.controllerId, PlaneswalkTopTwoReplacementEffect.class)
+                .isEmpty()) {
             return false;
         }
 

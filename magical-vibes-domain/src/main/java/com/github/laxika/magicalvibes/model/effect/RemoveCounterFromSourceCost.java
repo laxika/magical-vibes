@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PaidWith;
 
 /**
  * Cost that removes {@code count} counters of {@code counterType} from the source permanent
@@ -30,5 +31,10 @@ public record RemoveCounterFromSourceCost(int count, CounterType counterType) im
     @Override
     public int sourceCountersRemoved() {
         return count;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

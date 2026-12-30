@@ -33,7 +33,6 @@ class WitherbloomCommandTest extends BaseCardTest {
 
         harness.castModalSorceryWithModes(player1, 0, 2, new int[]{0, 3}, List.of(player2.getId(), player2.getId()));
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
         harness.assertInHand(player1, forest.getName());
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(3);
         harness.assertLife(player1, 22);
@@ -101,7 +100,6 @@ class WitherbloomCommandTest extends BaseCardTest {
         harness.castModalSorceryWithModes(player1, 0, 2, new int[]{0, 3},
                 List.of(player1.getId(), player2.getId()));
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
@@ -113,7 +111,7 @@ class WitherbloomCommandTest extends BaseCardTest {
     @Test
     void cannotDeclineReturningAvailableLand() {
         var forest = new Forest();
-        harness.setGraveyard(player1, List.of(forest));
+        harness.setGraveyard(player1, List.of(forest, new Forest()));
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
         harness.setHand(player1, List.of(new WitherbloomCommand()));
         addMana();
@@ -122,9 +120,9 @@ class WitherbloomCommandTest extends BaseCardTest {
                 List.of(player2.getId(), player2.getId()));
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 18);
@@ -264,10 +262,6 @@ class WitherbloomCommandTest extends BaseCardTest {
         harness.castModalSorceryWithModes(player1, 0, 2, new int[]{0, 3},
                 List.of(player2.getId(), player2.getId()));
         harness.passBothPriorities();
-
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears).doesNotContain(forest);
         harness.assertLife(player1, 22);

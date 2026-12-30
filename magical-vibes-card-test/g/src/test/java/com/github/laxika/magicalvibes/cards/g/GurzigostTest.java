@@ -54,16 +54,12 @@ class GurzigostTest extends BaseCardTest {
     void upkeepPaymentCardsLeaveGraveyardAsOneEvent() {
         addCreatureReady(player1, new Gurzigost());
         addCreatureReady(player1, new AttunedHunter());
-        Card firstGraveyardCard = new Gurzigost();
-        Card secondGraveyardCard = new Gurzigost();
-        harness.setGraveyard(player1, List.of(firstGraveyardCard, secondGraveyardCard));
+        harness.setGraveyard(player1, List.of(new Gurzigost(), new Gurzigost()));
         harness.setLibrary(player1, List.of(new Gurzigost()));
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1,
-                List.of(firstGraveyardCard.getId(), secondGraveyardCard.getId()));
 
         assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Attuned Hunter")).hasSize(1);
     }

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.g.GaeasSkyfolk;
 import com.github.laxika.magicalvibes.cards.y.YavimayaCoast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -15,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({LifeDeath.class, GaeasSkyfolk.class, YavimayaCoast.class})
+@CardUsed({GrafdiggersCage.class, GrizzlyBears.class, LifeDeath.class, GaeasSkyfolk.class, YavimayaCoast.class})
 class LifeDeathTest extends BaseCardTest {
 
     @Test
@@ -155,6 +158,24 @@ class LifeDeathTest extends BaseCardTest {
                 .noneMatch(permanent -> permanent.getCard().getId().equals(other.getId()));
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card.getId().equals(other.getId()));
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("If the card can't enter the battlefield, you still lose life equal to its mana value (CR 101.3)")
+    void deathLosesLifeThoughTheCardCannotEnter() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new LifeDeath()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.setLife(player1, 20);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castAndResolveSorcery(player1, 0, 1, creature.getId());
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
         harness.assertLife(player1, 18);
     }
 }

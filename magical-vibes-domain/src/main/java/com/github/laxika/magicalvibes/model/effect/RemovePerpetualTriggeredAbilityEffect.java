@@ -30,7 +30,7 @@ public record RemovePerpetualTriggeredAbilityEffect(
     public RemovePerpetualTriggeredAbilityEffect {
         Objects.requireNonNull(triggeredAbilityTrigger, "triggeredAbilityTrigger");
         Objects.requireNonNull(triggeredAbilityType, "triggeredAbilityType");
-        if (cards != null && cards.declaresTarget()) {
+        if (cards != null && cards.namesTargets()) {
             throw new IllegalArgumentException("The card that loses the ability is no target: " + cards);
         }
         if (printed && cards == null) {

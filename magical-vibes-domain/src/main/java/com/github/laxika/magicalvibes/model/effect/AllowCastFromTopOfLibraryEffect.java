@@ -4,12 +4,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
@@ -186,13 +184,5 @@ public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boole
                 || card.getAdditionalTypes().stream().anyMatch(castableTypes::contains);
         boolean matchesColorless = castableColorless && gameData.colorsOf(card).isEmpty();
         return matchesType || matchesColorless;
-    }
-
-    public OptionalInt counterRemovalCost() {
-        if (additionalCosts.size() != 1
-                || !(additionalCosts.getFirst() instanceof RemoveCountersFromControlledCreaturesCastingCost cost)) {
-            return OptionalInt.empty();
-        }
-        return OptionalInt.of(cost.count());
     }
 }

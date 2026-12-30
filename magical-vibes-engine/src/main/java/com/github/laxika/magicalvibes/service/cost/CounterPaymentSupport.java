@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -39,7 +40,7 @@ import java.util.function.Predicate;
  * each permanent, however many of its counters the payment takes. The last time counter removed triggers vanishing's
  * sacrifice (CR 702.63a) and the last counter of a kind the payer removes from their permanent triggers its "when you
  * remove the last" ability. A stun counter an opponent's Fear of Sleep Paralysis keeps on a permanent can't pay
- * (CR 118.3, {@link GameQueryService#removableCounterCount}). Built with no counter action (a service test's registry),
+ * (CR 118.3, {@link CounterReplacements#removableCounterCount}). Built with no counter action (a service test's registry),
  * it puts no counter and removes them raising only the removal events.
  */
 @Component
@@ -70,11 +71,11 @@ public class CounterPaymentSupport {
 
     /** Whether counters of {@code counterType} could be put on {@code permanent} (CR 118.3). */
     public boolean canGet(GameData gameData, Permanent permanent, CounterType counterType) {
-        return !gameQueryService.cantHaveCounters(gameData, permanent)
+        return !gameQueryService.counterReplacements().cantHaveCounters(gameData, permanent)
                 && (counterType != CounterType.PLUS_ONE_PLUS_ONE
-                || !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent))
+                || !gameQueryService.counterReplacements().cantHavePlusOnePlusOneCounters(gameData, permanent))
                 && (counterType != CounterType.MINUS_ONE_MINUS_ONE
-                || !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent));
+                || !gameQueryService.counterReplacements().cantHaveMinusOneMinusOneCounters(gameData, permanent));
     }
 
     /**
@@ -162,13 +163,15 @@ public class CounterPaymentSupport {
 
     /** The kinds of counter on {@code permanent} that could be removed and that {@code allows} accepts. */
     public List<CounterType> removableKinds(GameData gameData, Permanent permanent, Predicate<CounterType> allows) {
-        return gameQueryService.removableCounterKinds(gameData, permanent, 1).stream().filter(allows).toList();
+        return gameQueryService.counterReplacements()
+                .removableCounterKinds(gameData, permanent, 1).stream().filter(allows).toList();
     }
 
     /** How many counters {@code allows} accepts could be removed from {@code permanent}. */
     public int removableCount(GameData gameData, Permanent permanent, Predicate<CounterType> allows) {
         return removableKinds(gameData, permanent, allows).stream()
-                .mapToInt(kind -> gameQueryService.removableCounterCount(gameData, permanent, kind))
+                .mapToInt(kind -> gameQueryService.counterReplacements()
+                        .removableCounterCount(gameData, permanent, kind))
                 .sum();
     }
 
@@ -185,7 +188,7 @@ public class CounterPaymentSupport {
         order.sort((a, b) -> Integer.compare(priority(a), priority(b)));
         List<CounterType> kinds = new ArrayList<>();
         for (CounterType kind : order) {
-            int left = gameQueryService.removableCounterCount(gameData, permanent, kind)
+            int left = gameQueryService.counterReplacements().removableCounterCount(gameData, permanent, kind)
                     - Collections.frequency(taken, kind);
             while (left-- > 0 && kinds.size() < count) {
                 kinds.add(kind);
@@ -227,7 +230,7 @@ public class CounterPaymentSupport {
             Permanent permanent = permanents.get(id);
             for (CounterType kind : new java.util.LinkedHashSet<>(kinds)) {
                 if (kind == CounterType.ANY || kind == CounterType.SILVER
-                        || gameQueryService.removableCounterCount(gameData, permanent, kind)
+                        || gameQueryService.counterReplacements().removableCounterCount(gameData, permanent, kind)
                         < Collections.frequency(kinds, kind)) {
                     throw new GameActionException(GameText.builder().text("Not enough counters on ")
                             .ref(FaceDownVisibility.ref(gameData, permanent)).build());
@@ -305,13 +308,10 @@ public class CounterPaymentSupport {
     }
 
     /**
-     * The kinds a spell's casting cost that removes counters of {@code counterType} may remove: any kind for
-     * {@code null}, -1/-1 and +1/+1 counters for {@link CounterType#ANY}, else that kind.
+     * The kinds a spell's casting cost that removes counters of {@code counterType} may remove: -1/-1 and
+     * +1/+1 counters for {@link CounterType#ANY}, else that kind.
      */
     public static Predicate<CounterType> castingCostKinds(CounterType counterType) {
-        if (counterType == null) {
-            return kind -> true;
-        }
         return counterType == CounterType.ANY
                 ? kind -> kind == CounterType.PLUS_ONE_PLUS_ONE || kind == CounterType.MINUS_ONE_MINUS_ONE
                 : kind -> kind == counterType;

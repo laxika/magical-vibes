@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /**
@@ -31,5 +34,11 @@ public record RemoveOneOrMoreCountersFromControlledPermanentsCost(CounterType co
     public static RemoveOneOrMoreCountersFromControlledPermanentsCost xFromOnePermanent(
             CounterType counterType, PermanentPredicate permanentPredicate) {
         return new RemoveOneOrMoreCountersFromControlledPermanentsCost(counterType, permanentPredicate, true, true);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.permanents(CostAction.REMOVE_COUNTERS, "Remove counters", PaidWith.OPEN, Takes.ANY)
+                .includingX(true);
     }
 }

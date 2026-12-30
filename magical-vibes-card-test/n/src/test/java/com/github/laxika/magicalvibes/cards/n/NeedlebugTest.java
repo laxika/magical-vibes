@@ -156,8 +156,8 @@ class NeedlebugTest extends BaseCardTest {
         Permanent artifactSource = new Permanent(new IronMyr());
         Permanent nonArtifactSource = new Permanent(new BrownOuphe());
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, needlebug, artifactSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, needlebug, nonArtifactSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, needlebug, artifactSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, needlebug, nonArtifactSource)).isFalse();
     }
 
     private Permanent addReadyPermanent(Player player, Card card, boolean attacking) {

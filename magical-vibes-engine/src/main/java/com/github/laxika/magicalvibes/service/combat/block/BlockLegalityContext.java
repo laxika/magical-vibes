@@ -49,13 +49,6 @@ public final class BlockLegalityContext {
     /** Controller-relative permissions that let matching tapped creatures block. */
     final List<TappedBlockPermission> tappedBlockPermissions;
 
-    /**
-     * Every attached permanent on the board, bucketed by the id of what it is attached to, so the
-     * per-creature aura lookups are a map read instead of a board scan. Creatures with nothing
-     * attached are absent rather than mapped to an empty list.
-     */
-    final Map<UUID, List<Permanent>> attachedByHostId;
-
     /** Union of card subtypes and effective basic land types on the defender battlefield. */
     final Set<CardSubtype> defenderCardSubtypes;
 
@@ -81,7 +74,6 @@ public final class BlockLegalityContext {
                          List<GlobalBlockRestriction> globalBlockRestrictions,
                          List<GlobalAttackOrBlockRestriction> globalAttackOrBlockRestrictions,
                          List<TappedBlockPermission> tappedBlockPermissions,
-                         Map<UUID, List<Permanent>> attachedByHostId,
                          Set<CardSubtype> defenderCardSubtypes,
                          Set<Keyword> ignoredLandwalkKeywords,
                          boolean allLandwalkIgnored) {
@@ -91,15 +83,9 @@ public final class BlockLegalityContext {
         this.globalBlockRestrictions = globalBlockRestrictions;
         this.globalAttackOrBlockRestrictions = globalAttackOrBlockRestrictions;
         this.tappedBlockPermissions = tappedBlockPermissions;
-        this.attachedByHostId = attachedByHostId;
         this.defenderCardSubtypes = defenderCardSubtypes;
         this.ignoredLandwalkKeywords = ignoredLandwalkKeywords;
         this.allLandwalkIgnored = allLandwalkIgnored;
-    }
-
-    /** The attached permanents on {@code host}, or an empty list when it has none. */
-    List<Permanent> attachedTo(Permanent host) {
-        return attachedByHostId.getOrDefault(host.getId(), List.of());
     }
 
     /**

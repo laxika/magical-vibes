@@ -8,13 +8,10 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantUnearthToTargetCreatureCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetGraveyardCardCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -79,31 +76,17 @@ public final class GraveyardTargetingSupport {
             return group.ofTargetPlayer() ? null : new Target(group.filter(), group.scope(), group.minTargets(),
                     group.maxTargets(), group.max() instanceof Fixed ? null : group.max(),
                     group.together() instanceof Together.TotalManaValueAtMost(DynamicAmount most) ? most : null,
-                    group.maxTotalPower(), group.singleGraveyard());
+                    group);
         }
         if (effect instanceof ExileGraveyardCardWithConditionalBonusEffect exile) {
             return new Target(exile.filter(), exile.graveyardScope(), 1, 1, null);
         }
-        if (effect instanceof CastCardEffect cast
-                && cast.cards() instanceof CardSubject.TargetCard castTarget
-                && castTarget.declaresTarget()) {
-            return new Target(castTarget.filter(), castTarget.scope(), 1, 1, null);
-        }
         if (effect instanceof GrantTargetGraveyardCardCastEffect grantCast) {
             return new Target(grantCast.filter(), grantCast.scope(), 1, 1, null);
-        }
-        if (effect instanceof GrantAbilityToGraveyardCardsEffect grant
-                && grant.cards() instanceof CardSubject.TargetCard grantTarget
-                && grantTarget.declaresTarget()) {
-            return new Target(grantTarget.filter(), grantTarget.scope(), 1, 1, null);
         }
         if (effect instanceof PerpetuallyGrantUnearthToTargetCreatureCardEffect) {
             return new Target(PerpetuallyGrantUnearthToTargetCreatureCardEffect.targetFilter(),
                     GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1, 1, null);
-        }
-        if (effect instanceof ReturnCardFromGraveyardEffect returnEffect && returnEffect.targetGraveyard()) {
-            return new Target(returnEffect.filter(), returnEffect.source(), returnEffect.upTo() ? 0 : 1, 1,
-                    returnEffect.dynamicMaxManaValue());
         }
         GraveyardSearchScope declaredScope = effect.targetSpec().graveyardScope().orElse(null);
         if (declaredScope != null) {
@@ -120,17 +103,16 @@ public final class GraveyardTargetingSupport {
      * @param maxTargets        how many it may target
      * @param dynamicMaxTargets how many it may target when that is counted as the ability goes on the stack, or
      *                          {@code null}
-     * @param maximumManaValue  the most mana value the one target, or several together, may have; {@code null} for no limit
-     * @param maximumPower      the most power they may have together; {@code null} for no limit
-     * @param singleGraveyard   whether all of them come from one graveyard
+     * @param maximumManaValue  the most mana value they may have together; {@code null} for no limit
+     * @param group             the subject that names them, or {@code null} when the effect declares them itself
      */
     public record Target(CardPredicate filter, GraveyardSearchScope scope, int minTargets, int maxTargets,
-                         DynamicAmount dynamicMaxTargets, DynamicAmount maximumManaValue, Integer maximumPower,
-                         boolean singleGraveyard) {
+                         DynamicAmount dynamicMaxTargets, DynamicAmount maximumManaValue,
+                         CardSubject.TargetGraveyardCards group) {
 
         private Target(CardPredicate filter, GraveyardSearchScope scope, int minTargets, int maxTargets,
                        DynamicAmount maximumManaValue) {
-            this(filter, scope, minTargets, maxTargets, null, maximumManaValue, null, false);
+            this(filter, scope, minTargets, maxTargets, null, maximumManaValue, null);
         }
     }
 }

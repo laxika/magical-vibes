@@ -34,10 +34,10 @@ class CrownOfAweTest extends BaseCardTest {
 
         Permanent crown = findPermanent(player1, "Crown of Awe");
         assertThat(crown.getAttachedTo()).isEqualTo(warrior.getId());
-        assertThat(gqs.hasProtectionFrom(gd, warrior, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, warrior, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, warrior, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, warrior, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -57,10 +57,10 @@ class CrownOfAweTest extends BaseCardTest {
         harness.assertInHand(player1, "Elvish Warrior");
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, human, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, human, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, human, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, human, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -73,10 +73,10 @@ class CrownOfAweTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent lateElf = harness.enterBattlefieldAndReturn(player2, new WirewoodElf());
 
-        assertThat(gqs.hasProtectionFrom(gd, warrior, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, warrior, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, lateElf, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, lateElf, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, warrior, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, warrior, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, lateElf, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, lateElf, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -85,9 +85,9 @@ class CrownOfAweTest extends BaseCardTest {
         Permanent warrior = addCreatureReady(player1, new ElvishWarrior());
         attachCrown(warrior);
 
-        assertThat(gqs.hasProtectionFrom(gd, warrior, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, warrior, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, warrior, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, warrior, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, warrior, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, warrior, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -99,18 +99,18 @@ class CrownOfAweTest extends BaseCardTest {
         Permanent bird = addCreatureReady(player2, new ScreechingBuzzard());
         Permanent crown = attachCrown(warrior);
 
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.RED)).isFalse();
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(crown), null, null);
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, warrior, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, warrior, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, human, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, bird, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, warrior, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, warrior, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, human, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bird, CardColor.RED)).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(crown);
     }
 
@@ -123,17 +123,17 @@ class CrownOfAweTest extends BaseCardTest {
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(crown), null, null);
         harness.passBothPriorities();
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.RED)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, warrior, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, warrior, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, otherElf, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, warrior, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, warrior, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherElf, CardColor.RED)).isFalse();
     }
 
     private Permanent attachCrown(Permanent host) {

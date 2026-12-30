@@ -78,8 +78,7 @@ public class PermanentSacrificePaymentSupport {
      * abilities; for a resolving effect's cost it is the payer's permanents its controller's effects could make them
      * sacrifice (Sigarda, Host of Herons), the filter judged from the resolving entry (CR 608.2d, 701.21a).
      *
-     * <p>A permanent already chosen for another of an activation's costs is still among them;
-     * {@code ActivationCosts.requireDistinctSacrifices} refuses it as the costs are checked.
+     * <p>A permanent another cost of the same payment takes ({@link CostContext#taken}) isn't among them.
      */
     public List<Permanent> candidates(CostContext context, PermanentPredicate filter, boolean excludeSource) {
         GameData gameData = context.gameData();
@@ -92,6 +91,7 @@ public class PermanentSacrificePaymentSupport {
         }
         UUID sourceId = context.sourcePermanentId();
         return battlefield.stream()
+                .filter(permanent -> !context.taken().contains(permanent.getId()))
                 .filter(permanent -> !excludeSource || sourceId == null || !permanent.getId().equals(sourceId))
                 .filter(permanent -> filter == null || matches(context, permanent, filter))
                 .filter(permanent -> context.purpose() == CostPurpose.SPECIAL_ACTION

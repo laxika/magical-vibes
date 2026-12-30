@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BorealGriffin;
 import com.github.laxika.magicalvibes.cards.b.BalduvianRage;
 import com.github.laxika.magicalvibes.cards.r.RiteOfFlame;
 import com.github.laxika.magicalvibes.cards.r.RonomHulk;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -26,7 +27,8 @@ class MartyrOfAshesTest extends BaseCardTest {
     void revealsRedCardsAndDamagesNonFlyers() {
         RiteOfFlame firstRedCard = new RiteOfFlame();
         BalduvianRage secondRedCard = new BalduvianRage();
-        harness.setHand(player1, List.of(firstRedCard, secondRedCard));
+        Card spareCard = new RiteOfFlame();
+        harness.setHand(player1, List.of(firstRedCard, secondRedCard, spareCard));
         Permanent martyr = addCreatureReady(player1, new MartyrOfAshes());
         Permanent ownNonFlyer = addCreatureReady(player1, new RonomHulk());
         Permanent opposingNonFlyer = addCreatureReady(player2, new RonomHulk());
@@ -38,7 +40,8 @@ class MartyrOfAshesTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(firstRedCard.getId(), secondRedCard.getId());
+        assertThat(choice.validCardIds())
+                .containsExactly(firstRedCard.getId(), secondRedCard.getId(), spareCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstRedCard.getId(), secondRedCard.getId()));
         harness.passBothPriorities();
@@ -48,7 +51,7 @@ class MartyrOfAshesTest extends BaseCardTest {
         assertThat(opposingFlyer.getMarkedDamage()).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(martyr);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(martyr.getCard());
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstRedCard, secondRedCard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstRedCard, secondRedCard, spareCard);
     }
 
     @Test
@@ -72,7 +75,8 @@ class MartyrOfAshesTest extends BaseCardTest {
     void onlyRedCardsCanBeSelectedForRevealCost() {
         RiteOfFlame redCard = new RiteOfFlame();
         BorealGriffin nonRedCard = new BorealGriffin();
-        harness.setHand(player1, List.of(redCard, nonRedCard));
+        Card spareCard = new RiteOfFlame();
+        harness.setHand(player1, List.of(redCard, spareCard, nonRedCard));
         Permanent martyr = addCreatureReady(player1, new MartyrOfAshes());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -81,7 +85,7 @@ class MartyrOfAshesTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(redCard.getId());
+        assertThat(choice.validCardIds()).containsExactly(redCard.getId(), spareCard.getId());
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(nonRedCard.getId())))
                 .isInstanceOf(IllegalStateException.class)
@@ -94,7 +98,7 @@ class MartyrOfAshesTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(martyr);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(martyr.getCard());
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(redCard, nonRedCard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(redCard, spareCard, nonRedCard);
     }
 
     @Test
@@ -121,7 +125,8 @@ class MartyrOfAshesTest extends BaseCardTest {
     void requiresExactlyXDistinctCards() {
         RiteOfFlame first = new RiteOfFlame();
         BalduvianRage second = new BalduvianRage();
-        harness.setHand(player1, List.of(first, second));
+        Card spareCard = new RiteOfFlame();
+        harness.setHand(player1, List.of(first, second, spareCard));
         Permanent martyr = harness.addToBattlefieldAndReturn(player1, new MartyrOfAshes());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -139,7 +144,7 @@ class MartyrOfAshesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Martyr of Ashes");
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, second);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, second, spareCard);
     }
 
     @Test
@@ -157,7 +162,6 @@ class MartyrOfAshesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 1, null);
-        harness.handleMultipleCardsChosen(player1, List.of(redCard.getId()));
 
         harness.assertNotOnBattlefield(player1, "Martyr of Ashes");
         harness.assertInGraveyard(player1, "Martyr of Ashes");

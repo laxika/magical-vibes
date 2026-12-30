@@ -45,9 +45,9 @@ public class DoubleSelfPowerToughnessEffectHandler implements NormalEffectHandle
 
         gameData.addPowerToughnessBoost(entry, self.getId(),
 
-                MaroGoneNutsSupport.doublingIncrease(gameData, effect, currentPower),
+                MaroGoneNutsSupport.doublingIncrease(gameQueryService, gameData, effect, currentPower),
 
-                MaroGoneNutsSupport.doublingIncrease(gameData, effect, currentToughness));
+                MaroGoneNutsSupport.doublingIncrease(gameQueryService, gameData, effect, currentToughness));
 
         
         gameLogService.append(gameData, GameLog.builder().card(self.getCard()).text("'s power and toughness are doubled (+" + currentPower + "/+" + currentToughness + ").").build());

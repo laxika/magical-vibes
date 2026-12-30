@@ -6,10 +6,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -30,12 +30,10 @@ public class DeathpactAngel extends Card {
                 "{3}{W}{B}{B}",
                 List.of(
                         new SacrificeSelfCost(),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardNamedPredicate(NAME))
-                                .mandatory(true)
-                                .build()
-                ),
+                        PutCardsOntoBattlefieldEffect.fromYourGraveyard(
+                                new Fixed(1),
+                                new CardNamedPredicate(NAME),
+                                "a card named Deathpact Angel")),
                 "{3}{W}{B}{B}, {T}, Sacrifice this token: Return a card named " + NAME
                         + " from your graveyard to the battlefield."
         );

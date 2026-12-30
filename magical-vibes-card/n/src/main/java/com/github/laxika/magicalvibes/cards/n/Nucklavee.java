@@ -4,9 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -21,19 +20,15 @@ import java.util.List;
 public class Nucklavee extends Card {
 
     public Nucklavee() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardAllOfPredicate(List.of(
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(PutCardsIntoHandEffect.targetFromYourGraveyard(
+                new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.SORCERY),
-                        new CardColorPredicate(CardColor.RED))))
-                .targetGraveyard(true)
-                .build(), "Return a red sorcery card from your graveyard to your hand?"));
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardAllOfPredicate(List.of(
+                        new CardColorPredicate(CardColor.RED)))),
+                                "Return a red sorcery card from your graveyard to your hand?"));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(PutCardsIntoHandEffect.targetFromYourGraveyard(
+                new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT),
-                        new CardColorPredicate(CardColor.BLUE))))
-                .targetGraveyard(true)
-                .build(), "Return a blue instant card from your graveyard to your hand?"));
+                        new CardColorPredicate(CardColor.BLUE)))),
+                                "Return a blue instant card from your graveyard to your hand?"));
     }
 }

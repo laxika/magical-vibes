@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 /**
  * "[Enchanted / equipped creature] has protection from [colours]" (Sword of War and Peace, Ward of Lights, Pledge of
  * Loyalty, Commander's Plate): the colours judged for the Aura or Equipment, its controller's permanents and
- * commanders included ({@code GameQueryService.protectionColorsForStaticEvaluation}). A permanent's own fixed or
+ * commanders included ({@code ProtectionRules.protectionColorsForStaticEvaluation}). A permanent's own fixed or
  * chosen-colour protection ({@code null} subject) is seeded by the layer system and stays its own while it is attached
  * (a bestowed or reconfigured creature's printed protection is not its host's, CR 702.16a); its own board-reading
  * protection is {@link ProtectionFromColorsSelfEffectHandler}'s.
@@ -32,7 +32,7 @@ public class ProtectionFromColorsEffectHandler implements StaticEffectHandlerBea
     public void apply(StaticEffectContext context, CardEffect effect, StaticBonusAccumulator accumulator) {
         var protection = (ProtectionFromColorsEffect) effect;
         if (protection.subject() != null && support.namesBeyondSource(context, protection.subject(), null)) {
-            accumulator.addProtectionColors(gameQueryService.protectionColorsForStaticEvaluation(
+            accumulator.addProtectionColors(gameQueryService.protectionRules().protectionColorsForStaticEvaluation(
                     context.gameData(), protection, context.source(), context.sourceControllerId()));
         }
     }

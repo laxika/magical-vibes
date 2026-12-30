@@ -55,7 +55,7 @@ public class RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler
         GameData gameData = context.gameData();
         List<UUID> permanents = new ArrayList<>();
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(context.payerId(), List.of())) {
-            if (gameQueryService.removableCounterCount(gameData, permanent, CounterType.TIME) > 0
+            if (gameQueryService.counterReplacements().removableCounterCount(gameData, permanent, CounterType.TIME) > 0
                     && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 permanents.add(permanent.getId());
             }
@@ -69,6 +69,31 @@ public class RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler
             }
         }
         return new CostObjects(permanents, List.of(), List.of(), suspended);
+    }
+
+    @Override
+    public Optional<CostQuestion> question(CostContext context,
+                                           RemoveTimeCounterFromPermanentOrSuspendedCardCost cost, int xValue) {
+        return Optional.of(CostQuestion.exactly(1, candidates(context, cost, xValue),
+                "a permanent you control or a suspended card you own", "to remove a time counter from"));
+    }
+
+    @Override
+    public List<Card> mixedCandidates(CostContext context, RemoveTimeCounterFromPermanentOrSuspendedCardCost cost) {
+        CostObjects candidates = candidates(context, cost, 0);
+        List<Card> cards = new ArrayList<>();
+        for (UUID permanentId : candidates.permanentIds()) {
+            cards.add(gameQueryService.findPermanentById(context.gameData(), permanentId).getCard());
+        }
+        cards.addAll(candidates.exiledCards());
+        return cards;
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, RemoveTimeCounterFromPermanentOrSuspendedCardCost cost,
+                                        int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty() : Optional.of(GameText.plain(
+                "No permanent you control or suspended card you own has a time counter to remove"));
     }
 
     @Override
@@ -96,10 +121,10 @@ public class RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler
             Permanent permanent = gameQueryService.findPermanentById(context.gameData(),
                     objects.permanentIds().getFirst());
             support.remove(context, List.of(new CounterPaymentSupport.Removal(permanent, List.of(CounterType.TIME))));
-            return new PaidCost(List.of(), objects.permanentIds(), 1);
+            return new PaidCost(List.of(), objects.permanentIds(), null);
         }
         Card card = objects.exiledCards().getFirst();
         exiledCardEffectHandler.removeTimeCounter(context.gameData(), card.getId());
-        return new PaidCost(List.of(card), List.of(), 1);
+        return PaidCost.ofCards(List.of(card));
     }
 }

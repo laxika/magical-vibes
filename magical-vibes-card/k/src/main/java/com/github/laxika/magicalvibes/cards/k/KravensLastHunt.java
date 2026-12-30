@@ -3,12 +3,10 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.GreatestPowerAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -19,7 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
-
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 
 @CardRegistration(set = "SPM", collectorNumber = "105")
 @CardRegistration(set = "SPM", collectorNumber = "226")
@@ -35,10 +33,7 @@ public class KravensLastHunt extends Card {
         target(TargetFilters.creatureYouControl())
                 .addTrigger(Triggers.chapter(2), BoostEffect.target(2, 2));
 
-        addTrigger(Triggers.chapter(3), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .targetGraveyard(true)
-                .build());
+        addTrigger(Triggers.chapter(3), PutCardsIntoHandEffect.targetFromYourGraveyard(new CardTypePredicate(
+                CardType.CREATURE)));
     }
 }

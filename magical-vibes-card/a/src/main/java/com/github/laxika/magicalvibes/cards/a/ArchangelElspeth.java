@@ -7,15 +7,14 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
@@ -62,16 +61,10 @@ public class ArchangelElspeth extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -6,
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardAllOfPredicate(List.of(
-                                new CardIsPermanentPredicate(),
-                                new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
-                                new CardMaxManaValuePredicate(3)
-                        )))
-                        .returnAll(true)
-                        .chooseAuraAttachment(true)
-                        .build()),
+                List.of(PutCardsOntoBattlefieldEffect.allFromYourGraveyard(new CardAllOfPredicate(List.of(
+                        new CardIsPermanentPredicate(),
+                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
+                        new CardMaxManaValuePredicate(3))))),
                 "−6: Return all nonland permanent cards with mana value 3 or less from your graveyard to the battlefield."
         ));
     }

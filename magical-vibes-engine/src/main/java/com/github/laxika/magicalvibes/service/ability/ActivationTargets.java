@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -231,6 +232,26 @@ public class ActivationTargets {
     }
 
     /**
+     * {@code request} with the one target it names for {@code ability} among its target cards, where an ability has the
+     * cards of its target groups in graveyards, one card or several. An ability that targets nothing but them has every
+     * target there, and none named is none of them.
+     */
+    ActivationRequest targetingCards(GameData gameData, ActivatedAbility ability, ActivationRequest request) {
+        if (!AbilityStackEntryFactory.hasGraveyardTargetGroups(ability)) {
+            return request;
+        }
+        UUID targetId = request.targetId();
+        boolean onlyCards = ability.getTargetFilter() == null && ability.getMultiTargetFilters().isEmpty()
+                && ability.getEffects().stream().allMatch(effect -> effect.targetSpec().declaredTarget() == null);
+        if (!onlyCards && (targetId == null || gameQueryService.findGraveyardOwnerById(gameData, targetId) == null)) {
+            return request;
+        }
+        ActivationRequest.Builder cards = request.toBuilder().targetZone(Zone.GRAVEYARD);
+        return (targetId == null || !request.targetIds().isEmpty() ? cards
+                : cards.targetId(null).targetIds(List.of(targetId))).build();
+    }
+
+    /**
      * Checks the targets a permanent's ability announces before any cost is paid (CR 601.2c via 602.2b): an Equipment
      * can't equip itself, cards in graveyards (exactly X when it says so), X targets, a group of targets, or its one target.
      *
@@ -262,13 +283,15 @@ public class ActivationTargets {
         boolean usesTargetCardGroups = activationEffects.stream()
                 .anyMatch(effect -> effect instanceof TargetCardGroupEffect groupedEffect
                         && !groupedEffect.targetGroups().isEmpty());
+        // What a cost will set as it is paid isn't known yet (CR 602.2b); validateTargetWithCostX judges by it.
+        Integer knownX = EffectResolution.costSetsX(ability.getEffects()) ? null : (Integer) xValue;
         boolean namesTargetIds = targetIds != null && !targetIds.isEmpty();
         if (targetsGraveyard && ability.isExactXTargets() && (targetIds == null ? 0 : targetIds.size()) != xValue) {
             return Optional.of(GameText.plain("Ability requires exactly X graveyard targets"));
         }
         if (targetsGraveyard && !usesTargetCardGroups && (ability.isMultiTarget() || namesTargetIds)) {
             return targetLegalityService.checkMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
-                    targetIds != null ? targetIds : List.of(), card.getId(), xValue,
+                    targetIds != null ? targetIds : List.of(), card.getId(), knownX,
                     ability.getMultiTargetConstraint(), ability.getGainLink());
         }
         if (ability.isExactXTargets()) {
@@ -286,7 +309,7 @@ public class ActivationTargets {
         }
         if (targetZone == Zone.GRAVEYARD && namesTargetIds) {
             return targetLegalityService.checkMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
-                    targetIds, card.getId(), xValue, ability.getGainLink());
+                    targetIds, card.getId(), knownX, ability.getGainLink());
         }
         if (targetsGraveyard && targetId == null && ability.getMaxTargets() > 1) {
             // "Up to N target cards in graveyards" announced with no card: the ability's own target count says
@@ -296,21 +319,25 @@ public class ActivationTargets {
         }
         if (targetsGraveyard && targetId == null) {
             return targetLegalityService.checkMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
-                    List.of(), card.getId(), xValue, ability.getGainLink());
+                    List.of(), card.getId(), knownX, ability.getGainLink());
         }
         return targetLegalityService.checkActivatedAbilityTargeting(gameData, playerId, ability, activationEffects,
                 targetId, targetZone, card, xValue);
     }
 
     /**
-     * Checks the target of a permanent's ability again with the X that the objects chosen for its costs give it, before
+     * Checks the targets of a permanent's ability again with the X that the objects chosen for its costs give it, before
      * any of them is paid.
      */
     public void validateTargetWithCostX(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability,
                                         List<CardEffect> activationEffects, UUID targetId, Zone targetZone,
-                                        int xValue) {
+                                        List<UUID> targetIds, int xValue) {
         GameActionException.throwIfPresent(PaymentTaps.check(gameData, playerId,
-                () -> targetLegalityService.checkActivatedAbilityTargetingAfterCostSelection(gameData, playerId, ability,
+                () -> AbilityStackEntryFactory.hasGraveyardTargetGroups(ability) && targetZone == Zone.GRAVEYARD
+                        ? targetLegalityService.checkMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
+                        targetIds == null ? List.of() : targetIds, permanent.getCard().getId(), xValue,
+                        ability.getGainLink())
+                        : targetLegalityService.checkActivatedAbilityTargeting(gameData, playerId, ability,
                         activationEffects, targetId, targetZone, permanent.getCard(), xValue)));
     }
 

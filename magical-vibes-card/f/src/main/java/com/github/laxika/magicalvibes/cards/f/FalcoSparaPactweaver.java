@@ -4,11 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardOfOwnLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost;
 
 import java.util.List;
 import java.util.Set;
@@ -22,6 +22,6 @@ public class FalcoSparaPactweaver extends Card {
         addStaticEffect(new AllowCastFromTopOfLibraryEffect(
                 Set.of(CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.INSTANT,
                         CardType.SORCERY, CardType.PLANESWALKER, CardType.BATTLE, CardType.KINDRED),
-                List.of(RemoveCountersFromControlledCreaturesCastingCost.anyKind(1))));
+                List.of(RemoveCounterFromControlledPermanentCost.fromAmongCreatures(1))));
     }
 }

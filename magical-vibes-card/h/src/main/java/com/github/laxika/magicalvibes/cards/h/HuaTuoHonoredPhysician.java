@@ -5,8 +5,9 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -22,11 +23,9 @@ public class HuaTuoHonoredPhysician extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .targetGraveyard(true)
-                        .build()),
+                List.of(PutCardsIntoLibraryEffect.onTop(Subjects.targetCard(
+                        new CardTypePredicate(CardType.CREATURE),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))),
                 "{T}: Put target creature card from your graveyard on top of your library. "
                         + "Activate only during your turn, before attackers are declared.",
                 ActivationTimingRestriction.ONLY_BEFORE_ATTACKERS_DECLARED

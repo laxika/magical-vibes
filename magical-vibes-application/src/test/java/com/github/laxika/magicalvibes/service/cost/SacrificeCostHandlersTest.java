@@ -141,7 +141,7 @@ class SacrificeCostHandlersTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("Several permanents are one sacrifice: one event, each logged, the X their number")
+        @DisplayName("Several permanents are one sacrifice: one event, each logged; an activation has read its X before")
         void severalPermanentsAreOneSacrifice() {
             Permanent source = harness.addToBattlefieldAndReturn(player1, new Forest());
             Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -154,7 +154,7 @@ class SacrificeCostHandlersTest extends BaseCardTest {
                     CostObjects.permanents(List.of(bears.getId(), giant.getId())));
 
             assertThat(paid.permanentIds()).containsExactly(bears.getId(), giant.getId());
-            assertThat(paid.xValue()).isEqualTo(2);
+            assertThat(paid.xValue()).isNull();
             harness.assertInGraveyard(player1, "Grizzly Bears");
             harness.assertInGraveyard(player1, "Hill Giant");
             assertThat(log()).contains(player1.getUsername() + " sacrifices Grizzly Bears.",

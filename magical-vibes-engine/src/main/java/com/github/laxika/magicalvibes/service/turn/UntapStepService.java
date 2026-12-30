@@ -3,16 +3,12 @@ package com.github.laxika.magicalvibes.service.turn;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
-import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapWithCounterEffect;
 import com.github.laxika.magicalvibes.model.effect.MatchingPermanentsDoesntUntapEffect;
@@ -20,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.MayNotUntapDuringUntapStepEff
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
-import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
@@ -32,13 +27,11 @@ import com.github.laxika.magicalvibes.model.effect.UntapAllPermanentsYouControlD
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
-import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.effect.UntapPreventionSupport;
-import com.github.laxika.magicalvibes.service.effect.ConditionContext;
-import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -68,7 +61,6 @@ public class UntapStepService {
 
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final ConditionEvaluationService conditionEvaluationService;
     private final GameLogService gameLogService;
     private final TapUntapSupport tapUntapSupport;
     private final PhasingService phasingService;
@@ -227,7 +219,7 @@ public class UntapStepService {
                 // An attached() DoesntUntapEffect on an Aura or Equipment keeps the host tapped.
                 boolean hasAttachedDoesntUntap = hasAttachedDoesntUntap(gameData, p);
                 boolean hasSelfDoesntUntap = untapPreventionSupport.hasActiveSelfDoesntUntap(gameData, p);
-                boolean hasMayNotUntap = p.isTapped() && gameQueryService.hasActiveStaticEffect(
+                boolean hasMayNotUntap = p.isTapped() && staticAbilities().has(
                         gameData, p, MayNotUntapDuringUntapStepEffect.class);
                 boolean hasUntapLock = untapPreventionSupport.hasSourceLinkedUntapLock(gameData, p);
                 boolean skipsNextUntap = !gameData.nextUntapStepSkips(p.getId(), activePlayerId).isEmpty();
@@ -318,6 +310,10 @@ public class UntapStepService {
         gameData.untapStepUntappedPermanentCount = 0;
     }
 
+    private StaticAbilitiesInForce staticAbilities() {
+        return gameQueryService.staticAbilitiesInForce();
+    }
+
     /**
      * Whether the active player skips their untap step by a static ability: an active static
      * {@link SkipDrawStepEffect} of {@link SkipStepOrPhaseKind#UNTAP_STEP} names them (none of a face-down or
@@ -327,20 +323,9 @@ public class UntapStepService {
      */
     public boolean playersSkipUntapStepApplies(GameData gameData) {
         UUID activePlayerId = gameData.activePlayerId;
-        if (gameData.planechase != null) {
-            for (PlanarObject plane : gameData.planechase.faceUp) {
-                for (CardEffect effect : plane.getCard().getStaticEffects()) {
-                    if (effect instanceof SkipDrawStepEffect skip && skip.kind() == SkipStepOrPhaseKind.UNTAP_STEP
-                            && SubjectResolutionService.namesPlayer(null, gameData.planechase.controllerId,
-                            activePlayerId, skip.players())) {
-                        return true;
-                    }
-                }
-            }
-        }
-        for (var active : gameQueryService.activeStaticEffects(gameData, SkipDrawStepEffect.class)) {
+        for (var active : staticAbilities().all(gameData, SkipDrawStepEffect.class)) {
             if (active.effect().kind() == SkipStepOrPhaseKind.UNTAP_STEP && SubjectResolutionService.namesPlayer(
-                    gameData, active.source(), active.controllerId(), activePlayerId, active.effect().players())) {
+                    gameData, active.permanent(), active.controllerId(), activePlayerId, active.effect().players())) {
                 return true;
             }
         }
@@ -377,8 +362,8 @@ public class UntapStepService {
      * tapped, the choice would have no observable effect and is skipped.
      */
     public boolean storageMatrixRestrictionApplies(GameData gameData, UUID activePlayerId) {
-        boolean untappedMatrixPresent = gameData.anyPermanentMatches(p -> !p.isTapped()
-                && gameQueryService.hasActiveStaticEffect(gameData, p, StorageMatrixEffect.class));
+        boolean untappedMatrixPresent = staticAbilities().all(gameData, StorageMatrixEffect.class).stream()
+                .anyMatch(active -> active.permanent() != null && !active.permanent().isTapped());
         if (!untappedMatrixPresent) {
             return false;
         }
@@ -399,31 +384,14 @@ public class UntapStepService {
 
     /** All binding untap caps, retaining the strictest cap for each affected-permanent filter. */
     public List<StaticOrbEffect> bindingUntapRestrictions(GameData gameData, UUID activePlayerId) {
-        List<StaticOrbEffect> active = new ArrayList<>();
-        gameData.forEachPermanent((controllerId, p) -> {
-            if (p.isFaceDown()) {
-                return;
-            }
-            for (CardEffect e : gameQueryService.asTextChanged(gameData, p, p.getCard().getStaticEffects())) {
-                if (e instanceof StaticOrbEffect orb
-                        && !gameQueryService.hasLostPrintedAbilities(gameData, p)
-                        && appliesToUntapStep(orb, activePlayerId, controllerId)
-                        && (!orb.requiresUntappedSource() || !p.isTapped())) {
-                    active.add(orb);
-                }
-            }
-        });
-        for (Emblem emblem : gameData.emblems) {
-            for (CardEffect e : emblem.staticEffects()) {
-                if (e instanceof StaticOrbEffect orb
-                        && !orb.requiresUntappedSource()
-                        && appliesToUntapStep(orb, activePlayerId, emblem.controllerId())) {
-                    active.add(orb);
-                }
-            }
-        }
+        List<StaticOrbEffect> restrictions = staticAbilities().all(gameData, StaticOrbEffect.class).stream()
+                .filter(active -> appliesToUntapStep(active.effect(), activePlayerId, active.controllerId())
+                        && (!active.effect().requiresUntappedSource()
+                        || active.permanent() != null && !active.permanent().isTapped()))
+                .map(StaticAbilitiesInForce.InForce::effect)
+                .toList();
         var byFilter = new java.util.LinkedHashMap<PermanentPredicate, StaticOrbEffect>();
-        for (StaticOrbEffect effect : active) {
+        for (StaticOrbEffect effect : restrictions) {
             byFilter.merge(effect.filter(), effect, (first, second) ->
                     first.maxUntap() <= second.maxUntap() ? first : second);
         }
@@ -500,54 +468,18 @@ public class UntapStepService {
     }
 
     private boolean replaceUntap(GameData gameData, Permanent permanent, UUID permanentControllerId) {
-        final boolean[] replaced = {false};
-        gameData.forEachBattlefield((sourceControllerId, battlefield) -> {
-            if (replaced[0]) {
-                return;
-            }
-            for (Permanent source : battlefield) {
-                if (source.isFaceDown() || LayerSystemService.currentCard(gameData, source).getStaticEffects().stream()
-                        .noneMatch(UntapStepReplacementEffect.class::isInstance)
-                        || gameQueryService.hasLostAllAbilities(gameData, source)) {
-                    continue;
-                }
-                if (applyUntapReplacement(gameData, permanent, permanentControllerId,
-                        source.getCard(), sourceControllerId)) {
-                    replaced[0] = true;
-                    return;
-                }
-            }
-        });
-        if (!replaced[0] && gameData.planechase != null) {
-            UUID sourceControllerId = gameData.planechase.controllerId;
-            for (PlanarObject source : gameData.planechase.faceUp) {
-                if (applyUntapReplacement(gameData, permanent, permanentControllerId,
-                        source.getCard(), sourceControllerId)) {
-                    replaced[0] = true;
-                    break;
-                }
-            }
-        }
-        return replaced[0];
-    }
-
-    private boolean applyUntapReplacement(GameData gameData, Permanent permanent,
-                                          UUID permanentControllerId, Card sourceCard,
-                                          UUID sourceControllerId) {
-        for (CardEffect effect : sourceCard.getStaticEffects()) {
-            if (!(effect instanceof UntapStepReplacementEffect replacement)) {
-                continue;
-            }
+        for (var active : staticAbilities().all(gameData, UntapStepReplacementEffect.class)) {
+            UntapStepReplacementEffect replacement = active.effect();
             if (replacement.sourceControllerOnly()
-                    && !Objects.equals(sourceControllerId, permanentControllerId)) {
+                    && !Objects.equals(active.controllerId(), permanentControllerId)) {
                 continue;
             }
             PermanentPredicate filter = replacement.filter();
             if (filter != null && !predicateEvaluationService.matchesPermanentPredicate(
                     permanent, filter,
                     FilterContext.of(gameData)
-                            .withSourceCardId(sourceCard.getId())
-                            .withSourceControllerId(sourceControllerId))) {
+                            .withSourceCardId(active.cardId())
+                            .withSourceControllerId(active.controllerId()))) {
                 continue;
             }
             if (!replacement.removesCounters()) {
@@ -583,32 +515,19 @@ public class UntapStepService {
      * depletion lands).
      */
     private boolean counterLockPreventsUntap(GameData gameData, Permanent permanent) {
-        // A creature that has lost all abilities (Darksteel Mutation) loses its own printed and granted
-        // "doesn't untap" locks too; a face-down permanent has no abilities at all. An aura-granted lock
-        // comes from the aura, which is unaffected.
-        boolean ownLockApplies = !permanent.isFaceDown()
-                && (!gameQueryService.hasLostAllAbilities(gameData, permanent)
-                && hasActiveCounterLock(gameData, permanent, permanent.getCard().getStaticEffects(), permanent)
-                // Granted, not printed: Mindbender Spores gives the creature it blocks
-                // "doesn't untap during your untap step if it has a fungus counter on it".
-                || hasActiveCounterLock(gameData, permanent,
-                        gameQueryService.getGrantedEffects(gameData, permanent), permanent));
-        return ownLockApplies || gameData.anyPermanentMatches(source -> source.isAttached()
-                        && source.getAttachedTo().equals(permanent.getId())
-                        && (hasActiveCounterLock(gameData, source, source.getCard().getStaticEffects(), permanent)
-                        || hasActiveCounterLock(gameData, source,
-                                gameQueryService.getGrantedEffects(gameData, source), permanent)));
+        // A lock of an Aura comes from the Aura, so the permanent losing its own abilities doesn't end it.
+        return staticAbilities().of(gameData, permanent, DoesntUntapWithCounterEffect.class).stream()
+                .anyMatch(lock -> counterLockHolds(gameData, permanent, lock, permanent))
+                || staticAbilities().attachedTo(gameData, permanent, DoesntUntapWithCounterEffect.class).stream()
+                .anyMatch(attached -> counterLockHolds(gameData, attached.permanent(), attached.effect(), permanent));
     }
 
-    /** Whether one of {@code source}'s counter locks names {@code permanent} and its counter bearer has the counter. */
-    private boolean hasActiveCounterLock(GameData gameData, Permanent source, List<CardEffect> effects,
-                                         Permanent permanent) {
-        return effects.stream()
-                .anyMatch(e -> e instanceof DoesntUntapWithCounterEffect lock
-                        && namesOwnOrHost(source, lock.subject(), permanent)
-                        && subjectResolutionService.permanents(gameData, source, lock.counterBearer())
-                                .stream()
-                                .anyMatch(bearer -> bearer.getCounterCount(lock.counterType()) > 0));
+    /** Whether {@code source}'s {@code lock} names {@code permanent} and its counter bearer has the counter. */
+    private boolean counterLockHolds(GameData gameData, Permanent source, DoesntUntapWithCounterEffect lock,
+                                     Permanent permanent) {
+        return namesOwnOrHost(source, lock.subject(), permanent)
+                && subjectResolutionService.permanents(gameData, source, lock.counterBearer()).stream()
+                .anyMatch(bearer -> bearer.getCounterCount(lock.counterType()) > 0);
     }
 
     /**
@@ -630,14 +549,11 @@ public class UntapStepService {
     }
 
     private boolean matchingStaticPreventsUntap(GameData gameData, Permanent permanent) {
-        return gameQueryService.withQueryScope(gameData, () -> gameData.anyPermanentMatches(source -> !source.isFaceDown()
-                && !gameQueryService.hasLostAllAbilities(gameData, source)
-                && gameQueryService.asTextChanged(gameData, source, source.getCard().getStaticEffects()).stream()
-                .anyMatch(e -> e instanceof MatchingPermanentsDoesntUntapEffect lock
-                        // Source-relative filters (An-Zerrin Ruins' chosen creature type) need the
-                        // locking permanent as the filter's source, not just the game state.
-                        && predicateEvaluationService.matchesPermanentPredicate(permanent, lock.filter(),
-                                FilterContext.of(gameData).withSourceCardId(source.getCard().getId())))));
+        // Source-relative filters (An-Zerrin Ruins' chosen creature type) need the locking permanent as the filter's
+        // source, not just the game state.
+        return staticAbilities().all(gameData, MatchingPermanentsDoesntUntapEffect.class).stream()
+                .anyMatch(active -> predicateEvaluationService.matchesPermanentPredicate(permanent,
+                        active.effect().filter(), FilterContext.of(gameData).withSourceCardId(active.cardId())));
     }
 
     /**
@@ -729,64 +645,15 @@ public class UntapStepService {
      */
     private List<CrossPlayerUntap> collectCrossPlayerUntaps(GameData gameData, TurnStep step) {
         List<CrossPlayerUntap> result = new ArrayList<>();
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if (permanent.isFaceDown()) {
-                return;
-            }
-            for (CardEffect effect : gameQueryService.asTextChanged(
-                    gameData, permanent, permanent.getCard().getStaticEffects())) {
-                collectActiveCrossPlayerUntap(gameData, permanent, controllerId, step, effect, result);
-            }
-        });
-        for (Emblem emblem : gameData.emblems) {
-            collectCommandZoneCrossPlayerUntaps(emblem.staticEffects(), emblem.sourceCard(), emblem.controllerId(),
-                    step, result);
-        }
-        if (gameData.planechase != null) {
-            for (PlanarObject plane : gameData.planechase.faceUp) {
-                collectCommandZoneCrossPlayerUntaps(plane.getCard().getStaticEffects(), plane.getCard(),
-                        gameData.planechase.controllerId, step, result);
+        for (var active : staticAbilities().all(gameData, UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect.class)) {
+            boolean commandZone = active.permanent() == null;
+            if (active.effect().step() == step
+                    && (!commandZone || active.effect().subject() instanceof PermanentSubject.ControlledBy)) {
+                result.add(new CrossPlayerUntap(commandZone ? new Permanent(active.card()) : active.permanent(),
+                        active.controllerId(), active.effect(), commandZone));
             }
         }
         return result;
-    }
-
-    private void collectActiveCrossPlayerUntap(GameData gameData, Permanent source, UUID controllerId,
-                                               TurnStep step, CardEffect effect, List<CrossPlayerUntap> result) {
-        if (effect instanceof UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect configuredEffect) {
-            boolean active = switch (configuredEffect.subject()) {
-                case PermanentSubject.Attached ignored -> true;
-                case PermanentSubject.Source ignored -> !gameQueryService.hasLostPrintedAbilities(gameData, source);
-                default -> !gameQueryService.hasLostAllAbilities(gameData, source);
-            };
-            if (configuredEffect.step() == step && active) {
-                result.add(new CrossPlayerUntap(source, controllerId, configuredEffect, false));
-            }
-            return;
-        }
-        if (effect instanceof ConditionalEffect conditional
-                && !gameQueryService.hasLostAllAbilities(gameData, source)
-                && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                ConditionContext.forStaticEffect(source, controllerId))) {
-            collectActiveCrossPlayerUntap(gameData, source, controllerId, step, conditional.wrapped(), result);
-        }
-    }
-
-    /**
-     * The set-scoped cross-player untap abilities among the static abilities of an emblem or a face-up plane, which
-     * work from the command zone (CR 113.6p, 311.4); {@code controllerId} is the emblem's controller or the planar
-     * controller.
-     */
-    private void collectCommandZoneCrossPlayerUntaps(List<CardEffect> staticEffects, Card sourceCard,
-                                                     UUID controllerId, TurnStep step,
-                                                     List<CrossPlayerUntap> result) {
-        for (CardEffect effect : staticEffects) {
-            if (effect instanceof UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect configuredEffect
-                    && configuredEffect.step() == step
-                    && configuredEffect.subject() instanceof PermanentSubject.ControlledBy) {
-                result.add(new CrossPlayerUntap(new Permanent(sourceCard), controllerId, configuredEffect, true));
-            }
-        }
     }
 
     /**

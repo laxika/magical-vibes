@@ -148,6 +148,8 @@ class ClearTheStageTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(graveyardCreature));
 
         cast(target, largeCreature, null);
+        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(1);

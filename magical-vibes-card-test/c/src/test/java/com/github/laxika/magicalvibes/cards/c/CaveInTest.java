@@ -67,7 +67,7 @@ class CaveInTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstantWithAlternateExileFromHand(player1, 0, (UUID) null, 1))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Exiled card must be red card");
+                .hasMessage("Must exile a red card to cast Cave-In");
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .extracting(card -> card.getName())

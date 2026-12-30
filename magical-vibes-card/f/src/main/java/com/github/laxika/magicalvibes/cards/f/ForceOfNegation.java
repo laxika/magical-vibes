@@ -4,11 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CounteredSpellDestination;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
@@ -26,7 +26,7 @@ public class ForceOfNegation extends Card {
         // If it's not your turn, you may exile a blue card from your hand rather than pay this
         // spell's mana cost.
         addCastingOption(new AlternateHandCast(
-                List.of(new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.BLUE), "blue")),
+                List.of(new ExileCardFromHandCost(new CardColorPredicate(CardColor.BLUE), "blue", 1)),
                 new NotControllerTurn(),
                 false));
 

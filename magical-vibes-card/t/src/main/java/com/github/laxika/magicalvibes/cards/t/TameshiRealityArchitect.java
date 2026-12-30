@@ -5,12 +5,13 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMaxManaValueXPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -38,14 +39,11 @@ public class TameshiRealityArchitect extends Card {
                 "{X}{W}",
                 List.of(
                         ReturnPermanentToHandCost.youControl(new PermanentIsLandPredicate(), "land you control"),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardAnyOfPredicate(List.of(
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                                new CardAnyOfPredicate(List.of(
                                         new CardTypePredicate(CardType.ARTIFACT),
-                                        new CardTypePredicate(CardType.ENCHANTMENT))))
-                                .targetGraveyard(true)
-                                .requiresManaValueAtMostX(true)
-                                .build()),
+                                        new CardTypePredicate(CardType.ENCHANTMENT))),
+                                new CardMaxManaValueXPredicate())))),
                 "{X}{W}, Return a land you control to its owner's hand: Return target artifact or enchantment card "
                         + "with mana value X or less from your graveyard to the battlefield. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

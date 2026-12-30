@@ -1,9 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -23,12 +21,10 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantBasicLandTypeToTargetEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutChosenTypeSupport;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -48,14 +44,13 @@ public class GrantChoiceContinuation implements ListChoiceContinuation<ChoiceCon
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final GraveyardService graveyardService;
     private final PhaseOutChosenTypeSupport phaseOutChosenTypeSupport;
 
     @Override
     public Set<Class<? extends ChoiceContext>> contextTypes() {
         return Set.of(ChoiceContext.KeywordGrantChoice.class, ChoiceContext.LandwalkGrantChoice.class,
                 ChoiceContext.SnowLandwalkGrantChoice.class, ChoiceContext.AddBasicLandTypeChoice.class,
-                ChoiceContext.PermanentTypeChoice.class, ChoiceContext.TeferisRealmTypeChoice.class);
+                ChoiceContext.TeferisRealmTypeChoice.class);
     }
 
     @Override
@@ -73,11 +68,6 @@ public class GrantChoiceContinuation implements ListChoiceContinuation<ChoiceCon
                 CardSubtype subtype = CardSubtype.valueOf(key);
                 if (!choice.allowedTypes().isEmpty() && !choice.allowedTypes().contains(subtype)) {
                     throw new IllegalArgumentException("Chosen basic land type is not allowed: " + key);
-                }
-            }
-            case ChoiceContext.PermanentTypeChoice ignored -> {
-                if (!CardType.valueOf(key).isPermanentType()) {
-                    throw new IllegalArgumentException("Invalid permanent type choice: " + key);
                 }
             }
             case ChoiceContext.TeferisRealmTypeChoice ignored -> {
@@ -114,8 +104,6 @@ public class GrantChoiceContinuation implements ListChoiceContinuation<ChoiceCon
                     grantSnowLandwalk(gameData, player, CardSubtype.valueOf(key), choice);
             case ChoiceContext.AddBasicLandTypeChoice choice ->
                     addBasicLandType(gameData, player, CardSubtype.valueOf(key), choice);
-            case ChoiceContext.PermanentTypeChoice choice ->
-                    returnPermanentType(gameData, CardType.valueOf(key), choice);
             case ChoiceContext.TeferisRealmTypeChoice choice -> {
                 String display = "NON_AURA_ENCHANTMENT".equals(key) ? "non-Aura enchantment" : key.toLowerCase();
                 String playerName = gameData.playerIdToName.get(choice.playerId());
@@ -254,46 +242,6 @@ public class GrantChoiceContinuation implements ListChoiceContinuation<ChoiceCon
                     " becomes a " + subtype.getDisplayName() + typeSuffix + durationText + "."));
             log.info("Game {} - {} becomes a {} (replacing={})", gameData.id, targetLand.getCard().getName(),
                     subtype, ctx.replacing());
-        }
-    }
-
-    private void returnPermanentType(GameData gameData, CardType chosenType, ChoiceContext.PermanentTypeChoice ctx) {
-        UUID controllerId = ctx.controllerId();
-        List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
-        if (graveyard == null || graveyard.isEmpty()) {
-            return;
-        }
-
-        List<Card> toReturn = new ArrayList<>();
-        for (Card card : graveyard) {
-            if (gameQueryService.cardHasType(card, chosenType, gameData)) {
-                toReturn.add(card);
-            }
-        }
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        if (!toReturn.isEmpty()) {
-            graveyardService.beginGraveyardLeaveBatch(gameData);
-            try {
-                for (Card card : toReturn) {
-                    graveyard.remove(card);
-                    graveyardService.notifyCardsLeftGraveyard(gameData, controllerId, card);
-                    graveyardService.addCardToHandFromGraveyard(gameData, controllerId, controllerId, card);
-                }
-            } finally {
-                graveyardService.endGraveyardLeaveBatch(gameData);
-            }
-
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(playerName + " chooses " + chosenType.getDisplayName() + " and returns ")
-                    .cards(toReturn)
-                    .text(" to hand.")
-                    .build());
-            log.info("Game {} - {} chooses {} and returns {} card(s) from graveyard to hand",
-                    gameData.id, playerName, chosenType.getDisplayName(), toReturn.size());
-        } else {
-            gameLogService.append(gameData, GameLog.text(playerName + " chooses " + chosenType.getDisplayName()
-                    + " but has no " + chosenType.getDisplayName().toLowerCase() + " cards in graveyard."));
         }
     }
 }

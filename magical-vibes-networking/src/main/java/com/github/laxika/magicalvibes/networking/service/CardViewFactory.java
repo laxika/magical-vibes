@@ -7,19 +7,18 @@ import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastingOption;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.FlashforwardCast;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
-import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.HandCardCost;
+import com.github.laxika.magicalvibes.model.effect.RevealHandCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
@@ -41,6 +40,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.WeakHashMap;
 
 @Service
@@ -223,24 +223,18 @@ public class CardViewFactory {
      */
     public AlternativeCostView createAlternativeCostView(HandAlternativeCost cost) {
         CastingOption option = cost.cast();
-        var exileHandCost = option.getCost(ExileCardsFromHandCastingCost.class);
-        List<DiscardCardCastingCost> discardHandCosts = option.getCosts(DiscardCardCastingCost.class);
-        var revealHandCost = option.getCost(RevealCardsFromHandCastingCost.class);
-        int exileHandCount = exileHandCost.map(ExileCardsFromHandCastingCost::count)
-                .orElse(!discardHandCosts.isEmpty() ? discardHandCosts.size()
-                        : revealHandCost.isPresent() ? 1 : 0);
-        String exileHandLabel = exileHandCost.map(ExileCardsFromHandCastingCost::label)
-                .orElseGet(() -> !discardHandCosts.isEmpty()
-                        ? String.join(" and ", discardHandCosts.stream()
-                                .map(discard -> discard.label() != null ? discard.label() : "a card").toList())
-                        : revealHandCost.map(RevealCardsFromHandCastingCost::label).orElse(null));
+        List<HandCardCost> handCosts = option.getCosts(HandCardCost.class);
+        boolean revealsHand = option.getCost(RevealHandCost.class).isPresent();
+        int handCards = revealsHand ? 1 : handCosts.stream().mapToInt(HandCardCost::count).sum();
+        String handCardsLabel = revealsHand ? "all cards" : handCosts.isEmpty() ? null
+                : handCosts.stream().map(HandCardCost::cardPhrase).collect(Collectors.joining(" and "));
         return new AlternativeCostView(cost.id(), cost.label(),
                 option.manaCostString(),
                 option.life(),
                 option.getCost(SacrificePermanentCost.class).map(SacrificePermanentCost::count).orElse(0),
                 option.getCost(TapMultiplePermanentsCost.class).map(TapMultiplePermanentsCost::fixedCount).orElse(0),
                 option.getCost(ReturnPermanentToHandCost.class).map(ReturnPermanentToHandCost::count).orElse(0),
-                exileHandCount, exileHandLabel, !discardHandCosts.isEmpty(), revealHandCost.isPresent(),
+                handCards, handCardsLabel, handCosts.stream().anyMatch(taken -> !taken.exilesPaidCards()), revealsHand,
                 cost.energyPayment(), cost.collectEvidenceAmount(),
                 cost.source() == HandAlternativeCost.Source.BESTOW);
     }

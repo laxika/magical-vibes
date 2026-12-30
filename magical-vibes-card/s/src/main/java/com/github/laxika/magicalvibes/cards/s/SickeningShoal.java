@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
@@ -19,6 +19,6 @@ public class SickeningShoal extends Card {
         // Target creature gets -X/-X until end of turn.
         addSpellEffect(BoostEffect.target(new Scaled(new XValue(), -1), new Scaled(new XValue(), -1)));
         addCastingOption(new AlternateHandCast(List.of(
-                ExileCardsFromHandCastingCost.withManaValueX(new CardColorPredicate(CardColor.BLACK), "black"))));
+                ExileCardFromHandCost.withManaValueX(new CardColorPredicate(CardColor.BLACK), "black"))));
     }
 }

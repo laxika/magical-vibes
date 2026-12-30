@@ -38,6 +38,11 @@ public abstract class SourceCountersCostHandler<C extends CostEffect> implements
         return false;
     }
 
+    /** Whether the number of counters removed is the X. */
+    protected boolean givesX(C cost) {
+        return false;
+    }
+
     /** Why the cost can't be paid when its permanent has left the battlefield. */
     protected String missingSourceMessage() {
         return "The source is no longer on the battlefield";
@@ -57,6 +62,11 @@ public abstract class SourceCountersCostHandler<C extends CostEffect> implements
     @Override
     public CostObjects candidates(CostContext context, C cost, int xValue) {
         return CostObjects.NONE;
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, C cost, int xValue) {
+        return check(context, cost, xValue, ownObjects(context, cost));
     }
 
     @Override
@@ -89,12 +99,12 @@ public abstract class SourceCountersCostHandler<C extends CostEffect> implements
         GameData gameData = context.gameData();
         Permanent source = support.source(context, objects);
         if (source == null) {
-            return PaidCost.NOTHING.withXValue(0);
+            return givesX(cost) ? PaidCost.NOTHING.withXValue(0) : PaidCost.NOTHING;
         }
         int counters = counters(gameData, cost, xValue, source);
         List<CounterType> kinds = objects.counterKinds().size() == counters && !objects.counterKinds().contains(null)
                 ? objects.counterKinds() : support.defaultKinds(gameData, source, allows(cost), counters, List.of());
         support.remove(context, List.of(new CounterPaymentSupport.Removal(source, kinds)));
-        return new PaidCost(List.of(), List.of(source.getId()), counters);
+        return new PaidCost(List.of(), List.of(source.getId()), givesX(cost) ? counters : null);
     }
 }

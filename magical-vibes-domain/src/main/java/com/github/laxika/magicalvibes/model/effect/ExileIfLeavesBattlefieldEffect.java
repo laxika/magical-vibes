@@ -21,9 +21,4 @@ public record ExileIfLeavesBattlefieldEffect() implements ReplacementEffect {
     public static StaticAbility ability() {
         return new StaticAbility(List.of(new ExileIfLeavesBattlefieldEffect()));
     }
-
-    /** The ability as a grant on a returned permanent ({@code ReturnCardFromGraveyardEffect.battlefieldEffectGrants}). */
-    public static GrantEffectEffect grantedToReturned() {
-        return new GrantEffectEffect(new ExileIfLeavesBattlefieldEffect(), Subjects.target());
-    }
 }

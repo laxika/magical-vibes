@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToNextMatchingSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.NextMatchingSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.PermanentLockEffect;
 import com.github.laxika.magicalvibes.model.effect.PhasedOutHeldEffect;
 import com.github.laxika.magicalvibes.model.effect.TapRestrictionEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -304,7 +303,7 @@ public class DurationClock {
 
     /**
      * Whether {@code effect} lasts only while its creator controls its source: "for as long as you control this
-     * Saga", and a source-linked control effect, goad, attack requirement, lock or grant, which say "for as long as
+     * Saga", and a source-linked control effect, goad, attack requirement or grant, which say "for as long as
      * you control" it (Olivia Voldaren, Seasinger).
      */
     private static boolean needsCreatorToControlSource(FloatingContinuousEffect effect) {
@@ -321,8 +320,7 @@ public class DurationClock {
                 || wrapped instanceof GrantKeywordEffect
                 || wrapped instanceof GrantActivatedAbilityEffect
                 || (wrapped instanceof CombatAttackRequirementEffect requirement
-                && requirement.endsWhenSourceControllerChanges())
-                || (wrapped instanceof PermanentLockEffect lock && lock.endsWhenSourceControllerChanges());
+                && requirement.endsWhenSourceControllerChanges());
     }
 
     private static Duration.AsLongAs asLongAs(FloatingContinuousEffect effect) {

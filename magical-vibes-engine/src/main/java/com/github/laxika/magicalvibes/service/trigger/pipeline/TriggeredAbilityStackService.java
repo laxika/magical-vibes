@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.GraveyardTargets;
+import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
@@ -17,6 +20,7 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.EntryFactCondition;
@@ -26,6 +30,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EntryFacts;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
@@ -106,6 +111,10 @@ public class TriggeredAbilityStackService extends StackDoor {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private AttackTriggers attackTriggers;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private GraveyardTargetGroups graveyardTargetGroups;
 
     public TriggeredAbilityStackService(@Lazy ConditionEvaluationService conditionEvaluationService,
                                         @Lazy GameQueryService gameQueryService,
@@ -199,19 +208,10 @@ public class TriggeredAbilityStackService extends StackDoor {
     }
 
     /**
-     * The record of {@code candidate}'s ability of its source's own zone change {@code event}, whatever its effects
-     * are: the source as it last existed on the battlefield (its snapshot, how it was cast) and as the triggering
-     * permanent with what was attached to it ("its counters", "that creature", CR 603.10a), its last-known power (the
-     * event value, and at least 0 as the power an amount reads), mana value and controller, the card it left as with
-     * the incarnation it has in its new zone ("return it", "if this card is in your graveyard", CR 400.7: the
-     * graveyard's, or the exile zone's for "is put into exile from the battlefield") and the card its linked ability
-     * exiled (CR 607.2a).
-     */
-    /**
      * {@code record} of a delayed ability about the permanent that moved in {@code event} ("when that creature dies
      * this turn"), whose source is the spell or ability that created it, not that permanent (CR 603.7d, 603.7e): it
      * also names the card the permanent became, in the exile it went to as that exile object (CR 400.7), and the
-     * player who controlled it as it left ("that creature's controller", CR 603.10a).
+     * player who controlled it as it left ("that creature's controller", CR 603.10a) and its owner.
      */
     private TriggeredAbilityRequest.TriggerRecord aboutRecord(GameData gameData,
                                                               TriggeredAbilityRequest.TriggerRecord record,
@@ -223,9 +223,11 @@ public class TriggeredAbilityStackService extends StackDoor {
                 ? gameData.exileEntryVersions.getOrDefault(moved.getId(), 0L) : null;
         LeavingComponents components = LeavingComponents.of(gameData, event);
         UUID controllerId = event.controllerId();
+        UUID ownerId = event.ownerId() != null || moved == null ? event.ownerId() : gameData.ownerOf(moved);
         return entry -> {
             record.stamp(entry);
             components.stamp(entry);
+            entry.setTriggeringPermanentOwnerId(ownerId);
             if (moved != null && entry.getTriggeringCardId() == null) {
                 entry.setTriggeringCardId(moved.getId());
             }
@@ -238,6 +240,15 @@ public class TriggeredAbilityStackService extends StackDoor {
         };
     }
 
+    /**
+     * The record of {@code candidate}'s ability of its source's own zone change {@code event}, whatever its effects
+     * are: the source as it last existed on the battlefield (its snapshot, how it was cast) and as the triggering
+     * permanent with what was attached to it ("its counters", "that creature", CR 603.10a), its last-known power (the
+     * event value, and at least 0 as the power an amount reads), mana value and controller, the card it left as with
+     * the incarnation it has in its new zone ("return it", "if this card is in your graveyard", CR 400.7: the
+     * graveyard's, or the exile zone's for "is put into exile from the battlefield") and the card its linked ability
+     * exiled (CR 607.2a).
+     */
     private TriggeredAbilityRequest.TriggerRecord ownZoneChangeRecord(GameData gameData, TriggerCandidate candidate, ZoneChangeEvent event) {
         Card card = candidate.sourceCard();
         Permanent sourceSnapshot = candidate.sourcePermanent() == null ? null
@@ -537,7 +548,8 @@ public class TriggeredAbilityStackService extends StackDoor {
             return false;
         }
         if (request.cause() instanceof TriggerCause.Entered && request.sourcePermanent() != null
-                && gameQueryService.areOpponentPermanentETBTriggersSuppressed(gameData, request.controllerId())) {
+                && gameQueryService.triggerCounts()
+                        .areOpponentPermanentETBTriggersSuppressed(gameData, request.controllerId())) {
             // "Permanents entering the battlefield don't cause abilities of permanents your opponents control to
             // trigger" (Elesh Norn, Mother of Machines).
             return false;
@@ -548,8 +560,8 @@ public class TriggeredAbilityStackService extends StackDoor {
         }
         int copies = options.limit() == TriggerLimit.ONCE_EACH_TURN ? 1
                 : request.sourcePermanent() == null ? 1 + emblemAdditionalTriggers(gameData, request)
-                : 1 + gameQueryService.countAdditionalTriggeredAbilityTriggers(gameData, request.controllerId(),
-                        request.sourcePermanent(), request.attackCaused(), request.cause())
+                : 1 + gameQueryService.triggerCounts().countAdditionalTriggeredAbilityTriggers(gameData,
+                        request.controllerId(), request.sourcePermanent(), request.attackCaused(), request.cause())
                 + eventAdditionalTriggers(gameData, request);
         if (first.randomMode() == null) {
             router.route(first.effects(), copies, null);
@@ -743,7 +755,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                 null, null, null);
         record.stamp(entry);
         // The player it acts on is the record's, named without targeting ("its controller becomes the monarch").
-        if (!entry.isNonTargeting() && effects.stream().anyMatch(effect -> effect.targetSpec().declaredTarget() != null)) {
+        if (!entry.isNonTargeting() && effects.stream().anyMatch(EffectResolution::declaresTarget)) {
             throw new IllegalArgumentException("An inherent ability of a rule targets nothing: " + description);
         }
         int previousCopies = gameData.beginTriggeredAbilityCopies(1);
@@ -794,12 +806,13 @@ public class TriggeredAbilityStackService extends StackDoor {
     private int eventAdditionalTriggers(GameData gameData, TriggeredAbilityRequest request) {
         int additional = 0;
         if (request.cause() instanceof TriggerCause.Entered entering) {
-            additional += gameQueryService.countETBExtraTriggers(gameData, request.controllerId(),
+            additional += gameQueryService.triggerCounts().countETBExtraTriggers(gameData, request.controllerId(),
                     entering.enteringControllerId(), entering.enteringCard());
         }
         if (request.creatureDying()) {
-            additional += gameQueryService.countAdditionalCreatureDeathTriggeredAbilityTriggers(gameData,
-                    request.controllerId(), request.sourcePermanent());
+            additional += gameQueryService.triggerCounts()
+                    .countAdditionalCreatureDeathTriggeredAbilityTriggers(gameData, request.controllerId(),
+                            request.sourcePermanent());
         }
         return additional;
     }
@@ -811,8 +824,8 @@ public class TriggeredAbilityStackService extends StackDoor {
      */
     private int emblemAdditionalTriggers(GameData gameData, TriggeredAbilityRequest request) {
         return request.emblemAbility() && request.creatureDying()
-                ? gameQueryService.countAdditionalCreatureDeathTriggeredAbilityTriggersForEmblem(gameData,
-                request.controllerId()) : 0;
+                ? gameQueryService.triggerCounts()
+                .countAdditionalCreatureDeathTriggeredAbilityTriggersForEmblem(gameData, request.controllerId()) : 0;
     }
 
     /**
@@ -838,6 +851,11 @@ public class TriggeredAbilityStackService extends StackDoor {
         List<ChooseOneEffect.ChooseOneOption> eligible = new ArrayList<>();
         for (ChooseOneEffect.ChooseOneOption mode : modes) {
             List<CardEffect> modeEffects = mode.effectsForSelection();
+            if (modeEffects.stream().anyMatch(effect -> !effect.graveyardTargets().isEmpty())
+                    && graveyardTargetGroups.refusal(gameData,
+                    GraveyardTargets.of(sourceCard, controllerId, modeEffects, 0, null)).isPresent()) {
+                continue;
+            }
             boolean requiresTarget = modeEffects.stream()
                     .anyMatch(effect -> effect.targetSpec().declaredTarget() != null);
             if (!requiresTarget || mode.minTargets() == 0) {
@@ -988,7 +1006,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                 || choosesGraveyardCards(card, choosing) || choosesTarget(gameData, card, entry, choosing)) {
             entry.setParkedAtStackDoor(true);
             entry.replaceEffectsToResolve(effects);
-            keepDepartedManaValueLimit(gameData, entry, choosing);
+            determineTargetAmountsAsLastExisted(gameData, entry, choosing);
             gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
         } else {
             enqueue(gameData, entry);
@@ -1241,21 +1259,20 @@ public class TriggeredAbilityStackService extends StackDoor {
     }
 
     /**
-     * Fixes the most mana value the graveyard cards {@code effects} target may have on {@code entry} when the permanent
-     * its event was about has left the battlefield: evaluated with that permanent as it last existed as the amount's
-     * source, so it looks back at the others that left with it (CR 603.10a; Soulshift X counts the Kodama, "with lesser
-     * mana value" is the dying object's).
+     * Determines the amounts that the graveyard cards {@code effects} target are compared with and that are determined
+     * once, when the permanent {@code entry}'s event was about has left the battlefield: with that permanent as it last
+     * existed as their source, looking back at the others that left with it (CR 603.10a; soulshift X counts the Kodama).
      */
-    private void keepDepartedManaValueLimit(GameData gameData, StackEntry entry, List<CardEffect> effects) {
+    private void determineTargetAmountsAsLastExisted(GameData gameData, StackEntry entry, List<CardEffect> effects) {
         Permanent departed = entry.getTriggeringPermanentSnapshot();
         if (departed == null || gameQueryService.findPermanentById(gameData, departed.getId()) != null) {
             return;
         }
-        var target = GraveyardTargetingSupport.findTarget(effects);
-        if (target != null && target.maximumManaValue() != null) {
-            entry.setGraveyardTargetMaxManaValue(amountEvaluationService.evaluateAtDeath(gameData,
-                    target.maximumManaValue(), entry.getControllerId(), departed, entry));
-        }
+        EffectResolution.graveyardTargets(effects).stream()
+                .flatMap(group -> CardPredicateUtils.amountsOf(group.filter()))
+                .filter(DeterminedOnce.class::isInstance).map(DeterminedOnce.class::cast)
+                .forEach(once -> entry.getAmountsDeterminedOnce().put(once, amountEvaluationService.evaluateAtDeath(
+                        gameData, once.amount(), entry.getControllerId(), departed, entry)));
     }
 
     /**

@@ -106,12 +106,35 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
                 null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1));
         MayEffect mayEffect = new MayEffect(returnCard, "Return?");
         StackEntry entry = createEntry(createCard("Tilling Treefolk"), player1Id, List.of(mayEffect));
-        entry.setTargetCardIds(List.of(UUID.randomUUID()));
+        entry.setTargetCardIds(List.of(cardInGraveyard(player1Id)));
 
         resolveEffect(gd, entry, mayEffect);
 
         assertThat(gd.pendingMayAbilities).hasSize(1);
         assertThat(gd.pendingMayAbilities.getFirst().effects()).containsExactly(returnCard);
+    }
+
+    @Test
+    @DisplayName("Asks nothing for a graveyard return once its target card has left the graveyard")
+    void skipsGraveyardReturnWhoseTargetCardLeft() {
+        MayEffect mayEffect = new MayEffect(new PutCardsIntoHandEffect(Subjects.targetCard(
+                null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD)), "Return?");
+        StackEntry entry = createEntry(createCard("Tilling Treefolk"), player1Id, List.of(mayEffect));
+        entry.setTargetCardIds(List.of(UUID.randomUUID()));
+
+        resolveEffect(gd, entry, mayEffect);
+
+        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.resolvingMayEffectFromStack).isFalse();
+    }
+
+    /** A card in {@code ownerId}'s graveyard that can be targeted. */
+    private UUID cardInGraveyard(UUID ownerId) {
+        Card card = createCard("Target");
+        when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+        when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(ownerId);
+        when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
+        return card.getId();
     }
 
     @Test
@@ -137,7 +160,7 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
                 ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.OPPONENT_GRAVEYARD));
         MayEffect mayEffect = new MayEffect(exile, "Exile?");
         StackEntry entry = createEntry(createCard("Zombie Cannibal"), player1Id, List.of(mayEffect));
-        entry.setTargetCardIds(List.of(UUID.randomUUID()));
+        entry.setTargetCardIds(List.of(cardInGraveyard(player2Id)));
 
         resolveEffect(gd, entry, mayEffect);
 
@@ -188,6 +211,7 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
         MayEffect mayEffect = new MayEffect(attach, "Attach?");
         StackEntry entry = createEntryWithTarget(createCard("Armory Automaton"), player1Id, List.of(mayEffect),
                 UUID.randomUUID());
+        cannotAttach(false);
 
         resolveEffect(gd, entry, mayEffect);
 
@@ -306,6 +330,28 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
 
                 assertThat(gd.pendingMayAbilities.getFirst().controllerId()).isEqualTo(player2Id);
             }
+
+    @Test
+    @DisplayName("Asks nothing for \"you may attach it\" when it can't be attached")
+    void skipsAttachingWhatCannotBeAttached() {
+        MayEffect mayEffect = new MayEffect(
+                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.returned(), Subjects.source()), "Attach?");
+        StackEntry entry = createEntry(createCard("Auriok Survivors"), player1Id, List.of(mayEffect));
+        cannotAttach(true);
+
+        resolveEffect(gd, entry, mayEffect);
+
+        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.resolvingMayEffectFromStack).isFalse();
+    }
+
+    /** Has the attach effect's handler answer that nothing could be attached, or that something could. */
+    private void cannotAttach(boolean cannot) {
+        var attachHandler = mock(AttachSourceEquipmentToTargetCreatureEffectHandler.class);
+        when(attachHandler.cannotAttachAny(any(), any(), any())).thenReturn(cannot);
+        ReflectionTestUtils.setField(registry.getHandler(new MayEffect(new GainLifeEffect(1), "x")),
+                "attachEffectHandler", attachHandler);
+    }
 
     @Test
     @DisplayName("Asks nothing for \"you may sacrifice one of them\" when none of them can be sacrificed")

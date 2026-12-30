@@ -26,6 +26,7 @@ public class Drought extends Card {
                 ManaColor.BLACK,
                 new PermanentHasSubtypePredicate(CardSubtype.SWAMP),
                 "a Swamp",
+                "Swamps",
                 true,
                 true));
     }

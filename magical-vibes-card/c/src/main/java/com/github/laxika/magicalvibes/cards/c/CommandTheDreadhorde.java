@@ -6,12 +6,11 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.TargetCardsManaValueSum;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 
 import java.util.List;
 
@@ -23,9 +22,9 @@ public class CommandTheDreadhorde extends Card {
                 new CardTypePredicate(CardType.CREATURE),
                 new CardTypePredicate(CardType.PLANESWALKER)));
 
-        target(new GraveyardCardPredicateTargetFilter(creatureOrPlaneswalker,
-                GraveyardSearchScope.ALL_GRAVEYARDS), 0, Integer.MAX_VALUE)
-                .addSpellEffect(DealDamageEffect.to(Subjects.you(), new TargetCardsManaValueSum(true)))
-                .addSpellEffect(ReturnTargetCardsFromGraveyardToBattlefieldEffect.fromAllGraveyards(creatureOrPlaneswalker));
+        addSpellEffect(DealDamageEffect.to(Subjects.you(), new TargetCardsManaValueSum(true)));
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(
+                Subjects.anyNumberOfTargetGraveyardCards(creatureOrPlaneswalker, GraveyardSearchScope.ALL_GRAVEYARDS))
+                .underControlOf(Subjects.you()));
     }
 }

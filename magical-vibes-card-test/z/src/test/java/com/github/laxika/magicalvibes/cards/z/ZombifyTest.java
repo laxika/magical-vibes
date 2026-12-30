@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.model.Card;
@@ -104,18 +105,20 @@ class ZombifyTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot cast Zombify without a target even with a creature in the graveyard")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void cannotCastWithoutTarget() {
-        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        Card card = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new Zombify()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must target");
+        harness.castSorcery(player1, 0);
 
-        assertThat(gd.stack).isEmpty();
-        harness.assertInGraveyard(player1, "Grizzly Bears");
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -35,7 +35,7 @@ public class TransmuteArtifact extends Card {
                 new CardTypePredicate(CardType.ARTIFACT), LibrarySearchDestination.REVEAL_ONLY, null, false)));
         // If that card's mana value is less than or equal to the sacrificed artifact's mana value, put it onto the
         // battlefield.
-        CardPredicate atMostSacrificed = new CardManaValueAtMostAmountPredicate(AmountThisWay.sacrificedManaValue());
+        CardPredicate atMostSacrificed = CardStatAmountPredicate.manaValueAtMost(AmountThisWay.sacrificedManaValue());
         addSpellEffect(new ConditionalEffect(HappenedThisWay.toACard(StepKind.SEARCH, atMostSacrificed),
                 new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay())));
         // If it's greater, you may pay {X}, where X is the difference. If you do, put it onto the battlefield. If you

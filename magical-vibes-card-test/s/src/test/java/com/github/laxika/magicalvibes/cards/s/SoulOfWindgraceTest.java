@@ -31,8 +31,8 @@ class SoulOfWindgraceTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        harness.handleGraveyardCardChosen(player1, 1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class)).isNotNull();
+        harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .map(Permanent::getCard)
@@ -107,7 +107,6 @@ class SoulOfWindgraceTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertNotInGraveyard(player1, "Forest");
@@ -129,7 +128,7 @@ class SoulOfWindgraceTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Forest");
         harness.assertNotOnBattlefield(player1, "Forest");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class)).isNull();
     }
 
     @Test
@@ -143,7 +142,7 @@ class SoulOfWindgraceTest extends BaseCardTest {
             harness.handleMayAbilityChosen(player1, true);
         }
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class)).isNull();
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");

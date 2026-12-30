@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
@@ -33,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -89,14 +92,16 @@ abstract class AbstractDamageHandlerTest {
         lenient().when(replacementOrderService.run(eq(gd), any()))
                 .thenAnswer(inv -> new ReplacementOrderService.Outcome.Completed<>(inv.getArgument(1)));
         lenient().when(gameQueryService.opponentLifeLossMultiplier(eq(gd), any(UUID.class))).thenReturn(1);
-        lenient().when(gameQueryService.hasProtectionFromDamageSource(
+        lenient().when(gameQueryService.protectionRules()).thenReturn(mock(ProtectionRules.class));
+        lenient().when(gameQueryService.protectionRules().hasProtectionFromDamageSource(
                 eq(gd), any(Permanent.class), any(Card.class), any())).thenReturn(false);
-        lenient().when(gameQueryService.applyDamageReplacementEffects(eq(gd), anyInt()))
+        lenient().when(gameQueryService.damageModifiers()).thenReturn(mock(DamageModifiers.class));
+        lenient().when(gameQueryService.damageModifiers().applyDamageReplacementEffects(eq(gd), anyInt()))
                 .thenAnswer(inv -> inv.getArgument(1));
-        lenient().when(gameQueryService.applyDamageReplacementEffects(
+        lenient().when(gameQueryService.damageModifiers().applyDamageReplacementEffects(
                         eq(gd), any(StackEntry.class), any(UUID.class), anyInt()))
                 .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(gameQueryService.applyOjerAxonilDamageReplacement(
+        lenient().when(gameQueryService.damageModifiers().applyOjerAxonilDamageReplacement(
                         eq(gd), anyInt(), any(), any(), any()))
                 .thenAnswer(inv -> inv.getArgument(1));
         setUpHandler();

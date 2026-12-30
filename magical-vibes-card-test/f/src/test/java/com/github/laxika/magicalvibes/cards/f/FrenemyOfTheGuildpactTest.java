@@ -31,9 +31,9 @@ class FrenemyOfTheGuildpactTest extends BaseCardTest {
         Permanent alliedPair = addCreatureReady(player2, new CentaurHealer());
         Permanent threeColor = addCreatureReady(player2, new WoollyThoctar());
 
-        assertThat(gqs.hasProtectionFromSource(gd, frenemy, enemyPair)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, frenemy, alliedPair)).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, frenemy, threeColor)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, frenemy, enemyPair)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, frenemy, alliedPair)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, frenemy, threeColor)).isFalse();
     }
 
     @Test

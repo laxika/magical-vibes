@@ -3,12 +3,11 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
@@ -25,12 +24,8 @@ public class StarfieldOfNyx extends Card {
         // (CR 603.3d), and is required; the "you may" is decided on resolution (CR 603.5), so the
         // return can be declined after the target was chosen. An Aura returned this way chooses
         // what it enchants as it enters.
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.ENCHANTMENT))
-                .targetGraveyard(true)
-                .chooseAuraAttachment(true)
-                .build(), "Return the targeted enchantment card to the battlefield?"));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardTypePredicate(CardType.ENCHANTMENT)), "Return the targeted enchantment card to the battlefield?"));
 
         // "As long as you control five or more enchantments, each other non-Aura enchantment you control is a creature
         // in addition to its other types and has base power and base toughness each equal to its mana value." The

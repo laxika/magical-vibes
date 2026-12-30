@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.LandEquilibriumEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -49,19 +47,14 @@ public class LandEquilibriumSupport {
      */
     public int countReplacements(GameData gameData, UUID putterId, UUID enteringControllerId, Permanent entering) {
         int replacementCount = 0;
-        for (Map.Entry<UUID, List<Permanent>> entry : gameData.playerBattlefields.entrySet()) {
-            UUID sourceControllerId = entry.getKey();
-            if (sourceControllerId.equals(putterId)) {
+        for (UUID opponentId : gameData.orderedPlayerIds) {
+            if (opponentId.equals(putterId)) {
                 continue;
             }
-            int replacements = 0;
-            for (Permanent permanent : entry.getValue()) {
-                replacements += (int) permanent.getCard().getStaticEffects().stream()
-                        .filter(LandEquilibriumEffect.class::isInstance)
-                        .count();
-            }
+            int replacements = gameQueryService.staticAbilitiesInForce()
+                    .controlledBy(gameData, opponentId, LandEquilibriumEffect.class).size();
             if (replacements > 0 && countControlledLands(gameData, putterId)
-                    >= countControlledLands(gameData, sourceControllerId)) {
+                    >= countControlledLands(gameData, opponentId)) {
                 replacementCount += replacements;
             }
         }
@@ -80,7 +73,7 @@ public class LandEquilibriumSupport {
      * @return {@code true} when a choice is pending and its completion finishes the entry
      */
     public boolean beginNext(GameData gameData, UUID sacrificingPlayerId, Card enteringCard,
-                             Zone landPlayZone, int remainingReplacements) {
+                             boolean landPlay, int remainingReplacements) {
         if (remainingReplacements <= 0) {
             return false;
         }
@@ -96,21 +89,21 @@ public class LandEquilibriumSupport {
             PendingInteraction.PermanentChoice asChosen = new PendingInteraction.PermanentChoice(
                     sacrificingPlayerId, List.of(land.getId()), List.of(),
                     new PermanentChoiceContext.LandEquilibriumSacrifice(
-                            sacrificingPlayerId, enteringCard, landPlayZone, remainingReplacements), "");
+                            sacrificingPlayerId, enteringCard, landPlay, remainingReplacements), "");
             if (permanentChoiceHandlerServiceProvider.getObject().runAskingDeathReplacementsFirst(gameData,
                     () -> destructionSupport.sacrificeAndLog(gameData, land, sacrificingPlayerId),
                     new GameData.ContinuationReplay(new Player(sacrificingPlayerId,
                             gameData.playerIdToName.get(sacrificingPlayerId)), asChosen, land.getId()))) {
                 return true;
             }
-            return beginNext(gameData, sacrificingPlayerId, enteringCard, landPlayZone,
+            return beginNext(gameData, sacrificingPlayerId, enteringCard, landPlay,
                     remainingReplacements - 1);
         }
 
         List<UUID> landIds = lands.stream().map(Permanent::getId).toList();
         playerInputService.beginPermanentChoice(gameData, sacrificingPlayerId, landIds,
                 new PermanentChoiceContext.LandEquilibriumSacrifice(
-                        sacrificingPlayerId, enteringCard, landPlayZone, remainingReplacements),
+                        sacrificingPlayerId, enteringCard, landPlay, remainingReplacements),
                 "Land Equilibrium — Choose a land to sacrifice.");
         return true;
     }

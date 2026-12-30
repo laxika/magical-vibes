@@ -50,7 +50,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardStaticEffect;
 import com.github.laxika.magicalvibes.model.effect.WrappedStackStaticEffect;
@@ -85,6 +84,7 @@ import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.effect.SetCreatureTypesToImprintedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
+import com.github.laxika.magicalvibes.model.effect.StaticEffectTypes;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
@@ -449,6 +449,7 @@ public class LayerSystemService {
         private final Map<Permanent, ControlledStaticEffects> activeStaticEffectsMemo = new IdentityHashMap<>();
         private final Map<Object, Boolean> boardScanMemo = new HashMap<>();
         private GameQueryService.StaticSources staticSources;
+        private StaticEffectTypes staticEffectTypes;
         private Map<Long, LayeredBoardState> nestedBoards;
         private ControllerIndex controllerIndex;
         private int controllerLookups;
@@ -475,6 +476,11 @@ public class LayerSystemService {
 
         public boolean isBoardReady() {
             return boardReady;
+        }
+
+        /** The permanent this pass previews on the battlefield before it enters, or {@code null}. */
+        public Permanent enteringPermanent() {
+            return enteringSlot == null ? null : enteringSlot.permanent();
         }
 
         /**
@@ -538,6 +544,18 @@ public class LayerSystemService {
             boolean answer = compute.getAsBoolean();
             boardScanMemo.put(key, answer);
             return answer;
+        }
+
+        /**
+         * The types of static effect the whole board can answer for, collected by {@code compute} the first time this
+         * finished pass is asked: a question about a type no object has or grants needs no walk of the battlefields.
+         * Memoized on {@link #boardScan}'s terms.
+         */
+        public StaticEffectTypes staticEffectTypes(java.util.function.Supplier<StaticEffectTypes> compute) {
+            if (staticEffectTypes == null) {
+                staticEffectTypes = compute.get();
+            }
+            return staticEffectTypes;
         }
 
         /**
@@ -3078,7 +3096,7 @@ public class LayerSystemService {
                     ProtectionFromColorsEffect rewritten = (ProtectionFromColorsEffect)
                             TextChangeTransformer.transform(protection, gameData.textReplacements(permanent.getId()),
                                     globalWordChange);
-                    state.addProtectionColors(gameQueryService.protectionColorsForStaticEvaluation(
+                    state.addProtectionColors(gameQueryService.protectionRules().protectionColorsForStaticEvaluation(
                             gameData, rewritten, permanent, null));
                 }
             }
@@ -3873,14 +3891,16 @@ public class LayerSystemService {
         }
         StaticEffectHandler handler = staticEffectRegistry.getHandler(grant.staticEffect());
         if (handler == null) {
-            if (grant.staticEffect() instanceof ToxicEffect) {
-                CharacteristicState sourceState = board.states().get(source.permanent().getId());
-                if (sourceState != null) {
-                    sourceState.addStaticEffect(grant.staticEffect(), instance.timestamp());
-                    board.recordGrantedEffect(source.permanent().getId(), provenanceSourceName(gameData, instance),
-                            grant.staticEffect());
-                    board.l56Touched().add(source.permanent().getId());
-                }
+            if (staticEffectRegistry.getSelfHandler(grant.staticEffect()) != null) {
+                return;
+            }
+            // No layer applies such an ability: whoever asks the source for it does (toxic, a cleanup rule).
+            CharacteristicState sourceState = board.states().get(source.permanent().getId());
+            if (sourceState != null) {
+                sourceState.addStaticEffect(grant.staticEffect(), instance.timestamp());
+                board.recordGrantedEffect(source.permanent().getId(), provenanceSourceName(gameData, instance),
+                        grant.staticEffect());
+                board.l56Touched().add(source.permanent().getId());
             }
             return;
         }

@@ -123,7 +123,7 @@ class ParallaxDementiaTest extends BaseCardTest {
         aura.setAttachedTo(thug.getId());
         PermanentGrants.protectionFromColorUntilEndOfTurn(gd, thug, CardColor.BLACK);
 
-        assertThat(gqs.hasProtectionFrom(gd, thug, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, thug, CardColor.BLACK)).isTrue();
         harness.runStateBasedActions();
 
         harness.assertNotOnBattlefield(player1, "Parallax Dementia");

@@ -12,7 +12,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * source, only who or what is dealt the damage. Contrast {@link DoubleDamageEffect} (global, Furnace of Rath) and
  * {@link DoubleControllerDamageEffect} (sources controlled by this permanent's controller).
  *
- * <p>Applied via {@code GameQueryService.getDamageToRecipientMultipliers} (the enchanted player's through
+ * <p>Applied via {@code DamageModifiers.getDamageToRecipientMultipliers} (the enchanted player's through
  * {@code getEnchantedPlayerDamageMultipliers}); multiple instances stack multiplicatively.
  *
  * @param players     the players whose damage is doubled: {@link Subjects#eachOpponent()}, {@link Subjects#chosenPlayer()},

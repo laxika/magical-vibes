@@ -81,6 +81,8 @@ class EtbTriggerServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(gameQueryService.triggerCounts())
+                .thenReturn(org.mockito.Mockito.mock(TriggerCounts.class));
         service = new EtbTriggerService(gameQueryService, gameLogService, playerInputService,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), new EtbEffectResolver(conditionEvaluationService));
         // A permanent's own enters abilities go on the stack through the stack door.

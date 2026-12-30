@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service.aura;
 
+import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
@@ -80,6 +83,7 @@ class AuraAttachmentServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, mock(ConditionEvaluationService.class));
         org.mockito.Mockito.lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<java.util.function.Supplier<?>>getArgument(1).get());
         org.mockito.Mockito.lenient().when(gameQueryService.hasEffectiveSubtype(any(), any(), any()))
@@ -411,7 +415,7 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(aura);
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, aura)).thenReturn(true);
             var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
@@ -455,9 +459,9 @@ class AuraAttachmentServiceTest {
             aura.setAttachedTo(host.getId());
             gd.playerBattlefields.get(player1Id).addAll(List.of(host, ward, aura));
             org.mockito.Mockito.lenient().when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(gameQueryService.hasProtectionFromSource(gd, host, ward)).thenReturn(false);
-            when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
-            when(gameQueryService.hasProtectionFromAuraIgnoringGrantsOf(gd, host, aura, Set.of(ward.getId())))
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, ward)).thenReturn(false);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, aura)).thenReturn(true);
+            when(gameQueryService.protectionRules().hasProtectionFromAuraIgnoringGrantsOf(gd, host, aura, Set.of(ward.getId())))
                     .thenReturn(protectedOtherwise);
             return aura;
         }
@@ -474,7 +478,7 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(aura);
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(false);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, aura)).thenReturn(false);
             when(predicateEvaluationService.checkTargetFilter(eq(filter), eq(host), any()))
                     .thenReturn(Optional.of(GameText.plain("Target must be a creature")));
             var result = service.enforceAttachmentLegality(gd, candidate -> false);
@@ -508,7 +512,7 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(aura);
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, aura)).thenReturn(true);
             var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
@@ -529,7 +533,7 @@ class AuraAttachmentServiceTest {
             MoveOutcome exiled = TestDepartures.outcome(Destination.exile());
             when(permanentRemovalService.moveOutcomes(gd, aura, Destination.graveyard())).thenReturn(List.of(exiled));
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, aura)).thenReturn(true);
 
             var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
@@ -551,7 +555,7 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(aura);
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(false);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, aura)).thenReturn(false);
             when(predicateEvaluationService.checkTargetFilter(eq(filter), eq(host), any()))
                     .thenReturn(Optional.empty());
 
@@ -586,7 +590,7 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(aura);
 
             when(gameQueryService.getEffectiveColors(gd, aura)).thenReturn(Set.of(CardColor.BLACK));
-            when(gameQueryService.playerProtectionFrom(eq(gd), eq(player2Id),
+            when(gameQueryService.protectionRules().playerProtectionFrom(eq(gd), eq(player2Id),
                     argThat(source -> source.colors().contains(CardColor.BLACK)))).thenReturn("black");
             var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
@@ -609,7 +613,7 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(equipment);
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(gameQueryService.hasProtectionFromSource(gd, host, equipment)).thenReturn(false);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, equipment)).thenReturn(false);
             when(gameQueryService.isCreature(gd, equipment)).thenReturn(false);
             when(gameQueryService.isCreature(gd, host)).thenReturn(false);
 
@@ -632,7 +636,7 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(equipment);
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(gameQueryService.hasProtectionFromSource(gd, host, equipment)).thenReturn(true);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, equipment)).thenReturn(true);
 
             var result = service.enforceAttachmentLegality(gd, candidate -> false);
 
@@ -651,7 +655,7 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(equipment);
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(gameQueryService.hasProtectionFromSource(gd, host, equipment)).thenReturn(false);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, equipment)).thenReturn(false);
             when(gameQueryService.isCreature(gd, equipment)).thenReturn(false);
             when(gameQueryService.isCreature(gd, host)).thenReturn(true);
             when(predicateEvaluationService.matchesPermanentPredicate(gd, host, restriction)).thenReturn(false);
@@ -673,7 +677,7 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(equipment);
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(gameQueryService.hasProtectionFromSource(gd, host, equipment)).thenReturn(false);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, equipment)).thenReturn(false);
             when(gameQueryService.isCreature(gd, equipment)).thenReturn(false);
             when(gameQueryService.isCreature(gd, host)).thenReturn(true);
             when(predicateEvaluationService.matchesPermanentPredicate(gd, host, restriction)).thenReturn(true);
@@ -714,7 +718,7 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(equipment);
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(gameQueryService.hasProtectionFromSource(gd, host, equipment)).thenReturn(false);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, host, equipment)).thenReturn(false);
             when(gameQueryService.isCreature(gd, equipment)).thenReturn(false);
             when(gameQueryService.isCreature(gd, host)).thenReturn(true);
 
@@ -780,12 +784,7 @@ class AuraAttachmentServiceTest {
             aura = createCard("Reanimating Aura");
             aura.setType(CardType.ENCHANTMENT);
             aura.setSubtypes(List.of(CardSubtype.AURA));
-            aura.addSpellEffect(com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect.builder()
-                    .destination(com.github.laxika.magicalvibes.model.GraveyardChoiceDestination.BATTLEFIELD)
-                    .source(com.github.laxika.magicalvibes.model.GraveyardSearchScope.ALL_GRAVEYARDS)
-                    .filter(creatureCard)
-                    .targetGraveyard(true)
-                    .build());
+            aura.addSpellEffect(new com.github.laxika.magicalvibes.model.effect.EnchantGraveyardCardEffect(creatureCard));
             gd.playerBattlefields.get(player2Id).add(new Permanent(createCard("Bear")));
         }
 

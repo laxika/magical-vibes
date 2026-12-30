@@ -86,7 +86,7 @@ class DemonicEmbraceTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyardTargeting(player1, 0, bears.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must discard exactly 1");
+                .hasMessageContaining("Must discard a card");
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
     }

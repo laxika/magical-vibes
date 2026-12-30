@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorOnEnterEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -126,6 +128,7 @@ class StackResolutionServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, org.mockito.Mockito.mock(ConditionEvaluationService.class));
         sagaChapterService = new SagaChapterService(gameQueryService, gameLogService);
         org.springframework.test.util.ReflectionTestUtils.setField(sagaChapterService, "permanentCounterSupport",
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport.class));
@@ -157,14 +160,14 @@ class StackResolutionServiceTest {
         // never reach battlefield entry (countered, fizzled) don't call it.
         lenient().when(battlefieldEntryService.resolveEnteringController(any(), any(), any()))
                 .thenAnswer(inv -> inv.getArgument(1));
-        lenient().when(gameQueryService.replaceCounters(any(), any(), any(), any(), anyInt()))
+        lenient().when(gameQueryService.counterReplacements().replaceCounters(any(), any(), any(), any(), anyInt()))
                 .thenAnswer(inv -> inv.getArgument(4));
-        lenient().when(gameQueryService.replaceCounters(any(), any(), any(), anyInt(), any()))
+        lenient().when(gameQueryService.counterReplacements().replaceCounters(any(), any(), any(), anyInt(), any()))
                 .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(gameQueryService.replaceCounters(any(), any(), any(), anyInt(), any(),
+        lenient().when(gameQueryService.counterReplacements().replaceCounters(any(), any(), any(), anyInt(), any(),
                         any(com.github.laxika.magicalvibes.model.CounterCause.class)))
                 .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(gameQueryService.replaceCounters(any(), any(), any(), any(), anyInt(), any()))
+        lenient().when(gameQueryService.counterReplacements().replaceCounters(any(), any(), any(), any(), anyInt(), any()))
                 .thenAnswer(inv -> inv.getArgument(4));
     }
 

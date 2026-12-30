@@ -102,7 +102,9 @@ class GatheringOfDarknessTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GatheringOfDarkness()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
-        harness.castAndResolveSorcery(player1, 0, List.of());
+        harness.castSorcery(player1, 0, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Ordinary Bear");
         harness.assertNotInHand(player1, "Ordinary Bear");

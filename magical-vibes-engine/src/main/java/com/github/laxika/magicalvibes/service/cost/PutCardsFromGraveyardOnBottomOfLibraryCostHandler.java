@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
@@ -59,6 +60,23 @@ public class PutCardsFromGraveyardOnBottomOfLibraryCostHandler
             }
         }
         return CostObjects.graveyardCards(cards);
+    }
+
+    @Override
+    public Optional<CostQuestion> question(CostContext context, PutCardsFromGraveyardOnBottomOfLibraryCost cost,
+                                           int xValue) {
+        String cards = cost.count() == 1 ? "a card" : CountWords.of(cost.count()) + " cards";
+        return Optional.of(CostQuestion.exactly(cost.count(), candidates(context, cost, xValue), cards,
+                cost.fromSingleGraveyard() ? "from a single graveyard to put on the bottom of their owner's library"
+                        : "from your graveyard to put on the bottom of your library"));
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, PutCardsFromGraveyardOnBottomOfLibraryCost cost,
+                                        int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain("Not enough cards in graveyard to pay the library cost (need "
+                + cost.count() + ")"));
     }
 
     @Override

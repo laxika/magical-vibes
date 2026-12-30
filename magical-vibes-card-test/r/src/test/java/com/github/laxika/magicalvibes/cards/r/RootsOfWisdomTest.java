@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.m.MammothGrowth;
 import com.github.laxika.magicalvibes.cards.j.JasperaSentinel;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,9 +27,6 @@ class RootsOfWisdomTest extends BaseCardTest {
 
         castAndResolve();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
-
         harness.assertInHand(player1, "Snow-Covered Forest");
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(Card::getName)
@@ -45,9 +41,6 @@ class RootsOfWisdomTest extends BaseCardTest {
         setLibrary(new MammothGrowth(), new RavenousLindwurm(), new MammothGrowth());
 
         castAndResolve();
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         harness.assertInHand(player1, "Jaspera Sentinel");
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -80,7 +73,6 @@ class RootsOfWisdomTest extends BaseCardTest {
         setLibrary(new MammothGrowth(), land, new RavenousLindwurm(), fourth);
 
         castAndResolve();
-        harness.handleGraveyardCardChosen(player1, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(fourth);
@@ -97,7 +89,6 @@ class RootsOfWisdomTest extends BaseCardTest {
         setLibrary(new MammothGrowth(), elf);
 
         castAndResolve();
-        harness.handleGraveyardCardChosen(player1, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(elf);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -117,11 +108,11 @@ class RootsOfWisdomTest extends BaseCardTest {
 
         castAndResolve();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 2);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(2).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(elf);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(land);
@@ -154,7 +145,6 @@ class RootsOfWisdomTest extends BaseCardTest {
         setLibrary();
 
         castAndResolve();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
         assertThat(gd.playerGraveyards.get(player1.getId()))

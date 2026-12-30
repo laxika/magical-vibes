@@ -165,6 +165,7 @@ class KunorosHoundOfAthreosTest extends BaseCardTest {
     void permitsNoncreatureAuraToReturnFromGraveyard() {
         var kunoros = harness.addToBattlefieldAndReturn(player2, new KunorosHoundOfAthreos());
         Ichthyomorphosis aura = new Ichthyomorphosis();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(aura));
 
         castRiseToGlory(1, aura.getId());

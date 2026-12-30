@@ -102,7 +102,7 @@ class RuthlessRadratTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreatureWithRepeatedCostsAndGraveyardExile(
                 player1, 0, List.of("{0}"), List.of(0, 0, 1, 2)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Duplicate graveyard card indices");
+                .hasMessageContaining("Duplicate graveyard cards chosen to exile");
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
         assertThat(gd.exiledCards).isEmpty();

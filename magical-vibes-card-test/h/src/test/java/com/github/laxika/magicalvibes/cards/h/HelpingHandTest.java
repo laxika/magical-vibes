@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.TrainedArmodon;
 import com.github.laxika.magicalvibes.model.Card;
@@ -112,13 +113,19 @@ class HelpingHandTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot cast without choosing a graveyard target")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void requiresTarget() {
-        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        Card card = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new HelpingHand()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0))
+        harness.castSorcery(player1, 0);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

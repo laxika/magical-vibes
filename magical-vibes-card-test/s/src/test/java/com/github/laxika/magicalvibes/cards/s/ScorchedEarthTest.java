@@ -67,7 +67,7 @@ class ScorchedEarthTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castSorceryWithDiscards(player1, 0, 1, List.of(forestId), List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("land cards");
+                .hasMessageContaining("a land card");
     }
 
     @Test
@@ -84,7 +84,7 @@ class ScorchedEarthTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castSorceryWithDiscards(player1, 0, 2, List.of(forestId, islandId), List.of(1, 2)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must discard");
+                .hasMessageContaining("There is no card 2 in your hand");
     }
 
     @Test

@@ -31,12 +31,12 @@ class ColossalGraveReaverTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new ColossalGraveReaver());
         resolveAllTriggers();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.LibraryRevealChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).containsExactly(creature, otherCreature);
+        assertThat(choice.allCards()).containsExactly(creature, otherCreature);
 
-        harness.handleGraveyardCardChosen(player1, choice.cardPool().indexOf(otherCreature));
+        harness.handleMultipleCardsChosen(player1, List.of(otherCreature.getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(oldCreature, creature, land);
@@ -55,11 +55,11 @@ class ColossalGraveReaverTest extends BaseCardTest {
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(reaver)));
         resolveAllTriggers();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.LibraryRevealChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).containsExactly(creature, secondCreature);
-        harness.handleGraveyardCardChosen(player1, choice.cardPool().indexOf(creature));
+        assertThat(choice.allCards()).containsExactly(creature, secondCreature);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == creature);
@@ -110,13 +110,6 @@ class ColossalGraveReaverTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new StitchersSupplier());
         resolveAllTriggers();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).containsExactly(creature);
-        harness.handleGraveyardCardChosen(player1, 0);
-        resolveAllTriggers();
-
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -150,12 +143,10 @@ class ColossalGraveReaverTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(creature));
 
         harness.enterBattlefieldAndReturn(player1, new StitchersSupplier());
-        resolveAllTriggers();
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).containsExactly(creature);
-        harness.handleGraveyardCardChosen(player1, 0);
+        while (gd.playerBattlefields.get(player1.getId()).stream()
+                .noneMatch(permanent -> permanent.getCard() == creature)) {
+            harness.passBothPriorities();
+        }
 
         Permanent returnedCreature = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() == creature)

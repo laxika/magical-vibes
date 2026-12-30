@@ -48,7 +48,7 @@ class HaktosTheUnscarredTest extends BaseCardTest {
                 4, new HillGiant());
         for (Map.Entry<Integer, Card> entry : cardsByManaValue.entrySet()) {
             Permanent source = new Permanent(entry.getValue());
-            assertThat(gqs.hasProtectionFromSource(gd, haktos, source))
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, haktos, source))
                     .as("mana value %s", entry.getKey())
                     .isEqualTo(entry.getKey() != chosenNumber);
         }
@@ -59,7 +59,7 @@ class HaktosTheUnscarredTest extends BaseCardTest {
     void hasNoProtectionWithoutChosenNumber() {
         Permanent haktos = addCreatureReady(player1, new HaktosTheUnscarred());
 
-        assertThat(gqs.hasProtectionFromSource(gd, haktos, new Permanent(new GrizzlyBears())))
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, haktos, new Permanent(new GrizzlyBears())))
                 .isFalse();
     }
 
@@ -87,7 +87,7 @@ class HaktosTheUnscarredTest extends BaseCardTest {
         Permanent haktos = castAndResolve();
         Permanent mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
 
-        assertThat(gqs.hasProtectionFromSource(gd, haktos, mountain)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, haktos, mountain)).isTrue();
     }
 
     @Test
@@ -130,7 +130,7 @@ class HaktosTheUnscarredTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, haktos)).isZero();
-        assertThat(gqs.hasProtectionFromSource(gd, haktos, new Permanent(new GrizzlyBears())))
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, haktos, new Permanent(new GrizzlyBears())))
                 .isFalse();
     }
 

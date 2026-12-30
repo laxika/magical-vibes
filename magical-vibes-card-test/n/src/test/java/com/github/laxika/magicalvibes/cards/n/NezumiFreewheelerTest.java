@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BotanicalBrawler;
 import com.github.laxika.magicalvibes.cards.h.HideousFleshwheeler;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({
+@CardUsed({GrizzlyBears.class, 
         NezumiFreewheeler.class,
         HideousFleshwheeler.class,
         Forest.class,
@@ -188,6 +189,7 @@ class NezumiFreewheelerTest extends BaseCardTest {
     @Test
     void returnedAuraEntersAttachedToChosenLegalPermanent() {
         Card aura = new RealmbreakersGrasp();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player2, List.of(aura));
         Permanent freewheeler = addReadyFreewheeler(player1);
         prepareMainPhase(player1);

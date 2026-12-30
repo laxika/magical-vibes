@@ -150,10 +150,10 @@ public class EsixTokenReplacementSupport {
         if (EntryHistory.createdToken(gameData.turnHistory(), controllerId)) {
             return null;
         }
-        for (var active : gameQueryService.activeStaticEffects(gameData, controllerId,
+        for (var active : gameQueryService.staticAbilitiesInForce().controlledBy(gameData, controllerId,
                 FirstTokenCreationCopiesAttachedPermanentEffect.class)) {
-            Permanent source = active.source();
-            if (!gameData.turnRecords.tokenCreationReplacementsUsed.contains(source.getId())
+            Permanent source = active.permanent();
+            if (source != null && !gameData.turnRecords.tokenCreationReplacementsUsed.contains(source.getId())
                     && source.getAttachedTo() != null
                     && gameQueryService.findPermanentById(gameData, source.getAttachedTo()) != null) {
                 return source;
@@ -167,16 +167,11 @@ public class EsixTokenReplacementSupport {
                 || EntryHistory.createdToken(gameData.turnHistory(), controllerId)) {
             return null;
         }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) {
-            return null;
-        }
-        for (Permanent permanent : battlefield) {
-            if (gameData.turnRecords.tokenCreationReplacementsUsed.contains(permanent.getId())
-                    || gameData.losesAllAbilitiesByEffect(permanent)
-                    || gameData.removesOwnStaticAbility(permanent.getId(), EsixFractalBloomEffect.class)
-                    || permanent.getCard().getStaticEffects().stream()
-                    .noneMatch(EsixFractalBloomEffect.class::isInstance)) {
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, controllerId, EsixFractalBloomEffect.class)) {
+            Permanent permanent = active.permanent();
+            if (permanent == null
+                    || gameData.turnRecords.tokenCreationReplacementsUsed.contains(permanent.getId())) {
                 continue;
             }
             boolean hasOtherCreature = gameData.orderedPlayerIds.stream()

@@ -36,11 +36,11 @@ class CauldronsGiftTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature, graveyardLand,
                 milledCards.get(0), milledCards.get(1), milledCards.get(2), milledCards.get(3));
-        PendingInteraction.GraveyardChoice choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(0);
+        assertThat(choice.validCardIds()).containsExactly(gd.playerGraveyards.get(player1.getId()).get(0).getId());
 
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
         harness.passBothPriorities();
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
@@ -62,9 +62,9 @@ class CauldronsGiftTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        PendingInteraction.GraveyardChoice choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(gd.playerGraveyards.get(player1.getId()).get(0).getId());
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library);
@@ -86,10 +86,10 @@ class CauldronsGiftTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.GraveyardChoice choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(1);
-        harness.handleGraveyardCardChosen(player1, 1);
+        assertThat(choice.validCardIds()).containsExactly(gd.playerGraveyards.get(player1.getId()).get(1).getId());
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(1).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(permanent -> {
@@ -110,7 +110,7 @@ class CauldronsGiftTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -150,7 +150,7 @@ class CauldronsGiftTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(permanent -> {
@@ -168,7 +168,7 @@ class CauldronsGiftTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(permanent -> {
             assertThat(permanent.getCard()).isSameAs(creature);

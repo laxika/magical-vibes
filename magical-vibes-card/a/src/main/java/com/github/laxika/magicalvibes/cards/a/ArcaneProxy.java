@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostSourcePowerPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -33,9 +32,7 @@ public class ArcaneProxy extends Card {
                 new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY))),
                 new CardManaValueAtMostSourcePowerPredicate()));
-        target(new GraveyardCardPredicateTargetFilter(
-                instantOrSorceryWithManaValue, GraveyardSearchScope.CONTROLLERS_GRAVEYARD
-        ), 1, 1).addTrigger(Triggers.enters(ObjectRelation.THIS),
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 SequenceEffect.of(
                         ExileCardsEffect.cards(Subjects.targetCard(instantOrSorceryWithManaValue,

@@ -212,13 +212,13 @@ class CrypsisTest extends BaseCardTest {
         castResolve(target);
         Permanent yours = addCreatureReady(player1, new HillGiant());
         Permanent theirs = addCreatureReady(player2, new HillGiant());
-        assertThat(gqs.hasProtectionFromSource(gd, target, yours)).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, target, theirs)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, yours)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, theirs)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);
 
-        assertThat(gqs.hasProtectionFromSource(gd, target, yours)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, target, theirs)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, yours)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, theirs)).isFalse();
     }
 }

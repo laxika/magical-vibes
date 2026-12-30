@@ -43,9 +43,9 @@ class FavorOfTheMightyTest extends BaseCardTest {
         Permanent lower = harness.addToBattlefieldAndReturn(player1, new CennsHeir());
 
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, greatest, color)).as("greatest creature: %s", color).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, tiedGreatest, color)).as("tied creature: %s", color).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, lower, color)).as("lower creature: %s", color).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, greatest, color)).as("greatest creature: %s", color).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, tiedGreatest, color)).as("tied creature: %s", color).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, lower, color)).as("lower creature: %s", color).isFalse();
         }
     }
 
@@ -121,7 +121,7 @@ class FavorOfTheMightyTest extends BaseCardTest {
         Permanent favor = harness.addToBattlefieldAndReturn(player1, new FavorOfTheMighty());
 
         assertThat(gqs.isCreature(gd, favor)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, favor, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, favor, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -131,7 +131,7 @@ class FavorOfTheMightyTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new CennsHeir());
 
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, creature, color)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, color)).isTrue();
         }
     }
 
@@ -172,7 +172,7 @@ class FavorOfTheMightyTest extends BaseCardTest {
         hidden.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         Permanent heir = harness.addToBattlefieldAndReturn(player1, new CennsHeir());
 
-        assertThat(gqs.hasProtectionFrom(gd, hidden, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, heir, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, hidden, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, heir, CardColor.RED)).isTrue();
     }
 }

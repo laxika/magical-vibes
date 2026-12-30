@@ -4,12 +4,12 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.JuxtaposeSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -39,7 +39,6 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
 
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final InventoryManagementEffectHandler inventoryManagementEffectHandler;
-    private final ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler returnAurasEffectHandler;
     private final ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
     private final JuxtaposeSupport juxtaposeSupport;
     private final ObjectProvider<ResolutionCostPaymentService> resolutionCostPaymentService;
@@ -48,7 +47,6 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.AuraEntryBatchChoice.class,
                 PermanentChoiceContext.InventoryManagementAttachment.class,
-                PermanentChoiceContext.AttachReturnedAuraToCreature.class,
                 PermanentChoiceContext.RecordChosenPermanents.class,
                 PermanentChoiceContext.ResolutionCostPayment.class,
                 PermanentChoiceContext.JuxtaposeTieBreak.class);
@@ -60,6 +58,13 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
             resolutionCostPaymentService.getObject().checkPermanentChoice(gameData, payment.payerId(), chosenId,
                     payment);
         }
+    }
+
+    /** Only a permanent chosen to be sacrificed as a cost leaves before the answer changes anything else. */
+    @Override
+    public boolean killsBeforeChangingAnything(PermanentChoiceContext context, UUID chosenId) {
+        return context instanceof PermanentChoiceContext.ResolutionCostPayment payment
+                && payment.cost() instanceof SacrificePermanentCost;
     }
 
     @Override
@@ -76,10 +81,6 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
             case PermanentChoiceContext.JuxtaposeTieBreak ctx -> {
                 juxtaposeSupport.handleTieBreakChosen(gameData, chosenId, ctx);
                 yield Epilogue.NONE;
-            }
-            case PermanentChoiceContext.AttachReturnedAuraToCreature ctx -> {
-                returnAurasEffectHandler.completeCreatureChoice(gameData, chosenId, ctx);
-                yield nextStepOr(gameData.interaction.isAwaitingInput());
             }
             case PermanentChoiceContext.RecordChosenPermanents ctx ->
                     nextStepOr(choosePermanentsEffectHandler.completeSingleChoice(gameData, chosenId, ctx));

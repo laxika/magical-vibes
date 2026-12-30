@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GoadStatusEffect;
 import com.github.laxika.magicalvibes.model.effect.MonarchBoundControlEffect;
-import com.github.laxika.magicalvibes.model.effect.PermanentLockEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -509,9 +508,7 @@ public class CreatureControlService {
                     && fe.duration().asLongAs() == Duration.AsLongAs.SOURCE_CONTROLLED
                     || (fe.effect() instanceof CombatAttackRequirementEffect requirement
                     && requirement.endsWhenSourceControllerChanges())
-                    || fe.effect() instanceof GoadStatusEffect
-                    || (fe.effect() instanceof PermanentLockEffect lock
-                    && lock.endsWhenSourceControllerChanges());
+                    || fe.effect() instanceof GoadStatusEffect;
             if (!sourceControllerDependent) continue;
             boolean stale = !durationClock.holds(gameData, fe);
             if (!stale && fe.effect() instanceof GainControlOfTargetEffect control

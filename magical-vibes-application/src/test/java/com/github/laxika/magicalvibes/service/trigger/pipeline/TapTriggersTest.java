@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
 import com.github.laxika.magicalvibes.model.rules.TapEvent.ProducedMana;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.service.battlefield.TriggerCounts;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -126,6 +127,8 @@ class TapTriggersTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(gameQueryService.triggerCounts())
+                .thenReturn(org.mockito.Mockito.mock(TriggerCounts.class));
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");

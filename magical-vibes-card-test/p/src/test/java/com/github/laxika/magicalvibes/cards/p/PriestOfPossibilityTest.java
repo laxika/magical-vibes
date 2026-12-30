@@ -38,7 +38,7 @@ class PriestOfPossibilityTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, priest, Keyword.TRAMPLE)).isTrue();
 
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new NuisanceEngine());
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, priest, artifact)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, priest, artifact)).isTrue();
     }
 
     @Test
@@ -75,7 +75,7 @@ class PriestOfPossibilityTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, returned, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, returned, Keyword.VIGILANCE)).isTrue();
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new NuisanceEngine());
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, returned, artifact)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, returned, artifact)).isTrue();
     }
 
     @Test

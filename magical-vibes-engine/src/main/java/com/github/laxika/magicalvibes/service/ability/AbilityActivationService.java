@@ -89,10 +89,6 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentEffect;
 import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
-import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
@@ -1179,8 +1175,9 @@ public class AbilityActivationService {
         List<CardEffect> effects = abilityEffects.stream()
                 .filter(effect -> !(effect instanceof CostEffect))
                 .toList();
-        StackEntry wouldBe = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, playerId,
-                card.getName() + "'s ability", new ArrayList<>(effects), xValue, null, Map.of());
+        StackEntry wouldBe = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, card, playerId,
+                card.getName() + "'s ability", new ArrayList<>(effects))
+                .xValue(xValue).build();
         wouldBe.setSourceZone(sourceZone);
         int stackBefore = gameData.stack.size();
         spellEvents.activated(gameData, new SpellEvents.Activation(playerId, wouldBe, ability, null, playerId, true));
@@ -1431,11 +1428,11 @@ public class AbilityActivationService {
      */
     private boolean askDeparturesFirst(GameData gameData, Player player, Permanent permanent,
                                        ActivatedAbility ability, List<CardEffect> abilityEffects, int xValue,
-                                       List<UUID> chosenSacrificeIds, int phyrexianLifePayments,
+                                       List<UUID> sacrificedIds, int phyrexianLifePayments,
                                        ActivationRequest request) {
         List<com.github.laxika.magicalvibes.model.DepartureIntent> departures =
                 activatedAbilityExecutionService.costDepartures(gameData, player, permanent, ability, abilityEffects,
-                        xValue, chosenSacrificeIds, phyrexianLifePayments);
+                        xValue, sacrificedIds, phyrexianLifePayments);
         if (departures.isEmpty() || !departureService.askBeforePayment(gameData,
                 com.github.laxika.magicalvibes.model.DepartureBatch.of(departures))) {
             return false;
@@ -1458,14 +1455,11 @@ public class AbilityActivationService {
      * 602.2b).
      */
     private void activateAbilityInternalImpl(GameData gameData, Player player, Permanent permanent,
-                                             ActivationRequest request) {
-        Integer abilityIndex = request.abilityIndex();
-        Integer xValue = request.xValue();
-        UUID targetId = request.targetId();
-        Zone targetZone = request.targetZone();
-        List<UUID> targetIds = request.targetIds().isEmpty() ? null : request.targetIds();
-        Map<UUID, Integer> damageAssignments = request.damageAssignments();
-        boolean opponentTargetAlreadyChosen = request.opponentTargetChosen();
+                                             ActivationRequest announced) {
+        Integer abilityIndex = announced.abilityIndex();
+        Integer xValue = announced.xValue();
+        Map<UUID, Integer> damageAssignments = announced.damageAssignments();
+        boolean opponentTargetAlreadyChosen = announced.opponentTargetChosen();
         int effectiveXValue = xValue != null ? xValue : 0;
         gameData.activationLifePaid = 0;
         gameData.trackingActivationLifePaid = true;
@@ -1480,6 +1474,10 @@ public class AbilityActivationService {
 
         int effectiveIndex = effectiveAbilityIndex(abilityIndex);
         ActivatedAbility ability = resolveAbility(gameData, permanent, abilityIndex);
+        ActivationRequest request = activationTargets.targetingCards(gameData, ability, announced);
+        UUID targetId = request.targetId();
+        Zone targetZone = request.targetZone();
+        List<UUID> targetIds = request.targetIds().isEmpty() ? null : request.targetIds();
         if (ability.getRequiredXSourceCounterType() != null
                 && effectiveXValue != permanent.getCounterCount(ability.getRequiredXSourceCounterType())) {
             throw new IllegalStateException("X must equal the number of counters on the source");
@@ -1626,9 +1624,12 @@ public class AbilityActivationService {
                 effectiveManaCost);
         List<ActivationCosts.KeyedCost> costs = new ArrayList<>(ActivationCosts.keyed(ActivationCosts.costsOf(ability)));
         costs.addAll(imposedCosts);
-        ActivationCosts.requireListedPayments(request, costs);
-        GameActionException.throwIfPresent(
-                activationCosts.checkPayable(costContext, ability, ActivationCosts.costsOf(imposedCosts), permanentCostX));
+        activationCosts.requireListedPayments(costContext, request, costs);
+        if (!imposedCosts.isEmpty()) {
+            // With the ability's own costs: a permanent one of them takes can't pay an imposed one too.
+            GameActionException.throwIfPresent(activationCosts.checkPayable(costContext, ability,
+                    ActivationCosts.costsOf(costs), permanentCostX));
+        }
 
         // The variable X of a remove-X-counters cost is announced before targets are checked
         // (CR 601.2b announces X, CR 601.2c announces targets), so this prompt has to run ahead of
@@ -1661,7 +1662,7 @@ public class AbilityActivationService {
         activationTargets.validateDivision(gameData, playerId, permanent, ability, activationEffects,
                 effectiveXValue, damageAssignments, divisionTotalFromCosts);
 
-        if (costs.stream().noneMatch(keyed -> ActivationCosts.takesChosenPermanents(keyed.cost()))
+        if (costs.stream().noneMatch(keyed -> activationCosts.takesChosenPermanents(keyed.cost()))
                 && ability.getTargetFilter() != null && ability.getEffectiveMinTargets(effectiveXValue) > 0
                 && targetId == null && (targetIds == null || targetIds.isEmpty())) {
             throw new IllegalStateException("Ability requires a target");
@@ -1735,19 +1736,19 @@ public class AbilityActivationService {
             if (cost instanceof ExileArtifactsWithTotalManaValueCost) {
                 costDerivedXValue = exileArtifactsHandler().totalManaValue(gameData, permanentIds);
                 activationTargets.validateTargetWithCostX(gameData, playerId, permanent, ability, activationEffects,
-                        targetId, targetZone, costDerivedXValue);
+                        targetId, targetZone, targetIds, costDerivedXValue);
             } else if (cost instanceof SacrificePermanentCost sacrifice && sacrifice.anyNumberForm()) {
                 costDerivedXValue = sacrificedTotalValue(gameData, playerId, permanent, abilityEffects, sacrifice,
                         permanentIds);
                 activationTargets.validateTargetWithCostX(gameData, playerId, permanent, ability, abilityEffects,
-                        targetId, targetZone, costDerivedXValue);
+                        targetId, targetZone, targetIds, costDerivedXValue);
             }
         }
         for (int part = 0; part < costs.size(); part++) {
             CostEffect cost = costs.get(part).cost();
-            if (ActivationCosts.takesChosenPermanents(cost)) {
+            if (activationCosts.takesChosenPermanents(cost)) {
                 Integer chosenX = permanentCostXValue(gameData, playerId, permanent, ability, activationEffects,
-                        targetId, targetZone, asksDivision ? null : damageAssignments, cost,
+                        targetId, targetZone, targetIds, asksDivision ? null : damageAssignments, cost,
                         costObjects.get(part).permanentIds());
                 if (chosenX != null) {
                     costDerivedXValue = chosenX;
@@ -1802,19 +1803,14 @@ public class AbilityActivationService {
                     && paysPhyrexianWithLife(gameData, playerId, abilityPaidFor(permanent, ability),
                     effectiveManaCost, effectiveXValue, genericChange) ? 1 : 0;
         }
-        if (nothingChanged && activationCosts.askCounterOrderFirst(costContext, ability,
+        if (nothingChanged && activationCosts.askCounterOrderFirst(costContext,
                 loyaltyCountersPut(gameData, playerId, permanent, ability, effectiveXValue), ActivationCosts.costsOf(costs),
                 costObjects, xOnceCostsAreChosen, request)) {
             return;
         }
-        List<UUID> chosenSacrificeIds = new ArrayList<>();
-        for (int part = 0; part < costs.size(); part++) {
-            if (activationCosts.sacrifices(costs.get(part).cost(), costObjects.get(part))) {
-                chosenSacrificeIds.addAll(costObjects.get(part).permanentIds());
-            }
-        }
         if (askDeparturesFirst(gameData, player, permanent, ability, activationEffects,
-                costDerivedXValue != null ? costDerivedXValue : effectiveXValue, chosenSacrificeIds,
+                costDerivedXValue != null ? costDerivedXValue : effectiveXValue,
+                activationCosts.sacrificed(costContext, ActivationCosts.costsOf(costs), costObjects),
                 phyrexianLifePayments, request)) {
             return;
         }
@@ -1877,7 +1873,7 @@ public class AbilityActivationService {
         List<UUID> chosenCostPermanentIds = new ArrayList<>();
         for (int part = 0; part < costs.size(); part++) {
             CostEffect cost = costs.get(part).cost();
-            if (ActivationCosts.takesChosenPermanents(cost) || cost instanceof ForageCost) {
+            if (activationCosts.takesChosenPermanents(cost) || cost instanceof ForageCost) {
                 recordCostPermanents(gameData, permanent, effectiveIndex, cost, costObjects.get(part).permanentIds(),
                         chosenCostPermanentIds);
             }
@@ -2550,7 +2546,8 @@ public class AbilityActivationService {
             // A positive loyalty cost puts counters, so counter-placement replacements apply
             // (Vorinclex doubles the full cost, including Carth's additional +1).
             int placed = CounterPaymentSupport.decided(gameData, loyaltyCountersPut(gameData, playerId, permanent,
-                    ability, effectiveXValue).getFirst()).orElseGet(() -> gameQueryService.replaceCounters(gameData,
+                    ability, effectiveXValue).getFirst()).orElseGet(() -> gameQueryService.counterReplacements()
+                            .replaceCounters(gameData,
                     permanent, CounterType.LOYALTY, loyaltyCost, playerId, CounterCause.COST));
             permanent.setCounterCount(CounterType.LOYALTY,
                     permanent.getCounterCount(CounterType.LOYALTY) + placed);
@@ -2570,7 +2567,8 @@ public class AbilityActivationService {
         // A positive cost puts spark counters, so counter-placement replacements apply, as to a loyalty cost.
         int change = sparkCost > 0
                 ? CounterPaymentSupport.decided(gameData, ChoiceContext.PlannedCounters.onPlayer(playerId,
-                PlayerCounterType.SPARK, sparkCost, playerId)).orElseGet(() -> gameQueryService.replacePlayerCounters(
+                PlayerCounterType.SPARK, sparkCost, playerId)).orElseGet(() -> gameQueryService.counterReplacements()
+                        .replacePlayerCounters(
                 gameData, playerId, PlayerCounterType.SPARK, sparkCost, playerId))
                 : sparkCost;
         gameData.playerSparkCounters.put(playerId,
@@ -2787,23 +2785,6 @@ public class AbilityActivationService {
     }
 
     /**
-     * The words naming the cards a graveyard exile cost takes, with a trailing space ("creature ", "Elf ", "instant or
-     * sorcery "), or nothing for any card: a subtype or an any-of-types predicate names itself, otherwise the type.
-     */
-    static String graveyardExileFilterLabel(CardType requiredType, CardPredicate predicate) {
-        if (predicate instanceof CardSubtypePredicate subtype) {
-            return subtype.subtype().getDisplayName() + " ";
-        }
-        if (predicate instanceof CardAnyOfPredicate anyOf && !anyOf.predicates().isEmpty()
-                && anyOf.predicates().stream().allMatch(CardTypePredicate.class::isInstance)) {
-            return anyOf.predicates().stream()
-                    .map(type -> ((CardTypePredicate) type).cardType().name().toLowerCase())
-                    .collect(java.util.stream.Collectors.joining(" or ")) + " ";
-        }
-        return requiredType == null ? "" : requiredType.name().toLowerCase() + " ";
-    }
-
-    /**
      * The costs permanents impose on activating {@code ability} of {@code source}, keyed
      * {@link CostKey.Group#IMPOSED} after its own: the sacrifice tax a permanent imposes at position 0, then each
      * additional cost a permanent adds that is paid with permanents chosen one at a time.
@@ -2812,16 +2793,14 @@ public class AbilityActivationService {
                                                          ActivatedAbility ability, String abilityCost,
                                                          ManaCost effectiveManaCost) {
         List<ActivationCosts.KeyedCost> costs = new ArrayList<>();
-        CastingCostService.ImposedSacrificeRequirement imposedTax = ability.isPowerUpAbility()
-                ? castingCostService.getImposedSacrificeRequirement(gameData, effectiveManaCost, false, true)
-                : castingCostService.getImposedSacrificeRequirementForAbility(gameData, abilityCost);
-        if (!imposedTax.isEmpty()) {
-            costs.add(new ActivationCosts.KeyedCost(CostKey.of(CostKey.Group.IMPOSED, 0),
-                    SacrificePermanentCost.of(imposedTax.count(), imposedTax.filter())));
-        }
+        (ability.isPowerUpAbility()
+                ? castingCostService.imposedSacrifice(gameData, effectiveManaCost, false, true)
+                : castingCostService.imposedSacrificeForAbility(gameData, abilityCost))
+                .ifPresent(imposed -> costs.add(new ActivationCosts.KeyedCost(CostKey.of(CostKey.Group.IMPOSED, 0),
+                        imposed)));
         List<CostEffect> additionalCosts = castingCostService.getActivatedAbilityAdditionalCosts(gameData, source);
         for (int part = 0; part < additionalCosts.size(); part++) {
-            if (ActivationCosts.takesChosenPermanents(additionalCosts.get(part))) {
+            if (activationCosts.takesChosenPermanents(additionalCosts.get(part))) {
                 costs.add(new ActivationCosts.KeyedCost(CostKey.of(CostKey.Group.IMPOSED, part + 1),
                         additionalCosts.get(part)));
             }
@@ -2837,7 +2816,8 @@ public class AbilityActivationService {
      */
     private Integer permanentCostXValue(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
                                         List<CardEffect> activationEffects, UUID targetId, Zone targetZone,
-                                        Map<UUID, Integer> damageAssignments, CardEffect costEffect,
+                                        List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
+                                        CardEffect costEffect,
                                         List<UUID> chosenIds) {
         Integer xValue = null;
         for (UUID permanentId : chosenIds) {
@@ -2848,7 +2828,7 @@ public class AbilityActivationService {
             Integer costDerivedXValue = trackedSacrificedManaValue(gameData, costEffect, chosen);
             if (costDerivedXValue != null) {
                 activationTargets.validateTargetWithCostX(gameData, playerId, source, ability, activationEffects,
-                        targetId, targetZone, costDerivedXValue);
+                        targetId, targetZone, targetIds, costDerivedXValue);
                 if (damageAssignments != null) {
                     activationTargets.validateDivision(gameData, playerId, source, ability, activationEffects,
                             costDerivedXValue, damageAssignments, false);
@@ -3013,7 +2993,7 @@ public class AbilityActivationService {
         }
         if (costAt(ability.getEffects(), pending.costKey()) instanceof ExileArtifactsWithTotalManaValueCost) {
             activationTargets.validateTargetWithCostX(gameData, player.getId(), source, ability, ability.getEffects(),
-                    pending.request().targetId(), pending.request().targetZone(),
+                    pending.request().targetId(), pending.request().targetZone(), pending.request().targetIds(),
                     exileArtifactsHandler().totalManaValue(gameData, permanentIds));
         }
     }

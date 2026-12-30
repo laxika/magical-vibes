@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
@@ -9,7 +10,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -34,7 +34,6 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -42,6 +41,8 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -76,6 +77,9 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private AttachSourceEquipmentToTargetCreatureEffectHandler attachEffectHandler;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -114,13 +118,9 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         }
         CardEffect leadingEffect = e.wrapped() instanceof SequenceEffect leadingSequence && !leadingSequence.steps().isEmpty()
                 ? leadingSequence.steps().getFirst() : e.wrapped();
-        if (e.wrapped() instanceof ReturnCardFromGraveyardEffect battlefieldReturn
-                && battlefieldReturn.targetGraveyard()
-                && battlefieldReturn.destination() == GraveyardChoiceDestination.BATTLEFIELD
-                && declineBranch instanceof ReturnCardFromGraveyardEffect handReturn
-                && handReturn.destination() == GraveyardChoiceDestination.HAND) {
-            UUID graveyardTargetId = entry.getTargetId() != null ? entry.getTargetId()
-                    : entry.getTargetCardIds().isEmpty() ? null : entry.getTargetCardIds().getFirst();
+        if (e.wrapped() instanceof PutCardsOntoBattlefieldEffect put && !put.graveyardTargets().isEmpty()
+                && declineBranch instanceof PutCardsIntoHandEffect) {
+            UUID graveyardTargetId = entry.getTargetCardIdsForEffect(put).stream().findFirst().orElse(null);
             Card card = gameQueryService.findCardInGraveyardById(gameData, graveyardTargetId);
             if (card != null && (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)
                     || auraAttachmentService.hasNothingToEnchant(gameData, card, entry.getControllerId()))) {
@@ -216,6 +216,14 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         if (e.wrapped().actsOnlyOnItsTargets() && (targetId == null || gameData.playerIds.contains(targetId)
                 && !e.wrapped().targetSpec().admits(TargetPredicate.Kind.PLAYER))
                 && entry.getTargetIds().isEmpty() && entry.getTargetCardIds().isEmpty()) {
+            return;
+        }
+
+        // Neither has one whose target cards all left or became illegal, beside a target that is still legal
+        // (CR 608.2b, Dead Reckoning).
+        if (e.elseEffect() == null && e.wrapped().actsOnlyOnItsTargets() && !e.wrapped().graveyardTargets().isEmpty()
+                && e.wrapped().graveyardTargets().stream().allMatch(group ->
+                subjectResolutionService.cards(gameData, entry, e.wrapped(), group).isEmpty())) {
             return;
         }
 
@@ -335,6 +343,13 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                 && !sourceHasCountersToRemove(gameData, entry, removal)) {
             // "You may remove a [kind] counter from this creature. If you don't, ...": with fewer such counters on it,
             // or with it gone, the player can't choose to remove them (CR 608.2d), so "if you don't" applies.
+            gameData.resolvingMayEffectFromStack = false;
+            insertElseEffect(entry, e);
+            return;
+        }
+        if (optionalAction instanceof AttachSourceEquipmentToTargetCreatureEffect attach
+                && attachEffectHandler.cannotAttachAny(gameData, entry, attach)) {
+            // "You may attach it to this creature": what can't be attached to that can't be chosen to be (CR 608.2d).
             gameData.resolvingMayEffectFromStack = false;
             insertElseEffect(entry, e);
             return;
@@ -472,12 +487,14 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
 
     /** Whether counters of {@code type} could be put on {@code permanent} (CR 608.2d: else there is no choice). */
     private boolean canHaveCounters(GameData gameData, Permanent permanent, CounterType type) {
-        if (gameQueryService.cantHaveCounters(gameData, permanent)) {
+        if (gameQueryService.counterReplacements().cantHaveCounters(gameData, permanent)) {
             return false;
         }
         return switch (type) {
-            case PLUS_ONE_PLUS_ONE -> !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent);
-            case MINUS_ONE_MINUS_ONE -> !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent);
+            case PLUS_ONE_PLUS_ONE -> !gameQueryService.counterReplacements()
+                    .cantHavePlusOnePlusOneCounters(gameData, permanent);
+            case MINUS_ONE_MINUS_ONE -> !gameQueryService.counterReplacements()
+                    .cantHaveMinusOneMinusOneCounters(gameData, permanent);
             default -> true;
         };
     }
@@ -549,8 +566,8 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         }
         return battlefield.stream()
                 .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
-                .anyMatch(permanent -> !gameQueryService.cantHaveCounters(gameData, permanent)
-                        && !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent)
+                .anyMatch(permanent -> !gameQueryService.counterReplacements().cantHaveCounters(gameData, permanent)
+                        && !gameQueryService.counterReplacements().cantHaveMinusOneMinusOneCounters(gameData, permanent)
                         && !gameQueryService.cantBeChosen(gameData, permanent));
     }
 

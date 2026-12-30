@@ -55,6 +55,18 @@ public class SacrificeCreaturesWithTotalPowerCostHandler implements CostHandler<
     }
 
     @Override
+    public Optional<CostQuestion> question(CostContext context, SacrificeCreaturesWithTotalPowerCost cost,
+                                           int xValue) {
+        return Optional.of(new CostQuestion(candidates(context, cost, xValue), 1, Integer.MAX_VALUE, cost.totalPower(),
+                null, 0, "creatures with total power " + cost.totalPower() + " or greater", "to sacrifice"));
+    }
+
+    @Override
+    public List<UUID> sacrificed(CostContext context, SacrificeCreaturesWithTotalPowerCost cost, CostObjects objects) {
+        return objects.permanentIds();
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, SacrificeCreaturesWithTotalPowerCost cost, int xValue,
                                     CostObjects objects) {
         List<UUID> ids = objects.permanentIds();

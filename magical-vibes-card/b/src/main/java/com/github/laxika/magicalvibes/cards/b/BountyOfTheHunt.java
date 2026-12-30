@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 
 import java.util.List;
@@ -20,7 +20,7 @@ public class BountyOfTheHunt extends Card {
     public BountyOfTheHunt() {
         // You may exile a green card from your hand rather than pay this spell's mana cost.
         addCastingOption(new AlternateHandCast(List.of(
-                new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.GREEN), "green"))));
+                new ExileCardFromHandCost(new CardColorPredicate(CardColor.GREEN), "green", 1))));
 
         // Distribute three +1/+1 counters among one, two, or three target creatures. For each +1/+1
         // counter you put on a creature this way, remove a +1/+1 counter from that creature at the

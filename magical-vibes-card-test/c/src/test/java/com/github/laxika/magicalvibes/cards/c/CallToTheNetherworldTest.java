@@ -93,7 +93,7 @@ class CallToTheNetherworldTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId()))
@@ -196,7 +196,7 @@ class CallToTheNetherworldTest extends BaseCardTest {
 
         harness.tapPermanent(player1, 0);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -215,8 +215,7 @@ class CallToTheNetherworldTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         // Its target is chosen before its cost is paid (CR 601.2c, 601.2h); the unpayable cast is then undone.
-        harness.handlePermanentChosen(player1, gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
-                .validPermanentIds().getFirst());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.findExiledCard(call.getId())).isNull();
@@ -234,7 +233,7 @@ class CallToTheNetherworldTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();

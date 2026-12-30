@@ -86,6 +86,8 @@ class MournersSurpriseTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         harness.setHand(player1, List.of(new MournersSurprise()));
         castMournersSurprise();
+        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(creature);

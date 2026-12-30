@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import java.util.UUID;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -37,7 +38,7 @@ class TooEvilToStayDeadTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("mana value 4 or less");
+                .hasMessageContaining("Not enough matching cards in your graveyard");
     }
 
     @Test

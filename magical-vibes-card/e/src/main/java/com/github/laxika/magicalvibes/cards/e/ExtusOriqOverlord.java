@@ -4,9 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -27,13 +26,10 @@ public class ExtusOriqOverlord extends Card {
         CardAnyOfPredicate instantOrSorcery = new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.INSTANT),
                 new CardTypePredicate(CardType.SORCERY)));
-        ReturnCardFromGraveyardEffect returnCreature = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardAllOfPredicate(List.of(
+        PutCardsIntoHandEffect returnCreature = PutCardsIntoHandEffect.targetFromYourGraveyard(
+                new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardNotPredicate(new CardSupertypePredicate(CardSupertype.LEGENDARY)))))
-                .targetGraveyard(true)
-                .build();
+                        new CardNotPredicate(new CardSupertypePredicate(CardSupertype.LEGENDARY)))));
         addTrigger(Triggers.youCastSpell().withFilter(instantOrSorcery), returnCreature);
         addTrigger(Triggers.youCopySpell().withFilter(instantOrSorcery), returnCreature);
 

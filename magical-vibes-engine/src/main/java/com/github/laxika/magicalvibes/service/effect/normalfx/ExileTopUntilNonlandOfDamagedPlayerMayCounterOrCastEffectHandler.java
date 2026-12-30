@@ -58,7 +58,8 @@ public class ExileTopUntilNonlandOfDamagedPlayerMayCounterOrCastEffectHandler
 
         Permanent source = entry.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (source != null && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, source)) {
+        if (source != null && !gameQueryService.counterReplacements()
+                .cantHavePlusOnePlusOneCounters(gameData, source)) {
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     entry.getCard(), entry.getControllerId(), List.of(effect),
                     GameText.builder()

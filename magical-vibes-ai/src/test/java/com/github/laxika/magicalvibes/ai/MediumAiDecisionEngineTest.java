@@ -42,7 +42,6 @@ import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -247,6 +246,12 @@ import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastGrants;
+import com.github.laxika.magicalvibes.service.battlefield.TriggerCounts;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
+import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers;
+import com.github.laxika.magicalvibes.service.combat.CombatTaxes;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.testutil.FakeConnection;
@@ -2554,6 +2559,12 @@ class MediumAiDecisionEngineTest {
 
         @BeforeEach
         void setUpMocks() {
+            Mockito.lenient().when(mockGameQueryService.castGrants()).thenReturn(Mockito.mock(CastGrants.class));
+            Mockito.lenient().when(mockGameQueryService.triggerCounts()).thenReturn(Mockito.mock(TriggerCounts.class));
+            Mockito.lenient().when(mockGameQueryService.protectionRules()).thenReturn(Mockito.mock(ProtectionRules.class));
+            Mockito.lenient().when(mockGameQueryService.counterReplacements()).thenReturn(Mockito.mock(CounterReplacements.class));
+            Mockito.lenient().when(mockGameQueryService.damageModifiers()).thenReturn(Mockito.mock(DamageModifiers.class));
+            Mockito.lenient().when(mockGameQueryService.combatTaxes()).thenReturn(Mockito.mock(CombatTaxes.class));
             Mockito.lenient().when(mockGameQueryService.computeStaticBonus(any(), any()))
                     .thenReturn(GameQueryService.StaticBonus.NONE);
             UUID gameId = UUID.randomUUID();
@@ -3611,8 +3622,8 @@ class MediumAiDecisionEngineTest {
         spell.setName("Inspired Waltz");
         spell.setType(CardType.SORCERY);
         spell.setManaCost("{4}{B}");
-        spell.addSpellEffect(ReturnTargetCardsFromGraveyardToBattlefieldEffect.withTargetBounds(
-                new CardTypePredicate(CardType.CREATURE), 3, 3));
+        spell.addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.targetGraveyardCards(
+                new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3).exactly()));
         spell.addSpellEffect(new DrawCardEffect(2));
         return spell;
     }
@@ -3699,7 +3710,7 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(finale);
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(2);
         assertThat(gd.stack.getFirst().getTargetId()).isNull();
-        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(affordable.getId());
+        assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(affordable.getId());
     }
 
     @Test

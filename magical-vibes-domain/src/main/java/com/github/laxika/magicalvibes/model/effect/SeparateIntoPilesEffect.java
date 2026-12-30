@@ -47,7 +47,7 @@ public record SeparateIntoPilesEffect(PermanentSubject permanents, CardSubject c
                     + "effect's controller, each player choosing their own pile, or by each of those players, a "
                     + "player who is no target choosing: " + permanents + ", " + chooser);
         }
-        if (cards != null && (cards.inHiddenZone() || cards.declaresTarget()
+        if (cards != null && (cards.inHiddenZone() || cards.namesTargets()
                 || chooser == null || chooser.declaresTarget() || separator != null && separator.declaresTarget())) {
             throw new IllegalArgumentException("Graveyard or exiled cards nothing targets are separated and players "
                     + "who are no target separate and choose: " + cards + ", " + chooser + ", " + separator);

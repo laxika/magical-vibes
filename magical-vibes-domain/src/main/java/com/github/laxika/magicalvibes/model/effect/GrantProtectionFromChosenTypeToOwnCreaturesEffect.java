@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
 
+import java.util.Set;
+
 /**
  * STATIC: creatures you control with {@code recipientSubtype} have protection from creatures of the
  * creature type chosen for the source permanent ({@code Permanent.getChosenSubtype()}). Pair with
@@ -17,4 +19,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
  */
 public record GrantProtectionFromChosenTypeToOwnCreaturesEffect(CardSubtype recipientSubtype)
         implements CardEffect {
+    @Override
+    public Set<Class<? extends CardEffect>> grantedStaticEffectTypes() {
+        return Set.of(ProtectionFromSubtypesEffect.class);
+    }
 }

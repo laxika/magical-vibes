@@ -20,7 +20,7 @@ public class FinalFlare extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentIsEnchantmentPredicate()
                 )),
-                "Sacrifice a creature or enchantment"
+                "a creature or enchantment"
         ));
         target(TargetFilters.creature())
                 .addSpellEffect(DealDamageEffect.toTargetCreature(5));

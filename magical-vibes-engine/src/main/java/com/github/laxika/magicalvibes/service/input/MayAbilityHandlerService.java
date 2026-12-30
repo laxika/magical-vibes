@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -222,7 +223,7 @@ public class MayAbilityHandlerService {
                 !effect.targetsChosenByReflexiveAbility()
                         && (effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)
                         || effect.targetSpec().admits(TargetPredicate.Kind.PLAYER)
-                        || effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)))) {
+                        || EffectResolution.targetsGraveyardCard(effect)))) {
             throw new IllegalStateException("A target is chosen as its spell or ability is put on the stack, not "
                     + "once a question is answered: " + ability.description().renderPublic());
         }

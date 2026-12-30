@@ -23,6 +23,14 @@ public interface CardEffect {
      */
     default AbilityZones staticAbilityZones() { return AbilityZones.BATTLEFIELD; }
 
+    /**
+     * The types of static effect a static or floating effect of this kind can have a permanent have: "equipped creature
+     * has '...'", "protection from the chosen type". A supertype stands for each of its subtypes. A reader looking for a
+     * type nothing on the board grants doesn't look at what each permanent was granted, so a type missing here is an
+     * ability nobody finds. Triggered abilities and keywords aren't static effects.
+     */
+    default java.util.Set<Class<? extends CardEffect>> grantedStaticEffectTypes() { return java.util.Set.of(); }
+
     /** Whether paying for this effect is a special action that does not use the stack. */
     default boolean isSpecialAction() { return false; }
 
@@ -51,9 +59,9 @@ public interface CardEffect {
     default TargetSpec targetSpec() { return TargetSpec.NONE; }
 
     /**
-     * The target groups of cards in graveyards this effect takes where more than one card may be chosen, or how many is
-     * counted ("up to two target creature cards from your graveyard", "X target cards from a single graveyard"), in the
-     * order they are announced; empty for an effect that has none. It is all the engine reads to say whether the spell
+     * The target groups of cards in graveyards this effect takes ("target creature card from your graveyard", "up to
+     * two target creature cards from your graveyard", "X target cards from a single graveyard"), in the order they are
+     * announced; empty for an effect that has none. It is all the engine reads to say whether the spell
      * can be cast, to ask for the cards as it is cast and to check them. Effects with an equal list read the same targets.
      */
     default java.util.List<CardSubject.TargetGraveyardCards> graveyardTargets() { return java.util.List.of(); }
@@ -74,7 +82,9 @@ public interface CardEffect {
      * Returns whether this effect's target is "of an opponent's choice" (Karplusan Minotaur): as a triggered ability
      * using it goes on the stack, its controller chooses one of their opponents, who chooses the target.
      */
-    default boolean targetChosenByAnOpponent() { return false; }
+    default boolean targetChosenByAnOpponent() {
+        return graveyardTargets().stream().anyMatch(CardSubject.TargetGraveyardCards::chosenByAnOpponent);
+    }
 
     /**
      * Returns whether a death trigger using this effect has its target chosen, as it is put on the stack, by the

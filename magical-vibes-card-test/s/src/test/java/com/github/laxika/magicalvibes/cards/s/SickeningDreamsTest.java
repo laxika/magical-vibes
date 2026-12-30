@@ -148,7 +148,7 @@ class SickeningDreamsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorceryWithDiscards(player1, 0, 1, (UUID) null, List.of(0)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("pay for itself");
+                .hasMessageContaining("Must discard a card");
 
         harness.assertInHand(player1, "Sickening Dreams");
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -164,7 +164,7 @@ class SickeningDreamsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorceryWithDiscards(player1, 0, 2, (UUID) null, List.of(1, 1)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Duplicate discard indices");
+                .hasMessageContaining("Duplicate cards chosen to discard");
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();

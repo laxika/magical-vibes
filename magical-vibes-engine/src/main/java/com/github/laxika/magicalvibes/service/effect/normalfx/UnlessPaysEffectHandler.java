@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -888,8 +889,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                             amountContext(gameData, entry).withControllerId(payerId))));
             case DiscardCardTypeCost discard -> {
                 String kind = discard.label() == null ? "" : discard.label() + " ";
-                String card = discard.count() > 1 ? countWord(discard.count()) + " " + kind + "cards"
-                        : discard.label() == null ? "a card" : article(discard.label()) + " card";
+                String card = discard.count() > 1 ? CountWords.of(discard.count()) + " " + kind + "cards"
+                        : discard.label() == null ? "a card" : CountWords.withArticle(discard.label()) + " card";
                 yield new Ransom(cost, "Discard " + card, "discards " + card, "discard " + card);
             }
             case DiscardRandomCardCost ignored ->
@@ -899,9 +900,10 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                     new Ransom(cost, "Discard your hand", "discards their hand", "discard their hand");
             case SacrificePermanentCost sacrifice -> {
                 String what = sacrifice.multiple()
-                        ? countWord(sacrifice.count()) + " "
+                        ? CountWords.of(sacrifice.count()) + " "
                                 + (sacrifice.description() == null ? "permanents" : sacrifice.description())
-                        : article(sacrifice.description() == null ? "permanent" : sacrifice.description());
+                        : CountWords.withArticle(sacrifice.description() == null ? "permanent"
+                        : sacrifice.description());
                 yield new Ransom(cost, "Sacrifice " + what, "sacrifices " + what, "sacrifice " + what);
             }
             case PutCounterOnControlledCreatureCost blight -> new Ransom(cost, "Blight " + blight.count(),
@@ -939,7 +941,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             }
             case TapMultiplePermanentsCost tap -> {
                 int count = tap.count() instanceof Fixed fixed ? fixed.value() : 1;
-                String what = (count == 1 ? tap.excludeSource() ? "another " : "an " : countWord(count) + " ")
+                String what = (count == 1 ? tap.excludeSource() ? "another " : "an " : CountWords.of(count) + " ")
                         + "untapped "
                         + (tap.description() != null ? tap.description() : count == 1 ? "permanent" : "permanents");
                 yield new Ransom(cost, "Tap " + what + " you control", "taps " + what,
@@ -956,13 +958,13 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                         "have " + drawer + " draw " + cards);
             }
             case ReturnPermanentToHandCost toHand when toHand.count() > 1 -> {
-                String what = countWord(toHand.count()) + " "
+                String what = CountWords.of(toHand.count()) + " "
                         + (toHand.description() == null ? "permanents you control" : toHand.description());
                 yield new Ransom(cost, "Return " + what + " to their owner's hand",
                         "returns " + what + " to their owner's hand", "return " + what + " to their owner's hand");
             }
             case ReturnPermanentToHandCost toHand -> {
-                String what = article(toHand.description() == null ? "permanent you control" : toHand.description());
+                String what = toHand.phrase();
                 yield new Ransom(cost, "Return " + what + " to its owner's hand",
                         "returns " + what + " to its owner's hand", "return " + what + " to its owner's hand");
             }
@@ -991,26 +993,26 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 yield new Ransom(cost, "Remove " + what, "removes " + what, "remove " + what);
             }
             case PutCardsFromGraveyardOnBottomOfLibraryCost bottom when bottom.fromSingleGraveyard() -> {
-                String what = countWord(bottom.count()) + " cards from a single graveyard"
-                        + (bottom.payments() == 1 ? "" : ", " + countWord(bottom.payments()) + " times,");
+                String what = CountWords.of(bottom.count()) + " cards from a single graveyard"
+                        + (bottom.payments() == 1 ? "" : ", " + CountWords.of(bottom.payments()) + " times,");
                 yield new Ransom(cost, "Put " + what + " on the bottom of their owner's library",
                         "puts " + what + " on the bottom of their owner's library",
                         "put " + what + " on the bottom of their owner's library");
             }
             case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> {
-                String cards = bottom.count() == 1 ? "a card" : countWord(bottom.count()) + " cards";
+                String cards = bottom.count() == 1 ? "a card" : CountWords.of(bottom.count()) + " cards";
                 yield new Ransom(cost, "Put " + cards + " from your graveyard on the bottom of your library",
                         "puts " + cards + " from their graveyard on the bottom of their library",
                         "put " + cards + " from their graveyard on the bottom of their library");
             }
             case ReturnCardFromGraveyardToHandCost toHand -> {
-                String card = article(CardPredicateUtils.describeFilter(toHand.predicate()));
+                String card = CountWords.withArticle(CardPredicateUtils.describeFilter(toHand.predicate()));
                 yield new Ransom(cost, "Return " + card + " from your graveyard to your hand",
                         "returns " + card + " from their graveyard to their hand",
                         "return " + card + " from their graveyard to their hand");
             }
             case MillControllerCost mill -> {
-                String cards = mill.count() == 1 ? "a card" : countWord(mill.count()) + " cards";
+                String cards = mill.count() == 1 ? "a card" : CountWords.of(mill.count()) + " cards";
                 yield new Ransom(cost, "Mill " + cards, "mills " + cards, "mill " + cards);
             }
             case PutCounterOnSourceCost counter -> {
@@ -1029,12 +1031,13 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 yield new Ransom(cost, "Sacrifice " + what, "sacrifices " + what, "sacrifice " + what);
             }
             case FlipCoinsCost flip -> {
-                String coins = flip.count() == 1 ? "a coin" : countWord(flip.count()) + " coins";
+                String coins = flip.count() == 1 ? "a coin" : CountWords.of(flip.count()) + " coins";
                 yield new Ransom(cost, "Flip " + coins, "flips " + coins, "flip " + coins);
             }
             case OpponentCreatesTokensCost tokens -> {
-                String what = tokens.count() == 1 ? article(tokens.tokenTemplate().tokenName() + " token")
-                        : countWord(tokens.count()) + " " + tokens.tokenTemplate().tokenName() + " tokens";
+                String what = tokens.count() == 1
+                        ? CountWords.withArticle(tokens.tokenTemplate().tokenName() + " token")
+                        : CountWords.of(tokens.count()) + " " + tokens.tokenTemplate().tokenName() + " tokens";
                 yield new Ransom(cost, "Have an opponent create " + what, "has an opponent create " + what,
                         "have an opponent create " + what);
             }
@@ -1046,11 +1049,11 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 yield new Ransom(cost, "Put " + what, "puts " + what, "put " + what);
             }
             case DrawCardsCost draw -> {
-                String cards = draw.count() == 1 ? "a card" : countWord(draw.count()) + " cards";
+                String cards = draw.count() == 1 ? "a card" : CountWords.of(draw.count()) + " cards";
                 yield new Ransom(cost, "Draw " + cards, "draws " + cards, "draw " + cards);
             }
             case ExileTopCardOfLibraryCost exile -> {
-                String what = exile.count() == 1 ? "the top card" : "the top " + countWord(exile.count()) + " cards";
+                String what = exile.count() == 1 ? "the top card" : "the top " + CountWords.of(exile.count()) + " cards";
                 yield new Ransom(cost, "Exile " + what + " of your library", "exiles " + what + " of their library",
                         "exile " + what + " of their library");
             }
@@ -1058,7 +1061,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                     "has an opponent gain " + life.amount() + " life", "have an opponent gain " + life.amount()
                             + " life");
             case GainControlOfPermanentsCost control -> {
-                String what = control.count() == 1 ? "a permanent" : countWord(control.count()) + " permanents";
+                String what = control.count() == 1 ? "a permanent" : CountWords.of(control.count()) + " permanents";
                 yield new Ransom(cost, "Gain control of " + what + " you don't control",
                         "gains control of " + what, "gain control of " + what);
             }
@@ -1196,17 +1199,6 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         return result.toString();
     }
 
-    /** "two", "three" … for the small counts a ransom names, else the digits. */
-    private static String countWord(int count) {
-        return switch (count) {
-            case 2 -> "two";
-            case 3 -> "three";
-            case 4 -> "four";
-            case 5 -> "five";
-            default -> String.valueOf(count);
-        };
-    }
-
     /** "a +1/+1 counter", "two oil counters", "a counter" (any kind). */
     private static String counters(int count, CounterType kind) {
         String name = switch (kind) {
@@ -1216,17 +1208,9 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             default -> kind.name().toLowerCase().replace('_', ' ') + " ";
         };
         if (count == 1) {
-            return article(name + "counter");
+            return CountWords.withArticle(name + "counter");
         }
-        return countWord(count) + " " + name + "counters";
-    }
-
-    /** "a creature", "an Island"; a description that already reads with its determiner ("another creature") as it is. */
-    private static String article(String noun) {
-        if (noun.startsWith("another ") || noun.startsWith("a ") || noun.startsWith("an ") || noun.startsWith("that ")) {
-            return noun;
-        }
-        return ("aeiou".indexOf(Character.toLowerCase(noun.charAt(0))) >= 0 ? "an " : "a ") + noun;
+        return CountWords.of(count) + " " + name + "counters";
     }
 
     private String manaCost(GameData gameData, StackEntry entry, PayManaCost mana) {

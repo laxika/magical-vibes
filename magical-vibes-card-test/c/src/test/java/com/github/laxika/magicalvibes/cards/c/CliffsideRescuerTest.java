@@ -29,7 +29,7 @@ class CliffsideRescuerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFromOpponents(gd, target, player2.getId())).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromOpponents(gd, target, player2.getId())).isTrue();
         harness.assertInGraveyard(player1, "Cliffside Rescuer");
     }
 
@@ -66,7 +66,7 @@ class CliffsideRescuerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFromOpponents(gd, target, player2.getId())).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromOpponents(gd, target, player2.getId())).isFalse();
     }
 
     @Test
@@ -89,11 +89,11 @@ class CliffsideRescuerTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Cliffside Rescuer");
         harness.assertNotOnBattlefield(player1, "Cliffside Rescuer");
-        assertThat(gqs.hasProtectionFromOpponents(gd, target, player2.getId())).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromOpponents(gd, target, player2.getId())).isFalse();
 
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFromOpponents(gd, target, player2.getId())).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromOpponents(gd, target, player2.getId())).isTrue();
     }
 
     @Test
@@ -104,8 +104,8 @@ class CliffsideRescuerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFromOpponents(gd, target, player2.getId())).isTrue();
-        assertThat(gqs.hasProtectionFromOpponents(gd, target, player1.getId())).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromOpponents(gd, target, player2.getId())).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromOpponents(gd, target, player1.getId())).isFalse();
     }
 
     @Test
@@ -223,7 +223,7 @@ class CliffsideRescuerTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);
 
-        assertThat(gqs.hasProtectionFromOpponents(gd, target, player2.getId())).isTrue();
-        assertThat(gqs.hasProtectionFromOpponents(gd, target, player1.getId())).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromOpponents(gd, target, player2.getId())).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromOpponents(gd, target, player1.getId())).isFalse();
     }
 }

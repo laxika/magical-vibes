@@ -383,7 +383,7 @@ public class SpellTriggers {
         List<CardEffect> abilities = new ArrayList<>();
         ManaCost ownManaCost = gameData.manaCostOf(spellCard);
         if (ownManaCost != null) {
-            gameQueryService.getSpellCastingAbilityGrantValues(
+            gameQueryService.castGrants().getSpellCastingAbilityGrantValues(
                             gameData, castingPlayerId, spellCard, Keyword.REPLICATE, castZone).stream()
                     .map(value -> value > 0 ? "{" + value + "}" : ownManaCost.toManaCostString())
                     .distinct()
@@ -395,7 +395,7 @@ public class SpellTriggers {
                             new CopyTriggeringSpellEffect().withCopies(new RepeatedAdditionalCostCount(replicateCost))))
                     .forEach(abilities::add);
         }
-        gameQueryService.getSpellCastingAbilityGrantValues(
+        gameQueryService.castGrants().getSpellCastingAbilityGrantValues(
                         gameData, castingPlayerId, spellCard, Keyword.DEMONSTRATE, castZone)
                 .forEach(grant -> abilities.add(new MayEffect(
                         new DemonstrateEffect(), "Copy " + spellCard.getName() + "?")));

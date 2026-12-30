@@ -61,7 +61,7 @@ class NethroiApexOfDeathTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
                 player1, hillGiants.stream().map(Card::getId).toList()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("total power of the targets cannot exceed 10");
+                .hasMessageContaining("exceed the total power 10 limit");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
                 .isNotNull();
 

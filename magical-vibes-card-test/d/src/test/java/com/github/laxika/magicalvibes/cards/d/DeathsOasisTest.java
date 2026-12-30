@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.ForbiddenFriendship;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.MythosOfIlluna;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.Card;
@@ -36,15 +37,6 @@ class DeathsOasisTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        int returnedIndex = gd.playerGraveyards.get(player1.getId()).indexOf(returned);
-        assertThat(choice.validIndices()).containsExactly(returnedIndex);
-
-        harness.handleGraveyardCardChosen(player1, returnedIndex);
-        harness.passBothPriorities();
-
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Air Elemental");
         harness.assertInGraveyard(player1, "Forest");
@@ -63,7 +55,7 @@ class DeathsOasisTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Air Elemental");
         harness.assertNotInHand(player1, "Grizzly Bears");
@@ -82,7 +74,7 @@ class DeathsOasisTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test
@@ -101,21 +93,26 @@ class DeathsOasisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("One of several creature cards with lesser mana value has to be returned")
     void cannotDeclineReturningAnEligibleCreature() {
         Card returned = new GrizzlyBears();
-        harness.setLibrary(player1, List.of(returned, new Forest()));
+        Card kept = new HillGiant();
+        harness.setLibrary(player1, List.of(returned, kept));
         harness.addToBattlefield(player1, new DeathsOasis());
         Permanent dying = harness.addToBattlefieldAndReturn(player1, new AirElemental());
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Cannot decline forced graveyard choice");
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(returned.getId(), kept.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
 
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(returned));
+        harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
         harness.assertInHand(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Hill Giant");
     }
 
     @Test
@@ -128,13 +125,6 @@ class DeathsOasisTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, dying));
         harness.passBothPriorities();
-
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        int returnedIndex = gd.playerGraveyards.get(player1.getId()).indexOf(returned);
-        assertThat(choice.validIndices()).containsExactly(returnedIndex);
-        harness.handleGraveyardCardChosen(player1, returnedIndex);
 
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Air Elemental");
@@ -155,7 +145,7 @@ class DeathsOasisTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test
@@ -199,13 +189,6 @@ class DeathsOasisTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, oasis));
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        int returnedIndex = gd.playerGraveyards.get(player1.getId()).indexOf(returned);
-        assertThat(choice.validIndices()).containsExactly(returnedIndex);
-        harness.handleGraveyardCardChosen(player1, returnedIndex);
-
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Death's Oasis");
         harness.assertInGraveyard(player1, "Forest");
@@ -230,6 +213,6 @@ class DeathsOasisTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

@@ -3,11 +3,10 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsMulticoloredPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
@@ -36,16 +35,11 @@ public class ObscuraCharm extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target multicolored permanent card with mana value 3 or less from your graveyard to the battlefield tapped",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardAllOfPredicate(List.of(
-                                        new CardIsMulticoloredPredicate(),
-                                        new CardIsPermanentPredicate(),
-                                        new CardMaxManaValuePredicate(3))))
-                                .targetGraveyard(true)
-                                .chooseAuraAttachment(true)
-                                .enterTapped(true)
-                                .build()),
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                                new CardIsMulticoloredPredicate(),
+                                new CardIsPermanentPredicate(),
+                                new CardMaxManaValuePredicate(3))))
+                                .enteringTapped()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Counter target instant or sorcery spell",
                         new CounterSpellEffect(),

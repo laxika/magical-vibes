@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({HundredTalonKami.class, RendSpirit.class, LanternKami.class, SakuraTribeElder.class,
@@ -48,6 +49,7 @@ class HundredTalonKamiTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(eligible.getId()));
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
 
         harness.assertInHand(player1, "Lantern Kami");
         harness.assertInGraveyard(player1, "Kami of Old Stone");
@@ -65,8 +67,9 @@ class HundredTalonKamiTest extends BaseCardTest {
 
         killKami();
 
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of(eligible.getId()));
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
 
         harness.assertInGraveyard(player1, "Lantern Kami");
         harness.assertNotInHand(player1, "Lantern Kami");
@@ -93,6 +96,7 @@ class HundredTalonKamiTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(boundary.getId()));
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
 
         harness.assertInHand(player1, "Kami of Old Stone");
         harness.assertNotInGraveyard(player1, "Kami of Old Stone");
@@ -121,11 +125,24 @@ class HundredTalonKamiTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player2, List.of(eligible.getId()));
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
 
         harness.assertInHand(player2, "Lantern Kami");
         harness.assertNotInHand(player1, "Lantern Kami");
         harness.assertNotInGraveyard(player2, "Lantern Kami");
         harness.assertInGraveyard(player1, "Kami of Old Stone");
         harness.assertInGraveyard(player2, "Hundred-Talon Kami");
+    }
+
+    @Test
+    @DisplayName("The target has to be chosen though the return is optional")
+    void targetHasToBeChosen() {
+        harness.addToBattlefield(player1, new HundredTalonKami());
+        harness.setGraveyard(player1, List.of(new LanternKami()));
+
+        killKami();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

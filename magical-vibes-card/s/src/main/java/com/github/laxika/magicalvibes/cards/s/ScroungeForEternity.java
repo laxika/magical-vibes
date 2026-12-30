@@ -5,10 +5,9 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -52,17 +51,11 @@ public class ScroungeForEternity extends Card {
                 )),
                 "an artifact or creature"
         ));
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAllOfPredicate(List.of(
-                        new CardAnyOfPredicate(List.of(
-                                new CardTypePredicate(CardType.CREATURE),
-                                new CardSubtypePredicate(CardSubtype.SPACECRAFT)
-                        )),
-                        new CardMaxManaValuePredicate(5)
-                )))
-                .targetGraveyard(true)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                new CardAnyOfPredicate(List.of(
+                        new CardTypePredicate(CardType.CREATURE),
+                        new CardSubtypePredicate(CardSubtype.SPACECRAFT))),
+                new CardMaxManaValuePredicate(5)))));
         addSpellEffect(LANDER);
     }
 }

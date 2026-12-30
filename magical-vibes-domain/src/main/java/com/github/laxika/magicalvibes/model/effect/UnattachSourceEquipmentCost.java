@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * Cost effect that unattaches the equipment that granted the activated ability.
  *
@@ -14,5 +16,10 @@ public record UnattachSourceEquipmentCost(boolean equippedCreatureIsDamageSource
 
     public UnattachSourceEquipmentCost() {
         this(false);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

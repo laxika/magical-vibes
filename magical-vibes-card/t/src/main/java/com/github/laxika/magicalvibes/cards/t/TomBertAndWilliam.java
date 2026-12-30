@@ -4,14 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -36,6 +34,8 @@ public class TomBertAndWilliam extends Card {
         ));
 
         addTrigger(Triggers.dies(Triggers.CREATURE, ObjectRelation.THIS),
-                ReturnCardFromGraveyardEffect.builder() .destination(GraveyardChoiceDestination.BATTLEFIELD) .filter(new CardIsSelfPredicate()) .returnAll(true) .battlefieldEffectGrants(List.of(new SetCardTypesEffect(Set.of(CardType.ARTIFACT), Subjects.target()))) .build());
+                new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard())
+                        .underControlOf(Subjects.you())
+                        .enteringWith(new SetCardTypesEffect(Set.of(CardType.ARTIFACT), Subjects.target())));
     }
 }

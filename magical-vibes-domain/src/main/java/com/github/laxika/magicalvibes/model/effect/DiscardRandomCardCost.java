@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * Cost effect that discards a card chosen at random from the controller's hand as part of a spell
  * or activated ability's cost (e.g. Sonic Burst or Coral Helm). Unlike
@@ -28,5 +30,10 @@ public record DiscardRandomCardCost(int count) implements CostEffect {
         if (count < 1) {
             throw new IllegalArgumentException("random discard count must be >= 1");
         }
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

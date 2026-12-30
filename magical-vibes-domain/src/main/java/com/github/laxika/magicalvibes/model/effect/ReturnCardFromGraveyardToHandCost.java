@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -14,4 +15,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * @param predicate filter for which graveyard cards can be returned to pay the cost
  */
 public record ReturnCardFromGraveyardToHandCost(CardPredicate predicate) implements CostEffect {
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
+    }
 }

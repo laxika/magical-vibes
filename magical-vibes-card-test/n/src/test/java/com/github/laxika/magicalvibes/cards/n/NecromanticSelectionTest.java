@@ -34,13 +34,13 @@ class NecromanticSelectionTest extends BaseCardTest {
         harness.castFromHand(player1, selection, "{4}{B}{B}{B}");
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.LibraryRevealChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).extracting(Card::getId)
+        assertThat(choice.allCards()).extracting(Card::getId)
                 .containsExactly(bears.getCard().getId(), giant.getCard().getId());
 
-        harness.handleGraveyardCardChosen(player1, choice.cardPool().indexOf(giant.getCard()));
+        harness.handleMultipleCardsChosen(player1, List.of(giant.getCard().getId()));
 
         harness.assertNotOnBattlefield(player2, "Hill Giant");
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
@@ -63,7 +63,7 @@ class NecromanticSelectionTest extends BaseCardTest {
         harness.castFromHand(player1, selection, "{4}{B}{B}{B}");
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.findExiledCard(selection.getId())).isNotNull();
     }
@@ -71,16 +71,11 @@ class NecromanticSelectionTest extends BaseCardTest {
     @Test
     @CardUsed({NecromanticSelection.class, SphinxOfJwarIsle.class})
     void canReturnShroudedCreatureAndPreservesItsOriginalColor() {
-        Permanent sphinx = harness.addToBattlefieldAndReturn(player2, new SphinxOfJwarIsle());
+        harness.addToBattlefield(player2, new SphinxOfJwarIsle());
         NecromanticSelection selection = new NecromanticSelection();
 
         harness.castFromHand(player1, selection, "{4}{B}{B}{B}");
         harness.passBothPriorities();
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).extracting(Card::getId).containsExactly(sphinx.getCard().getId());
-        harness.handleGraveyardCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Sphinx of Jwar Isle");
         harness.assertNotOnBattlefield(player2, "Sphinx of Jwar Isle");
@@ -99,7 +94,6 @@ class NecromanticSelectionTest extends BaseCardTest {
 
         harness.castFromHand(player1, selection, "{4}{B}{B}{B}");
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         Permanent returned = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Steel Hellkite"));
         assertThat(gqs.getEffectiveColors(gd, returned)).containsExactly(CardColor.BLACK);
@@ -114,16 +108,11 @@ class NecromanticSelectionTest extends BaseCardTest {
     void regeneratedCreatureIsNotOfferedForReturn() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
-        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.addToBattlefield(player2, new HillGiant());
         NecromanticSelection selection = new NecromanticSelection();
 
         harness.castFromHand(player1, selection, "{4}{B}{B}{B}");
         harness.passBothPriorities();
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).extracting(Card::getId).containsExactly(giant.getCard().getId());
-        harness.handleGraveyardCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(bears.isTapped()).isTrue();
@@ -142,7 +131,7 @@ class NecromanticSelectionTest extends BaseCardTest {
         harness.castFromHand(player1, selection, "{4}{B}{B}{B}");
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.findExiledCard(selection.getId())).isNotNull();
     }

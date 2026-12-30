@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GroundSeal;
@@ -153,16 +154,20 @@ class AuroralProcessionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot cast without choosing a graveyard target")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void cannotCastWithoutTarget() {
-        harness.setGraveyard(player1, List.of(new AuroralProcession()));
+        Card card = new AuroralProcession();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new AuroralProcession()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> harness.castInstant(player1, 0))
+        harness.castInstant(player1, 0);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.assertInHand(player1, "Auroral Procession");
-        assertThat(harness.getGameData().stack).isEmpty();
     }
 }

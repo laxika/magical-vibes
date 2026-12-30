@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 
 /**
@@ -147,5 +149,10 @@ public record PayManaCost(
     @Override
     public int lifePaid(int currentLife) {
         return lifeAmount;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.resource(CostAction.PAY_MANA);
     }
 }

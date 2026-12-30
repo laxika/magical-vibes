@@ -3,18 +3,15 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValuePredicate;
@@ -38,8 +35,6 @@ public class InscriptionOfRuin extends Card {
         var creatureCard = new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE),
                 new CardMaxManaValuePredicate(2)));
-        var graveyardCreature = new GraveyardCardPredicateTargetFilter(
-                creatureCard, GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
         var lowManaCreature = new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
@@ -52,12 +47,7 @@ public class InscriptionOfRuin extends Card {
                         new DiscardEffect(2, Subjects.targetPlayer()), opponent),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target creature card with mana value 2 or less from your graveyard to the battlefield",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(creatureCard)
-                                .targetGraveyard(true)
-                                .build(),
-                        graveyardCreature),
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(creatureCard)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Destroy target creature with mana value 3 or less",
                         new DestroyTargetPermanentEffect(), lowManaCreature)

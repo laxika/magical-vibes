@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.cards.z.Zombify;
 import com.github.laxika.magicalvibes.cards.b.BountyOfMight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IntoTheVoid;
@@ -18,7 +20,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HinataDawnCrowned.class, LightningStrike.class, IntoTheVoid.class, GrizzlyBears.class,
+@CardUsed({Zombify.class, HinataDawnCrowned.class, LightningStrike.class, IntoTheVoid.class, GrizzlyBears.class,
         BountyOfMight.class})
 class HinataDawnCrownedTest extends BaseCardTest {
 
@@ -151,5 +153,36 @@ class HinataDawnCrownedTest extends BaseCardTest {
         harness.castInstant(player2, 0, player1.getId());
 
         assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A target card chosen as the spell asks for it makes the spell cost less too")
+    void reducesForACardTargetChosenOnRequest() {
+        Card target = new GrizzlyBears();
+        harness.addToBattlefield(player1, new HinataDawnCrowned());
+        harness.setGraveyard(player1, List.of(target));
+        harness.setHand(player1, List.of(new Zombify()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castSorcery(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("An opponent's spell that has to target a card in a graveyard isn't castable without the tax for it")
+    void opponentsCardTargetIsTaxedBeforeItIsChosen() {
+        harness.addToBattlefield(player1, new HinataDawnCrowned());
+        harness.setGraveyard(player2, List.of(new GrizzlyBears()));
+        harness.setHand(player2, List.of(new Zombify()));
+        harness.forceActivePlayer(player2);
+        harness.addMana(player2, ManaColor.BLACK, 4);
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player2.getId())).isEmpty();
+
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player2.getId()))
+                .containsExactly(0);
     }
 }

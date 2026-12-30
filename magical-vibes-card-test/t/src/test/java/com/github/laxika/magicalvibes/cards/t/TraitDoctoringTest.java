@@ -122,17 +122,17 @@ class TraitDoctoringTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -212,7 +212,7 @@ class TraitDoctoringTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, target.getId());
         harness.handleListChoice(player1, "BLACK");
         harness.handleListChoice(player1, "BLUE");
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
 

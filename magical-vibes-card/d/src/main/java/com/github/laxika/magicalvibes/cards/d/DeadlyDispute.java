@@ -32,7 +32,7 @@ public class DeadlyDispute extends Card {
                         new PermanentIsArtifactPredicate(),
                         new PermanentIsCreaturePredicate()
                 )),
-                "Sacrifice an artifact or creature"
+                "an artifact or creature"
         ));
         addSpellEffect(new DrawCardEffect(2));
         addSpellEffect(CreateTokenEffect.ofTreasureToken(1));

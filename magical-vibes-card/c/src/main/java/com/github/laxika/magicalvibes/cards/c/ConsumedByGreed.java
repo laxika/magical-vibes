@@ -3,17 +3,14 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasGreatestPowerAmongControllerCreaturesPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -42,14 +39,7 @@ public class ConsumedByGreed extends Card {
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentHasGreatestPowerAmongControllerCreaturesPredicate())),
                         Subjects.targetPlayer()));
-        targetWhenGiftPromised(new GraveyardCardPredicateTargetFilter(
-                creatureCards, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1, 1)
-                .addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(creatureCards)
-                                .targetGraveyard(true)
-                                .upTo(true)
-                                .build()));
+        addSpellEffect(new ConditionalEffect(new GiftPromised(),
+                PutCardsIntoHandEffect.targetFromYourGraveyard(creatureCards)));
     }
 }

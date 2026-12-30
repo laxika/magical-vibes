@@ -44,7 +44,7 @@ class AnaxHardenedInTheForgeTest extends BaseCardTest {
 
         List<Permanent> satyrs = findPermanents(player1, "Satyr");
         assertThat(satyrs).hasSize(1);
-        assertThat(gqs.hasActiveStaticEffect(gd, satyrs.getFirst(), CantBlockEffect.class)).isTrue();
+        assertThat(gqs.staticAbilitiesInForce().has(gd, satyrs.getFirst(), CantBlockEffect.class)).isTrue();
     }
 
     @Test

@@ -37,6 +37,20 @@ public class DiscardRandomCardCostHandler implements CostHandler<DiscardRandomCa
     }
 
     @Override
+    public Optional<GameText> cannotPay(CostContext context, DiscardRandomCardCost cost, int xValue) {
+        if (support.handCards(context, null).size() < cost.count()) {
+            return Optional.of(GameText.plain("Must have " + cost.count()
+                    + " cards to discard at random to activate ability"));
+        }
+        return check(context, cost, xValue, CostObjects.NONE);
+    }
+
+    @Override
+    public boolean paidLast(DiscardRandomCardCost cost) {
+        return true;
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, DiscardRandomCardCost cost, int xValue, CostObjects objects) {
         if (!canPay(context, cost, xValue)) {
             return Optional.of(GameText.plain("Must discard " + (cost.count() == 1 ? "a card" : cost.count() + " cards")

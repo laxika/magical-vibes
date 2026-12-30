@@ -31,7 +31,7 @@ public class NaturalOrder extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentColorInPredicate(Set.of(CardColor.GREEN))
                 )),
-                "Sacrifice a green creature"
+                "a green creature"
         ));
         // Search your library for a green creature card, put it onto the battlefield, then shuffle.
         addSpellEffect(new SearchLibraryEffect(

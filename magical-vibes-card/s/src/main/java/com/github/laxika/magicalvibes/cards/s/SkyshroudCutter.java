@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.EachOpponentGainsLifeCastingCost;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
+import com.github.laxika.magicalvibes.model.effect.EachOpponentGainsLifeCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
@@ -15,7 +15,7 @@ public class SkyshroudCutter extends Card {
 
     public SkyshroudCutter() {
         addCastingOption(new AlternateHandCast(
-                List.of(new EachOpponentGainsLifeCastingCost(5)),
+                List.of(new EachOpponentGainsLifeCost(5)),
                 new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.FOREST)),
                 false));
     }

@@ -3755,7 +3755,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLACK, 5);
 
             gs.beginCast(gd, player1, CastStart.fromHand(1));
-            harness.handleListChoice(player1, "Pay the buyback cost (discard 2 cards)");
+            harness.handleListChoice(player1, "Pay the buyback cost (discard two cards)");
             PendingInteraction.MultiGraveyardChoice choice =
                     gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
             assertThat(choice.validCardIds()).containsExactly(first.getId(), second.getId(), kept.getId());

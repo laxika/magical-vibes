@@ -32,8 +32,8 @@ class EnemyOfTheGuildpactTest extends BaseCardTest {
         Permanent multicoloredSource = addCreatureReady(player2, new WoollyThoctar());
         Permanent monocoloredSource = addCreatureReady(player2, new HillGiant());
 
-        assertThat(gqs.hasProtectionFromSource(gd, enemy, multicoloredSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, enemy, monocoloredSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, enemy, multicoloredSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, enemy, monocoloredSource)).isFalse();
     }
 
     @Test

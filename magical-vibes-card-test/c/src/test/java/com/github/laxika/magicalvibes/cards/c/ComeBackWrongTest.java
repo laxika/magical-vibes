@@ -224,4 +224,32 @@ class ComeBackWrongTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
     }
+
+    @Test
+    @DisplayName("A stolen creature destroyed under your opponent's control returns from your graveyard under your control")
+    void returnsYourCreatureAnOpponentControlled() {
+        CautiousSurvivor card = new CautiousSurvivor();
+        card.setOwnerId(player1.getId());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, card);
+
+        castComeBackWrong(target);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        assertThat(findPermanent(player1, "Cautious Survivor").getCard().getId()).isEqualTo(card.getId());
+    }
+
+    @Test
+    @DisplayName("A stolen creature destroyed under your control returns from its owner's graveyard under your control")
+    void returnsAnOpponentsCreatureYouControlled() {
+        CautiousSurvivor card = new CautiousSurvivor();
+        card.setOwnerId(player2.getId());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, card);
+
+        castComeBackWrong(target);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        Permanent returned = findPermanent(player1, "Cautious Survivor");
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
+        harness.assertInGraveyard(player2, "Cautious Survivor");
+    }
 }

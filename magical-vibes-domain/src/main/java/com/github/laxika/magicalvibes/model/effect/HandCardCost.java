@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
@@ -26,6 +27,17 @@ public interface HandCardCost extends CostEffect {
      * error messages. May be {@code null}.
      */
     String label();
+
+    /** The cards the cost takes as a player reads them: "a card", "an Island card", "two blue cards". */
+    default String cardPhrase() {
+        return cardPhrase(count());
+    }
+
+    /** {@code number} of the cards the cost takes, as {@link #cardPhrase()} names them. */
+    default String cardPhrase(int number) {
+        String kind = label() == null ? "card" : label() + " card";
+        return number == 1 ? CountWords.withArticle(kind) : CountWords.of(number) + " " + kind + "s";
+    }
 
     /**
      * Number of cards that must be paid.

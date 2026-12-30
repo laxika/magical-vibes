@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Woebearer.class, AlphaMyr.class, Swamp.class})
@@ -27,6 +28,7 @@ class WoebearerTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
@@ -44,8 +46,9 @@ class WoebearerTest extends BaseCardTest {
         attackWithWoebearerDealingDamage();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
@@ -119,5 +122,16 @@ class WoebearerTest extends BaseCardTest {
         Permanent woebearer = addCreatureReady(player1, new Woebearer());
         woebearer.setAttacking(true);
         resolveCombat();
+    }
+
+    @Test
+    @DisplayName("The target has to be chosen though the return is optional")
+    void targetHasToBeChosen() {
+        harness.setGraveyard(player1, List.of(new AlphaMyr()));
+
+        attackWithWoebearerDealingDamage();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

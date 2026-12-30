@@ -29,8 +29,8 @@ class PolisCrusherTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new BowOfNylea());
         Permanent creature = addCreatureReady(player2, new TravelingPhilosopher());
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, crusher, enchantment)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, crusher, creature)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, crusher, enchantment)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, crusher, creature)).isFalse();
     }
 
     @Test

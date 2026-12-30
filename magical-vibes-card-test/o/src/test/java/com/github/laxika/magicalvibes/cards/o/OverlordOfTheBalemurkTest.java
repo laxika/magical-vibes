@@ -33,20 +33,15 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
     @DisplayName("Entering the battlefield mills four, then offers a graveyard return")
     void enteringMillsFourThenOffersGraveyardReturn() {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
-        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears));
         castNormally();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        int bearsIndex = choice.validIndices().stream()
-                .filter(index -> gd.playerGraveyards.get(player1.getId()).get(index).getName().equals("Grizzly Bears"))
-                .findFirst()
-                .orElseThrow();
-        harness.handleGraveyardCardChosen(player1, bearsIndex);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).contains(bears.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         harness.assertInHand(player1, "Grizzly Bears");
     }
@@ -54,18 +49,15 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
     @Test
     @DisplayName("The return includes planeswalkers but excludes Avatar creatures")
     void returnIncludesPlaneswalkersButExcludesAvatars() {
+        LilianaTheLastHope planeswalker = new LilianaTheLastHope();
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
-        harness.setGraveyard(player1, List.of(new AvatarOfMight(), new LilianaTheLastHope()));
+        harness.setGraveyard(player1, List.of(new AvatarOfMight(), planeswalker));
         castNormally();
 
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices()).hasSize(1);
-        int planeswalkerIndex = choice.validIndices().getFirst();
-        assertThat(gd.playerGraveyards.get(player1.getId()).get(planeswalkerIndex).getName())
-                .isEqualTo("Liliana, the Last Hope");
-        harness.handleGraveyardCardChosen(player1, planeswalkerIndex);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(planeswalker.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(planeswalker.getId()));
 
         harness.assertInHand(player1, "Liliana, the Last Hope");
         harness.assertInGraveyard(player1, "Avatar of Might");
@@ -82,8 +74,7 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
     }
@@ -117,11 +108,10 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new GrizzlyBears(), new Forest(), new Forest()));
         castNormally();
 
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices()).hasSize(1);
-        harness.handleGraveyardCardChosen(player1, choice.validIndices().getFirst());
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).hasSize(1);
+        harness.handleMultipleCardsChosen(player1, List.of(choice.validCardIds().getFirst()));
 
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
@@ -134,10 +124,9 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         castNormally();
 
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, choice.validIndices().getFirst());
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(choice.validCardIds().getFirst()));
 
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Forest");
@@ -150,9 +139,6 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new AvatarOfMight()));
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
         castNormally();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, true);
-        }
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertInGraveyard(player1, "Avatar of Might");
@@ -174,10 +160,9 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
         Permanent overlord = findPermanent(player1, "Overlord of the Balemurk");
         assertThat(overlord.getCounterCount(CounterType.TIME)).isEqualTo(5);
         assertThat(gqs.isCreature(gd, overlord)).isFalse();
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, choice.validIndices().getFirst());
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(choice.validCardIds().getFirst()));
 
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -226,7 +211,7 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         castNormally();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, false);
+            harness.handleMultipleCardsChosen(player1, List.of());
         }
         Permanent overlord = findPermanent(player1, "Overlord of the Balemurk");
         assertThat(overlord.getCounterCount(CounterType.TIME)).isZero();
@@ -251,7 +236,7 @@ class OverlordOfTheBalemurkTest extends BaseCardTest {
         harness.castCreatureWithAlternateCost(player1, 0, List.of());
         resolveAllTriggers();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, false);
+            harness.handleMultipleCardsChosen(player1, List.of());
         }
 
         return findPermanent(player1, "Overlord of the Balemurk");

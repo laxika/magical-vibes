@@ -35,9 +35,9 @@ class DominariasJudgmentTest extends BaseCardTest {
         harness.passBothPriorities();
 
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, ownCreature, color)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, otherOwnCreature, color)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, opponentCreature, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, color)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherOwnCreature, color)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, opponentCreature, color)).isFalse();
         }
     }
 
@@ -49,11 +49,11 @@ class DominariasJudgmentTest extends BaseCardTest {
         harness.castFromHand(player1, new DominariasJudgment(), "{2}{W}");
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -63,12 +63,12 @@ class DominariasJudgmentTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Plains());
         harness.castFromHand(player1, new DominariasJudgment(), "{2}{W}");
         harness.passBothPriorities();
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -85,7 +85,7 @@ class DominariasJudgmentTest extends BaseCardTest {
         harness.passBothPriorities();
 
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, ownCreature, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, color)).isFalse();
         }
     }
 
@@ -97,13 +97,13 @@ class DominariasJudgmentTest extends BaseCardTest {
         harness.castFromHand(player1, new DominariasJudgment(), "{2}{W}");
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, existingCreature, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, existingCreature, CardColor.WHITE)).isFalse();
 
         harness.addToBattlefield(player1, new Plains());
         Permanent laterCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        assertThat(gqs.hasProtectionFrom(gd, existingCreature, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, laterCreature, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, existingCreature, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, laterCreature, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -115,11 +115,11 @@ class DominariasJudgmentTest extends BaseCardTest {
         harness.castFromHand(player1, new DominariasJudgment(), "{2}{W}");
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(plains);
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -131,8 +131,8 @@ class DominariasJudgmentTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Island());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -145,7 +145,7 @@ class DominariasJudgmentTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(plains);
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -159,9 +159,9 @@ class DominariasJudgmentTest extends BaseCardTest {
 
         Permanent creatureEnteringAfterResolution = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        assertThat(gqs.hasProtectionFrom(gd, existingCreature, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creatureEnteringBeforeResolution, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creatureEnteringAfterResolution, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, plains, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, existingCreature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creatureEnteringBeforeResolution, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creatureEnteringAfterResolution, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, plains, CardColor.WHITE)).isFalse();
     }
 }

@@ -2,12 +2,7 @@ package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -19,11 +14,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenParityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasCardTypeChosenThisResolutionPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasGreatestAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardCouldEnchantPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsAmongCardsPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenCardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasTypeChosenThisResolutionPredicate;
@@ -157,7 +151,7 @@ public class SubjectResolutionService {
 
     /**
      * Binds a card filter's amounts ("mana value less than or equal to the amount of life you gained this turn",
-     * {@code CardManaValueAtMostAmountPredicate}) as the resolving effect reads it; lazy, to break the bean cycle with the services the amounts read.
+     * {@code CardStatAmountPredicate}) as the resolving effect reads it; lazy, to break the bean cycle with the services the amounts read.
      */
     @Autowired
     @Lazy
@@ -344,7 +338,6 @@ public class SubjectResolutionService {
                                 located.ownerId(), filter))
                         .toList();
             }
-            case CardSubject.TargetCard target -> targetCard(gameData, entry, effect, target);
             case CardSubject.TargetGraveyardCards targets -> targetGraveyardCards(gameData, entry, effect, targets);
             case CardSubject.TriggeringCards triggering -> triggering.asLastKnown()
                     ? triggeringCardsAsLastKnown(gameData, entry, triggering)
@@ -455,8 +448,8 @@ public class SubjectResolutionService {
      * ({@link #cardTypes}); each {@code CardSharesColorWithPermanentsPredicate} to their colors ({@link #colors}); each
      * {@link CardSharesCreatureTypeWithPermanentsPredicate} to their creature types
      * ({@link #creatureTypes}); each {@link CardSharesNameWithCardsPredicate} to the names of the cards its subject
-     * names; each {@link CardHasGreatestManaValueAmongCardsPredicate} to "mana value at least" the greatest mana
-     * value among the cards its subject names, which matches nothing when it names none; and each
+     * names; each {@link CardHasGreatestAmongCardsPredicate} to "[stat] at least" the greatest
+     * among the cards its subject names, which matches nothing when it names none; and each
      * {@link CardIsAmongCardsPredicate} to the identities of the cards its subject names ("that card"). A filter without
      * the predicates is returned as it is.
      */
@@ -505,12 +498,16 @@ public class SubjectResolutionService {
                     boundCards(gameData, entry, effect, among.cards()).stream()
                             .map(located -> located.card().getId())
                             .collect(java.util.stream.Collectors.toSet()));
-            case CardHasGreatestManaValueAmongCardsPredicate greatest -> {
-                OptionalInt manaValue = boundCards(gameData, entry, effect, greatest.cards()).stream()
-                        .mapToInt(located -> gameData.manaValueOf(located.card()))
-                        .max();
-                yield manaValue.isEmpty() ? new CardNotPredicate(new CardTruePredicate())
-                        : new CardMinManaValuePredicate(manaValue.getAsInt());
+            case CardHasGreatestAmongCardsPredicate greatest -> {
+                OptionalInt most = boundCards(gameData, entry, effect, greatest.cards()).stream()
+                        .map(located -> switch (greatest.stat()) {
+                            case POWER -> gameQueryService.getEffectiveCardPower(gameData, located.card());
+                            case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, located.card());
+                            case MANA_VALUE -> (Integer) gameData.manaValueOf(located.card());
+                        })
+                        .filter(Objects::nonNull).mapToInt(Integer::intValue).max();
+                yield most.isEmpty() ? new CardNotPredicate(new CardTruePredicate())
+                        : AmountEvaluationService.cardStatAtLeast(greatest.stat(), most.getAsInt(), false);
             }
             case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
                     .map(part -> bindCardSubjects(gameData, entry, effect, part)).toList());
@@ -939,7 +936,7 @@ public class SubjectResolutionService {
                 }
             }
         }
-        return cards.stream().filter(card -> !card.isToken()).toList();
+        return cards.stream().filter(card -> !card.isPlainToken()).toList();
     }
 
     /**
@@ -977,11 +974,11 @@ public class SubjectResolutionService {
         }
         if (!(subject instanceof CardSubject.TriggeringCardsInHand)) {
             return locatedCards(gameData, entry, effect, subject).stream()
-                    .filter(located -> !located.card().isToken()).toList();
+                    .filter(located -> !located.card().isPlainToken()).toList();
         }
         List<LocatedCard> originals = new ArrayList<>();
         for (Card card : eventCardsPutIntoHand(entry)) {
-            if (card.isToken()) {
+            if (card.isPlainToken()) {
                 continue;
             }
             LocatedCard inHand = locate(gameData, card.getId(), Zone.HAND);
@@ -1032,7 +1029,7 @@ public class SubjectResolutionService {
         List<LocatedCard> originals = new ArrayList<>();
         Set<UUID> seen = new LinkedHashSet<>();
         for (Card card : eventCards) {
-            if (!seen.add(card.getId()) || card.isToken()) {
+            if (!seen.add(card.getId()) || card.isPlainToken()) {
                 continue;
             }
             LocatedCard current = named.get(card.getId());
@@ -1065,7 +1062,7 @@ public class SubjectResolutionService {
     private List<LocatedCard> chosenCardsAsLastKnown(GameData gameData, StackEntry entry, CardEffect effect,
                                                      CardSubject.CardsThisWay chosen) {
         List<LocatedCard> located = new ArrayList<>(locatedCards(gameData, entry, effect, chosen).stream()
-                .filter(card -> !card.card().isToken()).toList());
+                .filter(card -> !card.card().isPlainToken()).toList());
         Set<UUID> found = new LinkedHashSet<>();
         located.forEach(card -> found.add(card.card().getId()));
         List<UUID> chosenIds = entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds();
@@ -1114,7 +1111,7 @@ public class SubjectResolutionService {
         }
         ExiledCardEntry exiled = gameData.findExiledCard(enchantedId);
         Card known = exiled != null ? exiled.card() : gameQueryService.findCardById(gameData, enchantedId);
-        if (known == null || known.isToken()) {
+        if (known == null || known.isPlainToken()) {
             return List.of();
         }
         UUID ownerId = exiled != null ? exiled.ownerId() : gameData.ownerOf(known);
@@ -1174,7 +1171,7 @@ public class SubjectResolutionService {
                 LocatedCard found = locate(gameData, card.cardId(), card.zone());
                 // A destroyed or sacrificed token is no card, in the moment before it ceases to exist (CR 108.2b).
                 if (found != null && !((kind == StepKind.DESTROY || kind == StepKind.SACRIFICE)
-                        && found.card().isToken())) {
+                        && found.card().isPlainToken())) {
                     located.add(found);
                 }
             }
@@ -1218,7 +1215,7 @@ public class SubjectResolutionService {
                 }
                 card = locate(gameData, id, Zone.GRAVEYARD);
             }
-            if (card == null || card.card().isToken()) {
+            if (card == null || card.card().isPlainToken()) {
                 continue;
             }
             if (triggering.filter() != null) {
@@ -1244,8 +1241,10 @@ public class SubjectResolutionService {
         CardPredicate filter = bindResolutionFilter(gameData, entry, effect, in.filter());
         List<LocatedCard> named = new ArrayList<>();
         for (UUID ownerId : players(gameData, entry, effect, in.owners())) {
-            for (Card card : List.copyOf(gameData.playerGraveyards.getOrDefault(ownerId, List.of()))) {
-                if (!card.isToken() && cardMatches(gameData, entry, card, ownerId, filter)) {
+            List<Card> cards = List.copyOf(gameData.playerGraveyards.getOrDefault(ownerId, List.of()));
+            CardPredicate matching = bindCouldEnchant(gameData, entry, effect, ownerId, cards, filter, false);
+            for (Card card : cards) {
+                if (!card.isPlainToken() && cardMatches(gameData, entry, card, ownerId, matching)) {
                     named.add(new LocatedCard(card, Zone.GRAVEYARD, ownerId));
                 }
             }
@@ -1280,7 +1279,7 @@ public class SubjectResolutionService {
             List<Card> cards = List.copyOf(zones.getOrDefault(ownerId, List.of()));
             CardPredicate matching = bindCouldEnchant(gameData, entry, effect, ownerId, cards, bound, false);
             for (Card card : cards) {
-                if (!card.isToken() && cardMatches(gameData, entry, card, ownerId, matching)) {
+                if (!card.isPlainToken() && cardMatches(gameData, entry, card, ownerId, matching)) {
                     named.add(new LocatedCard(card, zone, ownerId));
                 }
             }
@@ -1361,7 +1360,7 @@ public class SubjectResolutionService {
         gameData.playerBattlefields.forEach((controllerId, permanents) -> {
             for (Permanent permanent : List.copyOf(permanents)) {
                 Card physical = permanent.getOriginalCard() != null ? permanent.getOriginalCard() : permanent.getCard();
-                if (permanent.getCard().isToken() || physical.isToken()) {
+                if (permanent.getCard().isPlainToken() || physical.isPlainToken()) {
                     continue;
                 }
                 UUID ownerId = Objects.requireNonNullElse(gameData.ownerOf(physical), controllerId);
@@ -1503,7 +1502,7 @@ public class SubjectResolutionService {
     /** Names {@code physical} for {@link #owned} when it is a card one of {@code owners} owns and {@code judged} matches. */
     private void addOwned(GameData gameData, StackEntry entry, CardSubject.Owned owned, Set<UUID> owners,
                           Map<UUID, LocatedCard> named, Card judged, Card physical, Zone zone, UUID ownerId) {
-        if (physical.isToken() || ownerId == null || !owners.contains(ownerId) || named.containsKey(physical.getId())
+        if (physical.isPlainToken() || ownerId == null || !owners.contains(ownerId) || named.containsKey(physical.getId())
                 || !cardMatches(gameData, entry, judged, ownerId, owned.filter())) {
             return;
         }
@@ -1516,7 +1515,7 @@ public class SubjectResolutionService {
         List<LocatedCard> named = new ArrayList<>();
         for (UUID ownerId : players(gameData, entry, effect, top.owners())) {
             for (Card card : List.copyOf(gameData.playerDecks.getOrDefault(ownerId, List.of()))) {
-                if (!card.isToken() && cardMatches(gameData, entry, card, ownerId, top.filter())) {
+                if (!card.isPlainToken() && cardMatches(gameData, entry, card, ownerId, top.filter())) {
                     named.add(new LocatedCard(card, Zone.LIBRARY, ownerId));
                     break;
                 }
@@ -1533,11 +1532,14 @@ public class SubjectResolutionService {
             List<Card> graveyard = List.copyOf(gameData.playerGraveyards.getOrDefault(ownerId, List.of()));
             int read = 0;
             for (Card card : graveyard.reversed()) {
-                if (card.isToken()) {
+                if (card.isPlainToken()) {
                     continue;
                 }
-                if (cardMatches(gameData, entry, card, ownerId, top.filter())) {
+                boolean matches = cardMatches(gameData, entry, card, ownerId, top.filter());
+                if (matches) {
                     named.add(new LocatedCard(card, Zone.GRAVEYARD, ownerId));
+                } else if (top.topmostMatching()) {
+                    continue;
                 }
                 if (++read == top.count()) {
                     break;
@@ -1692,7 +1694,7 @@ public class SubjectResolutionService {
             Card judged = held.faceDown()
                     && !FaceDownVisibility.mayLookAtExiledCard(gameData, held.card().getId(), lookerId)
                     ? Card.namedRuntimePlaceholder("") : held.card();
-            if (!held.card().isToken() && cardMatches(gameData, entry, judged, held.ownerId(), filter)) {
+            if (!held.card().isPlainToken() && cardMatches(gameData, entry, judged, held.ownerId(), filter)) {
                 named.add(new LocatedCard(held.card(), Zone.EXILE, held.ownerId()));
             }
         }
@@ -1733,7 +1735,7 @@ public class SubjectResolutionService {
                             ? locate(gameData, id, Zone.EXILE) : null
                     : graveyardStay != null && graveyardStay == gameData.graveyardEntryVersion(id)
                             ? locate(gameData, id, Zone.GRAVEYARD) : null;
-            if (found != null && !found.card().isToken()) {
+            if (found != null && !found.card().isPlainToken()) {
                 named.add(found);
             }
         }
@@ -1780,126 +1782,6 @@ public class SubjectResolutionService {
         return card == null ? List.of() : List.of(card);
     }
 
-    /**
-     * {@link CardSubject.TargetCard}: the cards the entry targets in a graveyard of the subject's scope that match its
-     * filter, judged as the target was chosen (CR 608.2b): an effect's one target card, or each of the targets of a
-     * group of them ("for each opponent, up to one target card from that player's graveyard", Diluvian Primordial).
-     * When the entry reads several target-card subjects of different qualities ("up to one target instant card
-     * and/or up to one target sorcery card", Finale of Promise), each target is that of one subject only
-     * ({@link #targetCardSlots}), so a card chosen for one is never read through another. A subject read from a target
-     * group names only that group's legal targets (the graveyard card of a fused Flesh // Blood, whose other targets
-     * are permanents and players), and one declared by an effect its card binds to a target group only that group's.
-     */
-    private List<LocatedCard> targetCard(GameData gameData, StackEntry entry, CardEffect effect,
-                                         CardSubject.TargetCard target) {
-        if (target.group() != null) {
-            List<LocatedCard> named = new ArrayList<>();
-            for (UUID cardId : new LinkedHashSet<>(entry.targetsForGroup(target.group()))) {
-                LocatedCard found = targetCardFits(gameData, entry, target, cardId);
-                if (found != null) {
-                    named.add(found);
-                }
-            }
-            return named;
-        }
-        List<UUID> candidates = new ArrayList<>();
-        if (entry.getTargetId() != null) {
-            candidates.add(entry.getTargetId());
-        }
-        candidates.addAll(entry.getTargetCardIdsForEffect(effect));
-        candidates.addAll(entry.targetsForEffect(effect));
-        List<CardSubject.TargetCard> slots = new ArrayList<>();
-        for (CardEffect listed : entry.getEffectsToResolve()) {
-            collectTargetCardSubjects(listed, slots);
-        }
-        if (slots.size() > 1 && slots.contains(target) && entry.getTargetCardIds() != null
-                && !entry.getTargetCardIds().isEmpty()) {
-            candidates = targetCardSlots(gameData, entry, slots, entry.getTargetCardIds()).get(target);
-        }
-        List<LocatedCard> named = new ArrayList<>();
-        for (UUID cardId : new LinkedHashSet<>(candidates)) {
-            LocatedCard found = targetCardFits(gameData, entry, target, cardId);
-            if (found != null) {
-                named.add(found);
-            }
-        }
-        return named;
-    }
-
-    /**
-     * Each target card of a spell with several target-card subjects ({@code slots}), in the order chosen, given to one
-     * of them: a card that fits only one subject is that subject's; a card that fits several (a split instant and
-     * sorcery card, CR 709.4) the first of them that has none yet, so each subject reads only its own target. A card
-     * no longer in its graveyard is no subject's.
-     */
-    private Map<CardSubject.TargetCard, List<UUID>> targetCardSlots(GameData gameData, StackEntry entry,
-                                                                    List<CardSubject.TargetCard> slots,
-                                                                    List<UUID> targetCardIds) {
-        Map<CardSubject.TargetCard, List<UUID>> assigned = new LinkedHashMap<>();
-        slots.forEach(slot -> assigned.put(slot, new ArrayList<>()));
-        List<List<CardSubject.TargetCard>> fits = new ArrayList<>();
-        for (UUID cardId : targetCardIds) {
-            fits.add(slots.stream().filter(slot -> targetCardFits(gameData, entry, slot, cardId) != null).toList());
-        }
-        for (int i = 0; i < targetCardIds.size(); i++) {
-            if (fits.get(i).size() == 1) {
-                assigned.get(fits.get(i).getFirst()).add(targetCardIds.get(i));
-            }
-        }
-        for (int i = 0; i < targetCardIds.size(); i++) {
-            List<CardSubject.TargetCard> fitting = fits.get(i);
-            if (fitting.size() > 1) {
-                CardSubject.TargetCard slot = fitting.stream().filter(candidate -> assigned.get(candidate).isEmpty())
-                        .findFirst().orElse(fitting.getFirst());
-                assigned.get(slot).add(targetCardIds.get(i));
-            }
-        }
-        return assigned;
-    }
-
-    /** The target-card subjects {@code effect} reads, through its wrappers. */
-    private static void collectTargetCardSubjects(CardEffect effect, List<CardSubject.TargetCard> slots) {
-        switch (effect) {
-            case CastCardEffect cast when cast.cards() instanceof CardSubject.TargetCard target -> {
-                if (!slots.contains(target)) {
-                    slots.add(target);
-                }
-            }
-            case ExileCardsEffect exile when exile.cards() instanceof CardSubject.TargetCard target
-                    && target.declaresTarget() -> {
-                if (!slots.contains(target)) {
-                    slots.add(target);
-                }
-            }
-            case ConditionalEffect conditional -> collectTargetCardSubjects(conditional.wrapped(), slots);
-            case ConditionalReplacementEffect replacement -> {
-                collectTargetCardSubjects(replacement.baseEffect(), slots);
-                collectTargetCardSubjects(replacement.upgradedEffect(), slots);
-            }
-            case SequenceEffect sequence -> sequence.steps().forEach(step -> collectTargetCardSubjects(step, slots));
-            default -> {
-            }
-        }
-    }
-
-    /**
-     * The card {@code cardId} where {@code target} may name it: still the graveyard object that was targeted (CR 400.7),
-     * in a graveyard of its scope and matching its filter, "with the same name as that spell" reading the triggering
-     * spell as the target is checked again (CR 608.2b, 608.2h); {@code null} otherwise, and while cards in graveyards
-     * can't be the targets of spells or abilities (Ground Seal).
-     */
-    private LocatedCard targetCardFits(GameData gameData, StackEntry entry, CardSubject.TargetCard target,
-                                       UUID cardId) {
-        LocatedCard found = locate(gameData, cardId, Zone.GRAVEYARD);
-        if (found == null || !gameQueryService.canGraveyardCardsBeTargeted(gameData)
-                || !entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId))
-                || !targetScopeOwners(gameData, entry, target.scope()).contains(found.ownerId())) {
-            return null;
-        }
-        return matchesTargetFilter(gameData, entry,
-                AmountEvaluationService.bindTriggeringSpellName(gameData, target.filter(), entry), found) ? found : null;
-    }
-
     /** The players whose graveyards {@code scope} means for {@code entry}: "that player's" is the one its event was about. */
     private static List<UUID> targetScopeOwners(GameData gameData, StackEntry entry, GraveyardSearchScope scope) {
         return scope == GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD && entry.eventPlayerId() != null
@@ -1917,10 +1799,6 @@ public class SubjectResolutionService {
      */
     private List<LocatedCard> targetGraveyardCards(GameData gameData, StackEntry entry, CardEffect effect,
                                                    CardSubject.TargetGraveyardCards targets) {
-        if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-            return List.of();
-        }
-        List<UUID> owners = targetScopeOwners(gameData, entry, targets.scope());
         CardPredicate chosenType = null;
         if (targets.together() instanceof CardSubject.TargetGraveyardCards.Together.OfACreatureTypeOfYourChoice) {
             if (entry.getChosenSubtype() == null) {
@@ -1930,14 +1808,8 @@ public class SubjectResolutionService {
         }
         List<LocatedCard> named = new ArrayList<>();
         for (UUID cardId : new LinkedHashSet<>(entry.getTargetCardIdsOf(targets, effect))) {
-            LocatedCard found = locate(gameData, cardId, Zone.GRAVEYARD);
-            // One that left the graveyard and came back is a new object, no target any more (CR 400.7).
-            if (found == null || !owners.contains(found.ownerId())
-                    || !entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId))) {
-                continue;
-            }
-            if (matchesTargetFilter(gameData, entry, targets.filter(), found)
-                    && matchesTargetFilter(gameData, entry, chosenType, found)) {
+            LocatedCard found = targetedGraveyardCard(gameData, entry, cardId, targets.filter(), targets.scope());
+            if (found != null && matchesTargetFilter(gameData, entry, chosenType, found)) {
                 named.add(found);
             }
         }
@@ -1945,11 +1817,32 @@ public class SubjectResolutionService {
     }
 
     /**
-     * As the card was chosen: with X, the trigger's event value, its source as it is or last existed ("less than
+     * The card {@code cardId} {@code entry} targets, while it is a legal target: still the graveyard object that was
+     * targeted (one that left and came back is a new object, CR 400.7), in a graveyard of {@code scope} and matching
+     * {@code filter}, "with the same name as that spell" reading the triggering spell as the target is checked again
+     * (CR 608.2b, 608.2h). {@code null} otherwise, and while cards in graveyards can't be the targets of spells or
+     * abilities (Ground Seal).
+     */
+    public LocatedCard targetedGraveyardCard(GameData gameData, StackEntry entry, UUID cardId, CardPredicate filter,
+                                             GraveyardSearchScope scope) {
+        LocatedCard found = cardId == null ? null : locate(gameData, cardId, Zone.GRAVEYARD);
+        if (found == null || !gameQueryService.canGraveyardCardsBeTargeted(gameData)
+                || !entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId))
+                || !targetScopeOwners(gameData, entry, scope).contains(found.ownerId())) {
+            return null;
+        }
+        return matchesTargetFilter(gameData, entry,
+                AmountEvaluationService.bindTriggeringSpellName(gameData, filter, entry), found) ? found : null;
+    }
+
+    /**
+     * As the card was chosen: with its amounts counted now, X, the trigger's event value, its source as it is or last existed ("less than
      * Nahiri's loyalty") and the choices linked to the ability that targets it.
      */
     private boolean matchesTargetFilter(GameData gameData, StackEntry entry, CardPredicate filter, LocatedCard card) {
-        return filter == null || predicateEvaluationService.matchesCardPredicate(card.card(), filter,
+        CardPredicate counted = AmountEvaluationService.readsAmounts(filter) ? amountEvaluationService.bindAmounts(
+                gameData, filter, AmountContext.forStackEntry(entry, sourceAsItIsOrLastWas(gameData, entry))) : filter;
+        return counted == null || predicateEvaluationService.matchesCardPredicate(card.card(), counted,
                 entry.getSourceObjectCardId(), gameData, card.ownerId(), entry.getSourcePermanentId(),
                 entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue(), entry.getSourcePermanentSnapshot(),
                 entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,
@@ -2311,7 +2204,7 @@ public class SubjectResolutionService {
             }
             default -> throw new UnsupportedOperationException("No one-card static form for " + cards + " yet");
         }
-        if (exiled.card().isToken()
+        if (exiled.card().isPlainToken()
                 || owners != null && !namesPlayer(source, controllerId, exiled.ownerId(), owners)) {
             return false;
         }
@@ -2346,7 +2239,7 @@ public class SubjectResolutionService {
             case CardSubject.OutsideTheBattlefield outside -> {
                 boolean asSpell = spellControllerId != null && outside.spellControllers() != null
                         && namesPlayer(source, controllerId, spellControllerId, outside.spellControllers());
-                if (!asSpell && (card.isToken() || outside.owners() == null
+                if (!asSpell && (card.isPlainToken() || outside.owners() == null
                         || !namesPlayer(source, controllerId, ownerId, outside.owners()))) {
                     return false;
                 }
@@ -2419,7 +2312,7 @@ public class SubjectResolutionService {
                         continue;
                     }
                     for (Card card : List.copyOf(gameData.playerGraveyards.getOrDefault(ownerId, List.of()))) {
-                        if (!card.isToken() && (in.filter() == null || reads.matches(card, ownerId, in.filter()))) {
+                        if (!card.isPlainToken() && (in.filter() == null || reads.matches(card, ownerId, in.filter()))) {
                             named.add(new LocatedCard(card, Zone.GRAVEYARD, ownerId));
                         }
                     }
@@ -2431,7 +2324,7 @@ public class SubjectResolutionService {
                         continue;
                     }
                     for (Card card : List.copyOf(gameData.playerDecks.getOrDefault(ownerId, List.of()))) {
-                        if (!card.isToken() && (top.filter() == null || reads.matches(card, ownerId, top.filter()))) {
+                        if (!card.isPlainToken() && (top.filter() == null || reads.matches(card, ownerId, top.filter()))) {
                             named.add(new LocatedCard(card, Zone.LIBRARY, ownerId));
                             break;
                         }
@@ -3513,6 +3406,20 @@ public class SubjectResolutionService {
         return filterContext;
     }
 
+    /** The owner of a card targeted in a graveyard, also once an earlier step has moved it from there. */
+    private UUID ownerOfTargetCard(GameData gameData, UUID cardId) {
+        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
+        if (graveyardOwnerId != null) {
+            return graveyardOwnerId;
+        }
+        Permanent returned = gameQueryService.findPermanentByCardId(gameData, cardId);
+        if (returned != null && returned.getEnteredFromGraveyardOwnerId() != null) {
+            return returned.getEnteredFromGraveyardOwnerId();
+        }
+        Card card = gameQueryService.findCardById(gameData, cardId);
+        return card == null ? null : gameData.ownerOf(card);
+    }
+
     private List<UUID> players(Context ctx, PlayerSubject subject) {
         GameData gameData = ctx.gameData();
         List<UUID> players = switch (subject) {
@@ -3532,6 +3439,12 @@ public class SubjectResolutionService {
             }
             case PlayerSubject.ControllerOf controllerOf -> controllers(ctx, controllerOf.permanent());
             case PlayerSubject.OwnerOf ownerOf -> owners(ctx, ownerOf.permanent());
+            case PlayerSubject.OwnersOfCards(CardSubject.TargetGraveyardCards targets) -> ctx.entry()
+                    .getTargetCardIdsOf(targets, ctx.effect()).stream()
+                    .map(cardId -> ownerOfTargetCard(gameData, cardId))
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
             case PlayerSubject.OwnersOfCards owners -> locatedCards(gameData, ctx.entry(), ctx.effect(), owners.cards())
                     .stream()
                     .map(LocatedCard::ownerId)

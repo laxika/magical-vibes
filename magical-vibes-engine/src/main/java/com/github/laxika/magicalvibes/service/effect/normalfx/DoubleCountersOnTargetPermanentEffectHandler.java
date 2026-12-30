@@ -52,7 +52,7 @@ public class DoubleCountersOnTargetPermanentEffectHandler implements NormalEffec
                 int current = permanent.getCounterCount(kind);
                 if (current > 0) {
                     counters.add(new ChoiceContext.PlannedCounters(permanent.getId(), kind, SaturatingMath.subtract(
-                            SaturatingMath.multiply(current, MaroGoneNutsSupport.apply(gameData, e, 2)), current),
+                            SaturatingMath.multiply(current, MaroGoneNutsSupport.apply(gameQueryService, gameData, e, 2)), current),
                             entry.getControllerId()));
                 }
             }

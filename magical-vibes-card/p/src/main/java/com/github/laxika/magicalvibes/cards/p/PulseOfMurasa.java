@@ -3,10 +3,10 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -20,15 +20,11 @@ import java.util.List;
 public class PulseOfMurasa extends Card {
 
     public PulseOfMurasa() {
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .filter(new CardAnyOfPredicate(List.of(
+        addSpellEffect(new PutCardsIntoHandEffect(Subjects.targetCard(
+                new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardTypePredicate(CardType.LAND)
-                )))
-                .targetGraveyard(true)
-                .build());
+                        new CardTypePredicate(CardType.LAND))),
+                GraveyardSearchScope.ALL_GRAVEYARDS)));
         addSpellEffect(new GainLifeEffect(6));
     }
 }

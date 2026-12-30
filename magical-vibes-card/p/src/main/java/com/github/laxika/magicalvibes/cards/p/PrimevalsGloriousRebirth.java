@@ -3,8 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
@@ -17,14 +16,8 @@ public class PrimevalsGloriousRebirth extends Card {
 
     public PrimevalsGloriousRebirth() {
         // Return all legendary permanent cards from your graveyard to the battlefield.
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAllOfPredicate(List.of(
-                        new CardSupertypePredicate(CardSupertype.LEGENDARY),
-                        new CardIsPermanentPredicate()
-                )))
-                .returnAll(true)
-                .chooseAuraAttachment(true)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.allFromYourGraveyard(new CardAllOfPredicate(List.of(
+                new CardSupertypePredicate(CardSupertype.LEGENDARY),
+                new CardIsPermanentPredicate()))));
     }
 }

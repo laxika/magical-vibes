@@ -42,7 +42,7 @@ public class SoundwaveSonicSpy extends Card {
                 SequenceEffect.of(
                         ExileCardsEffect.cards(Subjects.targetCard(new CardAllOfPredicate(List.of(
                                 instantOrSorcery, new CardManaValueEqualsEventValuePredicate())),
-                                        GraveyardSearchScope.OPPONENT_GRAVEYARD)),
+                                        GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD)),
                         CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).ifCastThen(new TransformSelfEffect())));
     }
 

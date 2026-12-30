@@ -30,8 +30,8 @@ class RottingGiantTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
+        harness.handleMultipleCardsChosen(player1, List.of(cardToExile.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(giant);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(cardToKeep);

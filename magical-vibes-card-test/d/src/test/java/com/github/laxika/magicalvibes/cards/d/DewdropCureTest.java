@@ -65,7 +65,7 @@ class DewdropCureTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorceryWithGift(
                 player1, 0, List.of(first.getId(), second.getId(), third.getId()), false))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must target between 0 and 2 targets");
+                .hasMessageContaining("Too many cards selected: 3 > 2");
     }
 
     private void cast(List<java.util.UUID> targetIds, boolean giftPromised) {

@@ -6,13 +6,11 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenSubtypePredicate;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,7 +35,6 @@ class GainedGraveyardTargetLinkedChoiceTest extends BaseCardTest {
 
     private static final String GAIN_LINK = LinkedScope.gainLink(UUID.randomUUID());
     private static final int FILTER_ABILITY = 0;
-    private static final int PENNANT_ABILITY = 1;
 
     private Permanent source;
     private Card goblin;
@@ -52,14 +49,6 @@ class GainedGraveyardTargetLinkedChoiceTest extends BaseCardTest {
         card.addActivatedAbility(new ActivatedAbility(false, null,
                 List.of(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
                         new CardHasSourceChosenSubtypePredicate(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly())),
-                "Return target card of the chosen type from your graveyard to your hand.")
-                .withGainLink(GAIN_LINK));
-        card.addActivatedAbility(new ActivatedAbility(false, null,
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .sourceChosenSubtype(true)
-                        .targetGraveyard(true)
-                        .build()),
                 "Return target card of the chosen type from your graveyard to your hand.")
                 .withGainLink(GAIN_LINK));
         source = harness.addToBattlefieldAndReturn(player1, card);
@@ -94,28 +83,10 @@ class GainedGraveyardTargetLinkedChoiceTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A chosen-type return offers only the cards of the type chosen under the gain")
+    @DisplayName("A card filter offers only the cards of the type chosen under the gain")
     void returnOffersOnlyCardsOfTypeChosenUnderTheGain() {
-        var targets = harness.getValidTargetService().computeValidTargetsForAbility(gd, source.getCard(), source.getCard().getActivatedAbilities(Zone.BATTLEFIELD).get(PENNANT_ABILITY), player1.getId(), gd.playerBattlefields.get(player1.getId()).indexOf(source), List.of(), null);
+        var targets = harness.getValidTargetService().computeValidTargetsForAbility(gd, source.getCard(), source.getCard().getActivatedAbilities(Zone.BATTLEFIELD).get(FILTER_ABILITY), player1.getId(), gd.playerBattlefields.get(player1.getId()).indexOf(source), List.of(), null);
 
         assertThat(targets.validGraveyardCardIds()).containsExactly(goblin.getId());
-    }
-
-    @Test
-    @DisplayName("A chosen-type return can target a card of the type chosen under the gain")
-    void returnTargetsCardOfTypeChosenUnderTheGain() {
-        activateTargeting(PENNANT_ABILITY, goblin);
-        harness.passBothPriorities();
-
-        assertThat(gd.playerHands.get(player1.getId())).contains(goblin);
-    }
-
-    @Test
-    @DisplayName("A chosen-type return can't target a card of the source's own chosen type")
-    void returnCannotTargetCardOfOwnChosenType() {
-        assertThatThrownBy(() -> activateTargeting(PENNANT_ABILITY, bears))
-                .isInstanceOf(IllegalStateException.class);
-
-        assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears);
     }
 }

@@ -42,14 +42,14 @@ class CommandersPlateTest extends BaseCardTest {
         Permanent plate = harness.addToBattlefieldAndReturn(player1, new CommandersPlate());
         plate.setAttachedTo(creature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
 
         gd.playerCommandZones.get(player1.getId()).clear();
         harness.setGraveyard(player1, List.of(commander));
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -101,7 +101,7 @@ class CommandersPlateTest extends BaseCardTest {
         plate.setAttachedTo(creature.getId());
 
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, creature, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, color)).isFalse();
         }
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(7);
@@ -124,11 +124,11 @@ class CommandersPlateTest extends BaseCardTest {
         Permanent plate = harness.addToBattlefieldAndReturn(player1, new CommandersPlate());
         plate.setAttachedTo(creature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -142,7 +142,7 @@ class CommandersPlateTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
     }
 
     @ParameterizedTest
@@ -171,8 +171,8 @@ class CommandersPlateTest extends BaseCardTest {
         Permanent plate = harness.addToBattlefieldAndReturn(player1, new CommandersPlate());
         plate.setAttachedTo(creature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(7);
     }
@@ -207,7 +207,7 @@ class CommandersPlateTest extends BaseCardTest {
         harness.runStateBasedActions();
 
         assertThat(plate.getAttachedTo()).isNull();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -225,6 +225,6 @@ class CommandersPlateTest extends BaseCardTest {
         harness.runStateBasedActions();
 
         assertThat(plate.getAttachedTo()).isEqualTo(creature.getId());
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
     }
 }

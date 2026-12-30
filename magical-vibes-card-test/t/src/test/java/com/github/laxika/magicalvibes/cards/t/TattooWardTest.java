@@ -33,7 +33,7 @@ class TattooWardTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, beast)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, beast)).isEqualTo(5);
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, beast, enchantment)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, beast, enchantment)).isTrue();
     }
 
     @Test
@@ -143,7 +143,7 @@ class TattooWardTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Divine Sacrament");
         assertThat(gqs.getEffectivePower(gd, beast)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, beast)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, beast, sacrament)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, beast, sacrament)).isFalse();
 
         harness.passBothPriorities();
 

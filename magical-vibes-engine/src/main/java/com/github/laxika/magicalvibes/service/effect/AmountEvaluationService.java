@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.filter.CardToughnessAtLeastPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPowerAtLeastPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardToughnessAtMostPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPowerAtMostPredicate;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentColorCount;
 import com.github.laxika.magicalvibes.model.filter.CardColorCountEqualsAmountPredicate;
@@ -323,7 +327,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.UseToughnessForStationEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate;
@@ -1837,17 +1841,8 @@ public class AmountEvaluationService {
     }
 
     private boolean usesToughnessForStationing(GameData gameData, AmountContext ctx) {
-        if (!stationing(ctx) || ctx.controllerId() == null) {
-            return false;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return false;
-        return battlefield.stream().anyMatch(permanent ->
-                !permanent.isFaceDown()
-                        && !gameData.losesAllAbilitiesByEffect(permanent)
-                        && !gameQueryService.computeStaticBonus(gameData, permanent).losesAllAbilities()
-                        && permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(UseToughnessForStationEffect.class::isInstance));
+        return stationing(ctx) && ctx.controllerId() != null
+                && gameQueryService.playerHasStaticEffect(gameData, ctx.controllerId(), UseToughnessForStationEffect.class);
     }
 
     private int chosenCreatureOrWarpedCardPower(GameData gameData, AmountContext ctx) {
@@ -2178,10 +2173,15 @@ public class AmountEvaluationService {
      * permanent snapshot, or the card the entry remembered for it or recorded as it entered.
      */
     private int triggeringPermanentManaValue(GameData gameData, StackEntry entry) {
-        if (entry == null || entry.getTriggeringPermanentId() == null) {
+        if (entry == null) {
             return 0;
         }
         UUID triggeringId = entry.getTriggeringPermanentId();
+        if (triggeringId == null) {
+            // The record of an ability about its own source's leaving keeps that permanent as its snapshot alone.
+            Permanent own = entry.getTriggeringPermanentSnapshot();
+            return own == null ? 0 : gameQueryService.getPermanentManaValue(gameData, own);
+        }
         Permanent triggering = gameQueryService.findPermanentById(gameData, triggeringId);
         if (triggering != null) {
             return gameQueryService.getPermanentManaValue(gameData, triggering);
@@ -2398,6 +2398,20 @@ public class AmountEvaluationService {
         return count;
     }
 
+    /** The card {@code cardId} a permanent is (one of those) represented by, whatever the permanent is now, or {@code null}. */
+    private static Card cardOnBattlefield(GameData gameData, UUID cardId) {
+        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
+            for (Permanent permanent : battlefield) {
+                for (Card card : permanent.cardsLeavingBattlefield()) {
+                    if (card.getId().equals(cardId)) {
+                        return card;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     private int targetCardsManaValueSum(GameData gameData, AmountContext ctx, boolean graveyardOnly) {
         List<java.util.UUID> targetCardIds = ctx.targetCardIds();
         if (targetCardIds == null || targetCardIds.isEmpty()) {
@@ -2420,7 +2434,14 @@ public class AmountEvaluationService {
                                 .findFirst()
                                 .orElse(null);
                     }
-                    return card;
+                    if (card == null && !graveyardOnly) {
+                        card = gameData.playerDecks.values().stream()
+                                .flatMap(List::stream)
+                                .filter(libraryCard -> libraryCard.getId().equals(id))
+                                .findFirst()
+                                .orElse(null);
+                    }
+                    return card == null && !graveyardOnly ? cardOnBattlefield(gameData, id) : card;
                 })
                 .filter(java.util.Objects::nonNull)
                 .mapToInt(gameData::manaValueOf)
@@ -3139,8 +3160,20 @@ public class AmountEvaluationService {
         };
     }
 
+    /** Whether {@code filter} compares a card with an amount, so that {@link #bindAmounts} changes it. */
+    public static boolean readsAmounts(CardPredicate filter) {
+        return switch (filter) {
+            case CardStatAmountPredicate ignored -> true;
+            case CardColorCountEqualsAmountPredicate ignored -> true;
+            case CardAllOfPredicate all -> all.predicates().stream().anyMatch(AmountEvaluationService::readsAmounts);
+            case CardAnyOfPredicate any -> any.predicates().stream().anyMatch(AmountEvaluationService::readsAmounts);
+            case CardNotPredicate not -> readsAmounts(not.predicate());
+            case null, default -> false;
+        };
+    }
+
     /**
-     * {@code filter} with each "mana value at most [amount]" ({@link CardManaValueAtMostAmountPredicate}) and "exactly
+     * {@code filter} with each "mana value [power, toughness] at most [amount]" ({@link CardStatAmountPredicate}) and "exactly
      * [amount] colors" ({@link CardColorCountEqualsAmountPredicate}) bound to its amount, evaluated once now in {@code ctx} (CR 608.2h): "if the spell's mana value is less than or equal to the
      * amount of life you gained this turn" (Bre of Clan Stoutarm). A filter without the predicate is returned as it is.
      */
@@ -3156,8 +3189,8 @@ public class AmountEvaluationService {
     public CardPredicate bindAmounts(GameData gameData, CardPredicate filter, AmountContext ctx, boolean asSpell) {
         return switch (filter) {
             case null -> null;
-            case CardManaValueAtMostAmountPredicate atMost ->
-                    new CardMaxManaValuePredicate(evaluate(gameData, atMost.amount(), ctx), asSpell);
+            case CardStatAmountPredicate compared ->
+                    boundStat(compared, evaluate(gameData, compared.amount(), ctx), asSpell);
             case CardColorCountEqualsAmountPredicate equal ->
                     new CardHasExactlyNColorsPredicate(evaluate(gameData, equal.amount(), ctx));
             case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
@@ -3187,6 +3220,35 @@ public class AmountEvaluationService {
                     .map(part -> bindAmounts(gameData, part, ctx)).toList());
             case PermanentNotPredicate not -> new PermanentNotPredicate(bindAmounts(gameData, not.predicate(), ctx));
             default -> filter;
+        };
+    }
+
+    /** {@code compared} with its amount fixed at {@code value}: a strict bound is the inclusive one a step inside it. */
+    private static CardPredicate boundStat(CardStatAmountPredicate compared, int value, boolean asSpell) {
+        return switch (compared.comparison()) {
+            case LESS_THAN -> cardStatAtMost(compared.stat(), SaturatingMath.add(value, -1), asSpell);
+            case AT_MOST -> cardStatAtMost(compared.stat(), value, asSpell);
+            case EXACTLY -> new CardAllOfPredicate(List.of(cardStatAtLeast(compared.stat(), value, asSpell),
+                    cardStatAtMost(compared.stat(), value, asSpell)));
+            case AT_LEAST -> cardStatAtLeast(compared.stat(), value, asSpell);
+            case GREATER_THAN -> cardStatAtLeast(compared.stat(), SaturatingMath.add(value, 1), asSpell);
+        };
+    }
+
+    private static CardPredicate cardStatAtMost(PermanentStatAmountPredicate.Stat stat, int most, boolean asSpell) {
+        return switch (stat) {
+            case POWER -> new CardPowerAtMostPredicate(most);
+            case TOUGHNESS -> new CardToughnessAtMostPredicate(most);
+            case MANA_VALUE -> new CardMaxManaValuePredicate(most, asSpell);
+        };
+    }
+
+    /** A card whose {@code stat} is at least {@code least}. */
+    static CardPredicate cardStatAtLeast(PermanentStatAmountPredicate.Stat stat, int least, boolean asSpell) {
+        return switch (stat) {
+            case POWER -> new CardPowerAtLeastPredicate(least);
+            case TOUGHNESS -> new CardToughnessAtLeastPredicate(least);
+            case MANA_VALUE -> new CardMinManaValuePredicate(least, asSpell);
         };
     }
 
@@ -3939,15 +4001,11 @@ public class AmountEvaluationService {
     /**
      * Whether a permanent {@code controllerId} controls says that their party consists of each creature they control
      * and is always full (Pinkie Pie), a static ability it has only until it is face down or loses its abilities
-     * (CR 604.2). Safe while the layered pass runs: it reads only the printed ability and the layered state.
+     * (CR 604.2).
      */
     static boolean partyIsAlwaysFull(GameData gameData, UUID controllerId, GameQueryService gameQueryService) {
-        if (controllerId == null) return false;
-        return gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
-                .anyMatch(permanent -> !permanent.isFaceDown()
-                        && permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(PartyAlwaysFullEffect.class::isInstance)
-                        && !gameQueryService.hasLostPrintedAbilities(gameData, permanent));
+        return controllerId != null
+                && gameQueryService.playerHasStaticEffect(gameData, controllerId, PartyAlwaysFullEffect.class);
     }
 
     private static int maximumPartySize(List<Set<CardSubtype>> creatureTypes, int roleIndex,

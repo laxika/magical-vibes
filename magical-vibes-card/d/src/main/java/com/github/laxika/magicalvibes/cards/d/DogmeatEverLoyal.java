@@ -5,11 +5,11 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -35,13 +35,12 @@ public class DogmeatEverLoyal extends Card {
     public DogmeatEverLoyal() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 new MillEffect(5, Subjects.you()),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .filter(new CardAnyOfPredicate(List.of(
+                PutCardsIntoHandEffect.fromYourGraveyard(
+                        new Fixed(1),
+                        new CardAnyOfPredicate(List.of(
                                 new CardIsAuraPredicate(),
-                                new CardSubtypePredicate(CardSubtype.EQUIPMENT))))
-                        .mandatory(true)
-                        .build()));
+                                new CardSubtypePredicate(CardSubtype.EQUIPMENT))),
+                        "an Aura or Equipment card")));
 
         PermanentPredicate enchantedOrEquipped = new PermanentAnyOfPredicate(List.of(
                 new PermanentIsEnchantedPredicate(),

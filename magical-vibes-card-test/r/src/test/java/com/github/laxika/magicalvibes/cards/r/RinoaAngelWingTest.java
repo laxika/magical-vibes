@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import java.util.List;
 import com.github.laxika.magicalvibes.cards.e.EkunduGriffin;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -39,28 +40,23 @@ class RinoaAngelWingTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Returns one attacking ally from a simultaneous death and only triggers once each turn")
+    @DisplayName("Returns one of the attacking allies that died together, and only once each turn")
     void returnsOneAttackingAllyAndIsOncePerTurn() {
         Permanent rinoa = addCreatureReady(player1, new RinoaAngelWing());
-        Permanent firstAttacker = addCreatureReady(player1, new GrizzlyBears());
-        Permanent secondAttacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent firstAttacker = addAttacker();
+        Permanent secondAttacker = addAttacker();
         Permanent nonAttacker = addCreatureReady(player1, new GrizzlyBears());
-        firstAttacker.setAttacking(true);
-        secondAttacker.setAttacking(true);
-        firstAttacker.setMarkedDamage(2);
-        secondAttacker.setMarkedDamage(2);
-        nonAttacker.setMarkedDamage(2);
-
-        harness.runStateBasedActions();
+        dieTogether(firstAttacker, secondAttacker, nonAttacker);
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.LibraryRevealChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).extracting(Card::getId)
+        assertThat(choice.allCards()).extracting(Card::getId)
                 .containsExactlyInAnyOrder(firstAttacker.getCard().getId(), secondAttacker.getCard().getId());
 
-        harness.handleGraveyardCardChosen(player1, choice.cardPool().indexOf(secondAttacker.getCard()));
+        harness.handleMultipleCardsChosen(player1, List.of(secondAttacker.getCard().getId()));
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(secondAttacker.getCard().getId()))
@@ -72,15 +68,68 @@ class RinoaAngelWingTest extends BaseCardTest {
                 .extracting(Card::getId)
                 .contains(firstAttacker.getCard().getId(), nonAttacker.getCard().getId());
 
-        Permanent laterAttacker = addCreatureReady(player1, new GrizzlyBears());
-        laterAttacker.setAttacking(true);
-        laterAttacker.setMarkedDamage(2);
-        harness.runStateBasedActions();
+        Permanent laterAttacker = addAttacker();
+        dieTogether(laterAttacker);
+        resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(Card::getId)
                 .contains(laterAttacker.getCard().getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(rinoa);
+    }
+
+    @Test
+    @DisplayName("Declining to return a creature leaves the once-each-turn return for a later death that turn")
+    void decliningKeepsTheReturnForALaterDeath() {
+        addCreatureReady(player1, new RinoaAngelWing());
+        Permanent firstAttacker = addAttacker();
+        dieTogether(firstAttacker);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+
+        Permanent laterAttacker = addAttacker();
+        dieTogether(laterAttacker);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(permanent -> permanent.getCard().getId())
+                .contains(laterAttacker.getCard().getId())
+                .doesNotContain(firstAttacker.getCard().getId());
+    }
+
+    @Test
+    @DisplayName("An attacking creature you control but don't own returns under its owner's control")
+    void returnsUnderItsOwnersControl() {
+        addCreatureReady(player1, new RinoaAngelWing());
+        GrizzlyBears card = new GrizzlyBears();
+        card.setOwnerId(player2.getId());
+        Permanent stolen = addCreatureReady(player1, card);
+        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        stolen.setAttacking(true);
+        dieTogether(stolen);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        Permanent returned = findPermanent(player2, "Grizzly Bears");
+        assertThat(returned.isTapped()).isTrue();
+        assertThat(returned.getCounterCount(CounterType.FLYING)).isEqualTo(1);
+    }
+
+    private Permanent addAttacker() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        attacker.setAttacking(true);
+        return attacker;
+    }
+
+    private void dieTogether(Permanent... creatures) {
+        for (Permanent creature : creatures) {
+            creature.setMarkedDamage(2);
+        }
+        harness.runStateBasedActions();
     }
 }

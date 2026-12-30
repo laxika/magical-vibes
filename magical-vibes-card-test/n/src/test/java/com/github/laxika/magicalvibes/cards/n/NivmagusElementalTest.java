@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.d.DramaticRescue;
 import com.github.laxika.magicalvibes.cards.m.MizziumMortars;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -33,9 +32,6 @@ class NivmagusElementalTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, player2.getId());
         harness.activateAbility(player1, 0, null, null);
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
-        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
@@ -78,7 +74,6 @@ class NivmagusElementalTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0, opponentCreature.getId());
         harness.activateAbility(player1, 0, null, null);
-        harness.handleMultipleCardsChosen(player1, List.of(mortars.getId()));
 
         assertThat(nivmagus.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getId()).containsExactly(mortars.getId());
@@ -165,7 +160,6 @@ class NivmagusElementalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castInstant(player1, 0, player2.getId());
         harness.activateAbility(player1, 0, null, null);
-        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
         harness.castInstant(player1, 0, nivmagus.getId());
         harness.passBothPriorities();
         harness.assertInHand(player1, "Nivmagus Elemental");
@@ -187,7 +181,6 @@ class NivmagusElementalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
         harness.castFromExileWithFlashforward(player1, bolt.getId(), player2.getId());
         harness.activateAbility(player1, 0, null, null);
-        harness.handleMultipleCardsChosen(player1, List.of(bolt.getId()));
 
         assertThat(gd.findExiledCard(bolt.getId())).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bolt);

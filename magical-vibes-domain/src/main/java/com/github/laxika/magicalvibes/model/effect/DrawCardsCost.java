@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * Cost effect paid by drawing {@code count} cards (Psychic Vortex's cumulative upkeep — "Draw a
  * card"). Always payable: drawing from an empty library is a legal payment, the payer simply loses
@@ -13,5 +15,10 @@ public record DrawCardsCost(int count) implements CostEffect {
         if (count < 0) {
             throw new IllegalArgumentException("count must be >= 0");
         }
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

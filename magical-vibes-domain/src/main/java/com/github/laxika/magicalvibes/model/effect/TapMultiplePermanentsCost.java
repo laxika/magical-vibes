@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
+import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -75,6 +79,12 @@ public record TapMultiplePermanentsCost(DynamicAmount count, PermanentPredicate 
         return new TapMultiplePermanentsCost(count, filter, excludeSource, tracksChosenPermanents, description, true);
     }
 
+    /** What tapping {@code count} permanents taps, as a sentence names it: "an untapped Vampire", "two untapped lands". */
+    public String phrase(int count) {
+        return count == 1 ? "an untapped " + (description == null ? "permanent" : description)
+                : CountWords.of(count) + " untapped " + (description == null ? "permanents" : description);
+    }
+
     /** How many permanents it taps, or 0 when that is counted as the cost is paid ("tap X untapped Knights"). */
     public int fixedCount() {
         return count instanceof Fixed fixed ? fixed.value() : 0;
@@ -98,5 +108,13 @@ public record TapMultiplePermanentsCost(DynamicAmount count, PermanentPredicate 
     @Override
     public boolean excludesSourceFromConsumedPermanents() {
         return excludeSource;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.permanents(CostAction.TAP,
+                "Tap " + (count instanceof Fixed fixed ? phrase(fixed.value()) : "untapped permanents"),
+                count instanceof Fixed fixed ? fixed.value() : PaidWith.OPEN, Takes.ANY)
+                .includingX(count instanceof XValue);
     }
 }

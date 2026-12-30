@@ -4,9 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.HandToLibraryPlacement;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAlternateCastEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerPutsCardsFromHandOnTopOfLibraryEffect;
@@ -26,6 +26,6 @@ public class AquaticSubtlety extends Card {
                 Subjects.cardsInYourHand(new CardAllOfPredicate(List.of(
                         new CardColorPredicate(CardColor.BLUE),
                         new CardTypePredicate(CardType.CREATURE)))),
-                new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.BLUE), "blue")));
+                new ExileCardFromHandCost(new CardColorPredicate(CardColor.BLUE), "blue", 1)));
     }
 }

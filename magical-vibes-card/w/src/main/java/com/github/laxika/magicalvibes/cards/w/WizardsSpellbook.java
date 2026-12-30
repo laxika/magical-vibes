@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import java.util.List;
 
 @CardRegistration(set = "AFR", collectorNumber = "82")
@@ -41,9 +40,6 @@ public class WizardsSpellbook extends Card {
                                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.exiledWithSource())
                                         .castingAnyNumber())),
                 "{T}: Exile target instant or sorcery card from a graveyard. Roll a d20.",
-                new GraveyardCardPredicateTargetFilter(instantOrSorcery, allGraveyards),
-                null,
-                null,
                 ActivationTimingRestriction.SORCERY_SPEED));
     }
 }

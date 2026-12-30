@@ -28,8 +28,8 @@ class EvisceratorTest extends BaseCardTest {
     void hasProtectionFromWhite() {
         Permanent eviscerator = harness.addToBattlefieldAndReturn(player1, new Eviscerator());
 
-        assertThat(gqs.hasProtectionFrom(gd, eviscerator, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, eviscerator, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, eviscerator, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, eviscerator, CardColor.BLUE)).isFalse();
     }
 
     @Test

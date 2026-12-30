@@ -33,7 +33,7 @@ class GlowsporeShamanTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.assertOnBattlefield(player1, "Glowspore Shaman");
     }
 
@@ -43,10 +43,9 @@ class GlowsporeShamanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId()).getFirst().getName()).isEqualTo("Forest");
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
@@ -58,7 +57,7 @@ class GlowsporeShamanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -71,11 +70,10 @@ class GlowsporeShamanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid card index");
+                .hasMessageContaining("Invalid card");
     }
 
     @Test
@@ -87,8 +85,7 @@ class GlowsporeShamanTest extends BaseCardTest {
                 new GrizzlyBears(), remainingCard));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land, remainingCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3).doesNotContain(land);
@@ -103,8 +100,7 @@ class GlowsporeShamanTest extends BaseCardTest {
         castAndResolveToMay();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -116,7 +112,6 @@ class GlowsporeShamanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);

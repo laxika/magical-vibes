@@ -133,7 +133,7 @@ class TorrentialGearhulkTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(revival.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         StackEntry cast = gd.stack.getLast();
         assertThat(cast.getCard().getId()).isEqualTo(revival.getId());
@@ -176,9 +176,9 @@ class TorrentialGearhulkTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.PermanentChoice target =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(target.validIds()).contains(bears.getId()).doesNotContain(revival.getId());
+        PendingInteraction.MultiGraveyardChoice target =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(target.validCardIds()).contains(bears.getId()).doesNotContain(revival.getId());
     }
 
     @Test
@@ -199,16 +199,16 @@ class TorrentialGearhulkTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.PermanentChoice target =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(target.validIds()).contains(bears.getId()).doesNotContain(revival.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        PendingInteraction.MultiGraveyardChoice target =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(target.validCardIds()).contains(bears.getId()).doesNotContain(revival.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(island));
         harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         StackEntry cast = gd.stack.getLast();
         assertThat(cast.getCard().getId()).isEqualTo(revival.getId());
-        assertThat(cast.getTargetId()).isEqualTo(bears.getId());
+        assertThat(cast.getTargetCardIds()).containsExactly(bears.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(revival);
     }
 

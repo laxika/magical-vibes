@@ -29,7 +29,7 @@ class UrbanEvolutionTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
     }
 
     @Test
@@ -73,7 +73,7 @@ class UrbanEvolutionTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Forest")).isEqualTo(2);
         assertThatThrownBy(() -> harness.playLand(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
         harness.assertInGraveyard(player1, "Urban Evolution");
     }
 
@@ -113,8 +113,8 @@ class UrbanEvolutionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new Forest(), new Forest()));
         harness.playLand(player1, 0);

@@ -4,13 +4,17 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -21,17 +25,17 @@ import java.util.Set;
 public class CoalstokeGearhulk extends Card {
 
     public CoalstokeGearhulk() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .filter(new CardAllOfPredicate(List.of(
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                PutCardsOntoBattlefieldEffect.targetFromAGraveyard(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardMaxManaValuePredicate(4))))
-                .targetGraveyard(true)
-                .enterWithCounter(CounterType.FINALITY)
-                .enterWithCounterCount(1)
-                .grantKeywords(Set.of(Keyword.MENACE, Keyword.DEATHTOUCH, Keyword.HASTE))
-                .exileAtYourNextEndStep(true)
-                .build());
+                        .withCounters(CounterType.FINALITY, 1),
+                new GrantKeywordEffect(
+                        Set.of(Keyword.MENACE, Keyword.DEATHTOUCH, Keyword.HASTE),
+                        Subjects.returned(),
+                        Duration.PERMANENT),
+                RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(
+                        Triggers.endStep(ActivePlayer.YOU),
+                        new ExileTargetPermanentEffect(Subjects.triggering())));
     }
 }

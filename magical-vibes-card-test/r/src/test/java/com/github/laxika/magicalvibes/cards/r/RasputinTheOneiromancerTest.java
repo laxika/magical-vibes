@@ -55,7 +55,7 @@ class RasputinTheOneiromancerTest extends BaseCardTest {
         assertThat(rasputin.getCounterCount(CounterType.DREAM)).isZero();
         assertThat(gqs.getEffectivePower(gd, knight)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, knight)).isEqualTo(2);
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -128,8 +128,8 @@ class RasputinTheOneiromancerTest extends BaseCardTest {
         Permanent knight = findPermanent(player1, "Knight");
         assertThat(knight.getCard().getColors()).containsExactly(CardColor.WHITE);
         assertThat(knight.getCard().getSubtypes()).containsExactly(CardSubtype.KNIGHT);
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.BLUE)).isFalse();
         assertThat(findPermanents(player2, "Knight")).isEmpty();
     }
 

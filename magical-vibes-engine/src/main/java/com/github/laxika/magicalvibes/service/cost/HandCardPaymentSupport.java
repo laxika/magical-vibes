@@ -20,7 +20,6 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.UnaryOperator;
 
 /**
  * The payment actions of the costs paid with cards from the payer's hand, shared by their {@link CostHandler}s: which
@@ -92,14 +91,6 @@ public class HandCardPaymentSupport {
      * cast S."). Returns the cards discarded.
      */
     public List<Card> discard(CostContext context, List<Card> cards, boolean atRandom) {
-        return discard(context, cards, line -> context.endLogLine(line.text(atRandom ? " at random" : "")));
-    }
-
-    /**
-     * As {@link #discard(CostContext, List, boolean)}, each card's log line ("P discards C") ended by {@code logEnd}, for
-     * a cost whose line names what it pays for in its own words ("to jump-start S.", "as a buyback cost for S.").
-     */
-    public List<Card> discard(CostContext context, List<Card> cards, UnaryOperator<GameLog.Builder> logEnd) {
         if (cards.isEmpty()) {
             return List.of();
         }
@@ -115,9 +106,10 @@ public class HandCardPaymentSupport {
                 if (discardOne(context, card)) {
                     continue;
                 }
-                gameLogService.append(gameData, logEnd.apply(GameLog.builder()
+                gameLogService.append(gameData, context.endLogLine(GameLog.builder()
                         .text(context.payer().getUsername() + " discards ")
-                        .card(card)).build());
+                        .card(card)
+                        .text(atRandom ? " at random" : "")).build());
             }
         } finally {
             if (opensEvent) {

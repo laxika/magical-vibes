@@ -3,11 +3,12 @@ package com.github.laxika.magicalvibes.service.library;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantSearchLibrariesEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import java.util.List;
 
 import java.util.Set;
 import java.util.UUID;
@@ -20,7 +21,7 @@ public final class LibrarySearchRestrictions {
 
     private LibrarySearchRestrictions() {}
 
-    /** Why a library can't be searched: the restricting permanent, or {@code null} for a this-turn effect. */
+    /** Why a library can't be searched: the restricting permanent, or {@code null} for a this-turn effect or a plane. */
     public record Restriction(Permanent source) {
     }
 
@@ -40,23 +41,34 @@ public final class LibrarySearchRestrictions {
                 return new Restriction(null);
             }
         }
-        for (GameQueryService.ActiveStaticEffect<CardEffect> active
-                : gameQueryService.activeStaticEffects(gameData, CardEffect.class)) {
-            UUID restrictionControllerId = active.controllerId();
-            CardEffect effect = active.effect();
-            if (effect instanceof OpponentsCantSearchLibrariesEffect) {
-                if (causingControllerId != null && libraryOwnerId.equals(causingControllerId)
-                        && !restrictionControllerId.equals(causingControllerId)) {
-                    return new Restriction(active.source());
-                }
-            } else if (effect instanceof CantSearchLibrariesEffect restriction && SubjectResolutionService.namesPlayer(
-                    active.source(), restrictionControllerId, searcherId, restriction.players())) {
-                Set<UUID> paid = gameData.turnRecords.paidSearchTaxPermanentIds.get(searcherId);
-                if (!restriction.payableToIgnore() || paid == null || !paid.contains(active.source().getId())) {
-                    return new Restriction(active.source());
+        StaticAbilitiesInForce staticAbilities = gameQueryService.staticAbilitiesInForce();
+        if (causingControllerId != null && libraryOwnerId.equals(causingControllerId)) {
+            for (var active : staticAbilities.all(gameData, OpponentsCantSearchLibrariesEffect.class)) {
+                if (!active.controllerId().equals(causingControllerId)) {
+                    return new Restriction(active.permanent());
                 }
             }
         }
+        for (var active : staticAbilities.all(gameData, CantSearchLibrariesEffect.class)) {
+            if (SubjectResolutionService.namesPlayer(active.permanent(), active.controllerId(), searcherId,
+                    active.effect().players()) && !isPaid(gameData, searcherId, active)) {
+                return new Restriction(active.permanent());
+            }
+        }
         return null;
+    }
+
+    /** The permanents with a restriction {@code playerId} may still pay {2} to ignore this turn (Leonin Arbiter). */
+    public static List<UUID> unpaidTaxes(GameData gameData, GameQueryService gameQueryService, UUID playerId) {
+        return gameQueryService.staticAbilitiesInForce().all(gameData, CantSearchLibrariesEffect.class).stream()
+                .filter(active -> active.effect().payableToIgnore() && !isPaid(gameData, playerId, active))
+                .map(StaticAbilitiesInForce.InForce::sourceId)
+                .toList();
+    }
+
+    private static boolean isPaid(GameData gameData, UUID playerId,
+                                  StaticAbilitiesInForce.InForce<CantSearchLibrariesEffect> active) {
+        return active.effect().payableToIgnore() && gameData.turnRecords.paidSearchTaxPermanentIds
+                .getOrDefault(playerId, Set.of()).contains(active.sourceId());
     }
 }

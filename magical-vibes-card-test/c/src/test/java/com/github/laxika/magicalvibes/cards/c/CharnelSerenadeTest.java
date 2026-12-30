@@ -18,9 +18,30 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({CharnelSerenade.class, Forest.class, GrizzlyBears.class})
 class CharnelSerenadeTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The creature card has to be returned if there is one")
+    void creatureReturnIsNotOptional() {
+        Card first = new GrizzlyBears();
+        Card second = new GrizzlyBears();
+        harness.setLibrary(player1, List.of());
+        harness.setGraveyard(player1, List.of(first, second));
+        harness.setHand(player1, List.of(new CharnelSerenade()));
+        addNormalMana();
+        harness.castSorcery(player1, 0);
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+
+        assertThat(findPermanent(player1, "Grizzly Bears").getCard()).isSameAs(second);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first);
+    }
 
     @Test
     @DisplayName("Surveils 3, returns a creature with a finality counter, and suspends itself")
@@ -46,7 +67,6 @@ class CharnelSerenadeTest extends BaseCardTest {
 
         harness.getGameService().handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(0, 1, 2), List.of()));
-        harness.handleGraveyardCardChosen(player1, 0);
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");
         assertThat(returned.getCounterCount(CounterType.FINALITY)).isEqualTo(1);
@@ -85,7 +105,6 @@ class CharnelSerenadeTest extends BaseCardTest {
         assertThat(surveil).isNotNull();
         harness.getGameService().handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(0, 1, 2), List.of()));
-        harness.handleGraveyardCardChosen(player1, 0);
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");
         assertThat(returned.getCounterCount(CounterType.FINALITY)).isEqualTo(1);
@@ -100,7 +119,7 @@ class CharnelSerenadeTest extends BaseCardTest {
         Card land = new Forest();
         CharnelSerenade card = new CharnelSerenade();
         harness.setLibrary(player1, List.of(creature, land));
-        harness.setGraveyard(player1, List.of());
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.setHand(player1, List.of(card));
         addNormalMana();
 
@@ -111,7 +130,7 @@ class CharnelSerenadeTest extends BaseCardTest {
                 new InteractionAnswer.ScryOrder(List.of(1), List.of(0)));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(card);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(findPermanent(player1, "Grizzly Bears").getCounterCount(CounterType.FINALITY))
                 .isEqualTo(1);

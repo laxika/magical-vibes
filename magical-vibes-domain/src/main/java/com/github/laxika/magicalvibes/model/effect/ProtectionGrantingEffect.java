@@ -26,7 +26,7 @@ import java.util.UUID;
  * {@code ProtectionFromMulticoloredEffect} (its colour counts), {@code ProtectionFromPlayersEffect}).
  * A colour set judged as asked ({@code ProtectionFromColorsEffect}'s chosen colour, the colours among your
  * permanents, the colours outside your commander's identity) leaves {@link #protectionFromColors()} empty and is read
- * by {@code GameQueryService.protectionColors}, with the permanent that has the ability; a chosen player
+ * by {@code ProtectionRules.protectionColors}, with the permanent that has the ability; a chosen player
  * ({@code ProtectionFromChosenPlayerEffect}) is not a pure function of an effect record's components and deliberately
  * does not implement this interface.
  */
@@ -34,7 +34,7 @@ public interface ProtectionGrantingEffect extends CardEffect {
 
     /**
      * The fixed colors this effect protects against (empty when it is not colour-based protection or its colours are
-     * judged as asked: read those through {@code GameQueryService.protectionColors}).
+     * judged as asked: read those through {@code ProtectionRules.protectionColors}).
      */
     default Set<CardColor> protectionFromColors() {
         return Set.of();
@@ -144,7 +144,7 @@ public interface ProtectionGrantingEffect extends CardEffect {
      * Whether this effect grants "protection from everything" (e.g. Progenitus) — protection from
      * every source, regardless of its colour, card type, subtype or mana value. {@code false} for
      * every narrower protection shape. Because every source is an object with at least one card
-     * type, {@code GameQueryService.hasProtectionFromSourceCardTypes()} treats this as protection
+     * type, {@code ProtectionRules.hasProtectionFromSourceCardTypes()} treats this as protection
      * from all sources, which is the shared gate for damage, combat, targeting and enchant/equip.
      */
     default boolean protectsFromEverything() {

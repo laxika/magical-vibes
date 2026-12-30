@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -49,5 +50,10 @@ public record CollectEvidenceCost(int minimumManaValue, boolean optional, boolea
         if (manaSymbolColor == null && !triggersCollectEvidence && cardFilter == null) {
             throw new IllegalArgumentException("A non-evidence graveyard threshold must count mana symbols or use a card filter");
         }
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.graveyardCards("Collect evidence " + minimumManaValue, PaidWith.OPEN);
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -57,11 +58,17 @@ class RaiseDeadTest extends BaseCardTest {
 
     @Test
     void cannotOmitTargetEvenWhenACreatureIsAvailable() {
-        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        Card card = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new RaiseDead()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, (UUID) null))
+        harness.castSorcery(player1, 0, (UUID) null);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

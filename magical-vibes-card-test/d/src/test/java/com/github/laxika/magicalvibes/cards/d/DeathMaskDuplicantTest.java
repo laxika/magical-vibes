@@ -80,7 +80,7 @@ class DeathMaskDuplicantTest extends BaseCardTest {
         assertThat(gqs.computeStaticBonus(gd, duplicant).keywords())
                 .contains(Keyword.FLYING)
                 .doesNotContain(Keyword.INDESTRUCTIBLE, Keyword.REACH);
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, duplicant, nonCreatureArtifact)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, duplicant, nonCreatureArtifact)).isTrue();
     }
 
     @Test
@@ -100,7 +100,7 @@ class DeathMaskDuplicantTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(duplicant.getId()))
                 .containsExactlyInAnyOrder(flyingCreature, protectionCreature);
         assertThat(gqs.computeStaticBonus(gd, duplicant).keywords()).contains(Keyword.FLYING);
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, duplicant, new DarksteelIngot())).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, duplicant, new DarksteelIngot())).isTrue();
     }
 
     @Test
@@ -117,7 +117,7 @@ class DeathMaskDuplicantTest extends BaseCardTest {
         harness.setGraveyard(player1, new ArrayList<>(List.of(flyingCreature)));
 
         assertThat(gqs.computeStaticBonus(gd, duplicant).keywords()).doesNotContain(Keyword.FLYING);
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, duplicant, new DarksteelIngot())).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, duplicant, new DarksteelIngot())).isTrue();
     }
 
     @Test

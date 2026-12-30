@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinsCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.OpponentGainsLifeCost;
+import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CoinFlipCostSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
@@ -110,30 +111,23 @@ class ResolutionCostPaymentServiceTest {
         service = new ResolutionCostPaymentService(gameQueryService, lifeSupport,
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null, null,
                         gameQueryService, lifeSupport));
-        lenient().when(gameQueryService.removableCounterCount(any(), any(), any())).thenCallRealMethod();
-        lenient().when(gameQueryService.removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
-        lenient().when(gameQueryService.removableCounterTotal(any(), any())).thenCallRealMethod();
-        lenient().when(gameQueryService.hasCountersToRemove(any(), any(), any(), anyInt())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements())
+                .thenReturn(org.mockito.Mockito.mock(CounterReplacements.class));
+        lenient().when(gameQueryService.counterReplacements().removableCounterCount(any(), any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().removableCounterTotal(any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().hasCountersToRemove(any(), any(), any(), anyInt())).thenCallRealMethod();
     }
 
     @Test
-    @DisplayName("A permanent chosen for a cost no permanent choice pays is refused before anything changes")
-    void permanentChoiceForAnUnpayableCostIsRefused() {
-        var context = new com.github.laxika.magicalvibes.model.PermanentChoiceContext.ResolutionCostPayment(
-                new DiscardHandCost(), payerId, new GrizzlyBears(), payerId);
-
-        assertThatThrownBy(() -> service.checkPermanentChoice(gd, payerId, UUID.randomUUID(), context))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageStartingWith("No permanent choice pays");
-    }
-
-    @Test
-    @DisplayName("A permanent chosen for a cost paid one permanent at a time is not refused by the check")
-    void permanentChoiceForAReturnCostPassesTheCheck() {
+    @DisplayName("A permanent that doesn't pay the cost asked for is refused before anything changes")
+    void permanentThatDoesNotPayTheCostIsRefused() {
         var context = new com.github.laxika.magicalvibes.model.PermanentChoiceContext.ResolutionCostPayment(
                 new ReturnPermanentToHandCost(new PermanentTruePredicate()), payerId, new GrizzlyBears(), payerId);
 
-        service.checkPermanentChoice(gd, payerId, UUID.randomUUID(), context);
+        assertThatThrownBy(() -> service.checkPermanentChoice(gd, payerId, UUID.randomUUID(), context))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Chosen permanent not found on battlefield");
     }
 
     @Test
@@ -265,7 +259,7 @@ class ResolutionCostPaymentServiceTest {
     @Test
     @DisplayName("A player who can't get poison counters can't pay poison counters (CR 118.3)")
     void poisonNeedsAPlayerWhoCanGetPoisonCounters() {
-        when(gameQueryService.canPlayerGetPoisonCounters(gd, payerId)).thenReturn(false);
+        when(gameQueryService.counterReplacements().canPlayerGetPoisonCounters(gd, payerId)).thenReturn(false);
 
         assertThat(service.canPay(gd, payerId, new GetPoisonCountersCost(5), null)).isFalse();
     }
@@ -827,11 +821,13 @@ class ResolutionCostPaymentServiceTest {
             assertThat(service.canPay(gd, payerId, two, null)).isFalse();
 
             Permanent second = new Permanent(new GrizzlyBears());
-            gd.playerBattlefields.get(payerId).add(second);
+            Permanent third = new Permanent(new GrizzlyBears());
+            gd.playerBattlefields.get(payerId).addAll(List.of(second, third));
             assertThat(service.pay(gd, payer, two, payment(null)))
                     .isEqualTo(ResolutionCostPaymentService.Outcome.ASKING);
-            verify(input).beginMultiPermanentChoice(eq(gd), eq(payerId), eq(List.of(first.getId(), second.getId())),
-                    eq(2), any(), eq("Choose 2 Forests you control to return to their owner's hand."));
+            verify(input).beginMultiPermanentChoice(eq(gd), eq(payerId),
+                    eq(List.of(first.getId(), second.getId(), third.getId())), eq(2), any(),
+                    eq("Choose two Forests you control to return to their owner's hand."));
         }
 
         @Test

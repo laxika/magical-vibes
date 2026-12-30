@@ -3,12 +3,12 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -25,7 +25,7 @@ public class SkywayRobber extends Card {
 
     public SkywayRobber() {
         addCastingOption(new GraveyardCast(null, "{3}{U}", List.of(
-                new ExileNCardsFromGraveyardCastingCost(null, "other cards", 5)), null, false, false, true));
+                new ExileCardsFromGraveyardCost(5, null)), null, false, false, true));
 
         CardPredicate artifactInstantOrSorcery = new CardAllOfPredicate(List.of(
                 new CardNotPredicate(new CardTypePredicate(CardType.LAND)),

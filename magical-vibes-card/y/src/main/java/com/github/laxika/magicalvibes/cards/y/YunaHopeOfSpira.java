@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -53,14 +53,11 @@ public class YunaHopeOfSpira extends Card {
                                 new PermanentIsEnchantmentPredicate(),
                                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()))))));
 
-        addTrigger(Triggers.endStep(ActivePlayer.YOU), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.ENCHANTMENT))
-                .targetGraveyard(true)
-                .upTo(true)
-                .enterWithCounter(CounterType.FINALITY)
-                .enterWithCounterCount(1)
-                .chooseAuraAttachment(true)
-                .build());
+        addTrigger(Triggers.endStep(ActivePlayer.YOU), new PutCardsOntoBattlefieldEffect(
+                Subjects.upToOneTargetCard(
+                        new CardTypePredicate(CardType.ENCHANTMENT),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                .underControlOf(Subjects.you())
+                .withCounters(CounterType.FINALITY, 1));
     }
 }

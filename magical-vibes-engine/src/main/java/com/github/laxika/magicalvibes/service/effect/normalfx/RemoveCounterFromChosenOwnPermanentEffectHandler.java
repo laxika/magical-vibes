@@ -90,7 +90,8 @@ public class RemoveCounterFromChosenOwnPermanentEffectHandler implements NormalE
         }
 
         entry.setChosenPermanentId(target.getId());
-        List<CounterType> counterTypes = gameQueryService.removableCounterKinds(gameData, target, 1);
+        List<CounterType> counterTypes = gameQueryService.counterReplacements()
+                .removableCounterKinds(gameData, target, 1);
         if (counterTypes.isEmpty()) {
             return;
         }

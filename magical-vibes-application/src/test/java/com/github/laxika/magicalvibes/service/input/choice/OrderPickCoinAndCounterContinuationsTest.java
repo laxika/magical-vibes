@@ -219,7 +219,7 @@ class OrderPickCoinAndCounterContinuationsTest {
         void resolutionCostCounterRemoval() {
             ResolutionCostPaymentService service = mock(ResolutionCostPaymentService.class);
             var continuation = new ResolutionCostCounterRemovalContinuation(service);
-            var removal = new ChoiceContext.ResolutionCostCounterRemoval(alice.getId(), null, UUID.randomUUID(), 2,
+            var removal = new ChoiceContext.ResolutionCostCounterRemoval(alice.getId(), null, 2,
                     java.util.Map.of(), List.of());
             when(service.completeCounterRemoval(gameData, "a", removal)).thenReturn(false);
             when(service.completeCounterRemoval(gameData, "b", removal)).thenReturn(true);

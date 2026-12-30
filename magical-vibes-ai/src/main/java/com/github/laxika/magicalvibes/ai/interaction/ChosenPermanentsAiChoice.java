@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 
 import java.util.ArrayList;
@@ -68,7 +69,7 @@ final class ChosenPermanentsAiChoice {
             maximum = Math.min(maximum, timesPoolPays(gameData.playerManaPools.get(ctx.aiPlayerId()),
                     ((PayManaCost) choice.paidFor().ransom()).manaCost(), maximum));
         }
-        boolean favorsChosen = paysForChosen || favorsChosen(gameData, gameData.pendingEffectResolutionEntry, ctx.aiPlayerId());
+        boolean favorsChosen = paysForChosen || favorsChosen(gameData, ctx.gameQueryService(), gameData.pendingEffectResolutionEntry, ctx.aiPlayerId());
         List<Permanent> own = new ArrayList<>();
         List<Permanent> others = new ArrayList<>();
         gameData.forEachBattlefield((playerId, battlefield) -> {
@@ -124,14 +125,16 @@ final class ChosenPermanentsAiChoice {
      * Whether the Aura tokens the resolution created from {@code createdFrom} on give the creature they enchant a P/T
      * boost or a keyword (a Wicked Role's +1/+1), not a drawback (a Cursed Role's base 1/1).
      */
-    private static boolean createdAurasBoostTheirHost(GameData gameData, StackEntry resolving, int createdFrom) {
+    private static boolean createdAurasBoostTheirHost(GameData gameData, GameQueryService gameQueryService,
+                                                      StackEntry resolving, int createdFrom) {
         List<UUID> created = resolving.getCreatedPermanentIds();
         Set<UUID> tokenIds = new HashSet<>(created.subList(Math.min(createdFrom, created.size()), created.size()));
         List<Permanent> auras = new ArrayList<>();
         gameData.forEachBattlefield((playerId, battlefield) -> battlefield.stream()
                 .filter(permanent -> tokenIds.contains(permanent.getId()) && permanent.getCard().isAura())
                 .forEach(auras::add));
-        return !auras.isEmpty() && auras.stream().allMatch(aura -> aura.getCard().getStaticEffects().stream()
+        return !auras.isEmpty() && auras.stream().allMatch(aura -> gameQueryService.staticAbilitiesInForce()
+                .of(gameData, aura, CardEffect.class).stream()
                 .anyMatch(ChosenPermanentsAiChoice::boostsAttachedCreature));
     }
 
@@ -163,7 +166,7 @@ final class ChosenPermanentsAiChoice {
         return subject instanceof PermanentSubject.Except except && chosen.equals(except.excluded());
     }
 
-    private static boolean favorsChosen(GameData gameData, StackEntry resolving, UUID aiPlayerId) {
+    private static boolean favorsChosen(GameData gameData, GameQueryService gameQueryService, StackEntry resolving, UUID aiPlayerId) {
         if (resolving == null) {
             return false;
         }
@@ -194,7 +197,7 @@ final class ChosenPermanentsAiChoice {
                         && aiPlayerId.equals(resolving.getControllerId());
                 // "Create a Role attached to each": fewer Roles than hosts go on the chosen, a boon on its own.
                 case AttachCreatedTokensToHostsEffect attach -> attach.hostsChosen()
-                        && createdAurasBoostTheirHost(gameData, resolving, attach.createdFrom());
+                        && createdAurasBoostTheirHost(gameData, gameQueryService, resolving, attach.createdFrom());
                 // "Remove a lore counter from each of any number of Sagas you control": the chapters come again.
                 case RemoveCountersEffect remove -> chosen.equals(remove.subject())
                         && remove.counterType() == CounterType.LORE;

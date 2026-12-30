@@ -19,5 +19,5 @@ import com.github.laxika.magicalvibes.model.Card;
  */
 record CastFaceChoice(Card physicalHandCard, boolean castingFaceDown, boolean selectingModalBackFace, boolean castingTransformedByEffect,
                       boolean castingTransformedAlternateCost, boolean castingAftermathHalf,
-                      SpellCastingService.SourceCastUse sourceUse, boolean sourceFreePlay) {
+                      SourceCastUse sourceUse, boolean sourceFreePlay) {
 }

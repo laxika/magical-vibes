@@ -237,7 +237,7 @@ class CounterCostHandlersTest extends BaseCardTest {
                     CostObjects.permanents(List.of(bears.getId(), bears.getId())));
 
             assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-            assertThat(paid.xValue()).isEqualTo(2);
+            assertThat(paid.xValue()).isNull();
             assertThat(stackEntriesNamed("Cloudsculpt Armorer")).isEqualTo(1);
         }
 
@@ -382,7 +382,7 @@ class CounterCostHandlersTest extends BaseCardTest {
             CostContext context = activation(bears);
 
             assertThatThrownBy(() -> harness.inMutationScope(() -> support.removeNamed(context,
-                    List.of(bearsId, bearsId), List.of(), CounterPaymentSupport.castingCostKinds(null))))
+                    List.of(bearsId, bearsId), List.of(), kind -> true)))
                     .isInstanceOf(RuntimeException.class);
             assertThat(bears.getCounterCount(CounterType.CHARGE)).isEqualTo(1);
         }

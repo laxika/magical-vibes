@@ -314,4 +314,14 @@ class LandPlayLegalityTest {
         assertThat(refusal(backFace, Zone.EXILE))
                 .isEqualTo("Card is not playable: it cannot enter the battlefield from exile");
     }
+
+    @Test
+    @DisplayName("A library's top card played without paying its mana cost needs no mana")
+    void freeLibraryPlayNeedsNoMana() {
+        land.setManaCost("{G}");
+        when(castingPermissionService.hasLibraryTopLandPlayPermission(gd, playerId, land)).thenReturn(true);
+        when(castingPermissionService.hasLibraryTopCardFreePlayPermission(gd, playerId, land)).thenReturn(true);
+
+        assertThat(refusal(land, Zone.LIBRARY)).isNull();
+    }
 }

@@ -3,14 +3,15 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsHistoricPredicate;
 
 import java.util.List;
@@ -33,12 +34,9 @@ public class AbstergoEntertainment extends Card {
                 "{3}",
                 List.of(
                         new ExileSelfCost(),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(new CardIsHistoricPredicate())
-                                .targetGraveyard(true)
-                                .upTo(true)
-                                .build(),
+                        new PutCardsIntoHandEffect(Subjects.upToOneTargetCard(
+                                new CardIsHistoricPredicate(),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS)
                 ),
                 "{3}, {T}, Exile Abstergo Entertainment: Return up to one target historic card "

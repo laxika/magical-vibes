@@ -962,7 +962,8 @@ public non-sealed class ActivatedAbility implements Ability {
                 || !multiTargetFilters.isEmpty()
                 || effects.stream().anyMatch(e -> {
                     TargetSpec spec = e.targetSpec();
-                    return spec.admits(TargetPredicate.Kind.PLAYER)
+                    return !e.graveyardTargets().isEmpty()
+                            || spec.admits(TargetPredicate.Kind.PLAYER)
                             || spec.admits(TargetPredicate.Kind.PERMANENT)
                             || spec.admits(TargetPredicate.Kind.GRAVEYARD_CARD)
                             || spec.admits(TargetPredicate.Kind.EXILED_CARD);

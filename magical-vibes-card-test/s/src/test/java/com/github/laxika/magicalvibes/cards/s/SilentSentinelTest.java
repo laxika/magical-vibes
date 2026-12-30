@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.a.ArchetypeOfCourage;
 import com.github.laxika.magicalvibes.cards.e.EpharasRadiance;
 import com.github.laxika.magicalvibes.cards.o.OreskosSunGuide;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SilentSentinel.class, ArchetypeOfCourage.class, EpharasRadiance.class, OreskosSunGuide.class})
+@CardUsed({GrizzlyBears.class, SilentSentinel.class, ArchetypeOfCourage.class, EpharasRadiance.class, OreskosSunGuide.class})
 class SilentSentinelTest extends BaseCardTest {
 
     @Test
@@ -125,13 +126,14 @@ class SilentSentinelTest extends BaseCardTest {
     @Test
     void returnedAuraOffersAttachmentAsItEnters() {
         Card aura = new EpharasRadiance();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(aura));
         Permanent sentinel = addReadySilentSentinel();
         declareAttackers(List.of(0));
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
         harness.passBothPriorities();
         acceptReturnIfOffered();
-        assertThat(gd.interaction.pendingAuraCard()).isSameAs(aura);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, sentinel.getId());
         harness.assertOnBattlefield(player1, "Ephara's Radiance");
         assertThat(gd.playerBattlefields.get(player1.getId()))

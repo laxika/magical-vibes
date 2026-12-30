@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Pays {@link ForageCost}: "exile three cards from your graveyard or sacrifice a Food" (CR 701.61a), the payer choosing
@@ -66,6 +67,29 @@ public class ForageCostHandler implements CostHandler<ForageCost> {
     }
 
     @Override
+    public Optional<GameText> cannotPay(CostContext context, ForageCost cost, int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain("Cannot forage without a Food or three graveyard cards"));
+    }
+
+    @Override
+    public Optional<CostQuestion> question(CostContext context, ForageCost cost, int xValue) {
+        CostObjects candidates = candidates(context, cost, xValue);
+        Optional<CostQuestion> food = sacrificeHandler.question(context, foodSacrifice(cost), 0);
+        Optional<CostQuestion> cards = graveyardHandler.question(context, graveyardExile(), 0);
+        if (candidates.permanentIds().isEmpty()) {
+            return cards;
+        }
+        if (candidates.graveyardCards().size() < ForageCost.GRAVEYARD_CARD_COUNT) {
+            return food;
+        }
+        CostQuestion exile = cards.orElseThrow();
+        CostQuestion sacrifice = food.orElseThrow();
+        return Optional.of(new CostQuestion(candidates, 1, ForageCost.GRAVEYARD_CARD_COUNT, 0, null, 0,
+                sacrifice.objects() + " " + sacrifice.use() + " or " + exile.objects(), exile.use()));
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, ForageCost cost, int xValue, CostObjects objects) {
         boolean food = !objects.permanentIds().isEmpty();
         boolean graveyard = !objects.graveyardCards().isEmpty();
@@ -92,6 +116,11 @@ public class ForageCostHandler implements CostHandler<ForageCost> {
             return Optional.of(GameText.plain("Must forage" + spell));
         }
         return Optional.empty();
+    }
+
+    @Override
+    public List<UUID> sacrificed(CostContext context, ForageCost cost, CostObjects objects) {
+        return objects.permanentIds();
     }
 
     @Override

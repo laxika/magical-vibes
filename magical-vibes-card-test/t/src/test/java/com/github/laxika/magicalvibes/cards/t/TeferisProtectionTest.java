@@ -41,7 +41,7 @@ class TeferisProtectionTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentBears);
         assertThat(gd.hasFloatingEffectOnPlayer(player1.getId(), LifeTotalCantChangeEffect.class))
                 .isTrue();
-        assertThat(gqs.playerHasProtectionFromEverything(gd, player1.getId())).isTrue();
+        assertThat(gqs.protectionRules().playerHasProtectionFromEverything(gd, player1.getId())).isTrue();
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Teferi's Protection"));
 
@@ -80,7 +80,7 @@ class TeferisProtectionTest extends BaseCardTest {
 
         assertThat(gd.hasFloatingEffectOnPlayer(player1.getId(), LifeTotalCantChangeEffect.class))
                 .isTrue();
-        assertThat(gqs.playerHasProtectionFromEverything(gd, player1.getId())).isTrue();
+        assertThat(gqs.protectionRules().playerHasProtectionFromEverything(gd, player1.getId())).isTrue();
 
         harness.setHand(player2, List.of());
         harness.forceStep(TurnStep.CLEANUP);
@@ -89,7 +89,7 @@ class TeferisProtectionTest extends BaseCardTest {
 
         assertThat(gd.hasFloatingEffectOnPlayer(player1.getId(), LifeTotalCantChangeEffect.class))
                 .isFalse();
-        assertThat(gqs.playerHasProtectionFromEverything(gd, player1.getId())).isFalse();
+        assertThat(gqs.protectionRules().playerHasProtectionFromEverything(gd, player1.getId())).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
         assertThat(gqs.canPlayerLifeChange(gd, player1.getId())).isTrue();
     }

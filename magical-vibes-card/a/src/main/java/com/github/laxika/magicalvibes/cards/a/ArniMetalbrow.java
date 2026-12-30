@@ -5,11 +5,9 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentManaValue;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -30,8 +28,7 @@ public class ArniMetalbrow extends Card {
                 PutCardsOntoBattlefieldEffect.fromYourHand(
                         new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
-                                new CardManaValueAtMostAmountPredicate(
-                                        new Sum(new TriggeringPermanentManaValue(), new Fixed(-1))))),
+                                CardStatAmountPredicate.manaValueLessThan(new TriggeringPermanentManaValue()))),
                         "a creature card with lesser mana value",
                         PutCardsOntoBattlefieldEffect::enteringTappedAndAttacking)).withPrompt("Put a creature card from your hand onto the battlefield tapped and attacking?");
         addTrigger(Triggers.creatureYouControlAttacks(), ability);

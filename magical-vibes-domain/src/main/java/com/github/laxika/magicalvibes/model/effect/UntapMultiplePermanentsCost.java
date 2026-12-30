@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /**
@@ -24,5 +25,10 @@ public record UntapMultiplePermanentsCost(int count, PermanentPredicate filter, 
 
     public UntapMultiplePermanentsCost(int count, PermanentPredicate filter, boolean excludeSource) {
         this(count, filter, excludeSource, false);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

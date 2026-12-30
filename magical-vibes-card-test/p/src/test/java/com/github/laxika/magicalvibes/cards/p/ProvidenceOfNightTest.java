@@ -58,8 +58,8 @@ class ProvidenceOfNightTest extends BaseCardTest {
         Permanent monocoloredSource = coloredSource(List.of(CardColor.RED));
         Permanent multicoloredSource = coloredSource(List.of(CardColor.RED, CardColor.BLUE));
 
-        assertThat(gqs.hasProtectionFromSource(gd, providence, monocoloredSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, providence, multicoloredSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, providence, monocoloredSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, providence, multicoloredSource)).isFalse();
     }
 
     @Test
@@ -156,7 +156,7 @@ class ProvidenceOfNightTest extends BaseCardTest {
     void protectionDoesNotApplyToColorlessSources() {
         Permanent providence = harness.addToBattlefieldAndReturn(player1, new ProvidenceOfNight());
 
-        assertThat(gqs.hasProtectionFromSource(gd, providence, coloredSource(List.of()))).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, providence, coloredSource(List.of()))).isFalse();
     }
 
     @Test

@@ -36,6 +36,16 @@ public class ReturnPermanentToHandCostHandler implements ChosenPermanentsCostHan
     }
 
     @Override
+    public boolean oneByOne(ReturnPermanentToHandCost cost) {
+        return !cost.anyNumber();
+    }
+
+    @Override
+    public boolean anyController(ReturnPermanentToHandCost cost) {
+        return cost.anyController();
+    }
+
+    @Override
     public int count(CostContext context, ReturnPermanentToHandCost cost, int xValue) {
         return cost.count();
     }
@@ -54,6 +64,16 @@ public class ReturnPermanentToHandCostHandler implements ChosenPermanentsCostHan
     @Override
     public CostObjects candidates(CostContext context, ReturnPermanentToHandCost cost, int xValue) {
         return CostObjects.permanents(support.candidateIds(context, cost.filter(), false, cost.anyController()));
+    }
+
+    @Override
+    public Optional<CostQuestion> question(CostContext context, ReturnPermanentToHandCost cost, int xValue) {
+        CostObjects candidates = candidates(context, cost, xValue);
+        return Optional.of(cost.anyNumber()
+                ? CostQuestion.anyNumber(candidates, cost.description() == null ? "permanents you control"
+                : cost.description(), "to return to their owner's hand")
+                : CostQuestion.exactly(cost.count(), candidates, cost.phrase(),
+                cost.count() == 1 ? "to return to its owner's hand" : "to return to their owner's hand"));
     }
 
     @Override

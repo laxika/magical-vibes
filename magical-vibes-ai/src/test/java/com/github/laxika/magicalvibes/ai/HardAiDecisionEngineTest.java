@@ -237,6 +237,12 @@ import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastGrants;
+import com.github.laxika.magicalvibes.service.battlefield.TriggerCounts;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
+import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers;
+import com.github.laxika.magicalvibes.service.combat.CombatTaxes;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.testutil.FakeConnection;
@@ -1614,7 +1620,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(finale);
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(2);
         assertThat(gd.stack.getFirst().getTargetId()).isNull();
-        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(affordable.getId());
+        assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(affordable.getId());
     }
 
     private void givePlayerSwamps(Player player, int count) {
@@ -3139,6 +3145,12 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         @BeforeEach
         void setUpMocks() {
+            Mockito.lenient().when(mockGameQueryService.castGrants()).thenReturn(Mockito.mock(CastGrants.class));
+            Mockito.lenient().when(mockGameQueryService.triggerCounts()).thenReturn(Mockito.mock(TriggerCounts.class));
+            Mockito.lenient().when(mockGameQueryService.protectionRules()).thenReturn(Mockito.mock(ProtectionRules.class));
+            Mockito.lenient().when(mockGameQueryService.counterReplacements()).thenReturn(Mockito.mock(CounterReplacements.class));
+            Mockito.lenient().when(mockGameQueryService.damageModifiers()).thenReturn(Mockito.mock(DamageModifiers.class));
+            Mockito.lenient().when(mockGameQueryService.combatTaxes()).thenReturn(Mockito.mock(CombatTaxes.class));
             Mockito.lenient().when(mockGameQueryService.computeStaticBonus(any(), any()))
                     .thenReturn(GameQueryService.StaticBonus.NONE);
             UUID gameId = UUID.randomUUID();
@@ -3346,6 +3358,12 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         @BeforeEach
         void setUpMocks() {
+            when(mockGameQueryService.castGrants()).thenReturn(Mockito.mock(CastGrants.class));
+            Mockito.lenient().when(mockGameQueryService.triggerCounts()).thenReturn(Mockito.mock(TriggerCounts.class));
+            Mockito.lenient().when(mockGameQueryService.protectionRules()).thenReturn(Mockito.mock(ProtectionRules.class));
+            Mockito.lenient().when(mockGameQueryService.counterReplacements()).thenReturn(Mockito.mock(CounterReplacements.class));
+            Mockito.lenient().when(mockGameQueryService.damageModifiers()).thenReturn(Mockito.mock(DamageModifiers.class));
+            Mockito.lenient().when(mockGameQueryService.combatTaxes()).thenReturn(Mockito.mock(CombatTaxes.class));
             UUID gameId = UUID.randomUUID();
             mockAiPlayer = new Player(UUID.randomUUID(), "AI");
             Player mockOpponent = new Player(UUID.randomUUID(), "Opponent");
@@ -4497,8 +4515,8 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(torrentOfSouls);
-        assertThat(gd.stack.getFirst().getTargetId()).isNull();
-        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(player2.getId());
+        StackEntry spell = gd.stack.getFirst();
+        assertThat(spell.targetSlots()).extracting(spell::targetAt).containsExactly(player2.getId());
     }
 
     @Test

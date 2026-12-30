@@ -2,10 +2,6 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
-import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
-import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.FlashforwardCast;
 import com.github.laxika.magicalvibes.model.ForetellCost;
@@ -16,11 +12,14 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastLegality;
@@ -28,7 +27,6 @@ import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.spell.CastCosts;
 
 import java.util.List;
 import java.util.UUID;
@@ -78,7 +76,7 @@ final class ZoneCastValuation {
                  CostValuation valuation) {
         int life = priceOf(gameData, playerId, option, spell).life();
         double given = 0;
-        for (Object cost : castLegality.permissionCosts(gameData, playerId, option)) {
+        for (CostEffect cost : castLegality.permissionCosts(gameData, playerId, option)) {
             if (cost instanceof PayLifeCost paid) {
                 life += paid.fixedAmount();
             } else {
@@ -92,15 +90,11 @@ final class ZoneCastValuation {
     }
 
     /** What the objects {@code cost}, a cost of a cast permission, takes are worth, 0 for one that takes none for good. */
-    private double worthOfTaken(GameData gameData, UUID playerId, Object cost, CostValuation valuation) {
+    private double worthOfTaken(GameData gameData, UUID playerId, CostEffect cost, CostValuation valuation) {
         return switch (cost) {
-            case ExileNCardsFromGraveyardCastingCost exile -> exile.count() * GRAVEYARD_CARD;
-            case ExileCardFromGraveyardCastingCost ignored -> GRAVEYARD_CARD;
-            case CastCosts.EscapeExile escape -> escape.count() * GRAVEYARD_CARD;
-            case CastCosts.Forage ignored -> FORAGED_CARDS * GRAVEYARD_CARD;
-            case CastCosts.PermissionDiscard discard -> cheapestHandCards(gameData, playerId,
-                    discard.landCard() ? new CardTypePredicate(CardType.LAND) : null, 1, valuation);
-            case DiscardCardCastingCost discard -> cheapestHandCards(gameData, playerId, discard.predicate(),
+            case ExileCardsFromGraveyardCost exile -> exile.count() * GRAVEYARD_CARD;
+            case ForageCost ignored -> FORAGED_CARDS * GRAVEYARD_CARD;
+            case DiscardCardTypeCost discard -> cheapestHandCards(gameData, playerId, discard.predicate(),
                     discard.count(), valuation);
             case SacrificePermanentCost sacrifice when sacrifice.exactCount() ->
                     spellEvaluator.cheapestSacrifices(gameData, playerId,

@@ -41,6 +41,11 @@ public class TapAnyNumberOfPermanentsCostHandler implements CostHandler<TapAnyNu
     }
 
     @Override
+    public Optional<CostQuestion> question(CostContext context, TapAnyNumberOfPermanentsCost cost, int xValue) {
+        return Optional.of(CostQuestion.anyNumber(candidates(context, cost, xValue), "untapped permanents", "to tap"));
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, TapAnyNumberOfPermanentsCost cost, int xValue,
                                     CostObjects objects) {
         return support.check(context, objects.permanentIds(), fits(context, cost), false,

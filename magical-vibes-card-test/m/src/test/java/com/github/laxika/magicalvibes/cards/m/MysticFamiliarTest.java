@@ -30,7 +30,7 @@ class MysticFamiliarTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, familiar)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, familiar)).isEqualTo(2);
-        assertThat(gqs.hasProtectionFrom(gd, familiar, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, familiar, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -41,7 +41,7 @@ class MysticFamiliarTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, familiar)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, familiar)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFrom(gd, familiar, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, familiar, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -52,7 +52,7 @@ class MysticFamiliarTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, familiar)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, familiar)).isEqualTo(2);
-        assertThat(gqs.hasProtectionFrom(gd, familiar, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, familiar, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -61,13 +61,13 @@ class MysticFamiliarTest extends BaseCardTest {
         fillGraveyard(player1, 7);
         Permanent familiar = addFamiliar(player1);
         assertThat(gqs.getEffectivePower(gd, familiar)).isEqualTo(2);
-        assertThat(gqs.hasProtectionFrom(gd, familiar, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, familiar, CardColor.BLACK)).isTrue();
 
         gd.playerGraveyards.get(player1.getId()).removeFirst();
 
         assertThat(gqs.getEffectivePower(gd, familiar)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, familiar)).isEqualTo(2);
-        assertThat(gqs.hasProtectionFrom(gd, familiar, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, familiar, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -92,13 +92,13 @@ class MysticFamiliarTest extends BaseCardTest {
     void gainsThresholdWhileOnBattlefield() {
         fillGraveyard(player1, 6);
         Permanent familiar = addFamiliar(player1);
-        assertThat(gqs.hasProtectionFrom(gd, familiar, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, familiar, CardColor.BLACK)).isFalse();
 
         fillGraveyard(player1, 7);
 
         assertThat(gqs.getEffectivePower(gd, familiar)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, familiar)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFrom(gd, familiar, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, familiar, CardColor.BLACK)).isTrue();
     }
 
     @Test

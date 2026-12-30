@@ -55,8 +55,8 @@ class RiftmarkedKnightTest extends BaseCardTest {
     void knightHasProtectionFromBlack() {
         Permanent knight = harness.addToBattlefieldAndReturn(player1, new RiftmarkedKnight());
 
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -147,8 +147,8 @@ class RiftmarkedKnightTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, token, Keyword.FLANKING)).isTrue();
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, token, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, token, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, token, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, token, CardColor.BLACK)).isFalse();
     }
 
     private RiftmarkedKnight suspendCard() {

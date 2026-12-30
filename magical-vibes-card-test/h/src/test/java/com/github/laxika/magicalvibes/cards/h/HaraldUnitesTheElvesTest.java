@@ -33,11 +33,8 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertOnBattlefield(player1, "Jaspera Sentinel");
         harness.assertInGraveyard(player1, "Axgard Cavalry");
@@ -109,8 +106,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
 
         advanceToNextChapter();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertOnBattlefield(player1, "Tyvar Kell");
         harness.assertNotInGraveyard(player1, "Tyvar Kell");
@@ -128,8 +124,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
 
         advanceToNextChapter();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertOnBattlefield(player1, "Jaspera Sentinel");
         harness.assertNotInGraveyard(player1, "Jaspera Sentinel");
@@ -147,7 +142,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
 
         advanceToNextChapter();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         harness.assertNotOnBattlefield(player1, "Jaspera Sentinel");
         harness.assertInGraveyard(player1, "Jaspera Sentinel");

@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.service.spell.CastCostQuestions;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -1369,7 +1370,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     value += 0.5;
                 }
                 CastCostQuestions.ConvokeCandidates convoke = castingCostService.convokeCandidates(gameData,
-                        aiPlayer.getId(), card.getId(), new CastCosts.CastChoices(null, null, false, false), 0);
+                        aiPlayer.getId(), card.getId(),
+                        new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false), 0);
                 candidates.add(new CastCandidate(i, null, value, Math.max(0, handCastMana(gameData, card)
                         - (convoke == null ? 0 : convoke.minimum()))));
             }

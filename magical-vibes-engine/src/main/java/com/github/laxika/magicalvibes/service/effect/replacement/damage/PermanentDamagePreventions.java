@@ -83,7 +83,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                     return ctx.event().withAmount(ctx.amount()
                             - damageSupport.getObject().applyDralnuReplacement(ctx.gameData(), ctx.target(), ctx.amount()));
                 }).whole());
-        all.add(nextDamageDoubledRule(damageMatcher));
+        all.add(nextDamageDoubledRule(damageMatcher, gameQueryService));
         all.addAll(new DamagePreventionRules<>(this, this::canBePrevented, modifications, riders).rules("it"));
         for (CreatureDamageStep step : prevention.creatureDamageSteps()) {
             all.add(stepRule(step));
@@ -147,11 +147,12 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
         Permanent source = ctx.damageSource();
         if (source != null
                 && !gameQueryService.damageCantBePreventedFromSource(ctx.gameData(), source, ctx.combat())
-                && gameQueryService.hasProtectionFromDamageSource(ctx.gameData(), ctx.target(), source)) {
+                && gameQueryService.protectionRules()
+                        .hasProtectionFromDamageSource(ctx.gameData(), ctx.target(), source)) {
             return true;
         }
         return !ctx.combat() && ctx.dealtByStackEntry()
-                && gameQueryService.hasProtectionFromDamageSource(ctx.gameData(), ctx.target(),
+                && gameQueryService.protectionRules().hasProtectionFromDamageSource(ctx.gameData(), ctx.target(),
                 ctx.entry().getEffectiveDamageSourceCard(), ctx.entry().getControllerId());
     }
 }

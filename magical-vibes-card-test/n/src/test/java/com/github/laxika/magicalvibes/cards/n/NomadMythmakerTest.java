@@ -71,8 +71,7 @@ class NomadMythmakerTest extends BaseCardTest {
         StackEntry entry = gd.stack.getFirst();
         assertThat(entry.getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
         assertThat(entry.getCard()).isSameAs(mythmakerPerm.getCard());
-        assertThat(entry.getTargetId()).isEqualTo(holyStrength.getId());
-        assertThat(entry.getTargetZone()).isEqualTo(Zone.GRAVEYARD);
+        assertThat(entry.getTargetCardIds()).containsExactly(holyStrength.getId());
     }
 
     @Test
@@ -107,7 +106,7 @@ class NomadMythmakerTest extends BaseCardTest {
     // ===== Resolve ability =====
 
     @Test
-    @DisplayName("Resolving ability removes Aura from graveyard and prompts creature choice")
+    @DisplayName("Resolving ability asks which creature the Aura enters attached to")
     void resolvingAbilityPromptsCreatureChoice() {
         Permanent mythmakerPerm = addMythmakerReady(player1);
         Card holyStrength = new HolyStrength();
@@ -127,10 +126,6 @@ class NomadMythmakerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId()).isEqualTo(player1.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(creature.getId());
-        assertThat(gd.interaction.pendingAuraCard()).isSameAs(holyStrength);
-
-        // Aura removed from graveyard
-        assertThat(gd.playerGraveyards.get(player2.getId())).noneMatch(card -> card == holyStrength);
     }
 
     @Test
@@ -174,11 +169,6 @@ class NomadMythmakerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, holyStrength.getId(), Zone.GRAVEYARD);
         gd.playerBattlefields.get(player1.getId()).remove(mythmakerPerm);
         harness.passBothPriorities();
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(creature.getId());
-
-        harness.handlePermanentChosen(player1, creature.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == holyStrength
@@ -325,19 +315,6 @@ class NomadMythmakerTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot activate ability without graveyard target zone")
-    void cannotActivateWithoutGraveyardZone() {
-        addMythmakerReady(player1);
-        Card holyStrength = new HolyStrength();
-        addToGraveyard(player1, holyStrength);
-        harness.addMana(player1, ManaColor.WHITE, 1);
-
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, holyStrength.getId(), null))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("graveyard target");
-    }
-
-    @Test
     @DisplayName("Cannot activate ability targeting non-Aura card in graveyard")
     void cannotTargetNonAuraInGraveyard() {
         addMythmakerReady(player1);
@@ -463,7 +440,6 @@ class NomadMythmakerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, aura.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, mythmaker.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == aura

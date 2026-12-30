@@ -8,8 +8,8 @@ import com.github.laxika.magicalvibes.model.effect.ControllerOpponentMillMultipl
 import com.github.laxika.magicalvibes.model.replacement.MillEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementCandidateSource;
 import org.springframework.stereotype.Component;
 
@@ -68,27 +68,22 @@ public class MillReplacements implements ReplacementCandidateSource<MillEvent> {
         if (event.amount() <= 0) {
             return replacements;
         }
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if (controllerId.equals(event.playerId())
-                    || permanent.isFaceDown()
-                    || gameData.losesAllAbilitiesByEffect(permanent)) {
-                return;
-            }
-            List<CardEffect> effects = gameQueryService.getActiveStaticEffects(gameData, permanent, controllerId);
-            for (int i = 0; i < effects.size(); i++) {
-                CardEffect effect = effects.get(i);
-                String key = "Mill:" + permanent.getId() + ":" + i;
-                GameText.ObjectRef name = FaceDownVisibility.ref(gameData, permanent);
-                if (effect instanceof ControllerOpponentMillBonusEffect bonus) {
-                    replacements.add(new MillReplacement(key, GameText.builder().ref(name)
-                            .text(": mill " + bonus.amount() + " more").build(), effect));
-                } else if (effect instanceof ControllerOpponentMillMultiplyingEffect multiplier) {
-                    replacements.add(new MillReplacement(key, GameText.builder().ref(name)
-                            .text(": mill " + (multiplier.millMultiplier() == 2 ? "twice"
-                                    : multiplier.millMultiplier() + " times") + " that many").build(), effect));
-                }
-            }
-        });
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, ControllerOpponentMillBonusEffect.class)) {
+            add(event, active, ": mill " + active.effect().amount() + " more", replacements);
+        }
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .all(gameData, ControllerOpponentMillMultiplyingEffect.class)) {
+            int multiplier = active.effect().millMultiplier();
+            add(event, active, ": mill " + (multiplier == 2 ? "twice" : multiplier + " times") + " that many",
+                    replacements);
+        }
         return replacements;
+    }
+
+    private static void add(MillEvent event, InForce<?> active, String change, List<MillReplacement> replacements) {
+        if (!event.playerId().equals(active.controllerId())) {
+            replacements.add(new MillReplacement("Mill:" + active.key(),
+                    GameText.builder().append(active.source()).text(change).build(), active.effect()));
+        }
     }
 }

@@ -68,9 +68,6 @@ class CruelUltimatumTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
 
-        // Controller returns the creature from their graveyard.
-        harness.handleGraveyardCardChosen(player1, 0);
-
         // Opponent lost its only creature and three cards, and lost 5 life.
         harness.assertNotOnBattlefield(player2, "Cylian Elf");
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
@@ -112,8 +109,7 @@ class CruelUltimatumTest extends BaseCardTest {
         castUltimatum();
         harness.passBothPriorities();
 
-        // No sacrifice/discard prompt; the controller half (return, draw, gain) is the only interaction.
-        harness.handleGraveyardCardChosen(player1, 0);
+        // No sacrifice or discard is asked for, and the only creature card returns without a choice.
 
         harness.assertInHand(player1, "Cylian Elf");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
@@ -125,15 +121,15 @@ class CruelUltimatumTest extends BaseCardTest {
     @DisplayName("Returning an available creature cannot be declined")
     void cannotDeclineCreatureReturn() {
         harness.setHand(player2, List.of());
-        harness.setGraveyard(player1, List.of(new CylianElf()));
+        harness.setGraveyard(player1, List.of(new CylianElf(), new CylianElf()));
         harness.setLibrary(player1, List.of(new Plains(), new Plains(), new Plains()));
 
         castUltimatum();
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleMayAbilityChosen(player1, false))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Cylian Elf");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);

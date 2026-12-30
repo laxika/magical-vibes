@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
-import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
+import com.github.laxika.magicalvibes.service.spell.LandPlayService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -88,7 +88,7 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements ChosenCardsE
     // @Lazy: a cast ends through the input services, which the answers of its choices come from.
     @Autowired @Lazy private FreeCastChecks freeCastChecks;
     @Autowired @Lazy private CastSessionService castSessionService;
-    @Autowired @Lazy private SpellCastingService spellCastingService;
+    @Autowired @Lazy private LandPlayService landPlayService;
     @Autowired @Lazy private ResolutionPlayFaces resolutionPlayFaces;
     @Autowired @Lazy private InputCompletionService inputCompletionService;
 
@@ -268,8 +268,8 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements ChosenCardsE
         if (nextRound != null) {
             entry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(nextRound));
         }
-        spellCastingService.playLandFromExileDuringResolution(gameData, player, cardId,
-                landFace == SpellFace.BACK_FACE ? card.getBackFaceCard() : card, false);
+        landPlayService.playDuringResolution(gameData, player, cardId,
+                landFace == SpellFace.BACK_FACE ? card.getBackFaceCard() : card, Zone.EXILE, false);
         if (!gameData.interaction.isAwaitingInput()) {
             inputCompletionService.finish(gameData);
         }

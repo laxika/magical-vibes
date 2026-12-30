@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.d.DressDown;
 import com.github.laxika.magicalvibes.cards.g.GarrukPrimalHunter;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -155,5 +156,24 @@ class VictoryOfThePyrohammerTest extends BaseCardTest {
         Permanent permanent = harness.addToBattlefieldAndReturn(player, new GarrukPrimalHunter());
         permanent.setCounterCount(CounterType.LOYALTY, 5);
         return permanent;
+    }
+
+    @Test
+    @CardUsed({Opalescence.class, DressDown.class})
+    @DisplayName("Damage is removed again once the Saga itself loses the ability it gained")
+    void sagaLosingAllAbilitiesEndsTheDamagePreservation() {
+        addSagaWithLore(0);
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
+        advanceToChapter();
+        harness.passBothPriorities();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        assertThat(creature.getMarkedDamage()).isEqualTo(4);
+
+        harness.addToBattlefield(player1, new Opalescence());
+        harness.addToBattlefield(player1, new DressDown());
+        harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
+
+        harness.assertOnBattlefield(player1, "Victory of the Pyrohammer");
+        assertThat(creature.getMarkedDamage()).isZero();
     }
 }

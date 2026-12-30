@@ -4,10 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AmassGoblinsEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RingTemptsYouEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -25,11 +25,10 @@ public class SauronLordOfTheRings extends Card {
         addTrigger(Triggers.youCastThisSpell(),
                 new AmassGoblinsEffect(5, CardSubtype.ORC),
                 new MillEffect(5, Subjects.you()),
-                ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .mandatory(true)
-                .build());
+                PutCardsOntoBattlefieldEffect.fromYourGraveyard(
+                        new Fixed(1),
+                        new CardTypePredicate(CardType.CREATURE),
+                        "a creature card"));
 
         addTrigger(Triggers.dies(new PermanentIsCommanderPredicate(), ObjectRelation.OPPONENT_CONTROLS),
                 new RingTemptsYouEffect());

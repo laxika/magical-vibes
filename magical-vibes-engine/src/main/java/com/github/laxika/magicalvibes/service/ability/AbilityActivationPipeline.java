@@ -213,19 +213,20 @@ public class AbilityActivationPipeline {
                 manaCost != null ? manaCost : "{0}", xValue, costChange, pool != null ? pool : new ManaPool()).isEmpty();
     }
 
-    private void activateFromZone(GameData gameData, Player player, ActivationRequest request) {
+    private void activateFromZone(GameData gameData, Player player, ActivationRequest announced) {
         UUID playerId = player.getId();
-        ActivationSources.ResolvedSource source = activationSources.resolve(gameData, request.source());
-        int abilityIndex = request.abilityIndex();
+        ActivationSources.ResolvedSource source = activationSources.resolve(gameData, announced.source());
+        int abilityIndex = announced.abilityIndex();
         ActivatedAbility listed = source.ability(abilityIndex);
         boolean fromHand = source.zone() == Zone.HAND;
         if (fromHand && HandAbilitySteps.isSpecialAction(listed)) {
-            handAbilitySteps.takeSpecialAction(gameData, player, source.card(), listed, request);
+            handAbilitySteps.takeSpecialAction(gameData, player, source.card(), listed, announced);
             return;
         }
         GameActionException.throwIfPresent(
-                activationLegality.check(gameData, playerId, source, listed, abilityIndex, request.x()));
-        ActivatedAbility ability = asActivated(gameData, source, listed, request.x());
+                activationLegality.check(gameData, playerId, source, listed, abilityIndex, announced.x()));
+        ActivatedAbility ability = asActivated(gameData, source, listed, announced.x());
+        ActivationRequest request = activationTargets.targetingCards(gameData, ability, announced);
         if (activatedFromCardZone(source)) {
             GameActionException.throwIfPresent(PaymentTaps.check(gameData, playerId,
                     () -> activationTargets.checkCardTargets(gameData, playerId, source.card(), ability, request)));
@@ -236,12 +237,12 @@ public class AbilityActivationPipeline {
         boolean zeroRatherThanCost = paysZeroRatherThanCost(gameData, playerId, ability, request.x());
         List<CostEffect> costs = zeroRatherThanCost ? List.of() : ActivationCosts.costsOf(ability);
         List<ActivationCosts.KeyedCost> keyedCosts = ActivationCosts.keyed(costs);
+        CostContext costContext = CostContext.activation(gameData, player, source.card(), null).withAbility(ability);
         if (ability.isNinjutsuAbility()) {
             requireNinjutsuPayment(request);
         } else {
-            ActivationCosts.requireListedPayments(request, keyedCosts);
+            activationCosts.requireListedPayments(costContext, request, keyedCosts);
         }
-        CostContext costContext = CostContext.activation(gameData, player, source.card(), null).withAbility(ability);
         GameActionException.throwIfPresent(activationCosts.checkPayable(costContext, ability, costs, request.x()));
         String manaCost = zeroRatherThanCost ? null : ability.getTotalManaCost();
         int totalChange = totalCostChange(gameData, playerId, source, ability, manaCost, request.x());
@@ -268,7 +269,7 @@ public class AbilityActivationPipeline {
                 request)) {
             return;
         }
-        if (activationCosts.askCounterOrderFirst(costContext, ability, List.of(), costs, costObjects, request.x(),
+        if (activationCosts.askCounterOrderFirst(costContext, List.of(), costs, costObjects, request.x(),
                 request)) {
             return;
         }
@@ -279,7 +280,7 @@ public class AbilityActivationPipeline {
         activationCosts.payWithMana(costContext, costs, request.x());
         payMana(gameData, playerId, source.card(), paysMana ? (manaCost != null ? manaCost : "{0}") : null,
                 request.x(), costChange, request.phyrexianLifeCount());
-        int xValue = activationCosts.pay(costContext, ability, costs, request.x(), costObjects).xValue();
+        int xValue = activationCosts.pay(costContext, costs, request.x(), costObjects).xValue();
         UUID attackTargetId = attacker != null ? returnNinjutsuAttacker(gameData, source, attacker) : null;
         int stackBeforeSourceCost = gameData.stack.size();
         boolean discarded = fromHand && handAbilitySteps.paySourceCost(gameData, player, source.card(), ability);

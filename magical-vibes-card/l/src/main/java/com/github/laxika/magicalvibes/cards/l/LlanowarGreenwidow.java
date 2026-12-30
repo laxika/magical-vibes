@@ -4,12 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.BasicLandTypesAmongControlledLands;
-import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
 
@@ -25,14 +23,9 @@ public class LlanowarGreenwidow extends Card {
                 "{7}{G}",
                 List.of(
                         new ReduceActivationCostEffect(new BasicLandTypesAmongControlledLands()),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardIsSelfPredicate())
-                                .returnAll(true)
-                                .enterTapped(true)
-                                .battlefieldEffectGrants(List.of(ExileIfLeavesBattlefieldEffect.grantedToReturned()))
-                                .build()
-                ),
+                        new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard())
+                                .enteringTapped()
+                                .exiledIfItLeaves()),
                 "{7}{G}: Return this card from your graveyard to the battlefield tapped. It gains \"If "
                         + "this permanent would leave the battlefield, exile it instead of putting it "
                         + "anywhere else.\" This ability costs {1} less to activate for each basic land "

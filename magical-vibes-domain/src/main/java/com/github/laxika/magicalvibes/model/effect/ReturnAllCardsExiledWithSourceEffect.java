@@ -49,7 +49,7 @@ public record ReturnAllCardsExiledWithSourceEffect(boolean underControllerContro
                                                    CardSubject cards) implements CardEffect {
 
     public ReturnAllCardsExiledWithSourceEffect {
-        if (cards != null && cards.declaresTarget()) {
+        if (cards != null && cards.namesTargets()) {
             throw new IllegalArgumentException("The step names the cards an earlier step moved: " + cards);
         }
     }

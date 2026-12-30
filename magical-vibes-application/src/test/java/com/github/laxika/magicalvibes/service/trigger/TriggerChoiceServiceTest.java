@@ -1,10 +1,8 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -330,8 +328,7 @@ class TriggerChoiceServiceTest extends BaseCardTest {
     }
 
     private static CardEffect returnTargetCard() {
-        return ReturnCardFromGraveyardEffect.builder().destination(GraveyardChoiceDestination.HAND)
-                .targetGraveyard(true).build();
+        return PutCardsIntoHandEffect.targetFromYourGraveyard(null);
     }
 
     @Test

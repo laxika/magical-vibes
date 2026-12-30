@@ -21,7 +21,7 @@ public class NeyamShaiMurad extends Card {
     public NeyamShaiMurad() {
         var permanentCard = new CardIsPermanentPredicate();
         addTrigger(Triggers.dealsCombatDamageToPlayer(), new MayEffect(SequenceEffect.of(
-                new PutCardsIntoHandEffect(Subjects.targetCard(permanentCard, GraveyardSearchScope.OPPONENT_GRAVEYARD)),
+                new PutCardsIntoHandEffect(Subjects.targetCard(permanentCard, GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD)),
                 new ConditionalEffect(HappenedThisWay.returned(), SequenceEffect.of(
                         ChooseCardEffect.oneOf(Subjects.cardsInYourGraveyard(permanentCard),
                                         "a permanent card for the attacking player to put onto the battlefield")

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -187,10 +186,8 @@ class MayAbilityHandlerServiceTest {
 
         CardEffect sequence = SequenceEffect.of(
                 ExileCardsEffect.cards(Subjects.sourceCard()),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY)
-                        .targetGraveyard(true)
-                        .build());
+                PutCardsIntoLibraryEffect.onTop(Subjects.targetCard(null,
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)));
         StackEntry pendingEntry = TestStackDoor.triggered(sourceCard, PLAYER1_ID, "Test Source's ability", List.of(new MayEffect(sequence, "Exile it?")),
                 List.of(targetCard.getId()));
         gd.pendingEffectResolutionEntry = pendingEntry;

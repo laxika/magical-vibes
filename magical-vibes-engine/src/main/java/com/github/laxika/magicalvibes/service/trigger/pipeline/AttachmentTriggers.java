@@ -201,10 +201,9 @@ public class AttachmentTriggers {
         UUID controllerId = gameQueryService.findPermanentController(gameData, equipment.getId());
         if (controllerId == null) return;
 
-        for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, equipment)) {
-            if (effect instanceof AsThisBecomesAttachedEffect asAttaches) {
-                applyAsBecomesAttached(gameData, equipment, equipped, controllerId, asAttaches.effect());
-            }
+        for (AsThisBecomesAttachedEffect asAttaches
+                : gameQueryService.staticAbilitiesInForce().of(gameData, equipment, AsThisBecomesAttachedEffect.class)) {
+            applyAsBecomesAttached(gameData, equipment, equipped, controllerId, asAttaches.effect());
         }
 
         gameData.rulesEvents.occur(new AttachmentEvent.EquipmentAttached(equipment, equipped.getId(), controllerId));
@@ -225,10 +224,9 @@ public class AttachmentTriggers {
         if (enchanted == null || controllerId == null) {
             return;
         }
-        for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, aura)) {
-            if (effect instanceof AsThisBecomesAttachedEffect asAttaches) {
-                applyAsBecomesAttached(gameData, aura, enchanted, controllerId, asAttaches.effect());
-            }
+        for (AsThisBecomesAttachedEffect asAttaches
+                : gameQueryService.staticAbilitiesInForce().of(gameData, aura, AsThisBecomesAttachedEffect.class)) {
+            applyAsBecomesAttached(gameData, aura, enchanted, controllerId, asAttaches.effect());
         }
     }
 

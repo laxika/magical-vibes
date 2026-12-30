@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CountAsCreaturesEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -30,22 +29,9 @@ public final class CreatureCountSupport {
         return false;
     }
 
-    /** Returns the number contributed by one permanent after its static effects are applied. */
+    /** Returns the number contributed by one permanent: one, unless a static ability it has says more. */
     public static int creatureCount(GameData gameData, Permanent permanent, GameQueryService gameQueryService) {
-        // A permanent that has lost all abilities until end of turn (Humble) no longer has its
-        // "counts as N creatures" static ability, so it contributes one creature.
-        if (gameData.losesAllAbilitiesByEffect(permanent)) {
-            return 1;
-        }
-        if (GameQueryService.isStaticEvaluationActive()) {
-            int count = 1;
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof CountAsCreaturesEffect countEffect) {
-                    count = Math.max(count, countEffect.count());
-                }
-            }
-            return count;
-        }
-        return gameQueryService.computeStaticBonus(gameData, permanent).creatureCount();
+        return gameQueryService.staticAbilitiesInForce().of(gameData, permanent, CountAsCreaturesEffect.class).stream()
+                .mapToInt(CountAsCreaturesEffect::count).reduce(1, Math::max);
     }
 }

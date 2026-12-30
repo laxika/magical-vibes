@@ -5,7 +5,10 @@ import com.github.laxika.magicalvibes.model.CardCostReduction;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.cost.CostQuestion;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +55,22 @@ public record CostCandidates(CostKey key, CostAction action, List<UUID> permanen
         cards = List.copyOf(cards);
         exiledCards = List.copyOf(exiledCards);
         creatureTypes = List.copyOf(creatureTypes);
+    }
+
+    /**
+     * What the cost {@code part} takes, as {@code question} says it, asked with {@code prompt}, its objects making the
+     * cast's mana less as {@code reduction} says ({@code null}: they don't).
+     */
+    static CostCandidates of(CastCosts.PayableCost part, CostQuestion question, String prompt,
+                             CardCostReduction reduction) {
+        CostObjects offered = question.candidates();
+        boolean hand = part.handCards() != Takes.NONE;
+        List<Card> cards = hand ? offered.handCards() : offered.graveyardCards();
+        // A cost paid with permanents or cards names no zone when only the permanents are offered.
+        Zone zone = part.permanents() != Takes.NONE && cards.isEmpty() ? null : hand ? Zone.HAND : Zone.GRAVEYARD;
+        return new CostCandidates(part.key(), part.action(), offered.permanentIds(), cards, zone, List.of(), List.of(),
+                question.minimum(), question.maximum(), question.minimumTotalPower(),
+                question.minimumTotalManaValue(), question.minimumCardTypes(), prompt, reduction);
     }
 
     /** A cost whose objects don't make the cast's mana less. */

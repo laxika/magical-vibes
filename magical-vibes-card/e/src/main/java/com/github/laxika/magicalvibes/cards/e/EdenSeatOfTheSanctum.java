@@ -10,10 +10,9 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
@@ -39,14 +38,10 @@ public class EdenSeatOfTheSanctum extends Card {
                                 SequenceEffect.of(
                                         new SacrificePermanentsEffect(1, new PermanentIsSourceCardPredicate(), Subjects.you()),
                                         new ConditionalEffect(HappenedThisWay.sacrificed(), new QueueReflexiveAbilityEffect(
-                                                ReturnCardFromGraveyardEffect.builder()
-                                                .destination(GraveyardChoiceDestination.HAND)
-                                                .filter(new CardAllOfPredicate(List.of(
-                                                        new CardIsPermanentPredicate(),
-                                                        new CardNotPredicate(new CardIsSelfPredicate())
-                                                )))
-                                                .targetGraveyard(true)
-                                                .build()))),
+                                                PutCardsIntoHandEffect.targetFromYourGraveyard(
+                                                        new CardAllOfPredicate(List.of(
+                                                                new CardIsPermanentPredicate(),
+                                                                new CardNotPredicate(new CardIsSelfPredicate()))))))),
                                 "Sacrifice this land?")),
                 "{5}, {T}: Mill two cards. Then you may sacrifice this land. When you do, return another target permanent card from your graveyard to your hand."
         ));

@@ -156,13 +156,19 @@ class GlimpseTheCoreTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cave mode requires a target")
+    @DisplayName("Cave mode asks for its target, which has to be chosen")
     void caveModeRequiresTarget() {
-        harness.setGraveyard(player1, List.of(new CavernousMaw()));
+        Card card = new CavernousMaw();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new GlimpseTheCore()));
         addMana();
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 1, (UUID) null))
+        harness.castSorcery(player1, 0, 1, (UUID) null);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

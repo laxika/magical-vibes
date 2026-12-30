@@ -621,7 +621,7 @@ never builds an entry.
 1. Judge the intervening "if" and wrap each effect (CR 603.4), except an event fact and a mode chosen as it
    triggers (the card writes the "if" into each mode: Jin Sakai); `TriggeringSpellMatches` uses the context's spell.
    Check and mark the limit (CR 603.2h; `limitCreatureId` per creature). Count additional triggers
-   (`countAdditionalTriggeredAbilityTriggers`), one object each (CR 603.3), unless it triggers only once each turn.
+   (`TriggerCounts.countAdditionalTriggeredAbilityTriggers`), one object each (CR 603.3), unless it triggers only once each turn.
 2. Build one entry of the effects as written ("you may" stays, CR 603.5), with the granting permanent, the ability's own
    target filter and `isTriggeredBySourceAttacking`.
 3. Stamp the record whatever the effects are; aim an effect that acts only on a spell or ability at the record's
@@ -675,10 +675,10 @@ Which factory an Oracle wording is: [TRIGGERS_REFERENCE.md](../TRIGGERS_REFERENC
   `CardOwnedByTriggeringPlayerPredicate` (`PredicateEvaluationService.bindTriggeringPlayerOwner`), a reflexive ability's
   "target card exiled this way" (Espers to Magicite) `CardThisWayPredicate(EXILE)`, bound with the record's carried step
   results (`bindCardsThisWay`, `TargetValidationContext.withStepResults`). A mana value limit from the event
-  (`dynamicMaxManaValue(new EventValue())`, `TriggeringCardManaValue`, `CardManaValueEqualsEventValuePredicate`) is
-  evaluated with the record as the amount's entry, and on resolution with the entry. A death trigger's is evaluated as
-  it triggers with the dying object as source (`AmountEvaluationService.evaluateAtDeath`, CR 603.10a; Soulshift) into
-  `StackEntry.graveyardTargetMaxManaValue`. A matcher gives the record its X, never the damage or a mana value: "that
+  (`CardStatAmountPredicate` with `EventValue` or `TriggeringPermanentManaValue`, `CardManaValueEqualsEventValuePredicate`)
+  is evaluated with the record as the amount's entry, and on resolution with the entry. A `DeterminedOnce` one of a death
+  trigger is evaluated as it triggers with the dying object as source (`AmountEvaluationService.evaluateAtDeath`, CR
+  603.10a; soulshift X) into `StackEntry.amountsDeterminedOnce`. A matcher gives the record its X, never the damage or a mana value: "that
   much" is `EventValue`.
 - **Up to.** One required target is a permanent choice; "up to one" and any other number is a multi-permanent choice
   (`MultiPermanentChoiceContext.TriggerTargets`), answered with none to decline, so choosing yourself is a target. An
@@ -734,8 +734,8 @@ Which factory an Oracle wording is: [TRIGGERS_REFERENCE.md](../TRIGGERS_REFERENC
 ### Only the door builds a triggered entry
 
 `TriggeredAbilityStackService` is the only subclass of the domain's `StackDoor`, whose protected `newTriggeredEntry` and
-`enqueue` build and release entries; `GameData.enqueueTrigger` is package-private to it. `StackEntry`'s public
-constructors refuse `TRIGGERED_ABILITY`, and the stack refuses an unreleased triggered entry and a carrier. A copy of a
+`enqueue` build and release entries; `GameData.enqueueTrigger` is package-private to it. `StackEntry`'s
+`builder` and public constructors refuse `TRIGGERED_ABILITY`, and the stack refuses an unreleased triggered entry and a carrier. A copy of a
 stack object (CR 707.10) or a record handed between handlers is `StackEntry.derivedFrom(source, ...)` (keeps type and
 release); an object that stands in during a resolution and never reaches the stack is `StackEntry.carrier(...)`. Tests
 use `TestStackDoor`. `TriggerStackDoorRatchetTest` (engine) fails when a main source file other than the door,
@@ -838,7 +838,7 @@ Matchers record the event whatever the effects are; effects read it as they reso
   trigger, else the mana value as a fallback); cascade, Kellan, Living Breakthrough, Lady Loki, Ancient Cellarspawn, The
   Ruinous Powers, Baral and Kari Zev use it. A target restricted by it (`PermanentManaValueEqualsXPredicate`,
   `PermanentManaValueAtMostXPredicate`: Skyfire Kirin, Hammerhead Tyrant;
-  `ReturnCardFromGraveyardEffect.requiresManaValueEqualsX` / `AtMostX`) is chosen with it as X. An effect's own filter
+  `CardManaValueEqualsXPredicate`, `CardMaxManaValueXPredicate`) is chosen with it as X. An effect's own filter
   by it (`PermanentManaValueEqualsTriggeringSpellPredicate`, `CardManaValueEqualsTriggeringSpellPredicate`: the Kirins)
   is bound on resolution by `AmountEvaluationService.bindTriggeringSpellManaValue`. A cast trigger's X is the spell's.
 - `ManaSpentToCast`, `Conditions.manaSpentOnThatSpellAtLeast`, `SpellCreatureManaSpentAtLeast`, `SpellManaSpentGreaterThanSourcePower`
@@ -1047,7 +1047,8 @@ entry versions.
 
 ## Doublers: `TriggerCause`
 
-The door counts "triggers an additional time" effects (CR 603.2d) from the request's `TriggerCause` (`withCause`):
+The door counts "triggers an additional time" effects (CR 603.2d) from the request's `TriggerCause` (`withCause`), through
+`TriggerCounts` (`GameQueryService.triggerCounts()`), which also says when an event causes no abilities to trigger:
 `Entered` (Panharmonicon), `CreatureDied` (with `withCreatureDying()`, Teysa Karlov), `BecameTarget` (Valiant Emberkin),
 `SpellCastOrCopied` (instant or sorcery), `TurnedFaceUp`, `Drew` and `Damage` (combat damage to a player, one for each
 source, and the permanents dealt damage), the permanents it names looked up as it counts. Attack-caused abilities carry

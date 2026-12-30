@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * Cost for the Crew keyword ability on Vehicle artifacts.
  * "Crew N" means "Tap any number of untapped creatures you control with total power N or greater."
@@ -19,5 +21,10 @@ public record CrewCost(int requiredPower, boolean crewsVehicle) implements Power
     /** "Tap any number of untapped creatures you control with total power N or greater" that is not Crew. */
     public static CrewCost tapCreaturesWithTotalPower(int requiredPower) {
         return new CrewCost(requiredPower, false);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

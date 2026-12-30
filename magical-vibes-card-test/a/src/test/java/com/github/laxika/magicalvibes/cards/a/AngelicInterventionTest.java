@@ -114,8 +114,8 @@ class AngelicInterventionTest extends BaseCardTest {
         harness.handleListChoice(player1, "COLORLESS");
 
         assertThat(PermanentGrants.hasProtectionFromColorless(gd, target)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, null)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, target, new Permanent(new BrittleEffigy()))).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, null)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, new Permanent(new BrittleEffigy()))).isTrue();
     }
 
     @Test

@@ -116,7 +116,9 @@ class OrderOfMidnightTest extends BaseCardTest {
         harness.setHand(player1, List.of(card));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        assertThatThrownBy(() -> harness.castAdventure(player1, 0, List.of()))
+        harness.castAdventure(player1, 0, List.of());
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);

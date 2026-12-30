@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.effect.CantBecomeNightEffect;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AnimationSupport;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -87,15 +88,9 @@ public class DayNightService {
     }
 
     private void changeDesignation(GameData gameData, DayNight next) {
-        if (next == DayNight.NIGHT) {
-            boolean[] prevented = {false};
-            gameData.forEachPermanent((controllerId, permanent) -> {
-                if (gameQueryService.hasActiveStaticEffect(gameData, permanent,
-                        com.github.laxika.magicalvibes.model.effect.CantBecomeNightEffect.class)) {
-                    prevented[0] = true;
-                }
-            });
-            if (prevented[0]) return;
+        if (next == DayNight.NIGHT
+                && gameQueryService.staticAbilitiesInForce().any(gameData, CantBecomeNightEffect.class)) {
+            return;
         }
         DayNight previous = gameData.dayNight;
         gameData.dayNight = next;

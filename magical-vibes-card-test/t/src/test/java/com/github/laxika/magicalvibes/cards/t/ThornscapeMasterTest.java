@@ -43,14 +43,14 @@ class ThornscapeMasterTest extends BaseCardTest {
         harness.handleListChoice(player1, CardColor.RED.name());
 
         assertThat(source.isTapped()).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -128,7 +128,7 @@ class ThornscapeMasterTest extends BaseCardTest {
         harness.handleListChoice(player1, CardColor.GREEN.name());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
         assertThat(target.getMarkedDamage()).isZero();
         assertThat(gd.stack).isEmpty();
     }

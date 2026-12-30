@@ -7,9 +7,9 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -21,12 +21,11 @@ public class CharnelSerenade extends Card {
 
     public CharnelSerenade() {
         addSpellEffect(new SurveilEffect(3));
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .enterWithCounter(CounterType.FINALITY)
-                .enterWithCounterCount(1)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.fromYourGraveyard(
+                new Fixed(1),
+                new CardTypePredicate(CardType.CREATURE),
+                "a creature card",
+                put -> put.withCounters(CounterType.FINALITY, 1)));
         addSpellEffect(new ExileSpellEffect(3));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(

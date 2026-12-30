@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 
 /**
@@ -25,5 +26,10 @@ public record IncreaseActivationCostEffect(DynamicAmount amount, boolean defines
     @Override
     public boolean reducesGenericCost() {
         return false;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

@@ -52,7 +52,7 @@ class CruelRevivalTest extends BaseCardTest {
             if (logEntry.equals("Barkhide Mauler is destroyed.")) {
                 destroyIndex = i;
             }
-            if (logEntry.contains("returns Gluttonous Zombie from graveyard to hand.")) {
+            if (logEntry.contains("puts Gluttonous Zombie from their graveyard into their hand.")) {
                 returnIndex = i;
             }
         }
@@ -166,8 +166,10 @@ class CruelRevivalTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castAndResolveInstant(player1, 0,
+        harness.castInstant(player1, 0,
                 List.of(harness.getPermanentId(player2, "Barkhide Mauler")));
+        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Barkhide Mauler");
         harness.assertInGraveyard(player1, "Gluttonous Zombie");

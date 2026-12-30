@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.aura;
 
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
@@ -482,7 +483,8 @@ public class AuraAttachmentService {
             return false;
         }
         if (!auraCard.isAura()
-                || gameQueryService.hasProtectionFromSource(gameData, host, auraCard, auraControllerId)) {
+                || gameQueryService.protectionRules()
+                        .hasProtectionFromSource(gameData, host, auraCard, auraControllerId)) {
             return false;
         }
         if (gameQueryService.cantBeEnchantedByAura(gameData, host, auraCard.getId())) {
@@ -574,7 +576,8 @@ public class AuraAttachmentService {
             return false;
         }
         // CR 702.16c: a player with protection can't be enchanted by an Aura with the quality.
-        return gameQueryService.playerProtectionFrom(gameData, playerId, new GameQueryService.ProtectionSource(
+        return gameQueryService.protectionRules()
+                .playerProtectionFrom(gameData, playerId, new ProtectionRules.ProtectionSource(
                 auraCard, null, auraControllerId, gameQueryService.getEffectiveCardColors(gameData, auraCard))) == null;
     }
 
@@ -602,8 +605,8 @@ public class AuraAttachmentService {
             }
             // CR 702.16c: an Aura enchanting a player with protection from one of its qualities is illegal.
             if (isAura) {
-                String protection = gameQueryService.playerProtectionFrom(gameData, attachedTo,
-                        new GameQueryService.ProtectionSource(attachment.getCard(), attachment, controllerId,
+                String protection = gameQueryService.protectionRules().playerProtectionFrom(gameData, attachedTo,
+                        new ProtectionRules.ProtectionSource(attachment.getCard(), attachment, controllerId,
                                 gameQueryService.getEffectiveColors(gameData, attachment)));
                 if (protection != null) {
                     return GameText.plain("enchanted player has protection from " + protection);
@@ -632,7 +635,7 @@ public class AuraAttachmentService {
             return null;
         }
 
-        if (gameQueryService.hasProtectionFromSource(gameData, host, attachment)
+        if (gameQueryService.protectionRules().hasProtectionFromSource(gameData, host, attachment)
                 && !(isAura && onlyExemptProtection(gameData, host, attachment))) {
             String relation = isAura ? "enchanted" : isFortification ? "fortified" : "equipped";
             return GameText.plain(relation + " permanent has protection from it");
@@ -706,20 +709,15 @@ public class AuraAttachmentService {
      */
     private boolean onlyExemptProtection(GameData gameData, Permanent host, Permanent aura) {
         Set<UUID> exemptGrantorIds = new HashSet<>();
-        if (grantsSelfExemptProtection(aura)) {
+        if (grantsSelfExemptProtection(gameData, aura)) {
             exemptGrantorIds.add(aura.getId());
         }
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent candidate : battlefield) {
-                if (host.getId().equals(candidate.getAttachedTo()) && candidate.getCard().getStaticEffects().stream()
-                        .anyMatch(effect -> effect instanceof ProtectionFromColorsEffect protection
-                                && protection.auraRemoval() == ProtectionFromColorsEffect.AuraRemoval.KEEPS_AURAS)) {
-                    exemptGrantorIds.add(candidate.getId());
-                }
-            }
-        }
+        gameQueryService.staticAbilitiesInForce().attachedTo(gameData, host, ProtectionFromColorsEffect.class).stream()
+                .filter(active -> active.effect().auraRemoval() == ProtectionFromColorsEffect.AuraRemoval.KEEPS_AURAS)
+                .forEach(active -> exemptGrantorIds.add(active.sourceId()));
         return !exemptGrantorIds.isEmpty()
-                && !gameQueryService.hasProtectionFromAuraIgnoringGrantsOf(gameData, host, aura, exemptGrantorIds);
+                && !gameQueryService.protectionRules()
+                        .hasProtectionFromAuraIgnoringGrantsOf(gameData, host, aura, exemptGrantorIds);
     }
 
     /**
@@ -729,19 +727,14 @@ public class AuraAttachmentService {
      * from white) is put into its owner's graveyard (CR 702.16c), and an Equipment with the quality its creature has
      * protection from becomes unattached (CR 702.16d).
      */
-    private boolean grantsSelfExemptProtection(Permanent attachment) {
-        return attachment.getCard().getStaticEffects().stream()
-                .anyMatch(effect -> {
-                    if (effect instanceof ProtectionFromColorsEffect fixedProtection) {
-                        return fixedProtection.subject() instanceof PermanentSubject.Attached
-                                && fixedProtection.auraRemoval() != ProtectionFromColorsEffect.AuraRemoval.REMOVES;
-                    }
-                    if (effect instanceof GrantEffectEffect grant
-                            && grant.subject() instanceof PermanentSubject.Attached
-                            && grant.effect() instanceof ProtectionFromCardTypesEffect cardTypeProtection) {
-                        return cardTypeProtection.cardTypes().contains(CardType.ENCHANTMENT);
-                    }
-                    return false;
-                });
+    private boolean grantsSelfExemptProtection(GameData gameData, Permanent attachment) {
+        var inForce = gameQueryService.staticAbilitiesInForce();
+        return inForce.of(gameData, attachment, ProtectionFromColorsEffect.class).stream()
+                .anyMatch(protection -> protection.subject() instanceof PermanentSubject.Attached
+                        && protection.auraRemoval() != ProtectionFromColorsEffect.AuraRemoval.REMOVES)
+                || inForce.of(gameData, attachment, GrantEffectEffect.class).stream()
+                .anyMatch(grant -> grant.subject() instanceof PermanentSubject.Attached
+                        && grant.effect() instanceof ProtectionFromCardTypesEffect protection
+                        && protection.cardTypes().contains(CardType.ENCHANTMENT));
     }
 }

@@ -52,8 +52,8 @@ class StormbreathDragonTest extends BaseCardTest {
     void hasProtectionFromWhite() {
         Permanent dragon = addReadyDragon();
 
-        assertThat(gqs.hasProtectionFrom(gd, dragon, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, dragon, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, dragon, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, dragon, CardColor.RED)).isFalse();
     }
 
     @Test

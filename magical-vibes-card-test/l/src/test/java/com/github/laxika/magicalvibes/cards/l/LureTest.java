@@ -69,6 +69,26 @@ class LureTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Lures on one attacker are two requirements, so a creature must block it rather than one with one Lure")
+    void eachLureIsARequirementOfItsOwn() {
+        Permanent twiceEnchanted = attackingCreature(new GrizzlyBears());
+        Permanent onceEnchanted = attackingCreature(new GrizzlyBears());
+        for (Permanent attacker : List.of(twiceEnchanted, twiceEnchanted, onceEnchanted)) {
+            harness.addToBattlefieldAndReturn(player1, new Lure()).setAttachedTo(attacker.getId());
+        }
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1))))
+                .isInstanceOf(IllegalStateException.class);
+
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(blocker.getBlockingTargetIds()).containsExactly(twiceEnchanted.getId());
+    }
+
+    @Test
     @DisplayName("Tapped creatures are not forced to block by Lure")
     void tappedCreaturesNotForcedToBlock() {
         Permanent enchantedAttacker = addCreatureReady(player1, new GrizzlyBears());

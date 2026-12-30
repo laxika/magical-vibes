@@ -31,8 +31,8 @@ class PentarchWardTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Ashcoat Bear");
-        assertThat(gqs.hasProtectionFrom(gd, bear, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, bear, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bear, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bear, CardColor.BLUE)).isFalse();
         assertThat(findPermanent(player1, "Pentarch Ward").getAttachedTo()).isEqualTo(bear.getId());
     }
 
@@ -49,7 +49,7 @@ class PentarchWardTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent ward = findPermanent(player1, "Pentarch Ward");
-        assertThat(gqs.hasProtectionFrom(gd, bear, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bear, CardColor.WHITE)).isTrue();
         assertThat(ward.getAttachedTo()).isEqualTo(bear.getId());
     }
 
@@ -79,7 +79,7 @@ class PentarchWardTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
 
         harness.assertNotInHand(player1, "Prismatic Lens");
-        assertThat(gqs.hasProtectionFrom(gd, bear, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bear, CardColor.GREEN)).isTrue();
         assertThat(findPermanent(player1, "Pentarch Ward").getAttachedTo()).isEqualTo(bear.getId());
 
         harness.passBothPriorities();

@@ -80,8 +80,9 @@ class GlintHawkTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Accepting may ability prompts for permanent choice")
+    @DisplayName("Accepting may ability prompts for a choice between two artifacts")
     void acceptingMayAbilityPromptsPermanentChoice() {
+        harness.addToBattlefield(player1, new Memnite());
         castGlintHawkWithArtifact();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -90,15 +91,11 @@ class GlintHawkTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Choosing artifact bounces it and keeps Glint Hawk")
+    @DisplayName("The only artifact is returned unasked and Glint Hawk stays")
     void choosingArtifactBouncesItAndKeepsGlintHawk() {
         castGlintHawkWithArtifact();
 
         harness.handleMayAbilityChosen(player1, true);
-
-        UUID artifactId = findPermanent(player1, "Memnite").getId();
-
-        harness.handlePermanentChosen(player1, artifactId);
 
         // Glint Hawk is still on the battlefield
         harness.assertOnBattlefield(player1, "Glint Hawk");
@@ -220,7 +217,6 @@ class GlintHawkTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, hawkId);
 
         harness.assertInHand(player1, "Glint Hawk");
         harness.assertNotOnBattlefield(player1, "Glint Hawk");
@@ -247,7 +243,7 @@ class GlintHawkTest extends BaseCardTest {
     @Test
     @DisplayName("Can return an artifact even after Glint Hawk leaves the battlefield")
     void canReturnArtifactAfterGlintHawkLeaves() {
-        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Memnite());
+        harness.addToBattlefield(player1, new Memnite());
         harness.setHand(player1, List.of(new GlintHawk()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castCreature(player1, 0);
@@ -257,7 +253,6 @@ class GlintHawkTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.departures().sacrifice(gd, hawk));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, artifact.getId());
 
         harness.assertInHand(player1, "Memnite");
         harness.assertNotOnBattlefield(player1, "Memnite");
@@ -275,7 +270,6 @@ class GlintHawkTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, artifact.getId());
 
         harness.assertInHand(player2, "Memnite");
         harness.assertNotInHand(player1, "Memnite");

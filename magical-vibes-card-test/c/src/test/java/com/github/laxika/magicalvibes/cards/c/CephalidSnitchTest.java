@@ -32,15 +32,15 @@ class CephalidSnitchTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new StrengthOfIsolation());
         aura.setAttachedTo(blightcutter.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isTrue();
 
         harness.activateAbility(player1, 0, null, blightcutter.getId());
         harness.assertInGraveyard(player1, "Cephalid Snitch");
-        assertThat(gqs.hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isTrue();
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Cephalid Snitch");
-        assertThat(gqs.hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -51,13 +51,13 @@ class CephalidSnitchTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, blightcutter.getId());
         harness.passBothPriorities();
-        assertThat(gqs.hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isFalse();
 
         harness.passUntil(TurnStep.END_STEP);
-        assertThat(gqs.hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isFalse();
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gqs.hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -68,12 +68,12 @@ class CephalidSnitchTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, blightcutter.getId());
         harness.passBothPriorities();
-        assertThat(gqs.hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isFalse();
 
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new StrengthOfIsolation());
         aura.setAttachedTo(blightcutter.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, blightcutter, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -95,12 +95,12 @@ class CephalidSnitchTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new StrengthOfLunacy());
         aura.setAttachedTo(target.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
         harness.assertOnBattlefield(player2, "Strength of Lunacy");
     }
 
@@ -115,7 +115,7 @@ class CephalidSnitchTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Cephalid Snitch");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target).hasSize(1);
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -128,16 +128,16 @@ class CephalidSnitchTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, target.getId());
         harness.passBothPriorities();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
         assertThat(gqs.computeStaticBonus(gd, target).grantedEffects()).isEmpty();
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -154,7 +154,7 @@ class CephalidSnitchTest extends BaseCardTest {
         harness.passBothPriorities();
 
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, target, color)).as(color.name()).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, color)).as(color.name()).isTrue();
         }
     }
 
@@ -169,12 +169,12 @@ class CephalidSnitchTest extends BaseCardTest {
         harness.activateAbility(player1, 2, null, null);
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Crown of Awe");
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
     }
 }

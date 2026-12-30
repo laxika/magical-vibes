@@ -42,14 +42,11 @@ public class DamagePreventionReplacementSupport {
 
     private PreventDamageByRemovingCountersOrSacrificeEffect activeEffect(GameData gameData, Permanent permanent,
                                                                           int damage) {
-        if (damage <= 0 || permanent == null
-                || !gameQueryService.hasActiveStaticEffect(
-                gameData, permanent, PreventDamageByRemovingCountersOrSacrificeEffect.class)) {
+        if (damage <= 0 || permanent == null) {
             return null;
         }
-        return permanent.getCard().getStaticEffects().stream()
-                .filter(PreventDamageByRemovingCountersOrSacrificeEffect.class::isInstance)
-                .map(PreventDamageByRemovingCountersOrSacrificeEffect.class::cast)
+        return gameQueryService.staticAbilitiesInForce()
+                .of(gameData, permanent, PreventDamageByRemovingCountersOrSacrificeEffect.class).stream()
                 .findFirst()
                 .orElse(null);
     }

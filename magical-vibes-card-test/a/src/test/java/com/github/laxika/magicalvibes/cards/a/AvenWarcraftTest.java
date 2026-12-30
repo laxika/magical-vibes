@@ -48,11 +48,11 @@ class AvenWarcraftTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         assertThat(gqs.getEffectiveToughness(gd, ownCreature)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, ownLand, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownLand, CardColor.RED)).isFalse();
         assertThat(gqs.getEffectiveToughness(gd, opposingCreature)).isEqualTo(1);
-        assertThat(gqs.hasProtectionFrom(gd, opposingCreature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingCreature, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -67,7 +67,7 @@ class AvenWarcraftTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -80,7 +80,7 @@ class AvenWarcraftTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gqs.getEffectiveToughness(gd, ownCreature)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -92,14 +92,14 @@ class AvenWarcraftTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLACK");
 
         assertThat(gqs.getEffectiveToughness(gd, ownCreature)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLACK)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveToughness(gd, ownCreature)).isEqualTo(1);
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLACK)).isFalse();
     }
 
     private void castAvenWarcraft() {
@@ -124,7 +124,7 @@ class AvenWarcraftTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gqs.getEffectiveToughness(gd, ownCreature)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -175,14 +175,14 @@ class AvenWarcraftTest extends BaseCardTest {
         harness.handleListChoice(player1, CardColor.BLUE.name());
 
         assertThat(gqs.getEffectiveToughness(gd, ownCreature)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveToughness(gd, ownCreature)).isEqualTo(1);
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -196,7 +196,7 @@ class AvenWarcraftTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -209,7 +209,7 @@ class AvenWarcraftTest extends BaseCardTest {
         harness.handleListChoice(player1, "WHITE");
 
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -222,9 +222,9 @@ class AvenWarcraftTest extends BaseCardTest {
         Permanent newcomer = harness.addToBattlefieldAndReturn(player1, new SuntailHawk());
 
         assertThat(gqs.getEffectiveToughness(gd, original)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFrom(gd, original, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, original, CardColor.RED)).isTrue();
         assertThat(gqs.getEffectiveToughness(gd, newcomer)).isEqualTo(1);
-        assertThat(gqs.hasProtectionFrom(gd, newcomer, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, newcomer, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -237,7 +237,7 @@ class AvenWarcraftTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
 
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLUE)).isTrue();
     }
 
     @Test

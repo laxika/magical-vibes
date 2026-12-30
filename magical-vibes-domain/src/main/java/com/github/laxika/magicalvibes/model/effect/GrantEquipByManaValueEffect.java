@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
+import java.util.Set;
+
 /**
  * Static effect that grants matching permanents an equip ability with cost equal to their mana value,
  * and makes equipped creatures get +X/+0 where X is the equipment's mana value.
@@ -19,4 +21,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param filter predicate to determine which permanents receive the equip ability
  */
 public record GrantEquipByManaValueEffect(PermanentPredicate filter) implements CardEffect {
+    @Override
+    public Set<Class<? extends CardEffect>> grantedStaticEffectTypes() {
+        return Set.of(AttachedBoostEffect.class);
+    }
 }

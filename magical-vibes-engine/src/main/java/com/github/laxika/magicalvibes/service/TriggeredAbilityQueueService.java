@@ -165,6 +165,7 @@ public class TriggeredAbilityQueueService {
                 && first.getEffectsToResolve().equals(other.getEffectsToResolve())
                 && java.util.Objects.equals(first.getTargetId(), other.getTargetId())
                 && java.util.Objects.equals(first.getTargetIds(), other.getTargetIds())
+                && first.getTargetCardIds().equals(other.getTargetCardIds())
                 && java.util.Objects.equals(first.getTriggeringCardId(), other.getTriggeringCardId())
                 && first.getXValue() == other.getXValue()
                 && sameTriggeringAbility(first, other);

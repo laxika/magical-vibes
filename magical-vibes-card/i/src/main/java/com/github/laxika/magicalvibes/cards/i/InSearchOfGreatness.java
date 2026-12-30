@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.MayCastAnySpellFromHandWithou
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -26,7 +26,7 @@ public class InSearchOfGreatness extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayCastAnySpellFromHandWithoutPayingManaCostEffect(
                 new CardAllOfPredicate(List.of(
                         new CardIsPermanentPredicate(),
-                        new CardNotPredicate(new CardManaValueAtMostAmountPredicate(greatestOtherManaValue)))),
+                        new CardNotPredicate(CardStatAmountPredicate.manaValueAtMost(greatestOtherManaValue)))),
                 new Sum(greatestOtherManaValue, new Fixed(1)))
                 .orElse(new ScryEffect(1)));
     }

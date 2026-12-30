@@ -96,7 +96,7 @@ class HellsCaretakerTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.activateAbility(player1, 0, 0, null, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("allowed graveyard");
+                .hasMessageContaining("your graveyard");
     }
 
     @Test

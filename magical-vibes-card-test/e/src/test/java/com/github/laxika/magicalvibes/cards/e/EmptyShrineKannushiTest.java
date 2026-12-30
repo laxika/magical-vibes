@@ -240,8 +240,8 @@ class EmptyShrineKannushiTest extends BaseCardTest {
         Permanent servant = harness.addToBattlefieldAndReturn(player1, new PaintersServant());
         servant.setChosenColor(CardColor.BLUE);
 
-        assertThat(gqs.hasProtectionFrom(gd, kannushi, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, kannushi, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kannushi, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kannushi, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -251,6 +251,6 @@ class EmptyShrineKannushiTest extends BaseCardTest {
         kannushi.setFaceDown(2, 2, java.util.Set.of(CardType.CREATURE));
         addCreatureReady(player1, new FaithfulSquire());
 
-        assertThat(gqs.hasProtectionFrom(gd, kannushi, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kannushi, CardColor.WHITE)).isFalse();
     }
 }

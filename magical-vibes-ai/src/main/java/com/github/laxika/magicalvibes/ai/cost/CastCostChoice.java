@@ -6,16 +6,16 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.EffectResolution;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
+import com.github.laxika.magicalvibes.model.effect.RevealHandCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -260,7 +260,7 @@ public class CastCostChoice {
     }
 
     private List<HandAlternativeCost> alternatives(GameData gameData, CastCandidate candidate) {
-        return gameQueryService.handAlternativeCosts(gameData, candidate.playerId(), candidate.face(), null,
+        return gameQueryService.castGrants().handAlternativeCosts(gameData, candidate.playerId(), candidate.face(), null,
                 candidate.zone());
     }
 
@@ -312,8 +312,8 @@ public class CastCostChoice {
     }
 
     private static boolean takesOneHandCard(CostEffect part) {
-        return part instanceof ExileCardsFromHandCastingCost exile && exile.count() == 1 && !exile.manaValueEqualsX()
-                || part instanceof RevealCardsFromHandCastingCost;
+        return part instanceof ExileCardFromHandCost exile && exile.count() == 1 && !exile.anyNumberForm()
+                && !exile.manaValueEqualsX() || part instanceof RevealHandCost;
     }
 
     private static boolean hasX(GameData gameData, Card card) {

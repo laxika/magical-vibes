@@ -3,28 +3,17 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
-import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +26,7 @@ import java.util.UUID;
 /**
  * What an Aura (or Equipment) an effect puts onto the battlefield enchants or is attached to, chosen as it enters
  * (CR 303.4f): a permanent, or a player for an Aura that can enchant one. The Aura, and how it enters (under whose
- * control, with which counters, with a graveyard return's riders), are the interaction state's pending Aura fields; the
+ * control, with which counters), are the interaction state's pending Aura fields; the
  * answer is checked against them before they are taken, so a choice the Aura can no longer enchant is refused, the
  * prompt stays and the fields with it. The Aura enters attached to the choice (a control Aura takes control of the
  * creature) and the answer ends with {@link Epilogue#FINISH}, which resumes the resolution that put it
@@ -108,29 +97,12 @@ public class PendingAuraPlacementContinuation
         UUID auraOwnerId = gameData.interaction.consumePendingAuraOwnerId();
         // If an explicit aura owner was set (e.g. Necrotic Plague), use it instead of the chooser
         UUID auraControllerId = auraOwnerId != null ? auraOwnerId : player.getId();
-        ReturnCardFromGraveyardEffect auraGraveyardReturn = gameData.interaction.consumePendingAuraGraveyardReturn();
         Permanent enchantTarget = gameQueryService.findPermanentById(gameData, permanentId);
 
         Permanent auraPerm = pausedEntry != null ? pausedEntry.permanent()
                 : new Permanent(auraOriginalCard != null ? auraOriginalCard : auraCard);
         auraPerm.setCard(auraCard);
         auraPerm.setAttachedTo(permanentId);
-        if (auraGraveyardReturn != null && auraGraveyardReturn.enterTapped()) {
-            auraPerm.tap();
-        }
-        if (auraGraveyardReturn != null) {
-            // The return's counters are put on it as it enters, with its other entry counters (CR 122.6).
-            if (auraGraveyardReturn.enterWithCounters() != null) {
-                for (CounterType counterType
-                        : auraGraveyardReturn.enterWithCounters()) {
-                    auraPerm.enterWithCounters(counterType, 1);
-                }
-            }
-            if (auraGraveyardReturn.enterWithCounter() != null && auraGraveyardReturn.enterWithCounterCount() > 0) {
-                auraPerm.enterWithCounters(auraGraveyardReturn.enterWithCounter(),
-                        auraGraveyardReturn.enterWithCounterCount());
-            }
-        }
         if (pausedEntry != null) {
             battlefieldEntryService.resumeEntry(gameData, pausedEntry);
         } else {
@@ -138,38 +110,6 @@ public class PendingAuraPlacementContinuation
         }
         battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, auraControllerId, auraCard, null, false);
         equipSupport.notifyEquipmentAttached(gameData, auraPerm, null);
-        if (auraGraveyardReturn != null) {
-            if (auraGraveyardReturn.grantHaste()) {
-                gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, auraPerm).renderPublic(),
-                        auraPerm.getId(), auraControllerId,
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), auraPerm.getId(), Duration.PERMANENT);
-            }
-            if (auraGraveyardReturn.exileIfLeavesBattlefield()) {
-                auraPerm.setExileIfLeavesBattlefield(true);
-            }
-            // What the returned permanent gains ("It gains 'If this permanent would leave the battlefield,
-            // exile it instead …'", Spirit-Sister's Call), as for any other returned permanent.
-            if (auraGraveyardReturn.battlefieldEffectGrants() != null) {
-                Duration grantDuration = auraGraveyardReturn.battlefieldEffectGrantDuration() == null
-                        ? Duration.PERMANENT : auraGraveyardReturn.battlefieldEffectGrantDuration();
-                for (CardEffect grant : auraGraveyardReturn.battlefieldEffectGrants()) {
-                    gameData.addEffectOnPermanent(auraCard.getName(), null, auraControllerId, grant,
-                            auraPerm.getId(), grantDuration);
-                }
-            }
-            if (auraGraveyardReturn.sacrificeAtEndStep()) {
-                DelayedPermanentActions.scheduleForResolution(gameData, auraControllerId, auraPerm,
-                        new DelayedPermanentAction(auraPerm.getId(),
-                                DelayedPermanentActionKind.SACRIFICE_AT_END_STEP),
-                        ActivePlayer.ANY);
-            }
-            if (auraGraveyardReturn.exileAtEndStep()) {
-                DelayedPermanentActions.scheduleForResolution(gameData, auraControllerId, auraPerm,
-                        new DelayedPermanentAction(auraPerm.getId(), DelayedPermanentActionKind.EXILE_AT_END_STEP),
-                        ActivePlayer.ANY);
-            }
-        }
-
         boolean hasControlEffect = enchantTarget != null && auraCard.getStaticEffects().stream()
                 .anyMatch(e -> e instanceof ControlEnchantedCreatureEffect);
         if (hasControlEffect) {

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model;
 
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -34,7 +33,6 @@ public class InteractionState {
     private Card pendingAuraOriginalCard;
     private BattlefieldEntryRequest pendingAuraEntryRequest;
     private UUID pendingAuraOwnerId;
-    private ReturnCardFromGraveyardEffect pendingAuraGraveyardReturn;
     private StackEntry pendingAuraResolutionEntry;
     private UUID pendingEquipmentAttachEquipmentId;
     private UUID pendingEquipmentAttachTargetId;
@@ -224,19 +222,6 @@ public class InteractionState {
         return ownerId;
     }
 
-    /**
-     * The graveyard-return effect whose haste and exile riders apply to the pending Aura once it has
-     * been put onto the battlefield; {@code null} when none applies.
-     */
-    public void setPendingAuraGraveyardReturn(ReturnCardFromGraveyardEffect graveyardReturn) {
-        this.pendingAuraGraveyardReturn = graveyardReturn;
-    }
-
-    public ReturnCardFromGraveyardEffect consumePendingAuraGraveyardReturn() {
-        ReturnCardFromGraveyardEffect graveyardReturn = this.pendingAuraGraveyardReturn;
-        this.pendingAuraGraveyardReturn = null;
-        return graveyardReturn;
-    }
 
     public void setPendingAuraResolutionEntry(StackEntry entry) {
         this.pendingAuraResolutionEntry = entry;

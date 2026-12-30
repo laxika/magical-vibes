@@ -153,7 +153,9 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
 
     /**
      * "The exiled card's owner": the owner of each card {@code cards} names as the effect resolves, each once, in
-     * APNAP order; nobody when it names no card.
+     * APNAP order; nobody when it names no card. Target cards in graveyards name their owners also once an earlier step
+     * has moved them ("put target creature card from an opponent's graveyard onto the battlefield under your control,
+     * then exile that player's graveyard").
      */
     record OwnersOfCards(CardSubject cards) implements PlayerSubject {
 

@@ -59,7 +59,8 @@ public class PlannedCounterReplacementSupport {
         remaining.remove(selected);
         List<ChoiceContext.PlannedCounters> placements = new ArrayList<>(order.placements());
         ChoiceContext.PlannedCounters placement = placements.get(order.index());
-        int count = gameQueryService.applyCounterReplacement(gameData, placement.type(), placement.count(), selected);
+        int count = gameQueryService.counterReplacements()
+                .applyCounterReplacement(gameData, placement.type(), placement.count(), selected);
         if (orderOrApply(gameData, placements, order.index(), count, remaining, order.then())) {
             return Optional.empty();
         }
@@ -71,7 +72,8 @@ public class PlannedCounterReplacementSupport {
         return placements.stream().anyMatch(placement -> {
             int count = countBeforeReplacements(gameData, placement);
             return count > 0 && affectedPlayer(gameData, placement) != null
-                    && gameQueryService.counterReplacementOrderMatters(gameData, placement.type(), count,
+                    && gameQueryService.counterReplacements()
+                            .counterReplacementOrderMatters(gameData, placement.type(), count,
                     replacementsFor(gameData, placement));
         });
     }
@@ -105,9 +107,9 @@ public class PlannedCounterReplacementSupport {
     private List<ChoiceContext.CounterReplacement> replacementsFor(GameData gameData,
                                                                    ChoiceContext.PlannedCounters placement) {
         return placement.onPlayer()
-                ? gameQueryService.playerCounterReplacementsFor(gameData, placement.recipientId(),
+                ? gameQueryService.counterReplacements().playerCounterReplacementsFor(gameData, placement.recipientId(),
                 placement.playerKind(), placement.placerId())
-                : gameQueryService.counterReplacementsFor(gameData,
+                : gameQueryService.counterReplacements().counterReplacementsFor(gameData,
                 gameQueryService.findPermanentById(gameData, placement.recipientId()), placement.type(),
                 placement.placerId(), placement.cause());
     }
@@ -117,11 +119,12 @@ public class PlannedCounterReplacementSupport {
      * get counters, and for poison what its own suppressions (Melira) leave.
      */
     private int countForPlayer(GameData gameData, ChoiceContext.PlannedCounters placement) {
-        if (gameQueryService.playerCantGetCounters(gameData, placement.recipientId())) {
+        if (gameQueryService.counterReplacements().playerCantGetCounters(gameData, placement.recipientId())) {
             return 0;
         }
         return placement.playerKind() == PlayerCounterType.POISON
-                ? gameQueryService.applyPoisonCounterReplacement(gameData, placement.recipientId(), placement.count())
+                ? gameQueryService.counterReplacements()
+                        .applyPoisonCounterReplacement(gameData, placement.recipientId(), placement.count())
                 : placement.count();
     }
 
@@ -142,7 +145,8 @@ public class PlannedCounterReplacementSupport {
         Permanent permanent = placement.onPlayer() ? null
                 : gameQueryService.findPermanentById(gameData, placement.recipientId());
         UUID affectedPlayerId = affectedPlayer(gameData, placement);
-        if (count > 0 && affectedPlayerId != null && gameQueryService.counterReplacementOrderMatters(
+        if (count > 0 && affectedPlayerId != null && gameQueryService.counterReplacements()
+                .counterReplacementOrderMatters(
                 gameData, placement.type(), count, remaining)) {
             placements.set(index, placement.withCount(count));
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(affectedPlayerId, null, null,
@@ -152,10 +156,12 @@ public class PlannedCounterReplacementSupport {
             return true;
         }
         for (ChoiceContext.CounterReplacement replacement : remaining) {
-            count = gameQueryService.applyCounterReplacement(gameData, placement.type(), count, replacement);
+            count = gameQueryService.counterReplacements()
+                    .applyCounterReplacement(gameData, placement.type(), count, replacement);
         }
         placements.set(index, placement.withCount(placement.onPlayer() ? count
-                : gameQueryService.limitCounters(gameData, permanent, affectedPlayerId, placement.type(), count)));
+                : gameQueryService.counterReplacements()
+                        .limitCounters(gameData, permanent, affectedPlayerId, placement.type(), count)));
         return false;
     }
 
@@ -170,11 +176,11 @@ public class PlannedCounterReplacementSupport {
     }
 
     private boolean cantHave(GameData gameData, Permanent permanent, CounterType type) {
-        return gameQueryService.cantHaveCounters(gameData, permanent)
+        return gameQueryService.counterReplacements().cantHaveCounters(gameData, permanent)
                 || type == CounterType.PLUS_ONE_PLUS_ONE
-                && gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent)
+                && gameQueryService.counterReplacements().cantHavePlusOnePlusOneCounters(gameData, permanent)
                 || type == CounterType.MINUS_ONE_MINUS_ONE
-                && gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent);
+                && gameQueryService.counterReplacements().cantHaveMinusOneMinusOneCounters(gameData, permanent);
     }
 
     private static String counterName(CounterType type) {

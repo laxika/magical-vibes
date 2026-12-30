@@ -570,8 +570,8 @@ public final class Subjects {
     /**
      * "[That card] and all other cards with the same name as that card from your graveyard": every card in your
      * graveyard with the same name as one of the cards {@code cards} names, found as the effect applies (CR 608.2h),
-     * those cards included while they are there. It declares no target; "target creature card" is a
-     * {@code DeclareTargetEffect} step beside it, read here as {@code targetCard(filter, scope)} (Echoing Return).
+     * those cards included while they are there. It declares no target: "target creature card and all other cards
+     * with the same name" is {@code allOf(target, cardsInYourGraveyardSharingNameWith(target))} (Echoing Return).
      */
     public static CardSubject cardsInYourGraveyardSharingNameWith(CardSubject cards) {
         return new CardSubject.InGraveyards(you(),
@@ -719,7 +719,12 @@ public final class Subjects {
 
     /** "The top {@code count} cards of [owners'] graveyard" ("the top two cards of your graveyard"). */
     public static CardSubject topCardsOfGraveyard(PlayerSubject owners, int count) {
-        return new CardSubject.TopOfGraveyard(owners, null, count);
+        return new CardSubject.TopOfGraveyard(owners, null, count, false);
+    }
+
+    /** "The top [filter] card of [owners'] graveyard" ("the top creature card of your graveyard"), whatever is above it. */
+    public static CardSubject topMatchingOfGraveyard(PlayerSubject owners, CardPredicate filter) {
+        return new CardSubject.TopOfGraveyard(owners, filter, 1, true);
     }
 
     /** "A [filter] card from your hand". */
@@ -793,21 +798,16 @@ public final class Subjects {
     }
 
     /**
-     * "Target [filter] card in your graveyard / in a graveyard": the effect's card target in a graveyard of
-     * {@code scope}; the effect reading it declares the target.
+     * "Target [filter] card from your graveyard / from a graveyard": a target group of exactly one card in a graveyard of
+     * {@code scope}; {@code null} for any card. Steps of one spell or ability that name the same one read the same target.
      */
-    public static CardSubject targetCard(CardPredicate filter, GraveyardSearchScope scope) {
-        return new CardSubject.TargetCard(filter, scope);
+    public static CardSubject.TargetGraveyardCards targetCard(CardPredicate filter, GraveyardSearchScope scope) {
+        return targetGraveyardCards(filter, scope, 1).exactly();
     }
 
-    /**
-     * "Target [filter] card in a graveyard" read from target group {@code group} without this effect declaring it: the
-     * card's or the mode's target filter for that group declares it, so a step that declares no target can act on one
-     * card target of a spell with several ("exile target creature card from a graveyard" of Flesh // Blood's Flesh:
-     * {@code ExileCardsEffect.cards(targetCardDeclaredElsewhere(0, creature, ALL_GRAVEYARDS))}).
-     */
-    public static CardSubject targetCardDeclaredElsewhere(int group, CardPredicate filter, GraveyardSearchScope scope) {
-        return new CardSubject.TargetCard(filter, scope, group);
+    /** "Up to one target [filter] card from your graveyard / from a graveyard": {@link #targetCard}, or none. */
+    public static CardSubject.TargetGraveyardCards upToOneTargetCard(CardPredicate filter, GraveyardSearchScope scope) {
+        return targetGraveyardCards(filter, scope, 1);
     }
 
     /**

@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.MiracleRevealEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayWithTopCardRevealedEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealDrawnCardsEffect;
-import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
 import com.github.laxika.magicalvibes.model.replacement.DrawInstructionEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
@@ -201,17 +200,9 @@ public class DrawService {
      * runs it in one query scope rather than fingerprinting the board for every permanent it judges.
      */
     private boolean topCardRevealedByStaticAbility(GameData gameData, UUID drawingPlayerId) {
-        for (GameQueryService.ActiveStaticEffect<PlayWithTopCardRevealedEffect> active
-                : gameQueryService.activeStaticEffects(gameData, PlayWithTopCardRevealedEffect.class)) {
-            Permanent permanent = active.source();
-            if (permanent.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
-                continue;
-            }
-            if (active.effect().allPlayers() || active.controllerId().equals(drawingPlayerId)) {
-                return true;
-            }
-        }
-        return false;
+        return gameQueryService.staticAbilitiesInForce().all(gameData, PlayWithTopCardRevealedEffect.class).stream()
+                .anyMatch(active -> active.effect().allPlayers()
+                        || drawingPlayerId.equals(active.controllerId()));
     }
 
     /**
@@ -319,7 +310,7 @@ public class DrawService {
      */
     public boolean isDrawPrevented(GameData gameData, UUID playerId, int committedDraws) {
         int cardsDrawnThisTurn = LibraryHistory.cardsDrawn(gameData.turnHistory(), playerId) + committedDraws;
-        return gameQueryService.activeStaticEffects(gameData, DrawRestrictionEffect.class).stream()
+        return gameQueryService.staticAbilitiesInForce().all(gameData, DrawRestrictionEffect.class).stream()
                 .anyMatch(active -> active.effect().appliesTo(active.controllerId(), playerId)
                         && active.effect().preventsDraw(cardsDrawnThisTurn));
     }
@@ -331,7 +322,8 @@ public class DrawService {
      */
     private DrawFromBottomOfLibraryEffect.From drawPosition(GameData gameData, UUID playerId) {
         DrawFromBottomOfLibraryEffect.From from = null;
-        for (var active : gameQueryService.activeStaticEffects(gameData, playerId, DrawFromBottomOfLibraryEffect.class)) {
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, playerId, DrawFromBottomOfLibraryEffect.class)) {
             if (active.effect().from() == DrawFromBottomOfLibraryEffect.From.ANY_POSITION) {
                 return DrawFromBottomOfLibraryEffect.From.ANY_POSITION;
             }
@@ -427,7 +419,7 @@ public class DrawService {
         List<MiracleCost> costs = new ArrayList<>();
         drawn.getCastingOption(MiracleCast.class).map(MiracleCast::manaCostString).map(MiracleCost::new)
                 .ifPresent(costs::add);
-        gameQueryService.grantedMiracleCosts(gameData, drawingPlayerId, drawn).stream()
+        gameQueryService.castGrants().grantedMiracleCosts(gameData, drawingPlayerId, drawn).stream()
                 .filter(cost -> !costs.contains(cost)).forEach(costs::add);
         for (MiracleCost cost : costs.reversed()) {
             offerMiracleReveal(gameData, drawingPlayerId, drawn, cost, costs.size() > 1);
@@ -460,58 +452,40 @@ public class DrawService {
      */
     private void revealDrawnCardByStaticAbilities(GameData gameData, UUID drawingPlayerId, Card drawn) {
         int drawnThisTurn = LibraryHistory.cardsDrawn(gameData.turnHistory(), drawingPlayerId);
-        gameData.forEachBattlefield((controllerId, battlefield) -> {
-            for (Permanent perm : new ArrayList<>(battlefield)) {
-                // Only a permanent with a reveal of its own is asked for its active static abilities (ability loss).
-                if (perm.isFaceDown() || perm.getCard().getStaticEffects().stream()
-                        .noneMatch(RevealDrawnCardsEffect.class::isInstance)) {
-                    continue;
-                }
-                for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, perm)) {
-                    if (!(effect instanceof RevealDrawnCardsEffect reveal)
-                            || !revealsDraw(gameData, reveal, perm, controllerId, drawingPlayerId, drawnThisTurn)) {
-                        continue;
-                    }
-                    if (reveal.optional()) {
-                        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                                perm.getCard(), drawingPlayerId, List.of(reveal),
-                                GameText.builder()
-                                        .ref(FaceDownVisibility.ref(gameData, perm))
-                                        .text(" - Reveal ")
-                                        .ref(FaceDownVisibility.ref(gameData, drawn))
-                                        .text("?")
-                                        .build(),
-                                drawn.getId(), null, perm.getId()));
-                    } else {
-                        revealDrawnCard(gameData, perm, drawingPlayerId, drawn);
-                    }
-                }
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, RevealDrawnCardsEffect.class)) {
+            RevealDrawnCardsEffect reveal = active.effect();
+            Permanent perm = active.permanent();
+            if (!revealsDraw(gameData, reveal, perm, active.controllerId(), drawingPlayerId, drawnThisTurn)) {
+                continue;
             }
-        });
-        if (gameData.planechase == null) {
-            return;
-        }
-        for (PlanarObject object : List.copyOf(gameData.planechase.faceUp)) {
-            boolean reveals = object.getCard().getStaticEffects().stream()
-                    .anyMatch(effect -> effect instanceof RevealDrawnCardsEffect reveal
-                            && reveal.revealer() == RevealDrawnCardsEffect.Revealer.EACH_PLAYER
-                            && (!reveal.firstCardEachTurn() || drawnThisTurn == 1));
-            if (reveals) {
-                logDrawReveal(gameData, drawingPlayerId, drawn, object.getCard());
+            if (perm == null) {
+                logDrawReveal(gameData, drawingPlayerId, drawn, active.card());
+            } else if (reveal.optional()) {
+                gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
+                        perm.getCard(), drawingPlayerId, List.of(reveal),
+                        GameText.builder()
+                                .append(active.source())
+                                .text(" - Reveal ")
+                                .ref(FaceDownVisibility.ref(gameData, drawn))
+                                .text("?")
+                                .build(),
+                        drawn.getId(), null, perm.getId()));
+            } else {
+                revealDrawnCard(gameData, perm, drawingPlayerId, drawn);
             }
         }
     }
 
     /**
-     * Whether {@code reveal}, a static ability of {@code perm} controlled by {@code controllerId}, makes the drawing
-     * player reveal this draw: the player it names (the controller, the chosen player, anyone), on the turns it names,
+     * Whether {@code reveal}, a static ability of {@code perm} ({@code null}: a plane) controlled by
+     * {@code controllerId}, makes the drawing player reveal this draw: the player it names (the controller, the chosen player, anyone), on the turns it names,
      * the first card each turn ({@code drawnThisTurn} counts this draw) or every card.
      */
     private static boolean revealsDraw(GameData gameData, RevealDrawnCardsEffect reveal, Permanent perm,
                                        UUID controllerId, UUID drawingPlayerId, int drawnThisTurn) {
         boolean revealer = switch (reveal.revealer()) {
             case CONTROLLER -> controllerId.equals(drawingPlayerId);
-            case CHOSEN_PLAYER -> perm.getChosenPlayerIds().contains(drawingPlayerId);
+            case CHOSEN_PLAYER -> perm != null && perm.getChosenPlayerIds().contains(drawingPlayerId);
             case EACH_PLAYER -> true;
         };
         return revealer

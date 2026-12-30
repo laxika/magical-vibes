@@ -44,7 +44,7 @@ class MirrorGolemTest extends BaseCardTest {
     void protectsFromImprintedCardTypes() {
         Permanent golem = castMirrorGolem(new CopperMyr(), true);
         Permanent shard = addCreatureReady(player2, new GraniteShard());
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, golem, shard)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, golem, shard)).isTrue();
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
         int shardIndex = gd.playerBattlefields.get(player2.getId()).indexOf(shard);

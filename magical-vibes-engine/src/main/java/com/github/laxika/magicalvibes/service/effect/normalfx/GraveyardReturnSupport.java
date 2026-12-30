@@ -7,36 +7,20 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
-import com.github.laxika.magicalvibes.model.effect.FinishGraveyardReturnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
-import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.model.DelayedReferents;
-import com.github.laxika.magicalvibes.model.LinkedChoice;
-import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
-import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
-import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.effect.ConditionContext;
-import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -45,56 +29,37 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.PendingTruthOrTaleCardChoice;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentHasSubtype;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayersLoseLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.CumulativeUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
-import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
-import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.List;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.GraveyardReturnRiders;
-import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
-import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
-import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 
 /**
  * Shared graveyard return/exile helpers used by every normal Graveyard Return effect handler
@@ -114,22 +79,17 @@ public class GraveyardReturnSupport {
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
-    private final LifeSupport lifeSupport;
     private final ExileService exileService;
     private final GraveyardService graveyardService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-    private final PermanentCounterSupport permanentCounterSupport;
     private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final CreateTokenEffectHandler createTokenEffectHandler;
-    private final ConditionEvaluationService conditionEvaluationService;
     private final com.github.laxika.magicalvibes.service.effect.AmountEvaluationService amountEvaluationService;
     private final AuraAttachmentService auraAttachmentService;
-    private final EquipSupport equipSupport;
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private List<GraveyardReturnRidersHandler> ridersHandlers;
-    private final SubjectResolutionService subjectResolutionService;
 
     /** Appends {@code cards} to {@code builder} as comma-separated card segments. */
     private static void appendCardList(GameLog.Builder builder, List<Card> cards) {
@@ -151,1235 +111,15 @@ public class GraveyardReturnSupport {
     }
 
     /**
-     * Exiles the source card from its owner's graveyard when the effect declares
-     * {@code exileSourceFromGraveyard} ("exile it, then …" — Moldgraf Monstrosity, Sylvan
-     * Hierophant). A no-op when the source card has already left the graveyard.
-     */
-    private void exileSourceFromGraveyardIfRequested(GameData gameData, StackEntry entry,
-                                                     ReturnCardFromGraveyardEffect effect,
-                                                     UUID controllerId, UUID sourceCardId) {
-        if (!effect.exileSourceFromGraveyard() || sourceCardId == null) {
-            return;
-        }
-        // A card that left the graveyard and came back is a new object the trigger cannot exile.
-        if (entry != null && entry.sourceCardGraveyardEntryVersion() >= 0
-                && gameData.graveyardEntryVersion(sourceCardId) != entry.sourceCardGraveyardEntryVersion()) {
-            return;
-        }
-        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, sourceCardId);
-        List<Card> graveyard = ownerId == null ? null : gameData.playerGraveyards.get(ownerId);
-        if (graveyard == null) {
-            return;
-        }
-        Card sourceCard = graveyard.stream()
-                .filter(c -> c.getId().equals(sourceCardId))
-                .findFirst()
-                .orElse(null);
-        if (sourceCard == null) {
-            return;
-        }
-        graveyard.remove(sourceCard);
-        graveyardService.notifyCardsExiledFromGraveyard(gameData, ownerId, sourceCard);
-        exileService.exileCard(gameData, ownerId, sourceCard);
-        String playerName = gameData.playerIdToName.get(controllerId);
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " exiles ", sourceCard, " from graveyard."));
-        log.info("Game {} - {} exiles {} from graveyard", gameData.id, playerName, sourceCard.getName());
-    }
-
-    public void resolvePreTargetedById(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-                                        UUID controllerId, UUID sourceCardId, UUID targetCardId) {
-        // "Exile it, then return another target creature card …" (Sylvan Hierophant): the self-exile
-        // happens first and is not contingent on the return actually working.
-        exileSourceFromGraveyardIfRequested(gameData, entry, effect, controllerId, sourceCardId);
-
-        Card targetCard = gameQueryService.findCardInGraveyardById(gameData, targetCardId);
-        String filterLabel = CardPredicateUtils.describeFilter(effect.filter());
-        UUID targetOwnerId = gameQueryService.findGraveyardOwnerById(gameData, targetCardId);
-
-        if (!matchesReturnCardFilter(gameData, entry, effect, targetCard, sourceCardId)
-                || (effect.targetNotPutIntoGraveyardThisCombat()
-                && targetOwnerId != null
-                && CombatHistory.putIntoGraveyard(gameData.turnHistory(), targetOwnerId, targetCardId))) {
-            String fizzleLog = entry.getDescription() + " fizzles (target " + filterLabel + " is no longer in a graveyard).";
-            gameLogService.append(gameData, GameLog.text(fizzleLog));
-            return;
-        }
-
-        // Grafdigger's Cage etc.: a card that can't enter the battlefield from a graveyard is never removed
-        // from it, so the target stays in the graveyard it is in.
-        if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD
-                && isCardBlockedFromEnteringFromZone(gameData, targetCard, Zone.GRAVEYARD)) {
-            gameLogService.append(gameData, GameLog.cardThen(targetCard,
-                    " can't enter the battlefield from a graveyard; it stays in the graveyard."));
-            if (effect.perpetualBattlefieldEffectGrants() != null) {
-                PerpetualCardBattlefieldEffectSupport.remember(
-                        gameData, targetCard, effect.perpetualBattlefieldEffectGrants());
-            }
-            return;
-        }
-
-        // The Aura is put onto the battlefield attached to the permanent the effect names (Hakim, Loreweaver), so
-        // there is no host to choose, and stays in the graveyard when it can't enchant that permanent.
-        if (effect.attachTo() != null && effect.destination() == GraveyardChoiceDestination.BATTLEFIELD) {
-            Permanent host = subjectResolutionService.permanent(gameData, entry, effect, effect.attachTo());
-            boolean isEquipment = targetCard.getSubtypes().contains(CardSubtype.EQUIPMENT);
-            if (isEquipment) {
-                permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
-                Permanent equipment = putCardOntoBattlefield(gameData, controllerId, targetCard,
-                        null, null, effect.enterTapped(), false, null, false);
-                boolean attachable = host != null
-                        && equipSupport.canAttachEquipment(gameData, equipment, host);
-                // An Equipment that can't be attached to it leaves nothing to choose (CR 608.2d).
-                if (attachable && effect.attachOptional()) {
-                    gameData.interaction.setPendingEquipmentAttach(equipment.getId(), host.getId());
-                    gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                            host.getCard(), controllerId, List.of(),
-                            GameText.builder()
-                                    .ref(FaceDownVisibility.ref(gameData, host))
-                                    .text(" — Attach ")
-                                    .ref(FaceDownVisibility.ref(gameData, targetCard))
-                                    .text(" to ")
-                                    .ref(FaceDownVisibility.ref(gameData, host))
-                                    .text("?")
-                                    .build()));
-                    playerInputService.processNextMayAbility(gameData);
-                } else if (attachable) {
-                    equipSupport.attachEquipment(gameData, equipment, host);
-                }
-                return;
-            }
-            if (host == null
-                    || !canEnchant(gameData, targetCard, controllerId, host)) {
-                gameLogService.append(gameData, GameLog.textCardText(entry.getDescription()
-                        + " fizzles (", targetCard, " can't be attached)."));
-                return;
-            }
-
-            permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
-            Permanent attachedPermanent = new Permanent(targetCard, Zone.GRAVEYARD);
-            attachedPermanent.setAttachedTo(host.getId());
-            battlefieldEntryService.enterBattlefield(gameData, controllerId, attachedPermanent);
-            gameLogService.append(gameData, GameLog.builder().card(targetCard)
-                    .text(" enters the battlefield attached to ").card(host.getCard()).text(".").build());
-            log.info("Game {} - {} enters the battlefield attached to {}", gameData.id,
-                    targetCard.getName(), host.getCard().getName());
-            return;
-        }
-
-        // What an Aura enchants as it enters is its controller's choice by a game rule, whatever the return says,
-        // unless the return names what it is attached to (CR 303.4f).
-        if (effect.attachmentTarget() == null && effect.destination() == GraveyardChoiceDestination.BATTLEFIELD
-                && targetCard.isAura() && !targetCard.isEnchantZone()) {
-            if (beginGraveyardCardAuraAttachment(gameData, entry, effect, targetCard, targetOwnerId, controllerId)) {
-                return;
-            }
-            UUID auraControllerId = effect.underOwnersControl() && targetOwnerId != null
-                    ? targetOwnerId : controllerId;
-            AuraAttachmentService.EnchantableObjects enchantable =
-                    auraAttachmentService.enchantableObjects(gameData, targetCard, auraControllerId);
-            List<UUID> attachTargetIds = enchantable.permanentIds();
-            List<UUID> attachPlayerIds = enchantable.playerIds();
-
-            if (attachTargetIds.isEmpty() && attachPlayerIds.isEmpty()) {
-                gameLogService.append(gameData, GameLog.textCardText(entry.getDescription() + " leaves ",
-                        targetCard, " in the graveyard because it cannot legally enchant anything."));
-                return;
-            }
-
-            permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
-            gameData.interaction.setPendingAuraCard(targetCard);
-            gameData.interaction.setPendingAuraOwnerId(auraControllerId);
-            gameData.interaction.setPendingAuraGraveyardReturn(effect);
-            // What an Aura put onto the battlefield this way enchants is a game rule's choice (CR 303.4f), so a
-            // permanent that can't be chosen is still offered.
-            if (attachPlayerIds.isEmpty()) {
-                playerInputService.beginRulePermanentChoice(gameData, auraControllerId, attachTargetIds,
-                        new PermanentChoiceContext.PendingAuraPlacement(),
-                        "Choose a permanent or player for " + targetCard.getName() + " to enchant.");
-            } else {
-                playerInputService.beginRuleAnyTargetChoice(gameData, auraControllerId, attachTargetIds, attachPlayerIds,
-                        new PermanentChoiceContext.PendingAuraPlacement(),
-                        "Choose a permanent or player for " + targetCard.getName() + " to enchant.");
-            }
-            return;
-        }
-
-        // Aura or Equipment attachment path
-        if (effect.attachmentTarget() != null) {
-            Permanent equipment = targetCard.getSubtypes().contains(CardSubtype.EQUIPMENT)
-                    ? new Permanent(targetCard) : null;
-            List<Permanent> controllerBf = gameData.playerBattlefields.get(controllerId);
-            List<UUID> attachTargetIds = new ArrayList<>();
-            if (controllerBf != null) {
-                for (Permanent p : controllerBf) {
-                    if (predicateEvaluationService.matchesPermanentPredicate(gameData, p, effect.attachmentTarget())
-                            && !gameQueryService.cantBeChosen(gameData, p)
-                            && (equipment != null
-                                    ? equipSupport.canAttachEquipment(gameData, equipment, p)
-                                    : auraAttachmentService.canEnchant(gameData, targetCard, controllerId, p))) {
-                        attachTargetIds.add(p.getId());
-                    }
-                }
-            }
-
-            if (attachTargetIds.isEmpty() && equipment == null) {
-                String fizzleLog = entry.getDescription() + " fizzles (no legal creatures to attach to).";
-                gameLogService.append(gameData, GameLog.text(fizzleLog));
-                return;
-            }
-
-            if (!attachTargetIds.isEmpty()) {
-                permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
-                gameData.interaction.setPendingAuraCard(targetCard);
-
-                playerInputService.beginPermanentChoice(gameData, controllerId, attachTargetIds,
-                        new PermanentChoiceContext.PendingAuraPlacement(),
-                        "Choose a creature you control to attach " + targetCard.getName() + " to.");
-                return;
-            }
-            // An Equipment with no creature to attach to still returns, unattached (One Last Job ruling,
-            // 2024-04-12); an Aura has nothing to enchant and stays in the graveyard.
-        }
-
-        if (effect.destination() == GraveyardChoiceDestination.EXILE) {
-            exileCardFromAnyGraveyard(gameData, targetCard.getId(), targetCard);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    gameData.playerIdToName.get(controllerId) + " exiles ", targetCard, " from a graveyard."));
-            return;
-        }
-
-        // A card returned to HAND or to the top of a library always goes to its owner's zone
-        // (only BATTLEFIELD returns can put a card under a non-owner's control). Battlefield
-        // returns also use the owner when requested. Resolve the graveyard owner before removal.
-        UUID destinationPlayerId = controllerId;
-        if (effect.destination() == GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY
-                || effect.destination() == GraveyardChoiceDestination.BOTTOM_OF_OWNERS_LIBRARY
-                || effect.destination() == GraveyardChoiceDestination.HAND
-                || (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD && effect.underOwnersControl())) {
-            if (targetOwnerId != null) {
-                destinationPlayerId = targetOwnerId;
-            }
-        }
-
-        if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD && effect.enterAttacking()) {
-            returnToBattlefieldTogether(gameData, effect, controllerId, Map.of(targetOwnerId, List.of(targetCard)));
-            return;
-        }
-
-        // A card that returns to the battlefield leaves the graveyard as that move happens, so the
-        // "leaves your graveyard" notifications wait until it has entered (it is then a new object that may be
-        // judged against effects such as Hushbringer's).
-        boolean returningToBattlefield = effect.destination() == GraveyardChoiceDestination.BATTLEFIELD;
-        Permanent returnedPermanent = null;
-        boolean plusOneCountersAsEntering = false;
-        if (returningToBattlefield) {
-            graveyardService.beginGraveyardLeaveBatch(gameData);
-        }
-        try {
-            permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
-
-            if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD) {
-                plusOneCountersAsEntering = entersWithPlusOneCounters(
-                        gameData, targetCard, targetOwnerId, destinationPlayerId, effect, entry);
-                boolean plusOneAsEntering = plusOneCountersAsEntering;
-                UUID enteringControllerId = destinationPlayerId;
-                if (effect.grantHaste() || effect.exileAtEndStep() || effect.exileAtYourNextEndStep()
-                        || effect.sacrificeAtEndStep()) {
-                    returnedPermanent = putCardOntoBattlefieldWithHasteAndExile(gameData, destinationPlayerId, targetCard,
-                            effect.grantHaste(), effect.exileAtEndStep(), effect.sacrificeAtEndStep(),
-                            effect.exileIfLeavesBattlefield(), effect.enterTapped(), effect.enterAttacking(),
-                            effect.exileAtYourNextEndStep(), losesAllAbilitiesBeforeEntering(effect), entry.getCard(),
-                            false, permanent -> {
-                                if (effect.underOwnersControl()) {
-                                    permanent.setPutOntoBattlefieldBy(entry.getControllerId());
-                                }
-                                applyGrantsAsEntering(gameData, entry, effect, enteringControllerId, permanent);
-                                instructReturnCounters(gameData, permanent, effect, entry,
-                                        enteringControllerId, plusOneAsEntering);
-                            });
-                    limitHasteToThisTurn(gameData, effect, returnedPermanent);
-                } else {
-                    returnedPermanent = putCardOntoBattlefield(gameData, destinationPlayerId, targetCard,
-                            effect.grantColor(), effect.grantSubtype(), effect.enterTapped(), effect.enterAttacking(),
-                            null, effect.grantIndestructible(), losesAllAbilitiesBeforeEntering(effect), 0,
-                            permanent -> {
-                                permanent.setEnteredFromGraveyardOwnerId(targetOwnerId);
-                                if (effect.underOwnersControl()) {
-                                    permanent.setPutOntoBattlefieldBy(entry.getControllerId());
-                                }
-                                applyGrantsAsEntering(gameData, entry, effect, enteringControllerId, permanent);
-                                if (effect.grantSubtypes() != null) {
-                                    for (CardSubtype subtype : effect.grantSubtypes()) {
-                                        gameData.addEffectOnPermanent(entry,
-                                                new GrantSubtypeEffect(subtype, Subjects.target()),
-                                                permanent.getId(), Duration.PERMANENT);
-                                    }
-                                }
-                                instructReturnCounters(gameData, permanent, effect, entry,
-                                    enteringControllerId, plusOneAsEntering);
-                            });
-                }
-            } else {
-                moveCardToDestination(gameData, destinationPlayerId, targetCard, effect.destination(),
-                        effect.grantColor(), effect.grantSubtype(), effect.enterTapped());
-            }
-        } finally {
-            if (returningToBattlefield) {
-                graveyardService.endGraveyardLeaveBatch(gameData);
-            }
-        }
-
-        if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD) {
-            FinishGraveyardReturnEffect rest = new FinishGraveyardReturnEffect(effect, destinationPlayerId, targetCard,
-                    targetOwnerId, plusOneCountersAsEntering);
-            if (returnedPermanent != null && entry.getResolvingEffectIndex() >= 0
-                    && gameQueryService.findPermanentById(gameData, returnedPermanent.getId()) == null
-                    && gameData.interaction.isAwaitingInput()) {
-                // A choice about how it enters is still open: it gets the rest once that is answered and it has entered.
-                entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(rest));
-            } else {
-                finishReturn(gameData, entry, rest);
-            }
-            if (returnedPermanent != null
-                    && effect.createTokensIfSubtype() != null
-                    && effect.createTokensEffect() != null) {
-                // "If it's an Elf" checks the returned object itself, so a copy that entered without the
-                // subtype (e.g. Moritte entering as a noncreature copy) does not qualify.
-                if (gameQueryService.findPermanentById(gameData, returnedPermanent.getId()) == null
-                        && gameData.interaction.isAwaitingInput()) {
-                    // Its enter-as-a-copy choice is still open, so the subtype is checked once it is answered.
-                    entry.setTriggeringPermanentId(returnedPermanent.getId());
-                    entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(
-                            new ConditionalEffect(new TriggeringPermanentHasSubtype(effect.createTokensIfSubtype()),
-                                    effect.createTokensEffect())));
-                } else if (gameQueryService.hasEffectiveSubtype(
-                        gameData, returnedPermanent, effect.createTokensIfSubtype())) {
-                    createTokenEffectHandler.resolve(gameData, entry, effect.createTokensEffect());
-                }
-            }
-        }
-
-        if (effect.returnToHandAtEndStep() && returnedPermanent != null) {
-            DelayedPermanentActions.schedule(gameData, entry,
-                    new DelayedPermanentAction(returnedPermanent.getId(),
-                            DelayedPermanentActionKind.RETURN_TO_HAND_AT_END_STEP),
-                    ActivePlayer.ANY);
-        }
-
-        if (effect.returnToHandAtYourNextEndStep() && returnedPermanent != null) {
-            DelayedPermanentActions.schedule(gameData, entry,
-                    new DelayedPermanentAction(returnedPermanent.getId(),
-                            DelayedPermanentActionKind.RETURN_TO_HAND_AT_END_STEP),
-                    ActivePlayer.YOU);
-        }
-
-        if (effect.exileAtNextUpkeep() && returnedPermanent != null) {
-            registerNextUpkeepExile(gameData, entry,
-                    Map.of(controllerId, List.of(returnedPermanent.getId())));
-        }
-
-        if (effect.gainLifeEqualToManaValue()) {
-            applyLifeGainEqualToManaValue(gameData, controllerId, targetCard);
-        }
-
-        if (effect.gainLifeEqualToReturnedToughness() && returnedPermanent != null) {
-            applyLifeGainEqualToReturnedToughness(gameData, controllerId, returnedPermanent);
-        }
-
-        if (effect.loseLifeEqualToManaValue()) {
-            applyLifeLossEqualToManaValue(gameData, entry, controllerId, targetCard);
-        }
-        if (effect.grantSourceHasteIfSubtype() != null && entry.getSourcePermanentId() != null
-                && gameQueryService.cardHasSubtype(targetCard, effect.grantSourceHasteIfSubtype(), gameData,
-                controllerId)) {
-            Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-            if (sourcePermanent != null) {
-                gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()),
-                        sourcePermanent.getId(), Duration.UNTIL_END_OF_TURN);
-                gameLogService.append(gameData, GameLog.cardThen(sourcePermanent.getCard(),
-                        " gains haste until end of turn."));
-            }
-        }
-    }
-
-    private boolean matchesReturnCardFilter(GameData gameData, StackEntry entry,
-                                             ReturnCardFromGraveyardEffect effect, Card card,
-                                             UUID sourceCardId) {
-        if (card == null) {
-            return false;
-        }
-        if ((card.isToken() || gameData.dynamicTokenCardIds.contains(card.getId())) && !card.isTokenCard()) {
-            return false;
-        }
-        if (effect.requiresPowerAtMostSacrificedPower()) {
-            Integer power = gameQueryService.getEffectiveCardPower(gameData, card);
-            if (power == null || power > entry.getSacrificedPower()) {
-                return false;
-            }
-        }
-        if (effect.requiresManaValueEqualsX()
-                && gameData.manaValueOf(card) != effect.requiredManaValue(entry.getXValue())) {
-            return false;
-        }
-        if (effect.requiresManaValueAtMostX()
-                && gameData.manaValueOf(card) > effect.requiredManaValue(entry.getXValue())) {
-            return false;
-        }
-        if (entry.getGraveyardTargetMaxManaValue() != null) {
-            if (gameData.manaValueOf(card) > entry.getGraveyardTargetMaxManaValue()) {
-                return false;
-            }
-        } else if (effect.dynamicMaxManaValue() != null) {
-            Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-            int maximum = amountEvaluationService.evaluate(gameData, effect.dynamicMaxManaValue(),
-                    com.github.laxika.magicalvibes.service.effect.AmountContext.forStackEntry(entry, source));
-            if (gameData.manaValueOf(card) > maximum) {
-                return false;
-            }
-        }
-        UUID cardOwnerId = card.getOwnerId() != null
-                ? card.getOwnerId()
-                : gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-        if (effect.targetPutIntoGraveyardFromAnywhereThisTurn()
-                && (cardOwnerId == null
-                || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
-                move -> true))) {
-            return false;
-        }
-        if (effect.targetPutIntoGraveyardFromLibraryThisTurn()
-                && (cardOwnerId == null
-                || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
-                ZoneMoveHistory.CardMove::fromLibrary))) {
-            return false;
-        }
-        if (effect.targetMilledThisTurn()
-                && (cardOwnerId == null
-                || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
-                ZoneMoveHistory.CardMove::milled))) {
-            return false;
-        }
-        if (effect.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
-                && (cardOwnerId == null
-                || (!LibraryHistory.discardedAndInGraveyard(gameData.turnHistory(), cardOwnerId, card.getId())
-                && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
-                ZoneMoveHistory.CardMove::fromLibrary)))) {
-            return false;
-        }
-        if (effect.sourceChosenSubtype()) {
-            CardSubtype chosenSubtype = findSourceChosenSubtype(gameData, entry, sourceCardId);
-            return chosenSubtype != null
-                    && gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId);
-        }
-        if (effect.filter() instanceof com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate
-                && entry.getDiscardedCardSnapshot() != null) {
-            // The card exiled by this activation, snapshotted at activation, so a later activation
-            // that re-imprints the source does not change what this one shares a type with.
-            Card exiledByActivation = entry.getDiscardedCardSnapshot();
-            return java.util.Arrays.stream(CardType.values())
-                    .anyMatch(type -> gameQueryService.cardHasType(card, type, gameData, cardOwnerId)
-                            && gameQueryService.cardHasType(exiledByActivation, type, gameData,
-                            exiledByActivation.getOwnerId()));
-        }
-        return effect.filter() == null
-                || predicateEvaluationService.matchesCardPredicate(
-                card, effect.filter(), sourceCardId, gameData, cardOwnerId,
-                entry.getSourcePermanentId(), entry.getTriggeringPermanentPowerAtTrigger(),
-                entry.getXValue(), entry.getSourcePermanentSnapshot(),
-                entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,
-                entry.getGainLink());
-    }
-
-    /**
-     * The type chosen for the linked abilities of {@code entry}'s ability, which its source gained through the entry's
-     * gain link ({@code null}: one of its own, CR 607.5a); {@code null} when there is none.
-     */
-    private CardSubtype findSourceChosenSubtype(GameData gameData, StackEntry entry, UUID sourceCardId) {
-        if (entry.getSourcePermanentSnapshot() != null) {
-            return entry.getSourcePermanentSnapshot().choicesFor(entry.getGainLink()).subtype();
-        }
-        if (sourceCardId == null) {
-            return null;
-        }
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent permanent : battlefield) {
-                if (permanent.getCard().getId().equals(sourceCardId)
-                        || permanent.getOriginalCard().getId().equals(sourceCardId)) {
-                    return permanent.choicesFor(entry.getGainLink()).subtype();
-                }
-            }
-        }
-        return null;
-    }
-
-    /** The permanent {@code card} entered as, whoever's control it entered under and whatever it copies, or {@code null}. */
-    private static Permanent enteredFrom(GameData gameData, Card card) {
-        return gameData.playerBattlefields.values().stream()
-                .flatMap(List::stream)
-                .filter(permanent -> permanent.getCard().getId().equals(card.getId())
-                        || permanent.getOriginalCard().getId().equals(card.getId()))
-                .findFirst()
-                .orElse(null);
-    }
-
-    /**
-     * Post-processes a pre-targeted graveyard-to-battlefield return. A card reanimated out of another
-     * player's graveyard entered under a non-owner's control, so its original owner is recorded (it must
-     * go to that player's graveyard when it dies). When the effect asks for it, the new permanent is also
-     * bonded to the source permanent via {@code chosenPermanentId} so a later
-     * {@link com.github.laxika.magicalvibes.model.effect.RemoveLinkedPermanentEffect} trigger can find it.
-     */
-    private void trackAndLinkReanimatedPermanent(GameData gameData, StackEntry entry,
-                                                 ReturnCardFromGraveyardEffect effect, UUID controllerId,
-                                                 Card card, UUID graveyardOwnerId) {
-        Permanent entered = enteredFrom(gameData, card);
-        if (entered == null) {
-            return;
-        }
-
-        if (graveyardOwnerId != null && !graveyardOwnerId.equals(controllerId)) {
-            trackStolenCreature(gameData, entered.getId(), controllerId, graveyardOwnerId);
-        }
-
-        if (effect.linkToSource() && entry.getSourcePermanentId() != null) {
-            Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-            if (source != null) {
-                source.setLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD, entered.getId(), entry.getGainLink());
-            }
-        }
-    }
-
-    /** What a return does with its card once it is on the battlefield: {@code rest} of a return, right away or after a choice. */
-    void finishReturn(GameData gameData, StackEntry entry, FinishGraveyardReturnEffect rest) {
-        applyBattlefieldReturnRiders(gameData, rest.controllerId(), rest.card(), rest.returnEffect(), entry,
-                rest.plusOneCountersInstructed());
-        trackAndLinkReanimatedPermanent(gameData, entry, rest.returnEffect(), rest.controllerId(), rest.card(),
-                rest.graveyardOwnerId());
-    }
-
-    /**
-     * What the return says the permanent "is" or "has" ("it's a 1/1 Spirit creature with flying"), in effect as it
-     * enters (CR 611.2e), so its entry replacements and the abilities that watch it enter see it.
-     */
-    private void applyGrantsAsEntering(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-                                       UUID controllerId, Permanent permanent) {
-        if (effect.battlefieldEffectGrants() == null) {
-            return;
-        }
-        for (CardEffect grant : effect.battlefieldEffectGrants()) {
-            if (!appliesAsEntering(effect, grant)) {
-                continue;
-            }
-            CardEffect applied = grant;
-            if (grant instanceof GrantKeywordEffect keywordGrant) {
-                Set<Keyword> keywords = GainableAbilities.keywordsAsEntering(gameQueryService, gameData, permanent,
-                        controllerId, keywordGrant.keywords());
-                if (keywords.isEmpty()) {
-                    continue;
-                }
-                applied = new GrantKeywordEffect(keywords, keywordGrant.subject(), Duration.PERMANENT);
-            }
-            gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                    entry == null ? permanent.getOriginalCard().getName() : entry.getCard().getName(),
-                    entry == null ? null : entry.getSourcePermanentId(),
-                    entry == null ? controllerId : entry.getControllerId(), applied, permanent.getId(), null, null,
-                    effect.battlefieldEffectGrantDuration() == null
-                            ? Duration.PERMANENT : effect.battlefieldEffectGrantDuration(), 0));
-        }
-    }
-
-    /** Whether {@code grant} is what the permanent is or has as it enters, not what it becomes or gains afterwards. */
-    private static boolean appliesAsEntering(ReturnCardFromGraveyardEffect effect, CardEffect grant) {
-        return grant instanceof GrantColorEffect || grant instanceof SetCardTypesEffect
-                || grant instanceof GrantCardTypeEffect || grant instanceof GrantSubtypeEffect
-                || grant instanceof SetBasePowerToughnessEffect
-                || grant instanceof GrantKeywordEffect keywordGrant
-                && Duration.PERMANENT.equals(keywordGrant.duration())
-                && (effect.battlefieldEffectGrantDuration() == null
-                || Duration.PERMANENT.equals(effect.battlefieldEffectGrantDuration()));
-    }
-
-    /**
-     * Applies the riders of a {@link ReturnCardFromGraveyardEffect} that act on the returned permanent once it is
-     * on the battlefield (the mannequin grant, exile-if-leaves and exile-if-dying replacements, unearth, keyword,
-     * subtype, cumulative upkeep, on-death and perpetual grants, and Soul Exchange's "put a +2/+2 counter on that
-     * creature", a separate event after the return). The counters it returns with are instructed before it enters
-     * ({@link #instructReturnCounters}); +1/+1 counters it didn't enter with ({@code plusOneCountersInstructed}
-     * false) whose gates hold once it is on the battlefield are put on it here, as a separate event.
-     */
-    private void applyBattlefieldReturnRiders(GameData gameData, UUID controllerId, Card card,
-                                              ReturnCardFromGraveyardEffect effect, StackEntry entry,
-                                              boolean plusOneCountersInstructed) {
-        boolean plusOneCountersAfterEntry = !plusOneCountersInstructed && effect.plusOneCounterCount() != null
-                && (effect.plusOneCountersIfExiledCostCardHasSubtype() == null
-                || exiledCostCardHasSubtype(entry, effect.plusOneCountersIfExiledCostCardHasSubtype()))
-                && plusOneConditionMet(gameData, controllerId, effect, entry);
-        boolean exiledCostCounter = effect.counterIfExiledCostCardHasSubtype() != null
-                && effect.counterCountIfExiledCostCardHasSubtype() > 0
-                && exiledCostCardHasSubtype(entry, effect.plusOneCountersIfExiledCostCardHasSubtype());
-        if (!effect.enterWithMannequinCounter()
-                && !effect.exileIfLeavesBattlefield()
-                && !effect.exileIfDying()
-                && !effect.unearth()
-                && !exiledCostCounter
-                && !plusOneCountersAfterEntry
-                && (effect.grantKeywords() == null || effect.grantKeywords().isEmpty())
-                && !effect.grantHasteUntilNextTurn()
-                && (effect.grantSubtypes() == null || effect.grantSubtypes().isEmpty())
-                && (effect.grantCumulativeUpkeepCost() == null || effect.grantCumulativeUpkeepCost().isBlank())
-                && effect.grantOnDeathEffect() == null
-                && (effect.battlefieldEffectGrants() == null || effect.battlefieldEffectGrants().isEmpty())
-                && (effect.perpetualBattlefieldEffectGrants() == null
-                || effect.perpetualBattlefieldEffectGrants().isEmpty())
-                && !effect.perpetuallySetBasePowerToSourcePower()) {
-            return;
-        }
-        Permanent p = enteredFrom(gameData, card);
-        if (p == null) {
-            // The return was prevented or replaced, but "perpetually" still applies to the physical card.
-            if (effect.perpetualBattlefieldEffectGrants() != null) {
-                PerpetualCardBattlefieldEffectSupport.remember(
-                        gameData, card, effect.perpetualBattlefieldEffectGrants());
-            }
-            return;
-        }
-        if (effect.enterWithMannequinCounter()) {
-            p.setMannequinGrantActive(true);
-        }
-        if (effect.exileIfLeavesBattlefield()) {
-            p.setExileIfLeavesBattlefield(true);
-        }
-        if (effect.exileIfDying()) {
-            p.setExileIfDying(true);
-            p.setExileIfDyingTimestamp(gameData.nextTimestamp());
-        }
-        if (effect.unearth()) {
-            p.setEnteredViaUnearth(true);
-        }
-        if (effect.perpetuallySetBasePowerToSourcePower() && entry != null) {
-            Permanent source = entry.getSourcePermanentId() == null
-                    ? null
-                    : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-            if (source == null) {
-                source = entry.getSourcePermanentSnapshot();
-            }
-            if (source != null) {
-                int sourcePower = gameQueryService.getEffectivePower(gameData, source);
-                p.changePerpetually(changed -> changed.setPower(sourcePower));
-            }
-        }
-        Set<Keyword> gainedKeywords = effect.grantKeywords() == null ? Set.of()
-                : GainableAbilities.keywords(gameQueryService, gameData, p, effect.grantKeywords());
-        if (!gainedKeywords.isEmpty()) {
-            gameData.addEffectOnPermanent(entry != null ? entry.getCard().getName() : card.getName(),
-                    entry != null ? entry.getSourcePermanentId() : null,
-                    entry != null ? entry.getControllerId() : controllerId,
-                    new GrantKeywordEffect(gainedKeywords, Subjects.target()), p.getId(),
-                    Duration.PERMANENT);
-        }
-        if (effect.grantHasteUntilNextTurn()) {
-            gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                    entry != null ? entry.getCard().getName() : card.getName(),
-                    entry != null ? entry.getSourcePermanentId() : null,
-                    entry != null ? entry.getControllerId() : controllerId,
-                    new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), p.getId(),
-                    null, null, Duration.UNTIL_YOUR_NEXT_TURN, 0));
-        }
-        if (effect.grantSubtypes() != null) {
-            for (CardSubtype subtype : effect.grantSubtypes()) {
-                gameData.addEffectOnPermanent(entry != null ? entry.getCard().getName() : card.getName(),
-                        entry != null ? entry.getSourcePermanentId() : null,
-                        entry != null ? entry.getControllerId() : controllerId,
-                        new GrantSubtypeEffect(subtype, Subjects.target()), p.getId(), Duration.PERMANENT);
-            }
-        }
-        if (plusOneCountersAfterEntry
-                && (effect.plusOneCountersIfCardType() == null
-                || (effect.plusOneCountersIfCardType() == CardType.CREATURE
-                ? gameQueryService.isCreature(gameData, p)
-                : p.getCard().hasType(effect.plusOneCountersIfCardType())))
-                && (effect.plusOneCountersIfSubtype() == null
-                || gameQueryService.hasEffectiveSubtype(gameData, p, effect.plusOneCountersIfSubtype()))) {
-            permanentCounterSupport.applyPlusOnePlusOneCounters(gameData, null, p,
-                    plusOneCounterCount(gameData, controllerId, effect, entry));
-        }
-        if (exiledCostCounter) {
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, p,
-                    effect.counterIfExiledCostCardHasSubtype(),
-                    effect.counterCountIfExiledCostCardHasSubtype());
-        }
-        if (effect.grantCumulativeUpkeepCost() != null && !effect.grantCumulativeUpkeepCost().isBlank()) {
-            gameData.grantAbilityToPermanent(entry == null ? card.getName() : entry.getCard().getName(),
-                    entry == null ? null : entry.getSourcePermanentId(),
-                    entry == null ? controllerId : entry.getControllerId(),
-                    new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
-                            new CumulativeUpkeepEffect(effect.grantCumulativeUpkeepCost())),
-                    p.getId(), Duration.PERMANENT);
-        }
-        grantOnDeathEffect(gameData, p, effect.grantOnDeathEffect(), entry);
-        if (effect.battlefieldEffectGrants() != null) {
-            String sourceCardName = entry == null ? card.getName() : entry.getCard().getName();
-            UUID sourcePermanentId = entry == null ? null : entry.getSourcePermanentId();
-            for (CardEffect grantedEffect : effect.battlefieldEffectGrants()) {
-                if (appliesAsEntering(effect, grantedEffect)) {
-                    continue;
-                }
-                if (grantedEffect instanceof LosesAllAbilitiesEffect
-                        && gameData.losesAllAbilitiesByEffect(p.getId())) {
-                    // It already had no abilities as it entered.
-                    continue;
-                }
-                Duration grantDuration = effect.battlefieldEffectGrantDuration() == null
-                        ? Duration.PERMANENT : effect.battlefieldEffectGrantDuration();
-                if (Duration.PERMANENT.equals(grantDuration)
-                        && grantedEffect instanceof GrantKeywordEffect keywordGrant) {
-                    grantDuration = keywordGrant.duration();
-                }
-                gameData.addFloatingEffect(new FloatingContinuousEffect(
-                        UUID.randomUUID(), sourceCardName, sourcePermanentId, controllerId,
-                        grantedEffect, p.getId(), null, null, grantDuration, 0));
-            }
-        }
-        if (effect.perpetualBattlefieldEffectGrants() != null) {
-            PerpetualCardBattlefieldEffectSupport.remember(
-                    gameData, card, effect.perpetualBattlefieldEffectGrants());
-            PerpetualCardBattlefieldEffectSupport.apply(
-                    gameData, controllerId, p, effect.perpetualBattlefieldEffectGrants());
-        }
-    }
-
-    /**
-     * Creates the delayed triggered ability "when that creature dies, {@code effect}" about {@code permanent} (CR 603.7a,
-     * 603.7c), with no stated duration (CR 603.7b): The Deck of Many Things' "when that creature dies, its owner loses
-     * the game" ({@code ownerOf(triggering())}: "that creature" is {@code permanent}, CR 603.7c). Its source and controller are those of {@code maker}, the
-     * resolving spell or ability (CR 603.7d, 603.7e), or, when {@code null}, of the resolution in progress.
-     */
-    public void grantOnDeathEffect(GameData gameData, Permanent permanent, CardEffect effect, StackEntry maker) {
-        if (permanent == null || effect == null) {
-            return;
-        }
-        StackEntry made = maker != null ? maker
-                : gameData.resolvingEntry != null ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
-        UUID controllerId = made != null ? made.getControllerId()
-                : gameQueryService.findPermanentController(gameData, permanent.getId());
-        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(controllerId,
-                made != null ? made.getCard() : permanent.getCard(),
-                new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), effect), permanent.getId(),
-                made == null ? null : made.getSourcePermanentId(), false)
-                .withReferents(DelayedReferents.NONE.withTriggeringPermanent(permanent.getId())));
-    }
-
-    /**
-     * Instructs {@code permanent}, before it enters, to enter with every counter {@code effect} returns it with: its
-     * mannequin counter, {@code enterWithCounter}, one of each {@code enterWithCounters}, and its +1/+1 counters when
-     * {@code entersWithPlusOneCounters} ({@link #entersWithPlusOneCounters}). They join the other counters it enters
-     * with as one event (CR 122.6), so each kind's counter replacements apply once.
-     */
-    private void instructReturnCounters(GameData gameData, Permanent permanent, ReturnCardFromGraveyardEffect effect,
-                                        StackEntry entry, UUID controllerId, boolean entersWithPlusOneCounters) {
-        if (effect.enterWithMannequinCounter()) {
-            permanent.enterWithCounters(CounterType.MANNEQUIN, 1);
-        }
-        if (effect.enterWithCounter() != null && effect.enterWithCounterCount() > 0) {
-            permanent.enterWithCounters(effect.enterWithCounter(), effect.enterWithCounterCount());
-        }
-        if (effect.enterWithCounters() != null) {
-            for (CounterType counterType : effect.enterWithCounters()) {
-                permanent.enterWithCounters(counterType, 1);
-            }
-        }
-        if (entersWithPlusOneCounters) {
-            permanent.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE,
-                    plusOneCounterCount(gameData, controllerId, effect, entry));
-        }
-    }
-
-    /**
-     * Whether the returning {@code card} enters with {@code effect}'s +1/+1 counters, judged before it enters: it has
-     * the gating card type and subtype (perpetual and all-zone type changes included, so Conspiracy's replaced types
-     * don't count), the exiled cost card has the gating subtype, and the condition is met. A card that misses only
-     * because of what the return itself changes (a subtype or card type granted on the battlefield) gets the
-     * counters after it enters ({@link #applyBattlefieldReturnRiders}).
-     */
-    private boolean entersWithPlusOneCounters(GameData gameData, Card card, UUID cardOwnerId, UUID controllerId,
-                                              ReturnCardFromGraveyardEffect effect, StackEntry entry) {
-        return effect.plusOneCounterCount() != null
-                && (effect.plusOneCountersIfExiledCostCardHasSubtype() == null
-                || exiledCostCardHasSubtype(entry, effect.plusOneCountersIfExiledCostCardHasSubtype()))
-                && (effect.plusOneCountersIfCardType() == null
-                || gameQueryService.cardHasType(card, effect.plusOneCountersIfCardType(), gameData, cardOwnerId))
-                && (effect.plusOneCountersIfSubtype() == null
-                || gameQueryService.cardHasSubtype(card, effect.plusOneCountersIfSubtype(), gameData, cardOwnerId))
-                && plusOneConditionMet(gameData, controllerId, effect, entry);
-    }
-
-    /** {@code effect}'s number of +1/+1 counters, counted for the resolving {@code entry} (its X), if there is one. */
-    private int plusOneCounterCount(GameData gameData, UUID controllerId, ReturnCardFromGraveyardEffect effect,
-                                    StackEntry entry) {
-        return Math.max(0, amountEvaluationService.evaluate(gameData, effect.plusOneCounterCount(), entry != null
-                ? AmountContext.forStackEntry(entry, gameQueryService.findPermanentById(gameData,
-                        entry.getSourcePermanentId()))
-                : new AmountContext(controllerId, null, null, 0, 0)));
-    }
-
-    /** Whether {@code effect}'s {@code plusOneCountersIfCondition}, if any, is met now for {@code controllerId}. */
-    private boolean plusOneConditionMet(GameData gameData, UUID controllerId, ReturnCardFromGraveyardEffect effect,
-                                        StackEntry entry) {
-        return effect.plusOneCountersIfCondition() == null
-                || conditionEvaluationService.isMet(gameData, effect.plusOneCountersIfCondition(),
-                entry == null ? ConditionContext.forCasting(controllerId) : ConditionContext.forStackEntry(entry));
-    }
-
-    /** Whether the card exiled to pay {@code entry}'s additional cost had {@code subtype} (Soul Exchange's Thrull). */
-    private static boolean exiledCostCardHasSubtype(StackEntry entry, CardSubtype subtype) {
-        return subtype != null
-                && entry != null
-                && entry.getExiledCostCardSnapshot() != null
-                && entry.getExiledCostCardSnapshot().getSubtypes() != null
-                && entry.getExiledCostCardSnapshot().getSubtypes().contains(subtype);
-    }
-
-    /**
-     * An Aura that enchants a card in a graveyard (Animate Dead) returned to the battlefield enters
-     * attached to a card of its controller's choice that it could have enchanted as a spell.
-     *
-     * @return {@code true} if {@code auraCard} enchants a graveyard card, so the usual permanent or
-     *         player attachment doesn't apply (the Aura stays in the graveyard when no card qualifies)
-     */
-    private boolean beginGraveyardCardAuraAttachment(GameData gameData, StackEntry entry,
-                                                     ReturnCardFromGraveyardEffect effect, Card auraCard,
-                                                     UUID auraOwnerId, UUID controllerId) {
-        if (!auraAttachmentService.enchantsGraveyardCard(auraCard)) {
-            return false;
-        }
-        UUID auraControllerId = effect.underOwnersControl() && auraOwnerId != null ? auraOwnerId : controllerId;
-        List<Card> candidates = auraAttachmentService.enchantableObjects(gameData, auraCard, auraControllerId)
-                .graveyardCards();
-        if (candidates.isEmpty()) {
-            gameLogService.append(gameData, GameLog.textCardText(entry.getDescription() + " leaves ",
-                    auraCard, " in the graveyard because it cannot legally enchant anything."));
-            return true;
-        }
-        permanentRemovalService.removeCardFromGraveyardById(gameData, auraCard.getId());
-        interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice
-                .builder(auraControllerId, IntStream.range(0, candidates.size()).boxed().toList(),
-                        GraveyardChoiceDestination.ENCHANT_GRAVEYARD_CARD,
-                        "Choose a card in a graveyard for " + auraCard.getName() + " to enchant.")
-                .cardPool(candidates)
-                .mandatory(true)
-                .mayAbilityContext(auraCard, auraControllerId, List.of(), null)
-                .build());
-        return true;
-    }
-
-    /** Puts an Aura onto the battlefield attached to the chosen graveyard card; its enter ability does the rest. */
-    public void putAuraOntoBattlefieldEnchantingGraveyardCard(GameData gameData, UUID controllerId, Card auraCard,
-                                                              Card enchantedCard) {
-        Permanent auraPermanent = new Permanent(auraCard);
-        auraPermanent.setAttachedTo(enchantedCard.getId());
-        auraPermanent.setEnteredFromZone(Zone.GRAVEYARD);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, auraPermanent);
-        gameLogService.append(gameData, GameLog.builder().card(auraCard)
-                .text(" enters the battlefield attached to ").card(enchantedCard)
-                .text(" under " + gameData.playerIdToName.get(controllerId) + "'s control.").build());
-        handleCreatureEtbAndLegendRule(gameData, controllerId, auraPermanent, auraCard);
-    }
-
-    private boolean losesAllAbilitiesBeforeEntering(ReturnCardFromGraveyardEffect effect) {
-        return effect.battlefieldEffectGrants() != null
-                && effect.battlefieldEffectGrants().stream()
-                .anyMatch(LosesAllAbilitiesEffect.class::isInstance);
-    }
-
-    public void resolveReturnAll(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-                                  UUID controllerId, UUID sourceCardId) {
-        if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD
-                && effect.attachmentTarget() != null) {
-            // "Return each Aura card … Only creatures can be enchanted this way": the batch asks what each enchants
-            // among the hosts the return allows (GraveyardReturnRiders.hostRestriction).
-            Map<UUID, List<Card>> aurasByGraveyard = new LinkedHashMap<>();
-            gameData.playerGraveyards.forEach((graveyardOwnerId, graveyard) -> {
-                if (effect.source() != GraveyardSearchScope.ALL_GRAVEYARDS && !graveyardOwnerId.equals(controllerId)) {
-                    return;
-                }
-                List<Card> auras = graveyard.stream().filter(Card::isAura)
-                        .filter(card -> matchesReturnCardFilter(gameData, entry, effect, card, sourceCardId))
-                        .toList();
-                if (!auras.isEmpty()) {
-                    aurasByGraveyard.put(graveyardOwnerId, auras);
-                }
-            });
-            returnToBattlefieldTogether(gameData, effect, controllerId, aurasByGraveyard);
-            return;
-        }
-
-        if (effect.source() == GraveyardSearchScope.ALL_GRAVEYARDS
-                && (effect.fromAnywhereThisTurn() || effect.fromBattlefieldThisTurn())) {
-            resolveTrackedReturnAllFromAllGraveyards(gameData, entry, effect, controllerId, sourceCardId);
-            return;
-        }
-
-        List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
-
-        if (effect.thisTurnOnly() || effect.fromBattlefieldThisTurn() || effect.fromAnywhereThisTurn()
-                || effect.discardedOrCycledThisTurn() || effect.discardedByOpponentThisTurn()) {
-            Set<UUID> trackedIds;
-            String sourceLabel;
-            if (effect.discardedByOpponentThisTurn()) {
-                trackedIds = LibraryHistory.discardedByOpponentCardIdsInGraveyard(gameData.turnHistory(), controllerId);
-                if (!entry.getEventCardIds().isEmpty()) {
-                    // "Return those cards": only the cards discarded in the event that triggered this.
-                    trackedIds = trackedIds.stream().filter(entry.getEventCardIds()::contains)
-                            .collect(java.util.stream.Collectors.toCollection(HashSet::new));
-                }
-                sourceLabel = "because of an opponent's spell or ability";
-            } else if (effect.discardedOrCycledThisTurn()) {
-                trackedIds = LibraryHistory.discardedCardIdsInGraveyard(gameData.turnHistory(), controllerId);
-                sourceLabel = "by cycling or discarding";
-            } else if (effect.fromAnywhereThisTurn()) {
-                trackedIds = ZoneMoveHistory.cardIdsStayedSinceArrival(gameData.turnHistory(), controllerId,
-                        Zone.GRAVEYARD, move -> true);
-                sourceLabel = "from anywhere";
-            } else if (effect.fromBattlefieldThisTurn()) {
-                trackedIds = com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory());
-                sourceLabel = "from the battlefield";
-            } else {
-                trackedIds = com.github.laxika.magicalvibes.model.rules.DepartureHistory.creatureCardIdsPutIntoGraveyardFromBattlefield(
-                        gameData.turnHistory());
-                sourceLabel = "from the battlefield";
-            }
-
-            if (graveyard == null || graveyard.isEmpty() || trackedIds.isEmpty()) {
-                String logEntry = entry.getDescription() + " - no cards were put into your graveyard " + sourceLabel + " this turn.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-                return;
-            }
-
-            List<Card> toReturn = new ArrayList<>();
-            for (Card card : graveyard) {
-                if (!card.isToken()
-                        && trackedIds.contains(card.getId())
-                        && matchesReturnCardFilter(gameData, entry, effect, card, sourceCardId)) {
-                    toReturn.add(card);
-                }
-            }
-
-            if (toReturn.isEmpty()) {
-                String logEntry = entry.getDescription() + " - no cards were put into your graveyard " + sourceLabel + " this turn.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-                return;
-            }
-
-            boolean toBattlefield = effect.destination() == GraveyardChoiceDestination.BATTLEFIELD;
-            String destinationLabel = toBattlefield ? " from graveyard to the battlefield." : " from graveyard to hand.";
-            String playerName = gameData.playerIdToName.get(controllerId);
-            GameLog.Builder builder = GameLog.builder().text(playerName + " returns ");
-            appendCardList(builder, toReturn);
-            builder.text(destinationLabel);
-            gameLogService.append(gameData, builder.build());
-            log.info("Game {} - {} returns {} card(s) from graveyard to {}",
-                    gameData.id, playerName, toReturn.size(), toBattlefield ? "battlefield" : "hand");
-            if (toBattlefield) {
-                returnToBattlefieldTogether(gameData, effect, controllerId, Map.of(controllerId, toReturn));
-                return;
-            }
-            graveyardService.beginGraveyardLeaveBatch(gameData);
-            try {
-                for (Card card : toReturn) {
-                    graveyard.remove(card);
-                    graveyardService.notifyCardsLeftGraveyard(gameData, controllerId, card);
-                    keepOwnAbilityBoundToMovedSource(gameData, entry, card);
-                    permanentRemovalService.addCardToHandFromGraveyard(gameData, controllerId, controllerId, card);
-                }
-            } finally {
-                graveyardService.endGraveyardLeaveBatch(gameData);
-            }
-            return;
-        }
-
-        // CR 400.7: a trigger that returns its own card refers to one stay in the graveyard; once the card has
-        // left and re-entered it is a new object and the return does nothing.
-        if (effect.filter() instanceof com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate
-                && entry != null && entry.getCard() != null && entry.sourceCardGraveyardEntryVersion() >= 0
-                && gameData.graveyardEntryVersion(entry.getSourceObjectCardId())
-                != entry.sourceCardGraveyardEntryVersion()) {
-            return;
-        }
-
-        // Return all matching — collect from either controller's graveyard or all graveyards. A card returning
-        // itself is searched for wherever it landed: its owner's graveyard, which isn't the controller's
-        // when another player controlled the permanent it came from (Eye of Nidhogg on a stolen creature).
-        Map<UUID, List<Card>> graveyardsToSearch = new LinkedHashMap<>();
-        if (effect.source() == GraveyardSearchScope.ALL_GRAVEYARDS
-                || effect.filter() instanceof com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate) {
-            for (Map.Entry<UUID, List<Card>> gyEntry : gameData.playerGraveyards.entrySet()) {
-                if (gyEntry.getValue() != null && !gyEntry.getValue().isEmpty()) {
-                    graveyardsToSearch.put(gyEntry.getKey(), gyEntry.getValue());
-                }
-            }
-        } else {
-            if (graveyard != null && !graveyard.isEmpty()) {
-                graveyardsToSearch.put(controllerId, graveyard);
-            }
-        }
-
-        Map<UUID, List<Card>> cardsByGraveyard = new LinkedHashMap<>();
-        for (Map.Entry<UUID, List<Card>> gyEntry : graveyardsToSearch.entrySet()) {
-            List<Card> matching = new ArrayList<>();
-            for (Card card : gyEntry.getValue()) {
-                if (matchesReturnCardFilter(gameData, entry, effect, card, sourceCardId)) {
-                    matching.add(card);
-                }
-            }
-            if (!matching.isEmpty()) {
-                cardsByGraveyard.put(gyEntry.getKey(), matching);
-            }
-        }
-
-        if (cardsByGraveyard.isEmpty()) {
-            return;
-        }
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        String destName = switch (effect.destination()) {
-            case HAND -> "hand";
-            case TOP_OF_OWNERS_LIBRARY -> "the top of the library";
-            case BOTTOM_OF_OWNERS_LIBRARY -> "the bottom of the library";
-            default -> "the battlefield" + (effect.enterTapped() && effect.enterAttacking() ? " tapped and attacking"
-                    : effect.enterTapped() ? " tapped" : effect.enterAttacking() ? " attacking" : "");
-        };
-        List<Card> returnedCards = cardsByGraveyard.values().stream().flatMap(List::stream).toList();
-        GameLog.Builder builder = GameLog.builder().text(playerName + " puts ");
-        appendCardList(builder, returnedCards);
-        builder.text(" onto " + destName + " from "
-                + (effect.source() == GraveyardSearchScope.ALL_GRAVEYARDS ? "all graveyards" : "graveyard") + ".");
-        gameLogService.append(gameData, builder.build());
-        log.info("Game {} - {} puts {} onto {} from graveyards", gameData.id, playerName,
-                returnedCards.stream().map(Card::getName).reduce((a, b) -> a + ", " + b).orElse(""), destName);
-
-        if (effect.destination() != GraveyardChoiceDestination.HAND
-                && effect.destination() != GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY
-                && effect.destination() != GraveyardChoiceDestination.BOTTOM_OF_OWNERS_LIBRARY) {
-            returnToBattlefieldTogether(gameData, effect, controllerId, cardsByGraveyard);
-            return;
-        }
-
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (Map.Entry<UUID, List<Card>> cardsEntry : cardsByGraveyard.entrySet()) {
-                UUID graveyardOwnerId = cardsEntry.getKey();
-                List<Card> gy = graveyardsToSearch.get(graveyardOwnerId);
-                for (Card card : cardsEntry.getValue()) {
-                    gy.remove(card);
-                    graveyardService.notifyCardsLeftGraveyard(gameData, graveyardOwnerId, card);
-                    keepOwnAbilityBoundToMovedSource(gameData, entry, card);
-                    if (effect.destination() == GraveyardChoiceDestination.HAND) {
-                        permanentRemovalService.addCardToHandFromGraveyard(
-                                gameData, graveyardOwnerId, graveyardOwnerId, card);
-                    } else if (effect.destination() == GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY) {
-                        gameData.playerDecks.get(graveyardOwnerId).addFirst(card);
-                    } else {
-                        gameData.playerDecks.get(graveyardOwnerId).addLast(card);
-                    }
-                }
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
-    }
-
-    private void resolveTrackedReturnAllFromAllGraveyards(
-            GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-            UUID controllerId, UUID sourceCardId) {
-        Map<UUID, Set<UUID>> trackedCardsByGraveyard = effect.fromBattlefieldThisTurn()
-                ? cardIdsPutIntoEachGraveyardFromBattlefield(gameData)
-                : ZoneMoveHistory.cardIdsInGraveyardsSinceArrival(gameData.turnHistory());
-        returnTrackedCardsFromAllGraveyards(gameData, entry, effect, controllerId, sourceCardId,
-                trackedCardsByGraveyard, entry.getDescription() + " - no cards were put into graveyards from anywhere this turn.");
-    }
-
-    /**
-     * Returns the cards a {@link ReturnCardFromGraveyardEffect#cards()} subject named, those still in a graveyard and
-     * matching the effect's filter, all at once ("return each card put into a graveyard this way to the battlefield
-     * under your control"). {@code cardIdsByGraveyard} holds the subject's cards by the player whose graveyard each is
-     * in; nothing is logged when none is left to return.
-     */
-    public void resolveReturnOfCards(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-                                     UUID controllerId, UUID sourceCardId, Map<UUID, Set<UUID>> cardIdsByGraveyard) {
-        Map<UUID, Set<UUID>> mutable = new LinkedHashMap<>();
-        cardIdsByGraveyard.forEach((ownerId, ids) -> mutable.put(ownerId, new LinkedHashSet<>(ids)));
-        returnTrackedCardsFromAllGraveyards(gameData, entry, effect, controllerId, sourceCardId, mutable, null);
-    }
-
-    /**
-     * The cards put into a graveyard from the battlefield this turn ({@link com.github.laxika.magicalvibes.model.rules.DepartureHistory}), for every graveyard: a card
-     * that qualifies is in the graveyard it was put into.
-     */
-    private static Map<UUID, Set<UUID>> cardIdsPutIntoEachGraveyardFromBattlefield(GameData gameData) {
-        Set<UUID> cardIds = com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory());
-        Map<UUID, Set<UUID>> byGraveyard = new LinkedHashMap<>();
-        gameData.playerGraveyards.keySet().forEach(ownerId -> byGraveyard.put(ownerId, cardIds));
-        return byGraveyard;
-    }
-
-    private void returnTrackedCardsFromAllGraveyards(
-            GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-            UUID controllerId, UUID sourceCardId, Map<UUID, Set<UUID>> trackedCardsByGraveyard, String noneLog) {
-        Map<UUID, List<Card>> cardsByGraveyard = new LinkedHashMap<>();
-        for (Map.Entry<UUID, List<Card>> graveyardEntry : gameData.playerGraveyards.entrySet()) {
-            Set<UUID> trackedIds = trackedCardsByGraveyard.get(graveyardEntry.getKey());
-            if (trackedIds == null || trackedIds.isEmpty()) {
-                continue;
-            }
-            List<Card> matchingCards = new ArrayList<>();
-            for (Card card : graveyardEntry.getValue()) {
-                if (!card.isToken()
-                        && trackedIds.contains(card.getId())
-                        && matchesReturnCardFilter(gameData, entry, effect, card, sourceCardId)) {
-                    matchingCards.add(card);
-                }
-            }
-            if (!matchingCards.isEmpty()) {
-                cardsByGraveyard.put(graveyardEntry.getKey(), matchingCards);
-            }
-        }
-
-        if (cardsByGraveyard.isEmpty()) {
-            if (noneLog != null) {
-                gameLogService.append(gameData, GameLog.text(noneLog));
-            }
-            return;
-        }
-
-        boolean toBattlefield = effect.destination() == GraveyardChoiceDestination.BATTLEFIELD;
-        String playerName = gameData.playerIdToName.get(controllerId);
-        GameLog.Builder builder = GameLog.builder().text(playerName + " puts ");
-        appendCardList(builder, cardsByGraveyard.values().stream().flatMap(List::stream).toList());
-        builder.text(" onto " + (toBattlefield ? "the battlefield" : "hand") + " from all graveyards.");
-        gameLogService.append(gameData, builder.build());
-
-        if (toBattlefield) {
-            returnToBattlefieldTogether(gameData, effect, controllerId, cardsByGraveyard);
-            return;
-        }
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (Map.Entry<UUID, List<Card>> cardsEntry : cardsByGraveyard.entrySet()) {
-                UUID graveyardOwnerId = cardsEntry.getKey();
-                List<Card> graveyard = gameData.playerGraveyards.get(graveyardOwnerId);
-                UUID handOwnerId = effect.destination() == GraveyardChoiceDestination.HAND
-                        || effect.underOwnersControl() ? graveyardOwnerId : controllerId;
-                for (Card card : cardsEntry.getValue()) {
-                    graveyard.remove(card);
-                    graveyardService.notifyCardsLeftGraveyard(gameData, graveyardOwnerId, card);
-                    keepOwnAbilityBoundToMovedSource(gameData, entry, card);
-                    permanentRemovalService.addCardToHandFromGraveyard(gameData, graveyardOwnerId, handOwnerId, card);
-                }
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
-    }
-
-    private void collectNextUpkeepExile(ReturnCardFromGraveyardEffect effect, UUID controllerId,
-                                        Permanent returnedPermanent, Map<UUID, List<UUID>> exileAtNextUpkeep) {
-        if (effect.exileAtNextUpkeep() && returnedPermanent != null) {
-            exileAtNextUpkeep.computeIfAbsent(controllerId, ignored -> new ArrayList<>())
-                    .add(returnedPermanent.getId());
-        }
-    }
-
-    /**
-     * "Exile those creatures at the beginning of your next upkeep": the creatures one resolution returned share one
-     * delayed triggered ability for each player they came back under, and another resolution makes another
-     * (CR 603.7a).
-     */
-    private void registerNextUpkeepExile(GameData gameData, StackEntry entry,
-                                         Map<UUID, List<UUID>> exileAtNextUpkeep) {
-        exileAtNextUpkeep.forEach((controllerId, permanentIds) ->
-                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
-                        controllerId, entry.getCard(),
-                        new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU), new ExileTargetPermanentEffect()),
-                        entry.getSourcePermanentId(), permanentIds.getFirst(), null,
-                        DelayedReferents.permanents(permanentIds))));
-    }
-
-    /**
-     * Puts the cards a return-all found onto the battlefield as one batch ({@link BattlefieldEntryBatchSupport}): every
-     * card's pre-entry choices are asked in turn while all of them are still in their graveyards, then they enter
-     * together, so each one's entry triggers see the others (CR 614.12, 603.6a). Each carries the return's riders
-     * ({@link GraveyardReturnRiders}), which the batch gives it as it enters ({@link #prepareReturnedEntry}) and once it
-     * is on the battlefield ({@link #finishReturnedEntries}). A card returned under its owner's control enters under
-     * that player's; any other under {@code controllerId}'s. A card that can't enter stays in its graveyard.
-     */
-    private void returnToBattlefieldTogether(GameData gameData, ReturnCardFromGraveyardEffect effect,
-                                             UUID controllerId, Map<UUID, List<Card>> cardsByGraveyard) {
-        GraveyardReturnRiders riders = GraveyardReturnRiders.of(effect);
-        PutCardsOntoBattlefieldEffect.EnteringAs attacking = effect.enterAttacking()
-                ? enteringAttacking(gameData, effect) : null;
-        List<BattlefieldEntryCard> entering = new ArrayList<>();
-        cardsByGraveyard.forEach((graveyardOwnerId, cards) -> {
-            for (Card card : cards) {
-                UUID recipientId = !effect.underOwnersControl() ? controllerId
-                        : card.getOwnerId() == null ? graveyardOwnerId : card.getOwnerId();
-                entering.add(new BattlefieldEntryCard(recipientId, graveyardOwnerId, card, Zone.GRAVEYARD, null)
-                        .withTapped(effect.enterTapped())
-                        .withEntering(attacking)
-                        .withReturnRiders(riders)
-                        .putBy(controllerId));
-            }
-        });
-        battlefieldEntryBatchSupport.begin(gameData, entering);
-    }
-
-    /**
-     * A card {@code effect} returns attacking: what its controller chooses as it enters, or the player the effect names
-     * ("tapped and attacking that player"), worked out once as it is applied (CR 508.4).
-     */
-    private PutCardsOntoBattlefieldEffect.EnteringAs enteringAttacking(GameData gameData,
-                                                                       ReturnCardFromGraveyardEffect effect) {
-        AttackTargetRestriction restriction = effect.attackRestriction();
-        if (restriction == null) {
-            return PutCardsOntoBattlefieldEffect.EnteringAs.ATTACKING;
-        }
-        return PutCardsOntoBattlefieldEffect.EnteringAs.ATTACKING.withAttackSide(new AttackTargetRestriction.Side(
-                subjectResolutionService.player(gameData, resolvingEntry(gameData), effect, restriction.player()),
-                restriction.planeswalkersTheyControl()));
-    }
-
-    /**
      * Gives the permanent of a card a graveyard return puts onto the battlefield what the return gives it as it enters,
-     * before its own pre-entry choices are asked: the color and creature type it "is" and no abilities when the return
-     * takes them (CR 611.2e), and the counters it returns with ({@link #instructReturnCounters}, CR 614.1c); its granted
-     * indestructible and haste are given here too. The entry batch calls this once for each member that carries
+     * before its own pre-entry choices are asked: the counters it returns with ({@link #instructReturnCounters},
+     * CR 614.1c). The entry batch calls this once for each member that carries
      * {@link BattlefieldEntryCard#returnRiders()}; it returns the riders marked as given. Another return's riders
      * are its handler's ({@link GraveyardReturnRidersHandler}).
      */
     public GraveyardReturnRiders prepareReturnedEntry(GameData gameData, BattlefieldEntryCard entering,
                                                       Permanent permanent) {
-        if (!(entering.returnRiders().effect() instanceof ReturnCardFromGraveyardEffect effect)) {
-            return ridersHandler(entering.returnRiders().effect()).prepareReturnedEntry(gameData, entering, permanent);
-        }
-        UUID controllerId = entering.controllerId();
-        Card card = entering.card();
-        applyPermanentGrants(gameData, controllerId, permanent, effect.grantColor(), effect.grantSubtype(),
-                effect.grantIndestructible());
-        if (losesAllAbilitiesBeforeEntering(effect)) {
-            // It has no abilities as it enters, so its own entry abilities don't apply.
-            gameData.addEffectOnPermanent(card.getName(), null, controllerId,
-                    new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT), permanent.getId(),
-                    Duration.PERMANENT);
-        }
-        if (effect.grantHaste()) {
-            // Shallow Grave's haste lasts only until end of turn.
-            gameData.addEffectOnPermanent(card.getName(), permanent.getId(), controllerId,
-                    new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(),
-                    effect.hasteUntilEndOfTurn() ? Duration.UNTIL_END_OF_TURN : Duration.PERMANENT);
-        }
-        boolean plusOneCounters = entersWithPlusOneCounters(gameData, card, entering.zoneOwnerId(), controllerId,
-                effect, resolvingEntry(gameData));
-        applyGrantsAsEntering(gameData, resolvingEntry(gameData), effect, controllerId, permanent);
-        instructReturnCounters(gameData, permanent, effect, resolvingEntry(gameData), controllerId, plusOneCounters);
-        return entering.returnRiders().preparedWith(plusOneCounters);
+        return ridersHandler(entering.returnRiders().effect()).prepareReturnedEntry(gameData, entering, permanent);
     }
 
     /**
@@ -1390,69 +130,18 @@ public class GraveyardReturnSupport {
 
     /**
      * What a graveyard return does to the cards of its batch once they are on the battlefield (CR 614.12): each
-     * is exiled if it would leave, gets its delayed exile or sacrifice at end step and the riders of {@link #applyBattlefieldReturnRiders}; "exile them at your next
-     * upkeep" is one delayed triggered ability for the members each player got (CR 603.7a). Called by the entry batch
-     * after its members are placed, before their entry abilities. A member that didn't enter still keeps what the
-     * return perpetually gives its card. The members of another return go to its handler ({@link GraveyardReturnRidersHandler}), each return's together.
+     * is exiled if it would leave, gets its delayed exile or sacrifice at end step and the riders of
+     * {@link #applyBattlefieldReturnRiders}. Called by the entry batch
+     * after its members are placed, before their entry abilities. The members of another return go to its handler ({@link GraveyardReturnRidersHandler}), each return's together.
      */
     public void finishReturnedEntries(GameData gameData, List<ReturnedEntry> returned) {
-        Map<CardEffect, List<ReturnedEntry>> handledElsewhere = new LinkedHashMap<>();
-        List<ReturnedEntry> returnedAll = new ArrayList<>();
+        Map<CardEffect, List<ReturnedEntry>> byReturn = new LinkedHashMap<>();
         for (ReturnedEntry returnedEntry : returned) {
-            CardEffect returnEffect = returnedEntry.entering().returnRiders().effect();
-            if (returnEffect instanceof ReturnCardFromGraveyardEffect) {
-                returnedAll.add(returnedEntry);
-            } else {
-                handledElsewhere.computeIfAbsent(returnEffect, ignored -> new ArrayList<>()).add(returnedEntry);
-            }
+            byReturn.computeIfAbsent(returnedEntry.entering().returnRiders().effect(), ignored -> new ArrayList<>())
+                    .add(returnedEntry);
         }
-        handledElsewhere.forEach((returnEffect, entries) ->
+        byReturn.forEach((returnEffect, entries) ->
                 ridersHandler(returnEffect).finishReturnedEntries(gameData, returnEffect, entries));
-        StackEntry entry = resolvingEntry(gameData);
-        Map<UUID, List<UUID>> exileAtNextUpkeep = new LinkedHashMap<>();
-        for (ReturnedEntry returnedEntry : returnedAll) {
-            BattlefieldEntryCard entering = returnedEntry.entering();
-            Permanent permanent = returnedEntry.permanent();
-            ReturnCardFromGraveyardEffect effect = (ReturnCardFromGraveyardEffect) entering.returnRiders().effect();
-            UUID controllerId = permanent == null ? null
-                    : gameQueryService.findPermanentController(gameData, permanent.getId());
-            if (controllerId == null) {
-                applyBattlefieldReturnRiders(gameData, entering.controllerId(), entering.card(), effect, entry,
-                        entering.returnRiders().plusOneCountersInstructed());
-                continue;
-            }
-            keepOwnAbilityBoundToMovedSource(gameData, entry, entering.card());
-            if (effect.exileIfLeavesBattlefield()) {
-                // Unearth's second clause (CR 702.84a): if it would leave the battlefield for any other reason,
-                // exile it instead.
-                permanent.setExileIfLeavesBattlefield(true);
-            }
-            scheduleEndStepRemoval(gameData, effect, controllerId, permanent);
-            applyBattlefieldReturnRiders(gameData, controllerId, entering.card(), effect, entry,
-                    entering.returnRiders().plusOneCountersInstructed());
-            collectNextUpkeepExile(effect, controllerId, permanent, exileAtNextUpkeep);
-        }
-        if (entry != null) {
-            registerNextUpkeepExile(gameData, entry, exileAtNextUpkeep);
-        }
-    }
-
-    /**
-     * "Exile it (sacrifice it) at the beginning of the next end step" or "of your next end step": a delayed triggered
-     * ability of the return (CR 603.7a, 603.7d).
-     */
-    private static void scheduleEndStepRemoval(GameData gameData, ReturnCardFromGraveyardEffect effect,
-                                               UUID controllerId, Permanent permanent) {
-        if (effect.exileAtEndStep() || effect.exileAtYourNextEndStep()) {
-            DelayedPermanentActions.scheduleForResolution(gameData, controllerId, permanent,
-                    new DelayedPermanentAction(permanent.getId(), DelayedPermanentActionKind.EXILE_AT_END_STEP),
-                    effect.exileAtYourNextEndStep() ? ActivePlayer.YOU : ActivePlayer.ANY);
-        }
-        if (effect.sacrificeAtEndStep() || effect.sacrificeAtYourNextEndStep()) {
-            DelayedPermanentActions.scheduleForResolution(gameData, controllerId, permanent,
-                    new DelayedPermanentAction(permanent.getId(), DelayedPermanentActionKind.SACRIFICE_AT_END_STEP),
-                    effect.sacrificeAtYourNextEndStep() ? ActivePlayer.YOU : ActivePlayer.ANY);
-        }
     }
 
     private GraveyardReturnRidersHandler ridersHandler(CardEffect effect) {
@@ -1465,286 +154,6 @@ public class GraveyardReturnSupport {
     /** The spell or ability resolving now, or the one parked on a prompt mid-resolution. */
     static StackEntry resolvingEntry(GameData gameData) {
         return gameData.resolvingEntry != null ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
-    }
-
-    public void resolveReturnAtRandom(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-                                        UUID controllerId, UUID sourceCardId) {
-        List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
-        String filterLabel = CardPredicateUtils.describeFilter(effect.filter());
-
-        // Exile the source card from graveyard before selecting random cards (e.g. Moldgraf Monstrosity)
-        exileSourceFromGraveyardIfRequested(gameData, entry, effect, controllerId, sourceCardId);
-        if (effect.exileSourceFromGraveyard() && graveyard != null && sourceCardId != null) {
-            Card sourceCard = graveyard.stream()
-                    .filter(c -> c.getId().equals(sourceCardId))
-                    .findFirst()
-                    .orElse(null);
-            if (sourceCard != null) {
-                graveyard.remove(sourceCard);
-                graveyardService.notifyCardsExiledFromGraveyard(gameData, controllerId, sourceCard);
-                exileService.exileCard(gameData, controllerId, sourceCard);
-                String playerName = gameData.playerIdToName.get(controllerId);
-                gameLogService.append(gameData, GameLog.textCardText(playerName + " exiles " , sourceCard, " from graveyard."));
-                log.info("Game {} - {} exiles {} from graveyard", gameData.id, playerName, sourceCard.getName());
-            }
-        }
-
-        if (graveyard == null || graveyard.isEmpty()) {
-            String logEntry = entry.getDescription() + " — no " + filterLabel + "s in graveyard.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-            return;
-        }
-
-        if (effect.shuffleGraveyardBeforeRandomSelection()) {
-            gameData.random.shuffle(graveyard);
-        }
-
-        List<Card> matchingCards = new ArrayList<>();
-        for (Card card : graveyard) {
-            if (matchesReturnCardFilter(gameData, entry, effect, card, sourceCardId)) {
-                matchingCards.add(card);
-            }
-        }
-
-        if (matchingCards.isEmpty()) {
-            String logEntry = entry.getDescription() + " — no " + filterLabel + "s in graveyard.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-            return;
-        }
-
-        int requestedCount = effect.randomCountAmount() == null
-                ? effect.randomCount()
-                : amountEvaluationService.evaluate(gameData, effect.randomCountAmount(),
-                        com.github.laxika.magicalvibes.service.effect.AmountContext.forStackEntry(entry, null));
-        int count = Math.min(Math.max(requestedCount, 0), matchingCards.size());
-        List<Card> returnedCards = new ArrayList<>();
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (int i = 0; i < count; i++) {
-                Card randomCard = gameData.random.pick(matchingCards);
-                matchingCards.remove(randomCard);
-                graveyard.remove(randomCard);
-
-                boolean conditionalDestination = effect.battlefieldIfCreatureElseHand()
-                        || effect.battlefieldIfCreatureElseExile();
-                boolean toBattlefield = conditionalDestination
-                        ? randomCard.hasType(CardType.CREATURE)
-                        : effect.destination() != GraveyardChoiceDestination.HAND;
-                if (!toBattlefield && effect.battlefieldIfCreatureElseExile()) {
-                    graveyardService.notifyCardsExiledFromGraveyard(gameData, controllerId, randomCard);
-                } else {
-                    graveyardService.notifyCardLeftGraveyard(gameData, controllerId, randomCard);
-                }
-                if (toBattlefield) {
-                    boolean plusOneCountersAsEntering = entersWithPlusOneCounters(
-                            gameData, randomCard, controllerId, controllerId, effect, null);
-                    Consumer<Permanent> instructCounters = permanent -> {
-                        applyGrantsAsEntering(gameData, null, effect, controllerId, permanent);
-                        instructReturnCounters(gameData, permanent, effect, entry, controllerId, plusOneCountersAsEntering);
-                    };
-                    if (effect.grantHaste() || effect.exileAtEndStep() || effect.exileAtYourNextEndStep()
-                            || effect.sacrificeAtEndStep()) {
-                        putCardOntoBattlefieldWithHasteAndExile(gameData, controllerId, randomCard,
-                                effect.grantHaste(), effect.exileAtEndStep(), effect.sacrificeAtEndStep(),
-                                effect.exileIfLeavesBattlefield(), effect.enterTapped(), effect.enterAttacking(),
-                                effect.exileAtYourNextEndStep(), losesAllAbilitiesBeforeEntering(effect), entry.getCard(),
-                                false, instructCounters);
-                    } else {
-                        putCardOntoBattlefield(gameData, controllerId, randomCard,
-                                effect.grantColor(), effect.grantSubtype(), effect.enterTapped(), effect.enterAttacking(),
-                                null, false, losesAllAbilitiesBeforeEntering(effect), 0, instructCounters);
-                    }
-                    applyBattlefieldReturnRiders(gameData, controllerId, randomCard, effect, null,
-                            plusOneCountersAsEntering);
-                } else if (effect.battlefieldIfCreatureElseExile()) {
-                    exileService.exileCard(gameData, controllerId, randomCard);
-                } else {
-                    permanentRemovalService.addCardToHandFromGraveyard(
-                            gameData, controllerId, controllerId, randomCard);
-                }
-                returnedCards.add(randomCard);
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        String destText = effect.battlefieldIfCreatureElseHand()
-                ? "hand or the battlefield"
-                : effect.battlefieldIfCreatureElseExile()
-                ? "exile or the battlefield"
-                : effect.destination() == GraveyardChoiceDestination.HAND ? "hand" : "the battlefield";
-        GameLog.Builder builder = GameLog.builder().text(playerName + " returns ");
-        appendCardList(builder, returnedCards);
-        builder.text(" at random from graveyard to " + destText + ".");
-        gameLogService.append(gameData, builder.build());
-        log.info("Game {} - {} returns {} at random from graveyard to {}",
-                gameData.id, playerName, returnedCards.stream().map(Card::getName).reduce((a, b) -> a + ", " + b).orElse(""), destText);
-    }
-
-    /**
-     * Returns the topmost matching card of the controller's ordered graveyard (the most recently put
-     * there), with no decision for the controller — Shallow Grave's "the top creature card of your
-     * graveyard". Nothing happens when the graveyard holds no matching card.
-     */
-    public void resolveTopmostFromControllersGraveyard(GameData gameData, StackEntry entry,
-                                                       ReturnCardFromGraveyardEffect effect,
-                                                       UUID controllerId, UUID sourceCardId) {
-        List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
-        if (graveyard != null) {
-            for (int i = graveyard.size() - 1; i >= 0; i--) {
-                Card card = graveyard.get(i);
-                if (matchesReturnCardFilter(gameData, entry, effect, card, sourceCardId)) {
-                    resolvePreTargetedById(gameData, entry, effect, controllerId, sourceCardId, card.getId());
-                    return;
-                }
-            }
-        }
-        gameLogService.append(gameData, GameLog.text(entry.getDescription() + " — no "
-                + CardPredicateUtils.describeFilter(effect.filter()) + "s in graveyard."));
-    }
-
-    public void resolveFromControllersGraveyard(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-                                                 UUID controllerId, UUID sourceCardId) {
-        List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
-        String filterLabel = CardPredicateUtils.describeFilter(effect.filter());
-
-        if (graveyard == null || graveyard.isEmpty()) {
-            String logEntry = entry.getDescription() + " — no " + filterLabel + "s in graveyard.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-            return;
-        }
-
-        List<Integer> matchingIndices = new ArrayList<>();
-        for (int i = 0; i < graveyard.size(); i++) {
-            if (matchesReturnCardFilter(gameData, entry, effect, graveyard.get(i), sourceCardId)) {
-                matchingIndices.add(i);
-            }
-        }
-
-        if (matchingIndices.isEmpty()) {
-            String logEntry = entry.getDescription() + " — no " + filterLabel + "s in graveyard.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-            return;
-        }
-
-        // Greatest-power restriction (e.g. Desecrator Hag): keep only the matching card(s) tied for
-        // the greatest power. A single such card is a forced return; ties let the controller choose.
-        if (effect.greatestPower()) {
-            int maxPower = matchingIndices.stream()
-                    .map(i -> gameQueryService.getEffectiveCardPower(gameData, graveyard.get(i)))
-                    .filter(Objects::nonNull)
-                    .mapToInt(Integer::intValue)
-                    .max()
-                    .orElse(Integer.MIN_VALUE);
-            matchingIndices = matchingIndices.stream()
-                    .filter(i -> {
-                        Integer power = gameQueryService.getEffectiveCardPower(gameData, graveyard.get(i));
-                        return power != null && power == maxPower;
-                    })
-                    .toList();
-        }
-
-        String destText = effect.destination() == GraveyardChoiceDestination.HAND ? "your hand" : "the battlefield";
-        String prompt = "Return a " + filterLabel + " from your graveyard to " + destText + ".";
-
-        PendingInteraction.GraveyardChoice.Builder choice = PendingInteraction.GraveyardChoice
-                .builder(controllerId, matchingIndices, effect.destination(), prompt)
-                .enterTapped(effect.enterTapped())
-                .mandatory(effect.mandatory() || effect.greatestPower())
-                .enterWithCounter(effect.enterWithCounter(), effect.enterWithCounterCount())
-                .enterWithCounters(effect.enterWithCounters())
-                .mandatory(effect.mandatory() || effect.greatestPower())
-                .gainLifeEqualToManaValue(effect.gainLifeEqualToManaValue());
-        if (effect.plusOneCounterCount() != null
-                && effect.plusOneCountersIfSubtype() == null
-                && effect.plusOneCountersIfCardType() == null
-                && effect.plusOneCountersIfCondition() == null) {
-            choice.enterWithCounter(CounterType.PLUS_ONE_PLUS_ONE,
-                    plusOneCounterCount(gameData, controllerId, effect, entry));
-        }
-        if (effect.grantColor() != null) {
-            choice.grantColor(effect.grantColor());
-        }
-        if (effect.grantSubtype() != null) {
-            choice.grantSubtype(effect.grantSubtype());
-        }
-        if (effect.grantSourceHasteIfSubtype() != null) {
-            choice.grantSourceHasteIfSubtype(effect.grantSourceHasteIfSubtype(), entry.getSourcePermanentId());
-        }
-        if (effect.grantOnDeathEffect() != null) {
-            choice.grantOnDeathEffect(effect.grantOnDeathEffect());
-        }
-
-        Permanent attachHost = effect.attachTo() == null ? null
-                : subjectResolutionService.permanent(gameData, entry, effect, effect.attachTo());
-        if (attachHost != null) {
-            choice.attachToSourcePermanentId(attachHost.getId());
-        }
-
-        interactionHandlerRegistry.begin(gameData, choice.build());
-    }
-
-    public void resolveFromAllGraveyards(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-                                          UUID controllerId, UUID sourceCardId) {
-        List<Card> cardPool = new ArrayList<>();
-        // "Those cards" are the cards the resolving spell acted on, else the cards the trigger event was about.
-        Set<UUID> eventCardIds = !effect.eventCardIdsOnly() ? Set.of()
-                : !entry.getEventCardIds().isEmpty() ? new HashSet<>(entry.getEventCardIds())
-                : new HashSet<>(entry.triggeringCardIds());
-
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            if (graveyard == null) continue;
-            for (Card card : graveyard) {
-                if ((!effect.eventCardIdsOnly() || (eventCardIds.contains(card.getId())
-                        && entry.getEventCardGraveyardEntryVersions().getOrDefault(card.getId(),
-                                gameData.graveyardEntryVersion(card.getId()))
-                        == gameData.graveyardEntryVersion(card.getId())))
-                        && matchesReturnCardFilter(gameData, entry, effect, card, sourceCardId)) {
-                    cardPool.add(card);
-                }
-            }
-        }
-
-        String filterLabel = CardPredicateUtils.describeFilter(effect.filter());
-
-        if (cardPool.isEmpty()) {
-            String logEntry = entry.getDescription() + " — no " + filterLabel + "s in any graveyard.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-            return;
-        }
-
-        List<Integer> indices = IntStream.range(0, cardPool.size()).boxed().toList();
-
-        String prompt = switch (effect.destination()) {
-            case HAND -> "Choose a " + filterLabel + " from a graveyard to put into your hand.";
-            case TOP_OF_OWNERS_LIBRARY ->
-                    "Choose a " + filterLabel + " from a graveyard to put on top of its owner's library.";
-            case BOTTOM_OF_OWNERS_LIBRARY ->
-                    "Choose a " + filterLabel + " from a graveyard to put on the bottom of its owner's library.";
-            default -> "Choose a " + filterLabel + " from a graveyard to put onto the battlefield under your control.";
-        };
-
-        PendingInteraction.GraveyardChoice.Builder choice = PendingInteraction.GraveyardChoice
-                .builder(controllerId, indices, effect.destination(), prompt)
-                .returnEffect(effect)
-                .enterTapped(effect.enterTapped())
-                .mandatory(effect.mandatory())
-                .enterWithCounter(effect.enterWithCounter(), effect.enterWithCounterCount())
-                .enterWithCounters(effect.enterWithCounters())
-                .mandatory(effect.mandatory() || effect.greatestPower())
-                .cardPool(cardPool);
-        if (effect.grantColor() != null) {
-            choice.grantColor(effect.grantColor());
-        }
-        if (effect.grantSubtype() != null) {
-            choice.grantSubtype(effect.grantSubtype());
-        }
-        if (effect.grantOnDeathEffect() != null) {
-            choice.grantOnDeathEffect(effect.grantOnDeathEffect());
-        }
-        interactionHandlerRegistry.begin(gameData, choice.build());
     }
 
     public int processTargetedGraveyardCards(GameData gameData, StackEntry entry,
@@ -1839,15 +248,13 @@ public class GraveyardReturnSupport {
 
     public void moveCardToDestination(GameData gameData, UUID playerId, Card card,
                                        GraveyardChoiceDestination destination,
-                                       CardColor grantColor, CardSubtype grantSubtype,
                                        boolean enterTapped) {
         String playerName = gameData.playerIdToName.get(playerId);
         if (destination == GraveyardChoiceDestination.HAND) {
             permanentRemovalService.addCardToHandFromGraveyard(gameData, playerId, playerId, card);
 
             gameLogService.append(gameData, GameLog.textCardText(playerName + " returns " , card, " from graveyard to hand."));
-        } else if (destination == GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY
-                || destination == GraveyardChoiceDestination.TOP_OF_CONTROLLERS_LIBRARY) {
+        } else if (destination == GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY) {
             gameData.playerDecks.get(playerId).addFirst(card);
 
             gameLogService.append(gameData, GameLog.textCardText(playerName + " puts " , card, " on top of their library from a graveyard."));
@@ -1855,7 +262,7 @@ public class GraveyardReturnSupport {
             gameData.playerDecks.get(playerId).addLast(card);
             gameLogService.append(gameData, GameLog.textCardText(playerName + " puts " , card, " on the bottom of their library from a graveyard."));
         } else {
-            putCardOntoBattlefield(gameData, playerId, card, grantColor, grantSubtype, enterTapped);
+            putCardOntoBattlefield(gameData, playerId, card, enterTapped, null, 0, permanent -> { });
         }
     }
 
@@ -1865,24 +272,7 @@ public class GraveyardReturnSupport {
     }
 
     public void putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card) {
-        putCardOntoBattlefield(gameData, controllerId, card, null, null);
-    }
-
-    public void putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                         CardColor grantColor, CardSubtype grantSubtype) {
-        putCardOntoBattlefield(gameData, controllerId, card, grantColor, grantSubtype, false);
-    }
-
-    public void putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                         CardColor grantColor, CardSubtype grantSubtype, boolean enterTapped) {
-        putCardOntoBattlefield(gameData, controllerId, card, grantColor, grantSubtype, enterTapped, false);
-    }
-
-    public void putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                         CardColor grantColor, CardSubtype grantSubtype,
-                                         boolean enterTapped, boolean enterAttacking) {
-        putCardOntoBattlefield(gameData, controllerId, card, grantColor, grantSubtype,
-                enterTapped, enterAttacking, null);
+        putCardOntoBattlefield(gameData, controllerId, card, false, null);
     }
 
     /**
@@ -1890,65 +280,14 @@ public class GraveyardReturnSupport {
      * {@code enterWithCounter} on it as it enters (e.g. Pyrrhic Revival's -1/-1 counter).
      */
     public Permanent putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                         CardColor grantColor, CardSubtype grantSubtype,
-                                         boolean enterTapped, boolean enterAttacking,
-                                         CounterType enterWithCounter) {
-        return putCardOntoBattlefield(gameData, controllerId, card, grantColor, grantSubtype,
-                enterTapped, enterAttacking, enterWithCounter,
-                enterWithCounter == null ? 0 : 1, false, false);
-    }
-
-    /**
-     * Puts a card from a graveyard onto the battlefield with the durable grants required by a
-     * targeted reanimation effect.
-     */
-    public Permanent putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                         CardColor grantColor, CardSubtype grantSubtype,
-                                         boolean enterTapped, boolean enterAttacking,
-                                         CounterType enterWithCounter, boolean grantIndestructible) {
-        return putCardOntoBattlefield(gameData, controllerId, card, grantColor, grantSubtype,
-                enterTapped, enterAttacking, enterWithCounter, grantIndestructible, false);
-    }
-
-    public Permanent putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                         CardColor grantColor, CardSubtype grantSubtype,
-                                         boolean enterTapped, boolean enterAttacking,
-                                         CounterType enterWithCounter, boolean grantIndestructible,
-                                         boolean losesAllAbilities) {
-        return putCardOntoBattlefield(gameData, controllerId, card, grantColor, grantSubtype,
-                enterTapped, enterAttacking, enterWithCounter, grantIndestructible,
-                losesAllAbilities, enterWithCounter == null ? 0 : 1);
-    }
-
-    public Permanent putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                         CardColor grantColor, CardSubtype grantSubtype,
-                                         boolean enterTapped, boolean enterAttacking,
-                                         CounterType enterWithCounter, boolean grantIndestructible,
-                                         boolean losesAllAbilities, int enterWithCounterAmount) {
-        return putCardOntoBattlefield(gameData, controllerId, card, grantColor, grantSubtype,
-                enterTapped, enterAttacking, enterWithCounter, grantIndestructible,
-                losesAllAbilities, enterWithCounterAmount, permanent -> { });
+                                         boolean enterTapped, CounterType enterWithCounter) {
+        return putCardOntoBattlefield(gameData, controllerId, card, enterTapped, enterWithCounter,
+                enterWithCounter == null ? 0 : 1, permanent -> { });
     }
 
     private Permanent putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                         CardColor grantColor, CardSubtype grantSubtype,
-                                         boolean enterTapped, boolean enterAttacking,
-                                         CounterType enterWithCounter, int enterWithCounterCount,
-                                         boolean grantHaste, boolean grantIndestructible) {
-        return putCardOntoBattlefield(gameData, controllerId, card, grantColor, grantSubtype,
-                enterTapped, enterAttacking, enterWithCounter, grantIndestructible, false,
-                enterWithCounterCount, permanent -> {
-                    if (grantHaste) {
-                        gameData.addEffectOnPermanent(card.getName(), null, controllerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(), Duration.UNTIL_END_OF_TURN);
-                    }
-                });
-    }
-
-    private Permanent putCardOntoBattlefield(GameData gameData, UUID controllerId, Card card,
-                                         CardColor grantColor, CardSubtype grantSubtype,
-                                         boolean enterTapped, boolean enterAttacking,
-                                         CounterType enterWithCounter, boolean grantIndestructible,
-                                         boolean losesAllAbilities, int enterWithCounterAmount,
+                                         boolean enterTapped, CounterType enterWithCounter,
+                                         int enterWithCounterAmount,
                                          Consumer<Permanent> beforeEntry) {
         // Grafdigger's Cage etc.: creature cards in graveyards can't enter the battlefield.
         // The card stays in the graveyard it was being returned from (the caller already removed it).
@@ -1965,13 +304,6 @@ public class GraveyardReturnSupport {
 
         Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         Permanent permanent = new Permanent(card);
-        applyPermanentGrants(gameData, controllerId, permanent, grantColor, grantSubtype, grantIndestructible);
-        if (losesAllAbilities) {
-            // It has no abilities as it enters, so its own entry abilities don't apply.
-            gameData.addEffectOnPermanent(card.getName(), null, controllerId,
-                    new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT), permanent.getId(),
-                    Duration.PERMANENT);
-        }
         if (enterWithCounter != null && enterWithCounterAmount > 0) {
             permanent.enterWithCounters(enterWithCounter, enterWithCounterAmount);
         }
@@ -1979,19 +311,12 @@ public class GraveyardReturnSupport {
             permanent.tap();
         }
         permanent.setEnteredFromZone(Zone.GRAVEYARD);
-        if (enterAttacking) {
-            // Its controller chooses what it attacks as it enters (CR 508.4).
-            permanent.enterAttacking(true);
-        }
         beforeEntry.accept(permanent);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes,
                 List.of());
 
         String playerName = gameData.playerIdToName.get(controllerId);
-        String stateText = (enterTapped && enterAttacking) ? " tapped and attacking"
-                : enterTapped ? " tapped"
-                : enterAttacking ? " attacking"
-                : "";
+        String stateText = enterTapped ? " tapped" : "";
         gameLogService.append(gameData, GameLog.textCardText(playerName + " puts ", card,
                 " onto the battlefield" + stateText + " from a graveyard."));
 
@@ -2029,8 +354,7 @@ public class GraveyardReturnSupport {
         }
         UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
         permanentRemovalService.removeCardFromGraveyardById(gameData, card.getId());
-        return putCardOntoBattlefield(gameData, controllerId, card, null, null, enterTapped, false,
-                null, false, false, 0, permanent -> {
+        return putCardOntoBattlefield(gameData, controllerId, card, enterTapped, null, 0, permanent -> {
                     permanent.setEnteredFromGraveyardOwnerId(graveyardOwnerId);
                     if (graveyardOwnerId != null && !controllerId.equals(graveyardOwnerId)) {
                         trackStolenCreature(gameData, permanent.getId(), controllerId, graveyardOwnerId);
@@ -2039,25 +363,10 @@ public class GraveyardReturnSupport {
                 });
     }
 
-    /**
-     * Destroys each targeted permanent and returns each card actually put into a graveyard this way
-     * to the battlefield under the controller's control. Indestructible or regenerated permanents are
-     * not returned.
-     */
-
-    /**
-     * Returns {@code true} if the given card is currently barred from entering the battlefield from
-     * {@code zone} (e.g. a creature card while Grafdigger's Cage is on the battlefield).
-     */
     /** Whether the card can't be put onto the battlefield face up from {@code zone}. */
     public boolean isCardBlockedFromEnteringFromZone(GameData gameData, Card card, Zone zone) {
         return gameQueryService.cantEnterFaceUp(card)
                 || gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, zone);
-    }
-
-    public void applyPermanentGrants(GameData gameData, UUID controllerId, Permanent permanent,
-                                     CardColor grantColor, CardSubtype grantSubtype) {
-        applyPermanentGrants(gameData, controllerId, permanent, grantColor, grantSubtype, false);
     }
 
     /**
@@ -2065,7 +374,7 @@ public class GraveyardReturnSupport {
      * on it with its own timestamp (CR 613.7b) that applies in the layered pass.
      */
     public void applyPermanentGrants(GameData gameData, UUID controllerId, Permanent permanent,
-                                     CardColor grantColor, CardSubtype grantSubtype, boolean grantIndestructible) {
+                                     CardColor grantColor, CardSubtype grantSubtype) {
         String cardName = FaceDownVisibility.ref(gameData, permanent).renderPublic();
         if (grantColor != null) {
             gameData.addEffectOnPermanent(cardName, permanent.getId(), controllerId,
@@ -2075,118 +384,6 @@ public class GraveyardReturnSupport {
             gameData.addEffectOnPermanent(cardName, permanent.getId(), controllerId,
                     new GrantSubtypeEffect(grantSubtype, Subjects.target()), permanent.getId(), Duration.PERMANENT);
         }
-        if (grantIndestructible) {
-            gameData.addEffectOnPermanent(cardName, permanent.getId(), controllerId,
-                    new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.target()), permanent.getId(),
-                    Duration.PERMANENT);
-        }
-    }
-
-    /**
-     * Shallow Grave: haste granted on return lasts only until end of turn, so the indefinite haste grant is ended
-     * and the until-end-of-turn keyword set takes its place.
-     */
-    private static void limitHasteToThisTurn(GameData gameData, ReturnCardFromGraveyardEffect effect,
-                                             Permanent returnedPermanent) {
-        if (returnedPermanent == null || !effect.grantHaste() || !effect.hasteUntilEndOfTurn()) {
-            return;
-        }
-        FloatingContinuousEffect ended = null;
-        for (FloatingContinuousEffect fe : gameData.floatingEffectsOnPermanent(returnedPermanent.getId(),
-                GrantKeywordEffect.class)) {
-            if (((GrantKeywordEffect) fe.effect()).keywords().equals(Set.of(Keyword.HASTE))
-                    && Duration.PERMANENT.equals(fe.duration())) {
-                gameData.endFloatingEffect(fe);
-                ended = fe;
-            }
-        }
-        if (ended != null) {
-            gameData.addEffectOnPermanent(ended.sourceCardName(), ended.sourcePermanentId(), ended.controllerId(),
-                    new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), returnedPermanent.getId(),
-                    Duration.UNTIL_END_OF_TURN);
-        }
-    }
-
-    /**
-     * {@code beforeEntry} prepares the permanent before it is put onto the battlefield, such as instructing it to
-     * enter with a return's counters ({@link Permanent#enterWithCounters}).
-     */
-    private Permanent putCardOntoBattlefieldWithHasteAndExile(GameData gameData, UUID controllerId, Card card,
-                                                              boolean grantHaste, boolean exileAtEndStep,
-                                                              boolean sacrificeAtEndStep,
-                                                              boolean exileIfLeavesBattlefield,
-                                                              boolean enterTapped, boolean enterAttacking,
-                                                              boolean exileAtYourNextEndStep,
-                                                              boolean losesAllAbilities,
-                                                              Card delayedTriggerSource,
-                                                              boolean sacrificeAtYourNextEndStep,
-                                                              Consumer<Permanent> beforeEntry) {
-        // A card is only ever in its owner's graveyard (CR 400.3).
-        UUID graveyardOwnerId = card.getOwnerId() != null ? card.getOwnerId() : controllerId;
-        // Grafdigger's Cage etc.: creature cards in graveyards can't enter the battlefield.
-        if (isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
-            gameData.playerGraveyards.computeIfAbsent(graveyardOwnerId, k -> new ArrayList<>()).add(card);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    gameData.playerIdToName.get(controllerId) + " can't put ", card,
-                    " onto the battlefield from a graveyard; it stays in the graveyard."));
-            log.info("Game {} - {} blocked from entering the battlefield from a graveyard", gameData.id, card.getName());
-            return null;
-        }
-
-        Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
-        Permanent permanent = new Permanent(card);
-        if (losesAllAbilities) {
-            // It has no abilities as it enters, so its own entry abilities don't apply.
-            gameData.addEffectOnPermanent(card.getName(), null, controllerId,
-                    new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT), permanent.getId(),
-                    Duration.PERMANENT);
-        }
-        if (grantHaste) {
-            gameData.addEffectOnPermanent(card.getName(), permanent.getId(), controllerId,
-                    new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(), Duration.PERMANENT);
-        }
-        if (enterTapped) {
-            permanent.tap();
-        }
-        permanent.setEnteredFromZone(Zone.GRAVEYARD);
-        permanent.setEnteredFromGraveyardOwnerId(graveyardOwnerId);
-        if (enterAttacking) {
-            // Its controller chooses what it attacks as it enters (CR 508.4).
-            permanent.enterAttacking(true);
-        }
-        beforeEntry.accept(permanent);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes,
-                List.of());
-        if (enterTapped) {
-            permanent.tap();
-        }
-        if (exileIfLeavesBattlefield) {
-            // Unearth's second clause (CR 702.84a): if it would leave the battlefield for any other
-            // reason, exile it instead. Shallow Grave has only the delayed exile, not this.
-            permanent.setExileIfLeavesBattlefield(true);
-        }
-        if (exileAtEndStep || exileAtYourNextEndStep) {
-            DelayedPermanentActions.schedule(gameData, controllerId,
-                    delayedTriggerSource != null ? delayedTriggerSource : permanent.getCard(),
-                    delayedTriggerSource != null ? null : permanent.getId(),
-                    new DelayedPermanentAction(permanent.getId(), DelayedPermanentActionKind.EXILE_AT_END_STEP),
-                    exileAtYourNextEndStep ? ActivePlayer.YOU : ActivePlayer.ANY);
-        }
-        if (sacrificeAtEndStep || sacrificeAtYourNextEndStep) {
-            DelayedPermanentActions.schedule(gameData, controllerId,
-                    delayedTriggerSource != null ? delayedTriggerSource : permanent.getCard(),
-                    delayedTriggerSource != null ? null : permanent.getId(),
-                    new DelayedPermanentAction(permanent.getId(), DelayedPermanentActionKind.SACRIFICE_AT_END_STEP),
-                    sacrificeAtYourNextEndStep ? ActivePlayer.YOU : ActivePlayer.ANY);
-        }
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        String hasteText = grantHaste ? " with haste" : "";
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " returns ", card,
-                " to the battlefield" + hasteText + "."));
-
-        handleCreatureEtbAndLegendRule(gameData, controllerId, permanent, card);
-        return permanent;
     }
 
     public boolean exileCardFromAnyGraveyard(GameData gameData, UUID cardId, Card card) {
@@ -2222,39 +419,6 @@ public class GraveyardReturnSupport {
         }
     }
 
-    public void applyLifeGainEqualToManaValue(GameData gameData, UUID controllerId, Card card) {
-        int manaValue = gameData.manaValueOf(card);
-        if (manaValue > 0) {
-            lifeSupport.applyGainLife(gameData, controllerId, manaValue);
-        }
-    }
-
-    public void applyLifeGainEqualToReturnedToughness(GameData gameData, UUID controllerId,
-                                                       Permanent returnedPermanent) {
-        int toughness = gameQueryService.getEffectiveToughness(gameData, returnedPermanent);
-        if (toughness > 0) {
-            lifeSupport.applyGainLife(gameData, controllerId, toughness);
-        }
-    }
-
-    /**
-     * Reanimate's rider: the spell's controller loses life equal to the returned card's mana value, after the
-     * return (CR 608.2c). On a resolving entry the loss is a step of its own, so a Lich's Duel Mastery sacrifice
-     * replacing it asks its CR 616.1 questions without returning the card again.
-     */
-    public void applyLifeLossEqualToManaValue(GameData gameData, StackEntry entry, UUID controllerId, Card card) {
-        int manaValue = gameData.manaValueOf(card);
-        if (manaValue <= 0) {
-            return;
-        }
-        if (entry.getResolvingEffectIndex() >= 0) {
-            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1,
-                    List.of(new PlayersLoseLifeEffect(Map.of(controllerId, manaValue))));
-        } else {
-            lifeSupport.applyLifeLoss(gameData, controllerId, manaValue, entry.getCard().getName());
-        }
-    }
-
     /**
      * Records {@code originalOwnerId} as the owner of a permanent that enters under another player's control (stolen
      * from an opponent's graveyard). Before it enters only the owner is noted; the placement then keeps it with the
@@ -2271,10 +435,6 @@ public class GraveyardReturnSupport {
     }
 
     public record StolenCreatureResult(Permanent permanent, Card card, UUID originalOwnerId) {}
-
-    public StolenCreatureResult stealFromOpponentGraveyard(GameData gameData, StackEntry entry, UUID controllerId) {
-        return stealFromGraveyard(gameData, entry, controllerId, true);
-    }
 
     /**
      * Takes the entry's targeted card out of a graveyard for {@code controllerId} to put onto the
@@ -2306,50 +466,6 @@ public class GraveyardReturnSupport {
         permanent.setEnteredFromGraveyardOwnerId(graveyardOwnerId);
         return new StolenCreatureResult(permanent, targetCard, graveyardOwnerId);
     }
-
-    /**
-     * Resolves a {@link PutCardFromOpponentGraveyardOntoBattlefieldEffect} by stealing a targeted
-     * creature from an opponent's graveyard and putting it onto the battlefield under the controller's
-     * control. Optionally enters tapped. If the stack entry has a positive X value, the opponent
-     * also mills that many cards. Fizzles if the target is no longer in an opponent's graveyard.
-     *
-     * @param gameData the current game state
-     * @param entry    the stack entry being resolved (X value determines mill count)
-     * @param effect   the steal-from-opponent effect configuration
-     */
-
-    /**
-     * Resolves an {@link ExileGraveyardCardWithConditionalBonusEffect} by exiling the targeted card
-     * from a graveyard, then conditionally gaining life (if the exiled card is a creature) or
-     * boosting the source permanent (if the exiled card is a noncreature).
-     *
-     * @param gameData the current game state
-     * @param entry    the stack entry being resolved
-     * @param effect   the effect configuration (life gain amount, power/toughness boost amounts)
-     */
-
-    /**
-     * Resolves an {@link ExileCardsEffect} by exiling all cards in the target
-     * player's graveyard. Does nothing beyond logging if the graveyard is already empty.
-     *
-     * @param gameData the current game state
-     * @param entry    the stack entry being resolved (target player ID is in targetId)
-     */
-
-    /**
-     * Resolves an {@link ExileCardsEffect} by exiling all cards from every
-     * opponent's graveyard. Does not affect the controller's graveyard.
-     */
-
-    /**
-     * Resolves an {@link ExileCardsEffect} by forcing the affected
-     * player to exile cards from their own graveyard.
-     * <ul>
-     *   <li>0 cards in graveyard: nothing happens</li>
-     *   <li>1 to count cards: all are auto-exiled</li>
-     *   <li>More than count cards: the player chooses which to exile</li>
-     * </ul>
-     */
 
     /**
      * Sets up a graveyard choice interaction for the player to choose a card to exile.
@@ -2411,19 +527,6 @@ public class GraveyardReturnSupport {
                 .mandatory(true)
                 .build());
     }
-
-    /**
-     * Registers a delayed trigger that will return the specified card from its owner's graveyard
-     * to their hand at the beginning of the next end step. The card must still be in the graveyard
-     * when the end step arrives for the return to happen.
-     *
-     * <p>Used by Tiana, Ship's Caretaker.
-     */
-
-    /**
-     * Registers a delayed trigger that will return the source card from its owner's graveyard
-     * to the battlefield transformed at the beginning of the next end step.
-     */
 
     /**
      * Step 1: the separator has assigned cards to Pile 1. Unselected cards form Pile 2.
@@ -2541,9 +644,6 @@ public class GraveyardReturnSupport {
 
         List<Card> allCards = new ArrayList<>(state.cards());
         Map<UUID, UUID> cardOwners = new HashMap<>(state.cardOwners());
-
-
-
 
         UUID chooserId = state.controllerChoosesPile() ? controllerId : state.targetPlayerId();
         String chooserName = gameData.playerIdToName.get(chooserId);
@@ -2845,50 +945,4 @@ public class GraveyardReturnSupport {
         appendCardList(builder, pileCards);
     }
 
-    /**
-     * A graveyard-activated ability that moves its own source out of the graveyard keeps referring to
-     * that card: later effects of the same ability must not treat the exit it caused as the card
-     * becoming a different object.
-     */
-    private static void keepOwnAbilityBoundToMovedSource(GameData gameData, StackEntry entry, Card movedCard) {
-        if (entry == null || entry.getCard() == null || !entry.getSourceObjectCardId().equals(movedCard.getId())
-                || entry.sourceCardGraveyardEntryVersion() < 0) {
-            return;
-        }
-        long movedVersion = gameData.graveyardEntryVersion(movedCard.getId());
-        if (movedCard.getId().equals(entry.getTriggeringCardId())
-                && entry.getTriggeringCardGraveyardEntryVersion() >= 0) {
-            entry.setTriggeringCardGraveyardEntryVersion(movedVersion);
-        }
-        entry.setSourceGraveyardEntryVersion(movedVersion);
-    }
-
-    /**
-     * Captures the targeted graveyard card's power and toughness before it moves, so a following
-     * effect reads the values it had as it last existed in the graveyard (CR 608.2h) rather than
-     * those it has in its new zone (a characteristic-defining value such as Maro's counts the hand).
-     */
-    public void recordTargetPowerToughnessBeforeReturn(GameData gameData, StackEntry entry, CardEffect effect) {
-        List<UUID> candidates = new java.util.ArrayList<>();
-        List<UUID> bound = entry.targetsForBoundEffectGroup(effect);
-        if (bound != null) {
-            candidates.addAll(bound);
-        }
-        if (entry.getTargetCardIds() != null) {
-            candidates.addAll(entry.getTargetCardIds());
-        }
-        if (entry.getTargetId() != null) {
-            candidates.add(entry.getTargetId());
-        }
-        for (UUID candidateId : candidates) {
-            Card card = gameQueryService.findCardInGraveyardById(gameData, candidateId);
-            if (card != null) {
-                entry.setReturnedGraveyardCardId(candidateId);
-                entry.setReturnedGraveyardCardPowerAtLastKnown(gameQueryService.getEffectiveCardPower(gameData, card));
-                entry.setReturnedGraveyardCardToughnessAtLastKnown(
-                        gameQueryService.getEffectiveCardToughness(gameData, card));
-                return;
-            }
-        }
-    }
 }

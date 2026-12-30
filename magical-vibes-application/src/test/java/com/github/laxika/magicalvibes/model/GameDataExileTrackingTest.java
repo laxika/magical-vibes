@@ -181,7 +181,7 @@ class GameDataExileTrackingTest {
         gd.foretoldCardIds.add(cast.getId());
         ExiledCardEntry entry = gd.findExiledCard(cast.getId());
 
-        gd.takeOutExiledCastCard(entry);
+        gd.takeOutCardBeingCast(entry);
 
         assertThat(gd.getPlayerExiledCards(ownerId)).containsExactly(first, last);
         assertThat(gd.findExiledCard(cast.getId())).isSameAs(entry);
@@ -200,12 +200,12 @@ class GameDataExileTrackingTest {
         ExiledCardEntry entry = gd.findExiledCard(cast.getId());
         int exiledThisTurn = ZoneMoveHistory.countArrivals(gd.turnHistory(), null, Zone.EXILE, move -> true);
 
-        gd.takeOutExiledCastCard(entry);
-        gd.putBackExiledCastCard();
+        gd.takeOutCardBeingCast(entry);
+        gd.putBackCardBeingCast();
 
         assertThat(gd.exiledCards.get(1)).isSameAs(entry);
         assertThat(gd.getPlayerExiledCards(ownerId)).containsExactly(first, cast, last);
-        assertThat(gd.castSourceExiledEntry).isNull();
+        assertThat(gd.cardBeingCast).isNull();
         assertThat(ZoneMoveHistory.countArrivals(gd.turnHistory(), null, Zone.EXILE, move -> true))
                 .isEqualTo(exiledThisTurn);
     }
@@ -216,13 +216,13 @@ class GameDataExileTrackingTest {
         Card cast = card("Cast");
         gd.addToExile(ownerId, cast);
         gd.foretoldCardIds.add(cast.getId());
-        gd.takeOutExiledCastCard(gd.findExiledCard(cast.getId()));
+        gd.takeOutCardBeingCast(gd.findExiledCard(cast.getId()));
 
         assertThat(gd.removeFromExile(cast.getId())).isTrue();
 
         assertThat(gd.findExiledCard(cast.getId())).isNull();
         assertThat(gd.foretoldCardIds).doesNotContain(cast.getId());
-        gd.putBackExiledCastCard();
+        gd.putBackCardBeingCast();
         assertThat(gd.getPlayerExiledCards(ownerId)).isEmpty();
     }
 }

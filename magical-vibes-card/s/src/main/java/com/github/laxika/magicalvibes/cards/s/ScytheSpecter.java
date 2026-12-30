@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate.Stat;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -7,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.GreatestDiscardedCardManaValu
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasGreatestAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "CMD", collectorNumber = "97")
@@ -22,6 +23,6 @@ public class ScytheSpecter extends Card {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 new DiscardEffect(1, Subjects.eachOpponent()),
                 new LoseLifeEffect(new GreatestDiscardedCardManaValue(), Subjects.playersThisWay(StepKind.DISCARD,
-                        new CardHasGreatestManaValueAmongCardsPredicate(Subjects.cardsThisWay(StepKind.DISCARD)))));
+                        new CardHasGreatestAmongCardsPredicate(Stat.MANA_VALUE, Subjects.cardsThisWay(StepKind.DISCARD)))));
     }
 }

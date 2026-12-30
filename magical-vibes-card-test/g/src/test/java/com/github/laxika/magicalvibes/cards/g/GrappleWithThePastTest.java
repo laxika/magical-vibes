@@ -43,7 +43,7 @@ class GrappleWithThePastTest extends BaseCardTest {
         // CR 608.2n: the spell is put into its owner's graveyard only as the final part of its
         // resolution, so while the "you may return" choice is open only the 3 milled cards are there.
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     @Test
@@ -53,11 +53,10 @@ class GrappleWithThePastTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(wolf, new Forest(), new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         // The creature is at graveyard index 0.
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Young Wolf");
     }
@@ -69,8 +68,7 @@ class GrappleWithThePastTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land, new YoungWolf(), new YoungWolf()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Forest");
     }
@@ -82,7 +80,7 @@ class GrappleWithThePastTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land, new Forest(), new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4); // 3 milled + Grapple
@@ -96,12 +94,11 @@ class GrappleWithThePastTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AimHigh(), new AimHigh(), new AimHigh()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
         // AimHigh is first in graveyard but illegal; choosing it must fail
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid card index");
+                .hasMessageContaining("Invalid card");
     }
 
     @Test
@@ -113,8 +110,7 @@ class GrappleWithThePastTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AimHigh(), new AimHigh(), new AimHigh(), new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(wolf);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
@@ -131,8 +127,7 @@ class GrappleWithThePastTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -149,8 +144,7 @@ class GrappleWithThePastTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
         harness.assertInGraveyard(player1, "Grapple with the Past");
@@ -166,9 +160,6 @@ class GrappleWithThePastTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AimHigh(), new AimHigh(), new AimHigh()));
 
         castAndResolveToMay();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, true);
-        }
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);

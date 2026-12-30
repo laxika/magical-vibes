@@ -33,9 +33,9 @@ class AbsoluteLawTest extends BaseCardTest {
         Permanent ownMerfolk = harness.addToBattlefieldAndReturn(player1, new CoralMerfolk());
         Permanent opponentGoblin = harness.addToBattlefieldAndReturn(player2, new GoblinRaider());
 
-        assertThat(gqs.hasProtectionFrom(gd, ownMerfolk, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opponentGoblin, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, ownMerfolk, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownMerfolk, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opponentGoblin, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownMerfolk, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -44,7 +44,7 @@ class AbsoluteLawTest extends BaseCardTest {
         Permanent law = harness.addToBattlefieldAndReturn(player1, new AbsoluteLaw());
         Permanent merfolk = harness.addToBattlefieldAndReturn(player1, new CoralMerfolk());
 
-        assertThat(gqs.hasProtectionFrom(gd, merfolk, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, merfolk, CardColor.RED)).isTrue();
 
         harness.setHand(player2, List.of(new Disenchant()));
         harness.addMana(player2, ManaColor.WHITE, 1);
@@ -52,7 +52,7 @@ class AbsoluteLawTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, law.getId());
 
         harness.assertInGraveyard(player1, "Absolute Law");
-        assertThat(gqs.hasProtectionFrom(gd, merfolk, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, merfolk, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -97,7 +97,7 @@ class AbsoluteLawTest extends BaseCardTest {
         Permanent law = harness.addToBattlefieldAndReturn(player1, new AbsoluteLaw());
 
         assertThat(gqs.isCreature(gd, law)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, law, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, law, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -137,8 +137,8 @@ class AbsoluteLawTest extends BaseCardTest {
         Permanent law = harness.addToBattlefieldAndReturn(player1, new AbsoluteLaw());
         Permanent opponentLaw = harness.addToBattlefieldAndReturn(player2, new AbsoluteLaw());
 
-        assertThat(gqs.hasProtectionFrom(gd, law, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, opponentLaw, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, law, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opponentLaw, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -149,7 +149,7 @@ class AbsoluteLawTest extends BaseCardTest {
 
         Permanent merfolk = harness.enterBattlefieldAndReturn(player2, new CoralMerfolk());
 
-        assertThat(gqs.hasProtectionFrom(gd, merfolk, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, merfolk, CardColor.RED)).isTrue();
     }
 
     @Test

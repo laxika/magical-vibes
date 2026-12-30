@@ -28,8 +28,8 @@ class BloodKnightTest extends BaseCardTest {
     void hasProtectionFromWhite() {
         Permanent knight = addCreatureReady(player1, new BloodKnight());
 
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.BLUE)).isFalse();
     }
 
     @Test

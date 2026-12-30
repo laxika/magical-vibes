@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -33,6 +34,11 @@ public record PutCardsIntoHandEffect(CardSubject cards) implements CardEffect {
         if (cards.inHiddenZone() && !cards.lookedAt()) {
             throw new IllegalArgumentException("The step names cards in a public zone or revealed ones: " + cards);
         }
+    }
+
+    /** "Return target [card] from your graveyard to your hand"; {@code filter} is {@code null} for any card. */
+    public static PutCardsIntoHandEffect targetFromYourGraveyard(CardPredicate filter) {
+        return new PutCardsIntoHandEffect(Subjects.targetCard(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
     }
 
     /** "Return all [cards] from your graveyard to your hand": every card of it matching {@code filter}. */

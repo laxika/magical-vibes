@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
 import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardManaValueEqualsStepAmount;
@@ -15,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect.Resource;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
@@ -45,14 +44,10 @@ public class RelentlessDead extends Card {
         addTrigger(Triggers.dies(ObjectRelation.THIS), new MayEffect(SequenceEffect.of(
                         EachPlayerPaysAnyManaEffect.byYou(Resource.X_MANA),
                         new ConditionalEffect(new TargetGraveyardCardManaValueEqualsStepAmount(StepKind.PAY_MANA),
-                                ReturnCardFromGraveyardEffect.builder()
-                                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                        .filter(new CardAllOfPredicate(List.of(
-                                                new CardTypePredicate(CardType.CREATURE),
-                                                new CardSubtypePredicate(CardSubtype.ZOMBIE),
-                                                new CardNotPredicate(new CardIsSelfPredicate()))))
-                                        .targetGraveyard(true)
-                                        .build())),
+                                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                                        new CardTypePredicate(CardType.CREATURE),
+                                        new CardSubtypePredicate(CardSubtype.ZOMBIE),
+                                        new CardNotPredicate(new CardIsSelfPredicate())))))),
                 "Pay {X} to return another target Zombie creature card with mana value X?"));
     }
 }

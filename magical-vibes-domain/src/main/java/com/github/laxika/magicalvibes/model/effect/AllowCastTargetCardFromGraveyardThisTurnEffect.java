@@ -39,7 +39,7 @@ public record AllowCastTargetCardFromGraveyardThisTurnEffect(
 ) implements CardEffect {
 
     public AllowCastTargetCardFromGraveyardThisTurnEffect {
-        if (cards != null && cards.declaresTarget()) {
+        if (cards != null && cards.namesTargets()) {
             throw new IllegalArgumentException("The permission's own spec declares its target: " + cards);
         }
         Objects.requireNonNull(duration, "duration");

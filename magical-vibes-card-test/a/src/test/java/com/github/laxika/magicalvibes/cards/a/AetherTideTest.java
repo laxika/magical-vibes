@@ -71,7 +71,7 @@ class AetherTideTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castSorceryWithDiscards(player1, 0, 1, List.of(targetId), List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("creature cards");
+                .hasMessageContaining("a creature card");
     }
 
     @Test
@@ -180,7 +180,7 @@ class AetherTideTest extends BaseCardTest {
                 harness.getPermanentId(player2, "Raging Goblin"));
         assertThatThrownBy(() -> harness.castSorceryWithDiscards(player1, 0, 2, targets, List.of(1, 1)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Duplicate discard");
+                .hasMessageContaining("Duplicate cards chosen to discard");
     }
 
     @Test

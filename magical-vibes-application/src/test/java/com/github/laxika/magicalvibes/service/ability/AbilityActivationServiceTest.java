@@ -176,10 +176,6 @@ class AbilityActivationServiceTest {
                 .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
-        lenient().when(gameQueryService.removableCounterCount(any(), any(), any())).thenCallRealMethod();
-        lenient().when(gameQueryService.removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
-        lenient().when(gameQueryService.removableCounterTotal(any(), any())).thenCallRealMethod();
-        lenient().when(gameQueryService.hasCountersToRemove(any(), any(), any(), anyInt())).thenCallRealMethod();
         lenient().when(manaAbilityManaSupport.provenanceOf(any(), any(Permanent.class)))
                 .thenReturn(ManaProvenance.NONE);
         player1Id = UUID.randomUUID();
@@ -236,6 +232,11 @@ class AbilityActivationServiceTest {
         lenient().when(gameQueryService.computeStaticBonus(any(), any())).thenReturn(EMPTY_BONUS);
         ActivationSources activationSources = new ActivationSources(gameQueryService);
         org.springframework.test.util.ReflectionTestUtils.setField(service, "activationSources", activationSources);
+        com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs.stub(gameQueryService, predicateEvaluationService);
+        lenient().when(gameQueryService.counterReplacements().removableCounterCount(any(), any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().removableCounterTotal(any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().hasCountersToRemove(any(), any(), any(), anyInt())).thenCallRealMethod();
         // The real legality checks ask the mocked query service about prohibitions.
         activationLegality = new ActivationLegality(gameQueryService, activationUseLedger, activationSources,
                 predicateEvaluationService, conditionEvaluationService, castingCostService);
@@ -250,9 +251,9 @@ class AbilityActivationServiceTest {
         // No Mana Reflection in these tests — every mana production is 1x.
         lenient().when(gameQueryService.manaProductionMultiplier(eq(gameData), any(UUID.class), any(Permanent.class)))
                 .thenReturn(1);
-        lenient().when(castingCostService.getImposedSacrificeRequirementForAbility(
+        lenient().when(castingCostService.imposedSacrificeForAbility(
                         eq(gameData), any()))
-                .thenReturn(CastingCostService.ImposedSacrificeRequirement.none());
+                .thenReturn(java.util.Optional.empty());
         // No Angel of Jubilation — life payments and creature sacrifices are legal ability costs.
         lenient().when(gameQueryService.canPayLifeForCosts(gameData)).thenReturn(true);
         lenient().when(gameQueryService.canPayLifeForCosts(gameData, false)).thenReturn(true);
@@ -1310,7 +1311,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             // No counter-placement replacement (Vorinclex): the +1 cost places exactly one counter.
-            when(gameQueryService.replaceCounters(gameData, perm, CounterType.LOYALTY, 1, player1Id,
+            when(gameQueryService.counterReplacements().replaceCounters(gameData, perm, CounterType.LOYALTY, 1, player1Id,
                     CounterCause.COST)).thenReturn(1);
 
             activate(player1, 0, null, null, null, null);
@@ -1600,7 +1601,7 @@ class AbilityActivationServiceTest {
             Permanent source = invocation.getArgument(2);
             PaidActivation paid = invocation.getArgument(5);
             activationCosts.pay(com.github.laxika.magicalvibes.service.cost.CostContext.activation(gameData, player,
-                            source.getCard(), source.getId()), invocation.getArgument(3), paid.costs(),
+                            source.getCard(), source.getId()).withAbility(invocation.getArgument(3)), paid.costs(),
                     paid.xValue(), paid.costObjects());
             return null;
         }).when(activatedAbilityExecutionService).completeActivation(any(), any(), any(), any(), any(), any());

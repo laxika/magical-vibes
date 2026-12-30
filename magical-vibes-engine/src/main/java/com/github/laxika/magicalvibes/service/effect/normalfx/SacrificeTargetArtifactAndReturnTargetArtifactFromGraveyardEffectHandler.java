@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.service.effect.AsksDeathReplacementsFirst;
+import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
@@ -10,9 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeTargetArtifactAndReturnTargetArtifactFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +36,7 @@ public class SacrificeTargetArtifactAndReturnTargetArtifactFromGraveyardEffectHa
 
     private final GameQueryService gameQueryService;
     private final DepartureService departureService;
-    private final ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler returnHandler;
+    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final GraveyardReturnSupport graveyardReturnSupport;
 
     @Override
@@ -77,10 +77,7 @@ public class SacrificeTargetArtifactAndReturnTargetArtifactFromGraveyardEffectHa
         if (returnBlocked) {
             return;
         }
-        returnHandler.resolveForController(gameData, entry,
-                new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                        new CardTypePredicate(CardType.ARTIFACT),
-                        1, false, false),
-                graveyardOwnerId);
+        battlefieldEntryBatchSupport.begin(gameData, List.of(new BattlefieldEntryCard(
+                graveyardOwnerId, graveyardOwnerId, targetCard, Zone.GRAVEYARD, null).recordingReturn()));
     }
 }

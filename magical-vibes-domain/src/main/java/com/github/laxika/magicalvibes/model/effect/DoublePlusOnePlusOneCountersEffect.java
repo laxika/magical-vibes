@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.effect;
  *
  * <p>A STATIC replacement-effect marker placed on the source permanent itself. Every site that puts
  * +1/+1 counters on a creature routes the count through
- * {@code GameQueryService.replaceCounters}, which counts how many permanents carrying
+ * {@code CounterReplacements.replaceCounters}, which counts how many permanents carrying
  * this marker the affected creature's controller controls and multiplies the count by two for each
  * (so two copies multiply by four, three by eight, and so on). Counting the markers — rather than
  * granting a per-creature flag — lets multiple copies stack correctly without looping.

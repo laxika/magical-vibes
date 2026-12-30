@@ -82,8 +82,8 @@ public class TokenCreationReplacements implements ReplacementCandidateSource<Tok
         return result.withAddedTokens(groups);
     }
 
-    private static int replace(GameData gameData, GameQueryService.TokenCreationReplacement replacement, int count) {
-        return MaroGoneNutsSupport.apply(gameData, (CardEffect) replacement.effect(),
+    private int replace(GameData gameData, GameQueryService.TokenCreationReplacement replacement, int count) {
+        return MaroGoneNutsSupport.apply(gameQueryService, gameData, (CardEffect) replacement.effect(),
                 replacement.effect().replaceTokenCount(count));
     }
 

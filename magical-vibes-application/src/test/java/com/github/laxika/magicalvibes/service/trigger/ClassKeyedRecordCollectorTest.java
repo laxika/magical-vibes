@@ -62,8 +62,9 @@ class ClassKeyedRecordCollectorTest extends BaseCardTest {
     }
 
     private StackEntry opponentSpellTargeting(UUID... targetIds) {
-        StackEntry spell = new StackEntry(StackEntryType.INSTANT_SPELL, new Shock(), player2.getId(), "Shock",
-                List.of(), (UUID) null, List.of(targetIds));
+        StackEntry spell = StackEntry.builder(StackEntryType.INSTANT_SPELL, new Shock(), player2.getId(), "Shock",
+                List.of())
+                .sourcePermanentId((UUID) null).targetIds(List.of(targetIds)).build();
         gd.stack.add(spell);
         return spell;
     }

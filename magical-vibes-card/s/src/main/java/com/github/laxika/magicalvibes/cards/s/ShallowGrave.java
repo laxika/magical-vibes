@@ -3,9 +3,16 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 /**
  * Shallow Grave — {@code {1}{B}} instant.
@@ -21,13 +28,10 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class ShallowGrave extends Card {
 
     public ShallowGrave() {
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .topmost(true)
-                .grantHaste(true)
-                .hasteUntilEndOfTurn(true)
-                .exileAtEndStep(true)
-                .build());
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(
+                Subjects.topMatchingOfGraveyard(Subjects.you(), new CardTypePredicate(CardType.CREATURE))));
+        addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.returnedThisResolution(), Duration.UNTIL_END_OF_TURN));
+        addSpellEffect(RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(Triggers.endStep(ActivePlayer.ANY),
+                                new ExileTargetPermanentEffect(Subjects.triggering())));
     }
 }

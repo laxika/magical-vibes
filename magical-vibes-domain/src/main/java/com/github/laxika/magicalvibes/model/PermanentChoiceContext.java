@@ -181,24 +181,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /**
-     * Attach one selected graveyard Aura to the chosen creature and continue the selection. The
-     * choices already made ({@code placedAuraCardIds} paired by position with
-     * {@code placedCreatureIds}) are kept so every selected Aura enters the battlefield together once
-     * the last creature has been chosen.
-     */
-    record AttachReturnedAuraToCreature(UUID controllerId, UUID auraCardId,
-                                        List<UUID> remainingAuraCardIds,
-                                        List<UUID> placedAuraCardIds,
-                                        List<UUID> placedCreatureIds)
-            implements PermanentChoiceContext {
-        public AttachReturnedAuraToCreature {
-            remainingAuraCardIds = List.copyOf(remainingAuraCardIds);
-            placedAuraCardIds = List.copyOf(placedAuraCardIds);
-            placedCreatureIds = List.copyOf(placedCreatureIds);
-        }
-    }
-
     /** Enchantment Alteration: move the targeted Aura to another permanent of the same type. */
     record AttachTargetAuraToAnotherPermanentOfSameType(UUID auraPermanentId, boolean creaturesOnly)
             implements PermanentChoiceContext {
@@ -296,7 +278,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record SacrificeCreature(UUID sacrificingPlayerId) implements PermanentChoiceContext {}
 
     record LandEquilibriumSacrifice(UUID sacrificingPlayerId, Card enteringCard,
-                                    Zone landPlayZone, int remainingReplacements)
+                                    boolean landPlay, int remainingReplacements)
             implements PermanentChoiceContext {}
 
     /**

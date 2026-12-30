@@ -55,6 +55,11 @@ public class UntapMultiplePermanentsCostHandler implements ChosenPermanentsCostH
     }
 
     @Override
+    public boolean anyController(UntapMultiplePermanentsCost cost) {
+        return cost.opponentControlled();
+    }
+
+    @Override
     public int count(CostContext context, UntapMultiplePermanentsCost cost, int xValue) {
         return cost.count();
     }

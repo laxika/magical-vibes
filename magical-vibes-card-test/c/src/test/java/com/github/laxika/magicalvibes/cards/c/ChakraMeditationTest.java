@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ChakraMeditation.class, AirbendingLesson.class, Forest.class, GrizzlyBears.class,
         HolyDay.class, Shock.class, WaterbendingLesson.class})
@@ -97,8 +96,11 @@ class ChakraMeditationTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ChakraMeditation()));
         addManaForMeditation();
 
-        assertThatThrownBy(() -> harness.castEnchantment(player1, 0, List.of(creature.getId())))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castEnchantment(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
+        harness.assertInGraveyard(player1, "Grizzly Bears");
     }
 
     private void addManaForMeditation() {

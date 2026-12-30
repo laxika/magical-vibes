@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -20,7 +22,7 @@ public class WondrousRevival extends Card {
                 new CardSubtypePredicate(CardSubtype.HERO)
         ));
 
-        addSpellEffect(new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                heroCreature, 3, false, false));
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(
+                Subjects.targetGraveyardCards(heroCreature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3)));
     }
 }

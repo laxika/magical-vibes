@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -52,9 +51,6 @@ class DeathpactAngelTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, indexInGraveyard(player1, "Deathpact Angel"));
-
         harness.assertOnBattlefield(player1, "Deathpact Angel");
         harness.assertNotInGraveyard(player1, "Deathpact Angel");
     }
@@ -93,13 +89,15 @@ class DeathpactAngelTest extends BaseCardTest {
     void returningAnAvailableAngelCannotBeDeclined() {
         killAngel();
         Permanent cleric = readyCleric();
+        DeathpactAngel otherAngel = new DeathpactAngel();
+        harness.setGraveyard(player1, List.of(new DeathpactAngel(), otherAngel));
         payForCleric();
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(cleric), null, null);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, indexInGraveyard(player1, "Deathpact Angel"));
+        harness.handleMultipleCardsChosen(player1, List.of(otherAngel.getId()));
         harness.assertOnBattlefield(player1, "Deathpact Angel");
     }
 
@@ -155,7 +153,6 @@ class DeathpactAngelTest extends BaseCardTest {
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(cleric), null, null);
         harness.setGraveyard(player1, List.of(new DeathpactAngel()));
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, indexInGraveyard(player1, "Deathpact Angel"));
 
         harness.assertOnBattlefield(player1, "Deathpact Angel");
         harness.assertNotInGraveyard(player1, "Deathpact Angel");
@@ -188,7 +185,6 @@ class DeathpactAngelTest extends BaseCardTest {
         payForCleric();
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(cleric), null, null);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(findPermanent(player1, "Deathpact Angel").getCard().getId()).isEqualTo(otherAngel.getId());
         harness.assertNotInGraveyard(player1, "Deathpact Angel");

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.a.AlpineWatchdog;
 import com.github.laxika.magicalvibes.cards.d.Duress;
 import com.github.laxika.magicalvibes.cards.s.Skyscanner;
@@ -105,13 +106,19 @@ class RiseAgainTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot cast without selecting a target even when a creature is available")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void cannotCastWithoutTarget() {
-        harness.setGraveyard(player1, List.of(new AlpineWatchdog()));
+        Card card = new AlpineWatchdog();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new RiseAgain()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of()))
+        harness.castSorcery(player1, 0, List.of());
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

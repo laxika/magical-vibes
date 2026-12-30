@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValueXPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 
 import java.util.List;
 
@@ -40,11 +39,10 @@ public class FinaleOfPromise extends Card {
      * X 10 or more each spell cast this way is copied twice once both are cast.
      */
     private void addCastFromGraveyard(CardPredicate filter) {
-        CastCardEffect cast = CastCardEffect.of(Subjects.targetCard(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+        CastCardEffect cast = CastCardEffect.of(Subjects.upToOneTargetCard(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
                 .withoutPayingItsManaCost()
                 .exilingInsteadOfGraveyard();
         CastCardEffect castAndCopy = cast.copyingEach(2);
-        target(new GraveyardCardPredicateTargetFilter(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1)
-                .addSpellEffect(new ConditionalReplacementEffect(Conditions.xAtLeast(10), cast, castAndCopy));
+        addSpellEffect(new ConditionalReplacementEffect(Conditions.xAtLeast(10), cast, castAndCopy));
     }
 }

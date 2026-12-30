@@ -29,10 +29,10 @@ class ExileCardFromHandCostTest {
     @DisplayName("Only the any-number form reduces the cost, and only an exact count imprints")
     void componentsBelongToTheirForm() {
         assertThatThrownBy(() -> new ExileCardFromHandCost(null, null, 1, false,
-                ExileCardFromHandCost.Form.EXACTLY, 2))
+                ExileCardFromHandCost.Form.EXACTLY, 2, false))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ExileCardFromHandCost(null, null, Integer.MAX_VALUE, true,
-                ExileCardFromHandCost.Form.ANY_NUMBER, 2))
+                ExileCardFromHandCost.Form.ANY_NUMBER, 2, false))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ExileCardFromHandCost.anyNumber(null, -1))
                 .isInstanceOf(IllegalArgumentException.class);

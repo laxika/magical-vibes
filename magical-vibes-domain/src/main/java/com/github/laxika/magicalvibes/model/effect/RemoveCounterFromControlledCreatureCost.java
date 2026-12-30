@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PaidWith;
 
 /**
  * Cost effect that removes counters of the specified type from among creatures you control.
@@ -12,4 +13,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
  * @param counterType type of counter to remove
  */
 public record RemoveCounterFromControlledCreatureCost(int count, CounterType counterType) implements CostEffect {
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
+    }
 }

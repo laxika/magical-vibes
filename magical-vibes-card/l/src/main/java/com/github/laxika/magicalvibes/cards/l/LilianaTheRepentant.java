@@ -6,10 +6,9 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -32,13 +31,9 @@ public class LilianaTheRepentant extends Card {
                 false,
                 "{5}{B}",
                 List.of(
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardAnyOfPredicate(List.of(
-                                        new CardTypePredicate(CardType.CREATURE),
-                                        new CardTypePredicate(CardType.PLANESWALKER))))
-                                .targetGraveyard(true)
-                                .build(),
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAnyOfPredicate(List.of(
+                                new CardTypePredicate(CardType.CREATURE),
+                                new CardTypePredicate(CardType.PLANESWALKER)))),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)),
                 "Exhaust — {5}{B}: Return target creature or planeswalker card from your graveyard to the"
                         + " battlefield. Put a +1/+1 counter on Liliana. Activate only as a sorcery."

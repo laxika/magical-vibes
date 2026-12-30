@@ -54,6 +54,21 @@ public abstract class HandCardCostHandler<C extends HandCardCost> implements Cos
                 || candidates(context, cost, xValue).handCards().size() >= cost.requiredCount(xValue);
     }
 
+    /** A cost of cards with mana value X can be paid with an X one of those cards has. */
+    @Override
+    public boolean canPayWithSomeX(CostContext context, C cost) {
+        return cost.manaValueEqualsX()
+                ? support.handCards(context, cost.predicate()).stream()
+                .mapToInt(card -> context.gameData().manaValueOf(card)).distinct()
+                .anyMatch(x -> canPay(context, cost, x))
+                : canPay(context, cost, 0);
+    }
+
+    @Override
+    public int cardsTaken(C cost, int xValue) {
+        return cost.exactCount() ? cost.requiredCount(xValue) : 0;
+    }
+
     @Override
     public CostObjects candidates(CostContext context, C cost, int xValue) {
         List<Card> cards = eligible(context, cost, xValue);
@@ -64,6 +79,21 @@ public abstract class HandCardCostHandler<C extends HandCardCost> implements Cos
                     .filter(card -> CardNames.oneNameGroup(required, List.of(CardNames.of(card)), names)).toList();
         }
         return CostObjects.handCards(cards);
+    }
+
+    @Override
+    public Optional<CostQuestion> question(CostContext context, C cost, int xValue) {
+        CostObjects candidates = candidates(context, cost, xValue);
+        String use = "to " + cost.payVerb() + (cost.exilesPaidCards() ? " from your hand" : "");
+        int count = cost.requiredCount(xValue);
+        return Optional.of(CostQuestion.exactly(count, candidates, cost.cardPhrase(count), use));
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, C cost, int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain("Must " + cost.payVerb() + " a "
+                + (cost.label() != null ? cost.label() + " " : "") + "card to activate ability"));
     }
 
     @Override
@@ -122,7 +152,8 @@ public abstract class HandCardCostHandler<C extends HandCardCost> implements Cos
     /** "Must discard a land card to cast S." / "Must exile 2 cards." */
     protected static String mustPayMessage(CostContext context, HandCardCost cost, int count) {
         String label = cost.label() != null ? cost.label() + " " : "";
-        String what = count == 1 ? "a " + label + "card" : count + " " + label + "cards";
+        String what = count == 1 && cost.count() == 1 ? cost.cardPhrase()
+                : count == 1 ? "a " + label + "card" : count + " " + label + "cards";
         return "Must " + cost.payVerb() + " " + what + suffix(context);
     }
 

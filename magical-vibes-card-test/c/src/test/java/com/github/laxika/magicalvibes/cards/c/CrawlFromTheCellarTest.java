@@ -104,7 +104,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(zombieId)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("target");
+                .hasMessageContaining("Not enough matching cards in your graveyard");
     }
 
     @Test

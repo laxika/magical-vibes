@@ -35,16 +35,16 @@ class PledgeOfLoyaltyTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, enchanted.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.GREEN)).isFalse();
 
         Permanent pledge = findPermanent(player1, "Pledge of Loyalty");
         assertThat(pledge.isAttached()).isTrue();
         assertThat(pledge.getAttachedTo()).isEqualTo(enchanted.getId());
 
         gd.playerBattlefields.get(player1.getId()).remove(redPermanent);
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -64,9 +64,9 @@ class PledgeOfLoyaltyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveColors(gd, enchanted)).containsExactly(CardColor.BLACK);
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -112,15 +112,15 @@ class PledgeOfLoyaltyTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, enchanted.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.GREEN)).isTrue();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLACK");
 
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.WHITE)).isTrue();
         assertThat(findPermanent(player1, "Pledge of Loyalty").getAttachedTo()).isEqualTo(enchanted.getId());
     }
 

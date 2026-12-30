@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -15,6 +16,11 @@ public record PerpetuallyGrantAnyColorManaToCastEffect(CardSubject cards) implem
 
     public PerpetuallyGrantAnyColorManaToCastEffect {
         Objects.requireNonNull(cards, "cards");
+    }
+
+    @Override
+    public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
+        return CardSubject.graveyardTargetsOf(cards);
     }
 
     @Override

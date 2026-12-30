@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Keyword;
 
+import java.util.Set;
+
 /**
  * Marker for a permanent that can't have or gain a keyword while the granting effect applies.
  *
@@ -11,4 +13,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
  * restriction later disappears.</p>
  */
 public record CantHaveOrGainKeywordEffect(Keyword keyword) implements CardEffect {
+    @Override
+    public Set<Class<? extends CardEffect>> grantedStaticEffectTypes() {
+        return Set.of(CantHaveOrGainKeywordEffect.class);
+    }
 }

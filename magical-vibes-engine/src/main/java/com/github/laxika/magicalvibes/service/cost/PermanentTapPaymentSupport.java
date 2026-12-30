@@ -82,6 +82,19 @@ public class PermanentTapPaymentSupport {
     }
 
     /**
+     * Taps {@code permanents} as one batch to pay harmonize's cost, which has no handler, for {@code context}'s
+     * spell, each logged "[player] taps [permanent][why][card]."
+     */
+    public void tap(CostContext context, List<Permanent> permanents, String why) {
+        tap(context, permanents, new TapStep() {
+            @Override
+            public GameLog.Builder endLogLine(CostContext paid, Permanent tapped, GameLog.Builder line) {
+                return line.text(why).card(paid.source()).text(".");
+            }
+        });
+    }
+
+    /**
      * Whether {@code permanent} could become tapped to pay a cost: untapped, able to become tapped now and allowed to
      * be chosen.
      */

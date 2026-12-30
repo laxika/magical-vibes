@@ -3,14 +3,13 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -30,11 +29,8 @@ public class UndeadButler extends Card {
                         new SourceCardInGraveyard(),
                         SequenceEffect.of(
                                 ExileCardsEffect.cards(Subjects.sourceCard()),
-                                new QueueReflexiveAbilityEffect(ReturnCardFromGraveyardEffect.builder()
-                                        .destination(GraveyardChoiceDestination.HAND)
-                                        .filter(new CardTypePredicate(CardType.CREATURE))
-                                        .targetGraveyard(true)
-                                        .build()))),
+                                new QueueReflexiveAbilityEffect(PutCardsIntoHandEffect.targetFromYourGraveyard(
+                                        new CardTypePredicate(CardType.CREATURE))))),
                 "Exile Undead Butler to return target creature card from your graveyard to your hand?"));
     }
 }

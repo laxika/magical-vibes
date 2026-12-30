@@ -28,9 +28,7 @@ class ExperimentalOverloadTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         Permanent weird = findWeird();
         assertThat(gqs.getEffectivePower(gd, weird)).isEqualTo(2);
@@ -48,10 +46,9 @@ class ExperimentalOverloadTest extends BaseCardTest {
         addMana();
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(1).getId()));
 
         harness.assertInHand(player1, "Frantic Inventory");
         harness.assertInGraveyard(player1, "Opt");
@@ -70,8 +67,7 @@ class ExperimentalOverloadTest extends BaseCardTest {
         addMana();
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(1).getId()));
 
         Permanent weird = findWeird();
         assertThat(gqs.getEffectivePower(gd, weird)).isEqualTo(2);
@@ -90,7 +86,6 @@ class ExperimentalOverloadTest extends BaseCardTest {
         addMana();
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMayAbilityChosen(player1, true);
 
         harness.assertNotOnBattlefield(player1, "Weird");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

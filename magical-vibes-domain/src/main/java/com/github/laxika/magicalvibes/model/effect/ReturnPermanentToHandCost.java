@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
+import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
@@ -114,5 +118,20 @@ public record ReturnPermanentToHandCost(PermanentPredicate filter, @RulesTextLab
     @Override
     public PermanentPredicate consumedPermanentFilter() {
         return filter;
+    }
+
+    /** What this returns, as a sentence names it: "a land you control", "two lands you control". */
+    public String phrase() {
+        if (multiple()) {
+            return (anyNumber ? "any number of" : CountWords.of(count)) + " "
+                    + (description == null ? "permanents you control" : description);
+        }
+        return CountWords.withArticle(description == null ? "permanent you control" : description);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.permanents(CostAction.RETURN_TO_HAND, "Return " + phrase(),
+                anyNumber ? PaidWith.OPEN : count, multiple() ? Takes.ANY : Takes.ONE);
     }
 }

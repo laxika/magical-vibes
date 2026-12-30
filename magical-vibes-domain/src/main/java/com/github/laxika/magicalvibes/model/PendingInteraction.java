@@ -1019,23 +1019,17 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * drives the message's all-graveyards flag). {@code prompt} is the exact begin-time text
      * (also re-sent on reconnect). The remaining components mirror the auxiliary fields of the
      * deleted {@code GraveyardChoiceState}, all pre-seeded by the begin sites and consumed by
-     * the answer handler; {@code enterTapped} is used by resolution-time returns that explicitly
-     * enter tapped. {@code auraHostContext}, set when the choice is what an entering Aura enchants, is what goes on with
+     * the answer handler; {@code auraHostContext}, set when the choice is what an entering Aura enchants, is what goes on with
      * the chosen card, as for a choice among permanents. {@code draw} is the draw a
      * dredge would replace. Build instances via {@link #builder}.
      */
     record GraveyardChoice(UUID playerId, java.util.List<Integer> validIndices,
                            GraveyardChoiceDestination destination, java.util.List<Card> cardPool,
-                           boolean gainLifeEqualToManaValue, UUID attachToSourcePermanentId,
-                           CardColor grantColor, CardSubtype grantSubtype, int exileRemainingCount,
+                           int exileRemainingCount,
                            UUID trackWithSourcePermanentId, Card mayAbilitySourceCard,
                            UUID mayAbilityControllerId, java.util.List<CardEffect> mayAbilityEffects,
                            UUID mayAbilitySourcePermanentId,
-                           CardSubtype grantSourceHasteIfSubtype, UUID grantSourceHasteSourcePermanentId,
-                           boolean enterTapped, CounterType enterWithCounter, int enterWithCounterCount,
-                           Set<CounterType> enterWithCounters,
-                           UUID destinationControllerId, boolean mandatory, String prompt, CardEffect grantOnDeathEffect,
-                           com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect returnEffect,
+                           UUID destinationControllerId, boolean mandatory, String prompt,
                            PermanentChoiceContext auraHostContext, DrawEvent draw)
             implements PendingInteraction {
 
@@ -1066,37 +1060,20 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             private final GraveyardChoiceDestination destination;
             private final String prompt;
             private java.util.List<Card> cardPool;
-            private boolean gainLifeEqualToManaValue;
-            private UUID attachToSourcePermanentId;
-            private CardColor grantColor;
-            private CardSubtype grantSubtype;
             private int exileRemainingCount;
             private UUID trackWithSourcePermanentId;
             private Card mayAbilitySourceCard;
             private UUID mayAbilityControllerId;
             private java.util.List<CardEffect> mayAbilityEffects;
             private UUID mayAbilitySourcePermanentId;
-            private CardSubtype grantSourceHasteIfSubtype;
-            private UUID grantSourceHasteSourcePermanentId;
-            private boolean enterTapped;
-            private CounterType enterWithCounter;
-            private int enterWithCounterCount;
-            private Set<CounterType> enterWithCounters = Set.of();
             private UUID destinationControllerId;
             private boolean mandatory;
-            private CardEffect grantOnDeathEffect;
-            private com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect returnEffect;
             private PermanentChoiceContext auraHostContext;
             private DrawEvent draw;
 
             /** The draw a dredge would replace ({@code DREDGE}). */
             public Builder draw(DrawEvent draw) {
                 this.draw = draw;
-                return this;
-            }
-
-            public Builder returnEffect(com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect effect) {
-                this.returnEffect = effect;
                 return this;
             }
 
@@ -1119,26 +1096,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return this;
             }
 
-            public Builder gainLifeEqualToManaValue(boolean value) {
-                this.gainLifeEqualToManaValue = value;
-                return this;
-            }
-
-            public Builder attachToSourcePermanentId(UUID permanentId) {
-                this.attachToSourcePermanentId = permanentId;
-                return this;
-            }
-
-            public Builder grantColor(CardColor grantColor) {
-                this.grantColor = grantColor;
-                return this;
-            }
-
-            public Builder grantSubtype(CardSubtype grantSubtype) {
-                this.grantSubtype = grantSubtype;
-                return this;
-            }
-
             public Builder exileRemainingCount(int count) {
                 this.exileRemainingCount = count;
                 return this;
@@ -1158,28 +1115,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return this;
             }
 
-            public Builder grantSourceHasteIfSubtype(CardSubtype subtype, UUID sourcePermanentId) {
-                this.grantSourceHasteIfSubtype = subtype;
-                this.grantSourceHasteSourcePermanentId = sourcePermanentId;
-                return this;
-            }
-
-            public Builder enterTapped(boolean enterTapped) {
-                this.enterTapped = enterTapped;
-                return this;
-            }
-
-            public Builder enterWithCounter(CounterType counterType, int count) {
-                this.enterWithCounter = counterType;
-                this.enterWithCounterCount = count;
-                return this;
-            }
-
-            public Builder enterWithCounters(Set<CounterType> counters) {
-                this.enterWithCounters = counters;
-                return this;
-            }
-
             public Builder destinationControllerId(UUID destinationControllerId) {
                 this.destinationControllerId = destinationControllerId;
                 return this;
@@ -1190,19 +1125,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return this;
             }
 
-            public Builder grantOnDeathEffect(CardEffect effect) {
-                this.grantOnDeathEffect = effect;
-                return this;
-            }
-
             public GraveyardChoice build() {
                 return new GraveyardChoice(playerId, validIndices, destination, cardPool,
-                        gainLifeEqualToManaValue, attachToSourcePermanentId, grantColor, grantSubtype,
                         exileRemainingCount, trackWithSourcePermanentId, mayAbilitySourceCard, mayAbilityControllerId,
                         mayAbilityEffects, mayAbilitySourcePermanentId,
-                        grantSourceHasteIfSubtype, grantSourceHasteSourcePermanentId,
-                        enterTapped, enterWithCounter, enterWithCounterCount, enterWithCounters,
-                        destinationControllerId, mandatory, prompt, grantOnDeathEffect, returnEffect,
+                        destinationControllerId, mandatory, prompt,
                         auraHostContext, draw);
             }
         }

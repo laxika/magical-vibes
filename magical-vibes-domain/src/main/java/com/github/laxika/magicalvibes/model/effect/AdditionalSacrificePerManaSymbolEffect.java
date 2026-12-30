@@ -13,6 +13,7 @@ public record AdditionalSacrificePerManaSymbolEffect(
         ManaColor color,
         PermanentPredicate sacrificeFilter,
         String description,
+        String pluralDescription,
         boolean taxesSpells,
         boolean taxesActivatedAbilities
 ) implements AdditionalSacrificePerManaSymbolTaxEffect {

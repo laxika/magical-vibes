@@ -41,13 +41,31 @@ class CardPredicateUtilsTest {
     }
 
     @Test
+    @DisplayName("A basic land card is named by its land type, a named card by its name after its card type")
+    void basicLandTypesAndNames() {
+        assertThat(describeFilter(CardPredicateUtils.basicLand(CardSubtype.FOREST))).isEqualTo("basic Forest card");
+        assertThat(describeFilter(all(CREATURE, new CardNamedPredicate("Squadron Hawk"))))
+                .isEqualTo("creature card named Squadron Hawk");
+    }
+
+    @Test
+    @DisplayName("A subtype alone, a keyword of two words and an Aura are described in their own words")
+    void singleQualitiesInTheirOwnWords() {
+        assertThat(describeFilter(subtype(CardSubtype.ZOMBIE))).isEqualTo("Zombie card");
+        assertThat(describeFilter(new CardKeywordPredicate(Keyword.FIRST_STRIKE))).isEqualTo("card with first strike");
+        assertThat(describeFilter(new CardIsAuraPredicate())).isEqualTo("Aura card");
+        assertThat(describeFilter(new CardAnyOfPredicate(List.of(CREATURE, new CardIsAuraPredicate()))))
+                .isEqualTo("creature or Aura card");
+    }
+
+    @Test
     @DisplayName("What follows the card follows it once, whatever the filter lists first")
     void qualitiesFollowTheCard() {
         assertThat(describeFilter(all(CHEAP, CREATURE, new CardKeywordPredicate(Keyword.FLYING))))
                 .isEqualTo("creature card with mana value 2 or less with flying");
         assertThat(describeFilter(all(new CardColorPredicate(CardColor.RED), CHEAP)))
                 .isEqualTo("red card with mana value 2 or less");
-        assertThat(describeFilter(all(CREATURE, new CardPutIntoGraveyardThisTurnPredicate())))
+        assertThat(describeFilter(all(CREATURE, CardPutIntoGraveyardPredicate.thisTurn())))
                 .isEqualTo("creature card put into a graveyard this turn");
     }
 

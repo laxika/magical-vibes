@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * <p>Searching for a quantity alone finds that many, as many as the library has if fewer (CR 701.23d); a search with
  * a {@code filter} or {@code differentNames} may find none (CR 701.23b), "exactly" finds either none or
  * {@code count}, and "up to" ({@code upTo}) any number from none to {@code count}. A "mana value X or less" filter is a
- * {@code CardManaValueAtMostAmountPredicate} over {@code XValue}, bound as the step resolves.
+ * {@code CardStatAmountPredicate} over {@code XValue}, bound as the step resolves.
  *
  * @param count          how many cards are found (the most, with {@code upTo})
  * @param filter         which cards may be found; {@code null} for any card

@@ -10,7 +10,7 @@ public record PlotExiledCardsEffect(CardSubject cards) implements CardEffect {
 
     public PlotExiledCardsEffect {
         Objects.requireNonNull(cards, "cards");
-        if (cards.declaresTarget()) {
+        if (cards.namesTargets()) {
             throw new IllegalArgumentException("The step names the cards an earlier step moved: " + cards);
         }
     }

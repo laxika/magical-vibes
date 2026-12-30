@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -43,8 +42,7 @@ class RecoverTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         StackEntry entry = gd.stack.getFirst();
         assertThat(entry.getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
-        assertThat(entry.getTargetId()).isEqualTo(target.getId());
-        assertThat(entry.getTargetZone()).isEqualTo(Zone.GRAVEYARD);
+        assertThat(entry.getTargetCardIds()).containsExactly(target.getId());
     }
 
     @Test
@@ -74,7 +72,7 @@ class RecoverTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, nonCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Target card must be a creature");
+                .hasMessageContaining("Not enough matching cards in your graveyard");
     }
 
     @Test

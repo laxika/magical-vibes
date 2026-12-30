@@ -17,7 +17,7 @@ import java.util.Objects;
  *   <li>{@code amount} is read from the creature as the declaration is made ({@code CountersOnSource(PLUS_ONE_PLUS_ONE)}:
  *       "{1} for each +1/+1 counter on it", Myr Prototype, Phyrexian Marauder; a Cleric count for Whipgrass
  *       Entangler's grant). A block cost with no {@code attackerFilter} is paid once for the creature however many
- *       attackers it blocks ({@code GameQueryService.getPerCreatureBlockTax}); with one ("can't block creatures with
+ *       attackers it blocks ({@code CombatTaxes.getPerCreatureBlockTax}); with one ("can't block creatures with
  *       power 3 or greater unless you pay {1}", Hipparion) it is paid for each matching attacker it blocks.</li>
  *   <li>{@code cost} is a {@link TapMultiplePermanentsCost} (attack or block: "unless you tap an untapped creature you
  *       control not declared as an attacking or blocking creature this combat", Hollow Warrior; a creature declared

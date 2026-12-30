@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -31,6 +32,7 @@ public class CopySpellForEachOtherPermanentOrPlayerEffectHandler implements Norm
     private final GameLogService gameLogService;
     private final ValidTargetService validTargetService;
     private final CopySupport copySupport;
+    private final PsychicBattleSupport psychicBattleSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -79,7 +81,10 @@ public class CopySpellForEachOtherPermanentOrPlayerEffectHandler implements Norm
             for (TargetCopy target : targets) {
                 Card copyCard = spellCard == null ? null : copySupport.createCopyCard(spellCard);
                 StackEntry copyEntry;
-                if (!targetEntry.getDamageAssignments().isEmpty()) {
+                if (targetsOneChosenCard(targetEntry)) {
+                    copyEntry = copySupport.createCopyStackEntry(targetEntry, copyCard, copyControllerId, null);
+                    psychicBattleSupport.replaceTarget(gameData, copyEntry, 0, target.id());
+                } else if (!targetEntry.getDamageAssignments().isEmpty()) {
                     copyEntry = copySupport.createCopyStackEntry(targetEntry, copyCard, copyControllerId, target.id(),
                             Map.of(target.id(), totalDamage(targetEntry)), List.of(target.id()));
                 } else if (targetEntry.getTargetIds().size() > 1) {
@@ -109,6 +114,11 @@ public class CopySpellForEachOtherPermanentOrPlayerEffectHandler implements Norm
 
     private List<TargetCopy> legalTargets(GameData gameData, StackEntry targetEntry,
                                           boolean permanentOrPlayerOnly) {
+        if (targetsOneChosenCard(targetEntry)) {
+            return permanentOrPlayerOnly ? new ArrayList<>()
+                    : psychicBattleSupport.collectLegalAlternatives(gameData, targetEntry, 0).stream()
+                    .map(cardId -> new TargetCopy(cardId, Zone.GRAVEYARD)).collect(Collectors.toCollection(ArrayList::new));
+        }
         ValidTargetsResponse validTargets;
         if (isAbility(targetEntry)) {
             Card sourceCard = targetEntry.getCard();
@@ -136,6 +146,11 @@ public class CopySpellForEachOtherPermanentOrPlayerEffectHandler implements Norm
             validTargets.validExiledCardIds().forEach(id -> targets.add(new TargetCopy(id, Zone.EXILE)));
         }
         return targets;
+    }
+
+    /** Whether {@code entry}'s one target is a card in a graveyard chosen for one of its target groups. */
+    private static boolean targetsOneChosenCard(StackEntry entry) {
+        return entry.getTargetId() == null && entry.getTargetIds().isEmpty() && entry.getTargetCardIds().size() == 1;
     }
 
     private boolean isAbility(StackEntry entry) {

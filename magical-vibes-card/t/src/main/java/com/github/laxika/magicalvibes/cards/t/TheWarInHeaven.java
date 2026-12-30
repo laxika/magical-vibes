@@ -4,18 +4,16 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "69")
 public class TheWarInHeaven extends Card {
@@ -26,10 +24,11 @@ public class TheWarInHeaven extends Card {
         addTrigger(Triggers.chapter(2), new MillEffect(3, Subjects.you()));
 
         addTrigger(Triggers.chapter(3),
-                new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                        new CardTypePredicate(CardType.CREATURE), 3, false, false, null, 8,
-                        null, null, CounterType.NECRODERMIS, 1).withEntryAnimation(
-                        new AnimatePermanentsEffect(null, null, List.of(), Set.of(), null,
-                                Set.of(CardType.ARTIFACT), Subjects.target(), Duration.PERMANENT, null), null));
+                new PutCardsOntoBattlefieldEffect(
+                        Subjects.targetGraveyardCards(new CardTypePredicate(CardType.CREATURE),
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3)
+                                .withTotalManaValueAtMost(8))
+                        .withCounters(CounterType.NECRODERMIS, 1)
+                        .enteringWith(new GrantCardTypeEffect(CardType.ARTIFACT, Subjects.target())));
     }
 }

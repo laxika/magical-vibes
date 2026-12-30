@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.model.Card;
@@ -19,7 +25,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RassilonTheWarPresident.class, Island.class, ThinkTwice.class})
+@CardUsed({RassilonTheWarPresident.class, Island.class, ThinkTwice.class, HillGiant.class, Shock.class})
 class RassilonTheWarPresidentTest extends BaseCardTest {
 
     @Test
@@ -69,7 +75,7 @@ class RassilonTheWarPresidentTest extends BaseCardTest {
         gd.addToExile(player1.getId(), exiledSpell);
         gd.grantExilePlayPermission(exiledSpell.getId(), player1.getId(), Duration.PERMANENT);
 
-        assertThat(gqs.hasSpellCastingAbilityGrant(
+        assertThat(gqs.castGrants().hasSpellCastingAbilityGrant(
                 gd, player1.getId(), exiledSpell, Keyword.CONSPIRE, Zone.EXILE)).isTrue();
     }
 
@@ -158,5 +164,29 @@ class RassilonTheWarPresidentTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
         assertThat(ExilePlayPermissions.holders(gd)).containsEntry(spell.getId(), player1.getId());
+    }
+
+    @Test
+    @DisplayName("The conspire of a spell cast from exile can be paid")
+    void conspireOfASpellCastFromExileCanBePaid() {
+        harness.addToBattlefield(player1, new RassilonTheWarPresident());
+        Permanent first = addCreatureReady(player1, new HillGiant());
+        Permanent second = addCreatureReady(player1, new HillGiant());
+        Card shock = new Shock();
+        gd.addToExile(player1.getId(), shock);
+        gd.grantExilePlayPermission(shock.getId(), player1.getId(), Duration.PERMANENT);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(shock.getId()).targetId(player2.getId())
+                .costPayments(List.of(CostPayment.permanents(CostKey.of(CostKey.Group.CONSPIRE, 0),
+                        List.of(first.getId(), second.getId())))).build());
+
+        assertThat(first.isTapped()).isTrue();
+        assertThat(second.isTapped()).isTrue();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.assertLife(player2, 16);
     }
 }

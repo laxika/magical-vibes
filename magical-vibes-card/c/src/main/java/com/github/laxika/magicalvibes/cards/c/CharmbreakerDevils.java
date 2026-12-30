@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -24,14 +25,12 @@ public class CharmbreakerDevils extends Card {
     public CharmbreakerDevils() {
         // At the beginning of your upkeep, return an instant or sorcery card at random
         // from your graveyard to your hand.
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardAnyOfPredicate(List.of(
-                        new CardTypePredicate(CardType.INSTANT),
-                        new CardTypePredicate(CardType.SORCERY)
-                )))
-                .returnAtRandom(true)
-                .build());
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU), PutCardsIntoHandEffect.chosenFromYourGraveyard(
+                ChooseCardEffect.atRandom(
+                        Subjects.cardsInYourGraveyard(new CardAnyOfPredicate(List.of(
+                                new CardTypePredicate(CardType.INSTANT),
+                                new CardTypePredicate(CardType.SORCERY)))),
+                        "instant or sorcery cards in your graveyard")));
 
         // Whenever you cast an instant or sorcery spell, Charmbreaker Devils gets +4/+0
         // until end of turn.

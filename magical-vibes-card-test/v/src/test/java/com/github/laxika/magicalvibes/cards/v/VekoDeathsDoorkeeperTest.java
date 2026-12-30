@@ -133,7 +133,7 @@ class VekoDeathsDoorkeeperTest extends BaseCardTest {
 
         assertThat(gqs.getCardSubtypes(target, gd, player1.getId())).containsExactly(CardSubtype.BEAR);
         assertThat(gqs.getEffectiveCardPower(gd, target)).isEqualTo(2);
-        assertThat(gqs.handAlternativeCosts(gd, player1.getId(), target, null)).isEmpty();
+        assertThat(gqs.castGrants().handAlternativeCosts(gd, player1.getId(), target, null)).isEmpty();
     }
 
     @Test
@@ -173,7 +173,7 @@ class VekoDeathsDoorkeeperTest extends BaseCardTest {
     void returnedCardThatGainedBlitzOffersBothCosts() {
         Card bears = returnBearsThatGainBlitz();
 
-        assertThat(gqs.handAlternativeCosts(gd, player1.getId(), bears, null))
+        assertThat(gqs.castGrants().handAlternativeCosts(gd, player1.getId(), bears, null))
                 .extracting(HandAlternativeCost::label)
                 .containsExactly("Alternative cost", "Blitz");
     }
@@ -243,7 +243,7 @@ class VekoDeathsDoorkeeperTest extends BaseCardTest {
     }
 
     private String costId(Card card, String label) {
-        return gqs.handAlternativeCosts(gd, player1.getId(), card, null).stream()
+        return gqs.castGrants().handAlternativeCosts(gd, player1.getId(), card, null).stream()
                 .filter(cost -> cost.label().equals(label))
                 .map(HandAlternativeCost::id)
                 .findFirst().orElseThrow();

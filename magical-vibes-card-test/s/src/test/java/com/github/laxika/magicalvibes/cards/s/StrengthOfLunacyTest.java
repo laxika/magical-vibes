@@ -31,8 +31,8 @@ class StrengthOfLunacyTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, faithful)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, faithful)).isEqualTo(5);
-        assertThat(gqs.hasProtectionFrom(gd, faithful, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, faithful, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, faithful, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, faithful, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -46,7 +46,7 @@ class StrengthOfLunacyTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, faithful)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, faithful)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFrom(gd, faithful, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, faithful, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -143,10 +143,10 @@ class StrengthOfLunacyTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(5);
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
         assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFrom(gd, other, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, other, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -164,7 +164,7 @@ class StrengthOfLunacyTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(6);
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
     }
 
     @Test

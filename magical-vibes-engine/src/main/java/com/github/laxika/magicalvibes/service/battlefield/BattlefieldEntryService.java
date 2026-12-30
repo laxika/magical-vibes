@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.LandPlay;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
@@ -91,13 +92,14 @@ public class BattlefieldEntryService {
         return null;
     }
 
-    public void putLandOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
-                                       Zone landPlayZone) {
-        permanent.setEnteredFromZone(landPlayZone);
+    /** Puts the land {@code permanent}, played as {@code play} says, onto the battlefield (CR 305.1). */
+    public void putLandOntoBattlefield(GameData gameData, Permanent permanent, LandPlay play) {
+        UUID controllerId = play.playerId();
+        permanent.setEnteredFromZone(play.zone());
         permanent.setPlayedAsLand(true);
         placementService.place(gameData, new BattlefieldEntryRequest(controllerId, permanent,
                 placementService.snapshotEnterTappedTypes(gameData), List.of(), 0, false, List.of(),
-                0, null, landPlayZone, null));
+                0, null, play, null));
         if (!gameData.interaction.isAwaitingInput() && !permanent.isFaceDown()
                 && permanent.getCard() != null && permanent.getCard().isSaga()) {
             sagaChapterService.initializeSaga(gameData, permanent, permanent.getCard(), controllerId);
@@ -168,6 +170,11 @@ public class BattlefieldEntryService {
 
     public UUID resolveEnteringController(GameData gameData, UUID controllerId, Permanent permanent) {
         return placementService.resolveEnteringController(gameData, controllerId, permanent);
+    }
+
+    /** See {@link BattlefieldPlacementService#withGatheredSpecimens}. */
+    public UUID withGatheredSpecimens(GameData gameData, UUID controllerId, Card card) {
+        return placementService.withGatheredSpecimens(gameData, controllerId, card);
     }
 
     public Set<CardType> snapshotEnterTappedTypes(GameData gameData) {

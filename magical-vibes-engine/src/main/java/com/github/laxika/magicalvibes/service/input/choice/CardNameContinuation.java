@@ -273,14 +273,9 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
             return;
         }
 
-        StackEntry damageEntry = new StackEntry(
-                StackEntryType.ACTIVATED_ABILITY,
-                sourceCard,
-                ctx.controllerId(),
-                sourceCard.getName() + "'s ability",
-                List.of(),
-                targetPlayerId,
-                ctx.sourcePermanentId());
+        StackEntry damageEntry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, sourceCard, ctx.controllerId(),
+                sourceCard.getName() + "'s ability", List.of())
+                .targetId(targetPlayerId).sourcePermanentId(ctx.sourcePermanentId()).build();
 
         damageSupport.dealDamageToPlayer(gameData, damageEntry, targetPlayerId, ctx.damageOnMiss());
     }

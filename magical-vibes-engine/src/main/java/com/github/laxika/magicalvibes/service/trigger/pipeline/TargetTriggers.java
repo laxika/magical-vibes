@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseTargetsAtRandomEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -123,13 +122,6 @@ public class TargetTriggers {
                 .findFirst()
                 .orElse(null);
     }
-
-    /**
-     * The ability a mannequin counter gives its permanent while Makeshift Mannequin's grant lasts: "When this creature
-     * becomes the target of a spell or ability, sacrifice it."
-     */
-    private static final TriggeredAbility MANNEQUIN_ABILITY = new TriggeredAbility(
-            Triggers.becomesTargetOfSpellOrAbility(), new SacrificeSelfEffect());
 
     /**
      * Detects every becomes-the-target trigger of one spell's targeting event. All of them trigger
@@ -638,27 +630,13 @@ public class TargetTriggers {
     }
 
 
-    private boolean losesGrantedAbilities(GameData gameData, Permanent source) {
-        GameQueryService.StaticBonus bonus = gameQueryService.computeStaticBonus(gameData, source);
-        return bonus.losesAllAbilities() || bonus.losesAllNonManaAbilities()
-                || gameData.losesAllAbilitiesByEffect(source);
-    }
-
     private void collectBecomesTargetOfSpellOrAbilityTriggers(
             GameData gameData, Permanent source, UUID controllerId, TargetEvent event) {
         StackEntry triggeringEntry = event.targeting();
         // A face-down cloaked permanent has no printed abilities, but abilities granted to it still apply (Dismiss into
         // Dream continuously grants "When this creature becomes the target of a spell or ability, sacrifice it").
         Trigger watch = Triggers.becomesTargetOfSpellOrAbility();
-        List<TriggeredAbility> abilities = new ArrayList<>(abilities(gameData, source, watch));
-        // Makeshift Mannequin: while a permanent has a mannequin counter, it has "When this creature
-        // becomes the target of a spell or ability, sacrifice it." The grant comes from the resolving
-        // spell (CR 611.2b), so it is tracked on the permanent rather than read from the counter alone.
-        // Being face down doesn't take it away; only an effect that removes abilities does.
-        if (source.isMannequinGrantActive() && source.getCounterCount(CounterType.MANNEQUIN) > 0
-                && !losesGrantedAbilities(gameData, source)) {
-            abilities.add(MANNEQUIN_ABILITY);
-        }
+        List<TriggeredAbility> abilities = abilities(gameData, source, watch);
         // The permanent that became the target: the enchanted or equipped creature for an attachment's ability ("that
         // creature", Fractured Loyalty), else the source itself.
         UUID targetedId = source.isAttached() && !source.isBestow()
@@ -1428,16 +1406,8 @@ public class TargetTriggers {
         if (!entry.isSingleTarget() || entry.isNonTargeting()) {
             return;
         }
-        Permanent[] randomizer = new Permanent[1];
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if (randomizer[0] == null
-                    && !gameQueryService.hasLostAllAbilities(gameData, permanent)
-                    && permanent.getCard().getStaticEffects().stream()
-                    .anyMatch(ChooseTargetsAtRandomEffect.class::isInstance)) {
-                randomizer[0] = permanent;
-            }
-        });
-        if (randomizer[0] == null) {
+        var randomizers = gameQueryService.staticAbilitiesInForce().all(gameData, ChooseTargetsAtRandomEffect.class);
+        if (randomizers.isEmpty()) {
             return;
         }
         UUID currentTarget = targetRedirectionSupport.onlyTarget(entry);
@@ -1450,6 +1420,6 @@ public class TargetTriggers {
             return;
         }
         gameLogService.append(gameData, GameLog.cardTextCard(
-                randomizer[0].getCard(), " chooses the target of ", entry.getCard(), " at random."));
+                randomizers.getFirst().card(), " chooses the target of ", entry.getCard(), " at random."));
     }
 }

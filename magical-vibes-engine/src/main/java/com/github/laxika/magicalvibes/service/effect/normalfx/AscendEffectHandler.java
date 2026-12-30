@@ -7,10 +7,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AscendEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -37,22 +35,7 @@ public class AscendEffectHandler implements NormalEffectHandlerBean {
     }
 
     public void checkPermanentAscend(GameData gameData, UUID controllerId) {
-        if (!gameData.playersWithCityBlessing.contains(controllerId)) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-            if (battlefield != null && battlefield.size() >= 10) {
-                Card ascendSource = battlefield.stream()
-                        .filter(perm -> !perm.isFaceDown())
-                        .filter(perm -> LayerSystemService.currentCard(gameData, perm).getStaticEffects().stream()
-                                .anyMatch(AscendEffect.class::isInstance))
-                        .filter(perm -> !gameQueryService.hasLostAllAbilities(gameData, perm))
-                        .map(Permanent::getCard)
-                        .findFirst()
-                        .orElse(null);
-                if (ascendSource != null) {
-                    grantBlessingIfEligible(gameData, controllerId, ascendSource);
-                }
-            }
-        }
+        grantBlessingForAscend(gameData, controllerId);
         checkPlanarAscend(gameData);
     }
 
@@ -61,20 +44,18 @@ public class AscendEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        UUID controllerId = gameData.planechase.controllerId;
-        if (gameData.playersWithCityBlessing.contains(controllerId)) {
+        grantBlessingForAscend(gameData, gameData.planechase.controllerId);
+    }
+
+    /** Ascend on a permanent of the player's or, for the planar controller, on a face-up plane (CR 702.131b). */
+    private void grantBlessingForAscend(GameData gameData, UUID controllerId) {
+        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
+        if (gameData.playersWithCityBlessing.contains(controllerId) || battlefield == null || battlefield.size() < 10) {
             return;
         }
-
-        Card ascendSource = gameData.planechase.faceUp.stream()
-                .map(PlanarObject::getCard)
-                .filter(card -> card.getStaticEffects().stream()
-                        .anyMatch(AscendEffect.class::isInstance))
+        gameQueryService.staticAbilitiesInForce().controlledBy(gameData, controllerId, AscendEffect.class).stream()
                 .findFirst()
-                .orElse(null);
-        if (ascendSource != null) {
-            grantBlessingIfEligible(gameData, controllerId, ascendSource);
-        }
+                .ifPresent(ascend -> grantBlessingIfEligible(gameData, controllerId, ascend.card()));
     }
 
     private void grantBlessingIfEligible(GameData gameData, UUID controllerId, Card sourceCard) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.e.EnormousEnergyBlade;
 import com.github.laxika.magicalvibes.cards.a.ArmoredArmadillo;
@@ -52,7 +53,6 @@ class OneLastJobTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new ArmoredArmadillo());
 
         cast(new int[]{2}, List.of(aura.getId()), 4);
-        harness.handlePermanentChosen(player1, creature.getId());
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, aura.getName()).getAttachedTo()).isEqualTo(creature.getId());
@@ -65,9 +65,27 @@ class OneLastJobTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new ArmoredArmadillo());
 
         cast(new int[]{2}, List.of(equipment.getId()), 4);
-        harness.handlePermanentChosen(player1, creature.getId());
 
         assertThat(findPermanent(player1, equipment.getName()).getAttachedTo()).isEqualTo(creature.getId());
+    }
+
+    @Test
+    @DisplayName("With several creatures you control, you choose which one the Equipment enters attached to")
+    void choosesTheCreatureTheEquipmentIsAttachedTo() {
+        Card equipment = new LavaspurBoots();
+        addToGraveyard(player1, equipment);
+        Permanent first = addCreatureReady(player1, new ArmoredArmadillo());
+        Permanent second = addCreatureReady(player1, new ArmoredArmadillo());
+        Permanent theirs = addCreatureReady(player2, new ArmoredArmadillo());
+
+        cast(new int[]{2}, List.of(equipment.getId()), 4);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(first.getId(), second.getId())
+                .doesNotContain(theirs.getId());
+        harness.handlePermanentChosen(player1, second.getId());
+
+        assertThat(findPermanent(player1, equipment.getName()).getAttachedTo()).isEqualTo(second.getId());
     }
 
     @Test
@@ -77,7 +95,6 @@ class OneLastJobTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new ArmoredArmadillo());
 
         cast(new int[]{2}, List.of(aura.getId()), 4);
-        harness.handlePermanentChosen(player1, creature.getId());
         resolveAllTriggers();
 
         assertThat(creature.isTapped()).isTrue();
@@ -149,7 +166,6 @@ class OneLastJobTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature, equipment));
 
         cast(new int[]{0, 2}, List.of(creature.getId(), equipment.getId()), 6);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, creature.getName()));
 
         assertThat(findPermanent(player1, equipment.getName()).getAttachedTo())
                 .isEqualTo(harness.getPermanentId(player1, creature.getName()));
@@ -247,7 +263,6 @@ class OneLastJobTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new ArmoredArmadillo());
 
         cast(new int[]{2}, List.of(blade.getId()), 4);
-        harness.handlePermanentChosen(player1, creature.getId());
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Enormous Energy Blade").getAttachedTo()).isEqualTo(creature.getId());

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.AbilityZones;
@@ -21,7 +22,8 @@ import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.EscalateCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.GrantOffspringToCreatureSpellsEffect;
@@ -30,9 +32,14 @@ import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.CrewCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cost.ChosenCost;
+import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -70,6 +77,7 @@ class AdditionalSpellCostServiceTest {
     void setUp() {
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
+        com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs.stub(gameQueryService, predicateEvaluationService);
         svc = new AdditionalSpellCostService(gameQueryService, predicateEvaluationService,
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
                         predicateEvaluationService, gameQueryService));
@@ -78,147 +86,46 @@ class AdditionalSpellCostServiceTest {
     }
 
     @Nested
-    @DisplayName("extractAndRemove")
-    class ExtractAndRemove {
+    @DisplayName("The costs taken out of a spell's effects")
+    class TakeCosts {
 
         @Test
-        @DisplayName("A one-permanent sacrifice and a several-permanent sacrifice are extracted as separate costs")
-        void splitsSingleAndMultipleSacrifices() {
-            SacrificePermanentCost single = new SacrificePermanentCost(new PermanentIsCreaturePredicate(), "a creature");
-            SacrificePermanentCost several = SacrificePermanentCost.of(2, new PermanentIsLandPredicate());
-            List<CardEffect> effects = new ArrayList<>(List.of(several, single));
+        @DisplayName("Every cost is taken out in the order of the effects, two of one kind both, and the rest is left")
+        void takesEveryCostInOrder() {
+            CostEffect creature = SacrificePermanentCost.creature();
+            CostEffect lands = SacrificePermanentCost.of(2, new PermanentIsLandPredicate());
+            CostEffect printed = AnyOfCost.lifeOrMana(5, "{2}");
+            CostEffect granted = AnyOfCost.lifeOrMana(2, "{W}");
+            CardEffect draw = new DrawCardEffect(1);
+            List<CardEffect> effects = new ArrayList<>(List.of(printed, creature, draw, lands, granted));
 
-            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(effects);
-
-            assertThat(costs.sacrificePermanentCost()).isSameAs(single);
-            assertThat(costs.sacrificeMultiplePermanentsCost()).isSameAs(several);
-            assertThat(effects).isEmpty();
-        }
-
-        @Test
-        @DisplayName("A repeatable cost alone is a cost, but no cost besides a repeatable one")
-        void repeatableCostAloneIsNoCostBesidesIt() {
-            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(
-                    new ArrayList<>(List.of(RepeatableAdditionalManaCost.multikicker(List.of("{1}{G}")))));
-
-            assertThat(costs.hasNonEscalateCost()).isTrue();
-            assertThat(costs.hasCostBesidesRepeatableOrEscalate()).isFalse();
-        }
-
-        @Test
-        @DisplayName("A sacrifice beside a repeatable cost is a cost besides the repeatable one")
-        void sacrificeBesideRepeatableCostIsACostBesidesIt() {
-            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(new ArrayList<>(List.of(
-                    RepeatableAdditionalManaCost.multikicker(List.of("{1}")),
-                    new SacrificePermanentCost(new PermanentIsCreaturePredicate(), "a creature"))));
-
-            assertThat(costs.hasCostBesidesRepeatableOrEscalate()).isTrue();
-        }
-
-        @Test
-        @DisplayName("A several-permanent sacrifice alone leaves the one-permanent sacrifice empty")
-        void multipleSacrificeAloneIsNotTheSingleSacrifice() {
-            SacrificePermanentCost several = SacrificePermanentCost.of(3, new PermanentIsLandPredicate());
-
-            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(new ArrayList<>(List.of(several)));
-
-            assertThat(costs.sacrificePermanentCost()).isNull();
-            assertThat(costs.sacrificeMultiplePermanentsCost()).isSameAs(several);
-        }
-
-        @Test
-        @DisplayName("Each sacrifice count form is extracted into its own cost, apart from the exact counts")
-        void splitsSacrificeCountForms() {
-            SacrificePermanentCost single = new SacrificePermanentCost(new PermanentIsCreaturePredicate(), "a creature");
-            SacrificePermanentCost several = SacrificePermanentCost.of(2, new PermanentIsLandPredicate());
-            SacrificePermanentCost anyNumber = SacrificePermanentCost.anyNumber(new PermanentIsCreaturePredicate());
-            SacrificePermanentCost all = SacrificePermanentCost.all(new PermanentIsCreaturePredicate());
-            SacrificePermanentCost half = SacrificePermanentCost.halfRoundedUp(new PermanentIsLandPredicate());
-            List<CardEffect> effects = new ArrayList<>(List.of(half, all, anyNumber, several, single));
-
-            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(effects);
-
-            assertThat(costs.sacrificePermanentCost()).isSameAs(single);
-            assertThat(costs.sacrificeMultiplePermanentsCost()).isSameAs(several);
-            assertThat(costs.sacrificeAnyNumberCost()).isSameAs(anyNumber);
-            assertThat(costs.sacrificeAllCost()).isSameAs(all);
-            assertThat(costs.sacrificeFractionRoundedUpCost()).isSameAs(half);
-            assertThat(effects).isEmpty();
+            assertThat(AdditionalSpellCostService.takeCosts(effects))
+                    .containsExactly(printed, creature, lands, granted);
+            assertThat(effects).containsExactly(draw);
         }
 
         @Test
         @DisplayName("Sacrificing an announced X permanents is refused as a spell's additional cost")
         void refusesXSacrificeOnASpell() {
-            List<CardEffect> effects = new ArrayList<>(List.of(SacrificePermanentCost.x(new PermanentIsLandPredicate())));
-
-            assertThatThrownBy(() -> svc.extractAndRemove(effects))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("activated ability's cost only");
-        }
-
-        @Test
-        @DisplayName("The any-number hand exile is extracted as the spell's hand-exile cost")
-        void extractsAnyNumberHandExile() {
-            ExileCardFromHandCost anyNumber = ExileCardFromHandCost.anyNumber(null, 2);
-            List<CardEffect> effects = new ArrayList<>(List.of(anyNumber));
-
-            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(effects);
-
-            assertThat(costs.exileAnyNumberOfCardsFromHandCost()).isSameAs(anyNumber);
-            assertThat(effects).isEmpty();
+            refused(SacrificePermanentCost.x(new PermanentIsLandPredicate()));
         }
 
         @Test
         @DisplayName("Exiling an exact number of cards from hand is refused as a spell's additional cost")
         void refusesExactHandExileOnASpell() {
-            List<CardEffect> effects = new ArrayList<>(List.of(new ExileCardFromHandCost()));
+            refused(new ExileCardFromHandCost());
+        }
 
-            assertThatThrownBy(() -> svc.extractAndRemove(effects))
+        @Test
+        @DisplayName("A cost only an ability can have is refused as a spell's additional cost")
+        void refusesAbilityCostOnASpell() {
+            refused(new CrewCost(2));
+        }
+
+        private void refused(CostEffect cost) {
+            assertThatThrownBy(() -> AdditionalSpellCostService.takeCosts(new ArrayList<>(List.of(cost))))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("activated ability's cost only");
-        }
-
-        @Test
-        @DisplayName("An any-number return and a one-permanent return are extracted as separate costs")
-        void splitsAnyNumberAndSingleReturns() {
-            ReturnPermanentToHandCost anyNumber =
-                    ReturnPermanentToHandCost.anyNumberYouControl(new PermanentIsLandPredicate());
-            ReturnPermanentToHandCost single = new ReturnPermanentToHandCost(new PermanentIsCreaturePredicate());
-            List<CardEffect> effects = new ArrayList<>(List.of(single, anyNumber));
-
-            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(effects);
-
-            assertThat(costs.returnAnyNumberCost()).isSameAs(anyNumber);
-            assertThat(costs.returnPermanentToHand()).isSameAs(single);
-            assertThat(effects).isEmpty();
-        }
-
-        @Test
-        @DisplayName("Life-or-mana costs are extracted together as units, apart from another any-of cost")
-        void extractsLifeOrManaCostsAsUnits() {
-            AnyOfCost printed = AnyOfCost.lifeOrMana(5, "{2}");
-            AnyOfCost granted = AnyOfCost.lifeOrMana(2, "{W}");
-            AnyOfCost sacrificeOrMana = AnyOfCost.of(SacrificePermanentCost.creature(), new PayManaCost("{3}"));
-            List<CardEffect> effects = new ArrayList<>(List.of(printed, sacrificeOrMana, granted));
-
-            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(effects);
-
-            assertThat(costs.lifeOrManaCost().units()).containsExactly(printed, granted);
-            assertThat(costs.lifeOrManaCost().positions()).containsExactly(0, 2);
-            assertThat(costs.anyOfCost()).isSameAs(sacrificeOrMana);
-            assertThat(effects).isEmpty();
-        }
-
-        @Test
-        @DisplayName("An any-of cost of life or something other than mana is not a life-or-mana cost")
-        void lifeOrSacrificeIsTheAnyOfCost() {
-            AnyOfCost lifeOrSacrifice = AnyOfCost.of(new PayLifeCost(5), SacrificePermanentCost.creature());
-
-            AdditionalSpellCostService.ExtractedCosts costs =
-                    svc.extractAndRemove(new ArrayList<>(List.of(lifeOrSacrifice)));
-
-            assertThat(costs.lifeOrManaCost()).isNull();
-            assertThat(costs.anyOfCost()).isSameAs(lifeOrSacrifice);
+                    .hasMessageContaining("No spell has the additional cost");
         }
 
         @Test
@@ -228,10 +135,7 @@ class AdditionalSpellCostServiceTest {
             RepeatableAdditionalManaCost offspring = RepeatableAdditionalManaCost.singlePayment(List.of("{1}"));
             gd.grantPerpetualAbility(card.getId(), new StaticAbility(List.of(offspring), AbilityZones.STACK));
 
-            AdditionalSpellCostService.ExtractedCosts costs =
-                    svc.extractAndRemove(gd, UUID.randomUUID(), card, new ArrayList<>());
-
-            assertThat(costs.repeatableManaCost()).isEqualTo(offspring);
+            assertThat(svc.costsOf(gd, UUID.randomUUID(), card)).containsExactly(offspring);
         }
     }
 
@@ -247,34 +151,34 @@ class AdditionalSpellCostServiceTest {
         @Test
         @DisplayName("The side a payment is keyed to is paid, whatever other side the cost has")
         void keyedSideIsPaid() {
-            assertThat(svc.chosenAlternative(discardOrMana, 0, card))
+            assertThat(AdditionalSpellCostService.chosenAlternative(discardOrMana, 0, card))
                     .isSameAs(discardOrMana.alternatives().get(0));
-            assertThat(svc.chosenAlternative(lifeOrSacrifice, 1, card))
+            assertThat(AdditionalSpellCostService.chosenAlternative(lifeOrSacrifice, 1, card))
                     .isSameAs(lifeOrSacrifice.alternatives().get(1));
         }
 
         @Test
         @DisplayName("A side taking no object is paid when a payment naming nothing announces it")
         void announcedObjectlessSideIsPaid() {
-            assertThat(svc.chosenAlternative(lifeOrSacrifice, 0, card))
+            assertThat(AdditionalSpellCostService.chosenAlternative(lifeOrSacrifice, 0, card))
                     .isSameAs(lifeOrSacrifice.alternatives().get(0));
-            assertThat(svc.chosenAlternative(discardOrMana, 1, card))
+            assertThat(AdditionalSpellCostService.chosenAlternative(discardOrMana, 1, card))
                     .isSameAs(discardOrMana.alternatives().get(1));
         }
 
         @Test
         @DisplayName("With no side announced, the mana side is paid, else the life side")
         void unannouncedPaysManaElseLife() {
-            assertThat(svc.chosenAlternative(discardOrMana, null, card))
+            assertThat(AdditionalSpellCostService.chosenAlternative(discardOrMana, null, card))
                     .isSameAs(discardOrMana.alternatives().get(1));
-            assertThat(svc.chosenAlternative(lifeOrSacrifice, null, card))
+            assertThat(AdditionalSpellCostService.chosenAlternative(lifeOrSacrifice, null, card))
                     .isSameAs(lifeOrSacrifice.alternatives().get(0));
         }
 
         @Test
         @DisplayName("A side the cost doesn't have is refused")
         void impossibleSideRefused() {
-            assertThatThrownBy(() -> svc.chosenAlternative(discardOrMana, 2, card))
+            assertThatThrownBy(() -> AdditionalSpellCostService.chosenAlternative(discardOrMana, 2, card))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("no such alternative");
         }
@@ -282,68 +186,69 @@ class AdditionalSpellCostServiceTest {
     }
 
     @Nested
-    @DisplayName("The life and the mana of life-or-mana costs")
-    class LifeOrManaCosts {
-
-        private final UUID playerId = UUID.randomUUID();
-        private final Card card = new Card();
-        private final AnyOfCost printed = AnyOfCost.lifeOrMana(5, "{2}");
-        private final AnyOfCost granted = AnyOfCost.lifeOrMana(2, "{W}");
-
-        private AdditionalSpellCostService.LifeOrManaCost cost() {
-            return svc.extractAndRemove(new ArrayList<>(List.of(printed, granted))).lifeOrManaCost();
-        }
-
-        private AdditionalSpellCostService.CostSelection announcing(Map<Integer, Integer> sides) {
-            return new AdditionalSpellCostService.CostSelection(null, null, null, null, 0, 0, null, null, null, null,
-                    null, null, null, sides);
-        }
-
-        @Test
-        @DisplayName("Each cost whose life side is announced pays its life, every other one its mana")
-        void announcedLifeSidesPayLife() {
-            assertThat(cost().lifePaid(announcing(Map.of(1, 0)))).isEqualTo(2);
-            assertThat(cost().manaOwed(announcing(Map.of(1, 0)))).isEqualTo("{2}");
-        }
-
-        @Test
-        @DisplayName("A cost whose mana side is announced, or no side, pays its mana")
-        void unannouncedOrManaSidesPayMana() {
-            assertThat(cost().lifePaid(announcing(Map.of(0, 1)))).isZero();
-            assertThat(cost().manaOwed(announcing(Map.of(0, 1)))).isEqualTo("{2}{W}");
-        }
-
-        @Test
-        @DisplayName("Announcing more life than the caster has is refused")
-        void tooMuchLifeIsRefused() {
-            when(gameQueryService.canPayLifeForCosts(gd, playerId)).thenReturn(true);
-            gd.playerLifeTotals.put(playerId, 6);
-
-            assertThatThrownBy(() -> svc.validateLifeOrManaCost(gd, playerId, card, cost(),
-                    announcing(Map.of(0, 0, 1, 0))))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Not enough life to pay 7 life");
-        }
-
-        @Test
-        @DisplayName("Life can't be announced by a player who can't pay life")
-        void lifeOfAPlayerWhoCantPayLifeIsRefused() {
-            when(gameQueryService.canPayLifeForCosts(gd, playerId)).thenReturn(false);
-
-            assertThatThrownBy(() -> svc.validateLifeOrManaCost(gd, playerId, card, cost(), announcing(Map.of(1, 0))))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't pay life");
-        }
+    @DisplayName("The mana of the announced sides")
+    class AnnouncedMana {
 
         @Test
         @DisplayName("Only a side announced as paid with mana adds its mana to the total cost")
         void announcedManaSidesAreTheirMana() {
-            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(
-                    new ArrayList<>(List.of(printed, granted)));
+            List<CostEffect> costs = List.of(AnyOfCost.lifeOrMana(5, "{2}"), AnyOfCost.lifeOrMana(2, "{W}"));
 
-            assertThat(svc.announcedMana(costs, Map.of())).isEmpty();
-            assertThat(svc.announcedMana(costs, Map.of(0, 1, 1, 0))).isEqualTo("{2}");
-            assertThat(svc.announcedMana(costs, Map.of(0, 1, 1, 1))).isEqualTo("{2}{W}");
+            assertThat(AdditionalSpellCostService.announcedMana(costs, Map.of())).isEmpty();
+            assertThat(AdditionalSpellCostService.announcedMana(costs, Map.of(0, 1, 1, 0))).isEqualTo("{2}");
+            assertThat(AdditionalSpellCostService.announcedMana(costs, Map.of(0, 1, 1, 1))).isEqualTo("{2}{W}");
+        }
+    }
+
+    @Nested
+    @DisplayName("The payments of objects and life a cast owes")
+    class OwedCosts {
+
+        private final Card spell = new Card();
+
+        private List<AdditionalCosts.Owed> owed(int announcedX, int modesChosen, int evidence,
+                                                AdditionalCosts.Part... parts) {
+            return svc.owedCosts(gd, spell, new AdditionalCosts(List.of(parts)), announcedX, modesChosen, evidence);
+        }
+
+        private AdditionalCosts.Part part(CostEffect cost, CostObjects objects) {
+            return new AdditionalCosts.Part(cost, null, objects);
+        }
+
+        @Test
+        @DisplayName("Mana isn't owed apart from the total cost, and neither is an optional cost its caster declines")
+        void manaAndDeclinedCostsArentOwed() {
+            PayLifeCost life = new PayLifeCost(3);
+
+            assertThat(owed(0, 0, 0, part(new PayManaCost("{3}"), CostObjects.NONE),
+                    part(new TeamworkCost(2), CostObjects.NONE), part(life, CostObjects.NONE)))
+                    .containsExactly(new AdditionalCosts.Owed(new ChosenCost(life, CostObjects.NONE), 0));
+        }
+
+        @Test
+        @DisplayName("Collecting evidence is owed for the mana value the cast settled, other costs for the spell's X")
+        void evidenceIsOwedForItsMinimum() {
+            CostObjects card = CostObjects.graveyardCards(List.of(new Card()));
+
+            assertThat(owed(2, 0, 6, part(new CollectEvidenceCost(6), card),
+                    part(new PayLifeCost(1), CostObjects.NONE)))
+                    .extracting(AdditionalCosts.Owed::xValue).containsExactly(6, 2);
+        }
+
+        @Test
+        @DisplayName("Escalate is owed once for each mode beyond the first, and nothing may be named without one")
+        void escalateIsOwedPerModeBeyondTheFirst() {
+            EscalateCost tap = EscalateCost.escalate(
+                    new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate()));
+            spell.addSpellEffect(new ChooseOneEffect(List.of(new ChooseOneEffect.ChooseOneOption("One", List.of()),
+                    new ChooseOneEffect.ChooseOneOption("Two", List.of()),
+                    new ChooseOneEffect.ChooseOneOption("Three", List.of()))));
+            CostObjects two = CostObjects.permanents(List.of(permanent.getId(), UUID.randomUUID()));
+
+            assertThat(owed(0, 3, 0, part(tap, two))).singleElement()
+                    .satisfies(cost -> assertThat(cost.chosen().cost()).isEqualTo(tap.objectsOf(2)));
+            assertThat(owed(0, 1, 0, part(tap, CostObjects.NONE))).isEmpty();
+            assertThatThrownBy(() -> owed(0, 1, 0, part(tap, two))).isInstanceOf(IllegalStateException.class);
         }
     }
 
@@ -367,10 +272,6 @@ class AdditionalSpellCostServiceTest {
 
         private void zinniaIsActiveForCreature(boolean isCreature) {
             when(gameQueryService.cardHasType(creature, CardType.CREATURE, gd, playerId)).thenReturn(isCreature);
-            if (isCreature) {
-                when(gameQueryService.hasActiveStaticEffect(eq(gd), eq(zinnia), any()))
-                        .thenAnswer(invocation -> invocation.getArgument(2) == GrantOffspringToCreatureSpellsEffect.class);
-            }
         }
 
         @Test
@@ -380,10 +281,7 @@ class AdditionalSpellCostServiceTest {
             gd.grantPerpetualAbility(creature.getId(), new StaticAbility(
                     List.of(RepeatableAdditionalManaCost.singlePayment(List.of("{2}"))), AbilityZones.STACK));
 
-            AdditionalSpellCostService.ExtractedCosts costs =
-                    svc.extractAndRemove(gd, playerId, creature, new ArrayList<>());
-
-            assertThat(costs.repeatableManaCost().paymentOptions())
+            assertThat(RepeatableAdditionalManaCost.among(svc.costsOf(gd, playerId, creature)).paymentOptions())
                     .extracting(RepeatableAdditionalManaCost.PaymentOption::manaCost,
                             RepeatableAdditionalManaCost.PaymentOption::maxPayments)
                     .containsExactly(tuple("{2}", 1), tuple("{2}", 1));
@@ -435,24 +333,27 @@ class AdditionalSpellCostServiceTest {
     }
 
     @Nested
-    @DisplayName("validateExilePermanentCost")
-    class ValidateExilePermanentCost {
+    @DisplayName("Exiling a permanent")
+    class ExilingAPermanent {
 
         private final ExilePermanentCost exileCreature =
                 new ExilePermanentCost(new PermanentIsCreaturePredicate(), "a creature", false);
         private final Player player = new Player(UUID.randomUUID(), "Player1");
         private final Card spell = new Card();
 
+        private void validate(CostEffect cost) {
+            svc.validate(gd, player, spell, cost, 0, CostObjects.permanents(List.of(permanent.getId())));
+        }
+
         @Test
         @DisplayName("A spell's exile cost is paid with a matching permanent its caster controls")
-        void matchingControlledPermanentIsTheOneExiled() {
+        void matchingControlledPermanentPaysIt() {
             when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
             when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(player.getId());
             when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent, exileCreature.filter()))
                     .thenReturn(true);
 
-            assertThat(svc.validateExilePermanentCost(gd, player, spell, exileCreature, permanent.getId()))
-                    .isSameAs(permanent);
+            assertThatCode(() -> validate(exileCreature)).doesNotThrowAnyException();
         }
 
         @Test
@@ -463,8 +364,7 @@ class AdditionalSpellCostServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent, exileCreature.filter()))
                     .thenReturn(false);
 
-            assertThatThrownBy(() -> svc.validateExilePermanentCost(gd, player, spell, exileCreature,
-                    permanent.getId()))
+            assertThatThrownBy(() -> validate(exileCreature))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("a creature");
         }
@@ -475,16 +375,15 @@ class AdditionalSpellCostServiceTest {
             when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
             when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(UUID.randomUUID());
 
-            assertThatThrownBy(() -> svc.validateExilePermanentCost(gd, player, spell, exileCreature,
-                    permanent.getId()))
+            assertThatThrownBy(() -> validate(exileCreature))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("you control");
         }
     }
 
     @Nested
-    @DisplayName("validateSingleTapCost")
-    class ValidateSingleTapCost {
+    @DisplayName("Tapping permanents")
+    class TappingPermanents {
 
         private final Player player = new Player(UUID.randomUUID(), "Player1");
         private final UUID opponentId = UUID.randomUUID();
@@ -505,8 +404,9 @@ class AdditionalSpellCostServiceTest {
             when(gameQueryService.findPermanentById(gd, faceDown.getId())).thenReturn(faceDown);
             when(gameQueryService.findPermanentController(gd, faceDown.getId())).thenReturn(player.getId());
 
-            assertThatThrownBy(() -> svc.validateSingleTapCost(gd, player, spell, new PermanentIsCreaturePredicate(),
-                    faceDown.getId()))
+            assertThatThrownBy(() -> svc.validate(gd, player, spell,
+                    new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate()), 0,
+                    CostObjects.permanents(List.of(faceDown.getId()))))
                     .isInstanceOfSatisfying(GameActionException.class, failure -> {
                         assertThat(failure.messageFor(player.getId()))
                                 .isEqualTo("Cannot tap Exalted Angel for Test Spell unless it is attacking");
@@ -519,43 +419,27 @@ class AdditionalSpellCostServiceTest {
     }
 
     @Nested
-    @DisplayName("validateReturnPermanentToHandCost")
-    class ValidateReturnPermanentToHandCost {
-
-        @Test
-        @DisplayName("A spell's return cost of several permanents is refused: a spell returns one")
-        void severalPermanentsAreRefused() {
-            Card spell = new Card();
-            spell.setName("Test Spell");
-            ReturnPermanentToHandCost two = ReturnPermanentToHandCost.youControl(
-                    2, new PermanentIsLandPredicate(), "lands you control");
-
-            assertThatThrownBy(() -> svc.validateReturnPermanentToHandCost(
-                    gd, new Player(UUID.randomUUID(), "Player1"), spell, two, permanent.getId()))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("returns one permanent");
-        }
-    }
-
-    @Nested
-    @DisplayName("validateReturnAnyNumberOfPermanentsToHandCost")
-    class ValidateReturnAnyNumberOfPermanentsToHandCost {
+    @DisplayName("Returning any number of permanents")
+    class ReturningAnyNumber {
 
         private final ReturnPermanentToHandCost anyNumber =
                 ReturnPermanentToHandCost.anyNumberYouControl(new PermanentIsLandPredicate());
         private final Player player = new Player(UUID.randomUUID(), "Player1");
         private final Card spell = new Card();
 
-        @Test
-        @DisplayName("Returning no permanents is a legal payment")
-        void zeroPermanentsIsLegal() {
-            assertThat(svc.validateReturnAnyNumberOfPermanentsToHandCost(gd, player, spell, anyNumber, List.of()))
-                    .isEmpty();
+        private void validate(List<UUID> permanentIds) {
+            svc.validate(gd, player, spell, anyNumber, 0, CostObjects.permanents(permanentIds));
         }
 
         @Test
-        @DisplayName("Matching permanents the caster controls are returned in the order chosen")
-        void matchingControlledPermanentsAreReturned() {
+        @DisplayName("Returning no permanents is a legal payment")
+        void zeroPermanentsIsLegal() {
+            assertThatCode(() -> validate(List.of())).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("Several matching permanents the caster controls may be returned")
+        void matchingControlledPermanentsPayIt() {
             Permanent other = new Permanent(new Card());
             for (Permanent p : List.of(permanent, other)) {
                 when(gameQueryService.findPermanentById(gd, p.getId())).thenReturn(p);
@@ -563,8 +447,7 @@ class AdditionalSpellCostServiceTest {
                 when(predicateEvaluationService.matchesPermanentPredicate(gd, p, anyNumber.filter())).thenReturn(true);
             }
 
-            assertThat(svc.validateReturnAnyNumberOfPermanentsToHandCost(gd, player, spell, anyNumber,
-                    List.of(other.getId(), permanent.getId()))).containsExactly(other, permanent);
+            assertThatCode(() -> validate(List.of(other.getId(), permanent.getId()))).doesNotThrowAnyException();
         }
 
         @Test
@@ -575,16 +458,15 @@ class AdditionalSpellCostServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent, anyNumber.filter()))
                     .thenReturn(false);
 
-            assertThatThrownBy(() -> svc.validateReturnAnyNumberOfPermanentsToHandCost(gd, player, spell, anyNumber,
-                    List.of(permanent.getId())))
+            assertThatThrownBy(() -> validate(List.of(permanent.getId())))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("does not match");
         }
     }
 
     @Nested
-    @DisplayName("costPermanentCandidates")
-    class CostPermanentCandidates {
+    @DisplayName("The permanents a cost could take")
+    class Candidates {
 
         private final UUID playerId = UUID.randomUUID();
 
@@ -604,7 +486,7 @@ class AdditionalSpellCostServiceTest {
             when(gameQueryService.canChooseToSacrificeForCosts(gd, permanent, cost.filter())).thenReturn(true);
             when(gameQueryService.canChooseToSacrificeForCosts(gd, other, cost.filter())).thenReturn(false);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(permanent.getId());
+            assertThat(svc.candidates(gd, playerId, cost).permanentIds()).containsExactly(permanent.getId());
         }
 
         @Test
@@ -618,7 +500,7 @@ class AdditionalSpellCostServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent, cost.filter()))
                     .thenReturn(true);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(permanent.getId());
+            assertThat(svc.candidates(gd, playerId, cost).permanentIds()).containsExactly(permanent.getId());
         }
 
         @Test
@@ -630,18 +512,7 @@ class AdditionalSpellCostServiceTest {
                     eq(cost.filter()))).thenReturn(true);
             when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(other.getId());
-        }
-
-        @Test
-        @DisplayName("Casualty offers no creature while creatures can't be sacrificed for costs")
-        void casualtyHonorsSacrificeBans() {
-            onBattlefield();
-            com.github.laxika.magicalvibes.model.effect.CasualtyCost cost =
-                    new com.github.laxika.magicalvibes.model.effect.CasualtyCost(1);
-            when(gameQueryService.canSacrificeCreaturesForCosts(gd)).thenReturn(false);
-
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).isEmpty();
+            assertThat(svc.candidates(gd, playerId, cost).permanentIds()).containsExactly(other.getId());
         }
 
         @Test
@@ -650,13 +521,12 @@ class AdditionalSpellCostServiceTest {
             Permanent other = onBattlefield();
             com.github.laxika.magicalvibes.model.effect.CasualtyCost cost =
                     new com.github.laxika.magicalvibes.model.effect.CasualtyCost(1);
-            when(gameQueryService.canSacrificeCreaturesForCosts(gd)).thenReturn(true);
-            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), any(Permanent.class),
-                    eq(cost.consumedPermanentFilter()))).thenReturn(true);
-            when(gameQueryService.canChooseToSacrificeForCosts(gd, permanent)).thenReturn(false);
-            when(gameQueryService.canChooseToSacrificeForCosts(gd, other)).thenReturn(true);
+            when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
+            when(gameQueryService.getEffectivePower(gd, other)).thenReturn(1);
+            when(gameQueryService.canChooseToSacrificeForCosts(gd, permanent, null)).thenReturn(false);
+            when(gameQueryService.canChooseToSacrificeForCosts(gd, other, null)).thenReturn(true);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(other.getId());
+            assertThat(svc.candidates(gd, playerId, cost).permanentIds()).containsExactly(other.getId());
         }
 
         @Test
@@ -667,9 +537,8 @@ class AdditionalSpellCostServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(permanent), any()))
                     .thenReturn(true);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId,
-                    new com.github.laxika.magicalvibes.model.effect.WaterbendCost(2)))
-                    .containsExactly(permanent.getId());
+            assertThat(svc.candidates(gd, playerId,
+                    new com.github.laxika.magicalvibes.model.effect.WaterbendCost(2)).permanentIds()).containsExactly(permanent.getId());
         }
 
         @Test
@@ -681,37 +550,7 @@ class AdditionalSpellCostServiceTest {
                     new com.github.laxika.magicalvibes.model.effect.TeamworkCost(2);
             when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(permanent.getId());
-        }
-
-        @Test
-        @DisplayName("A creature-or-warped-card choice offers creatures that can be chosen")
-        void chosenCreatureOffersChoosableCreatures() {
-            Permanent other = onBattlefield();
-            when(gameQueryService.isCreature(gd, permanent)).thenReturn(true);
-            when(gameQueryService.isCreature(gd, other)).thenReturn(true);
-            when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(false);
-            when(gameQueryService.cantBeChosen(gd, other)).thenReturn(true);
-
-            assertThat(svc.costPermanentCandidates(gd, playerId,
-                    new com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost()))
-                    .containsExactly(permanent.getId());
-        }
-
-        @Test
-        @DisplayName("The exiled cards a cost may put into a graveyard are those an opponent owns")
-        void exiledCandidatesAreOpponentOwned() {
-            UUID opponentId = UUID.randomUUID();
-            gd.playerIds.add(playerId);
-            gd.playerIds.add(opponentId);
-            Card theirs = new Card();
-            Card mine = new Card();
-            gd.exiledCards.add(new com.github.laxika.magicalvibes.model.ExiledCardEntry(theirs, opponentId, null));
-            gd.exiledCards.add(new com.github.laxika.magicalvibes.model.ExiledCardEntry(mine, playerId, null));
-
-            assertThat(svc.costExiledCardCandidates(gd, playerId,
-                    new com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost()))
-                    .containsExactly(theirs.getId());
+            assertThat(svc.candidates(gd, playerId, cost).permanentIds()).containsExactly(permanent.getId());
         }
 
         @Test
@@ -719,63 +558,7 @@ class AdditionalSpellCostServiceTest {
         void otherCostsOfferNone() {
             onBattlefield();
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, new PayLifeCost(2))).isEmpty();
-        }
-    }
-
-    @Nested
-    @DisplayName("costCardCandidates")
-    class CostCardCandidates {
-
-        private final UUID playerId = UUID.randomUUID();
-        private final Card cast = new Card();
-
-        private Card typed(com.github.laxika.magicalvibes.model.CardType type) {
-            Card card = new Card();
-            card.setType(type);
-            return card;
-        }
-
-        @Test
-        @DisplayName("A graveyard exile offers the cards of its type, never the card cast (CR 601.2a)")
-        void graveyardExileOffersItsTypeButNotTheCardCast() {
-            Card creature = typed(com.github.laxika.magicalvibes.model.CardType.CREATURE);
-            Card land = typed(com.github.laxika.magicalvibes.model.CardType.LAND);
-            cast.setType(com.github.laxika.magicalvibes.model.CardType.CREATURE);
-            gd.playerGraveyards.put(playerId, new ArrayList<>(List.of(cast, creature, land)));
-
-            assertThat(svc.costCardCandidates(gd, playerId, cast.getId(),
-                    new ExileCardsFromGraveyardCost(1, com.github.laxika.magicalvibes.model.CardType.CREATURE)))
-                    .containsExactly(creature);
-        }
-
-        @Test
-        @DisplayName("A discard offers the hand cards its filter matches, never the card cast")
-        void discardOffersMatchingHandCards() {
-            Card first = new Card();
-            Card second = new Card();
-            gd.playerHands.put(playerId, new ArrayList<>(List.of(first, cast, second)));
-
-            assertThat(svc.costCardCandidates(gd, playerId, cast.getId(), new DiscardCardTypeCost(null, null, 2)))
-                    .containsExactly(first, second);
-        }
-
-        @Test
-        @DisplayName("A forage offers every graveyard card but the card cast (CR 701.61a)")
-        void forageOffersEveryGraveyardCard() {
-            Card other = new Card();
-            gd.playerGraveyards.put(playerId, new ArrayList<>(List.of(other, cast)));
-
-            assertThat(svc.costCardCandidates(gd, playerId, cast.getId(),
-                    new com.github.laxika.magicalvibes.model.effect.ForageCost())).containsExactly(other);
-        }
-
-        @Test
-        @DisplayName("A cost that takes no card offers none")
-        void otherCostsOfferNone() {
-            gd.playerHands.put(playerId, new ArrayList<>(List.of(new Card())));
-
-            assertThat(svc.costCardCandidates(gd, playerId, cast.getId(), new PayLifeCost(2))).isEmpty();
+            assertThat(svc.candidates(gd, playerId, new PayLifeCost(2)).permanentIds()).isEmpty();
         }
     }
 
@@ -817,7 +600,8 @@ class AdditionalSpellCostServiceTest {
         @DisplayName("A choose-a-creature-or-reveal cost can't be paid when the only creature can't be chosen")
         void chooseCreatureOrRevealSkipsUnchoosable() {
             Card spell = spellWith(new ChooseCreatureOrRevealCreatureCardCost());
-            when(gameQueryService.isCreature(gd, permanent)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent,
+                    new PermanentIsCreaturePredicate())).thenReturn(true);
             when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
 
             assertThat(svc.satisfiable(gd, playerId, spell)).isFalse();
@@ -827,7 +611,8 @@ class AdditionalSpellCostServiceTest {
         @DisplayName("A choose-a-creature-or-warped-card cost can't be paid when the only creature can't be chosen")
         void chooseCreatureOrWarpedSkipsUnchoosable() {
             Card spell = spellWith(new ChooseCreatureOrWarpedCardCost());
-            when(gameQueryService.isCreature(gd, permanent)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent,
+                    new PermanentIsCreaturePredicate())).thenReturn(true);
             when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
 
             assertThat(svc.satisfiable(gd, playerId, spell)).isFalse();
@@ -843,8 +628,8 @@ class AdditionalSpellCostServiceTest {
             when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(playerId);
             when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
 
-            assertThatThrownBy(() -> svc.validateReturnAnyNumberOfPermanentsToHandCost(gd, player, new Card(),
-                    anyNumber, List.of(permanent.getId())))
+            assertThatThrownBy(() -> svc.validate(gd, player, new Card(), anyNumber, 0,
+                    CostObjects.permanents(List.of(permanent.getId()))))
                     .isInstanceOf(GameActionException.class)
                     .hasMessageContaining("can't be chosen");
         }
@@ -856,6 +641,10 @@ class AdditionalSpellCostServiceTest {
 
         private final Player player = new Player(UUID.randomUUID(), "Player1");
         private final Card spell = new Card();
+
+        private void validate(SacrificePermanentCost cost, List<UUID> permanentIds) {
+            svc.validate(gd, player, spell, cost, 0, CostObjects.permanents(permanentIds));
+        }
 
         private void controlledMatching(SacrificePermanentCost cost, Permanent... permanents) {
             gd.playerBattlefields.put(player.getId(), new ArrayList<>(List.of(permanents)));
@@ -880,10 +669,8 @@ class AdditionalSpellCostServiceTest {
             choosable(half, permanent);
             choosable(half, second);
 
-            assertThatCode(() -> svc.validateSacrificeCost(gd, player, spell, half,
-                    List.of(permanent.getId(), second.getId()))).doesNotThrowAnyException();
-            assertThatThrownBy(() -> svc.validateSacrificeCost(gd, player, spell, half,
-                    List.of(permanent.getId())))
+            assertThatCode(() -> validate(half, List.of(permanent.getId(), second.getId()))).doesNotThrowAnyException();
+            assertThatThrownBy(() -> validate(half, List.of(permanent.getId())))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Must sacrifice 2");
         }
@@ -893,10 +680,9 @@ class AdditionalSpellCostServiceTest {
         void anyNumberHasAMaximum() {
             SacrificePermanentCost upToOne = SacrificePermanentCost.upTo(1, new PermanentIsCreaturePredicate());
 
-            assertThatCode(() -> svc.validateSacrificeCost(gd, player, spell, upToOne, List.of()))
+            assertThatCode(() -> validate(upToOne, List.of()))
                     .doesNotThrowAnyException();
-            assertThatThrownBy(() -> svc.validateSacrificeCost(gd, player, spell, upToOne,
-                    List.of(permanent.getId(), UUID.randomUUID())))
+            assertThatThrownBy(() -> validate(upToOne, List.of(permanent.getId(), UUID.randomUUID())))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Too many");
         }
@@ -958,7 +744,7 @@ class AdditionalSpellCostServiceTest {
         @Test
         @DisplayName("A cost of any kind counts every removable counter")
         void anyKindCountsEveryRemovableCounter() {
-            when(gameQueryService.removableCounterTotal(gd, permanent)).thenReturn(4);
+            when(gameQueryService.counterReplacements().removableCounterTotal(gd, permanent)).thenReturn(4);
 
             assertThat(svc.removableCostCounters(gd, permanent, null)).isEqualTo(4);
         }
@@ -966,7 +752,7 @@ class AdditionalSpellCostServiceTest {
         @Test
         @DisplayName("A cost of one kind counts only that kind's removable counters")
         void oneKindCountsThatKind() {
-            when(gameQueryService.removableCounterCount(gd, permanent, CounterType.LOYALTY)).thenReturn(3);
+            when(gameQueryService.counterReplacements().removableCounterCount(gd, permanent, CounterType.LOYALTY)).thenReturn(3);
 
             assertThat(svc.removableCostCounters(gd, permanent, CounterType.LOYALTY)).isEqualTo(3);
         }
@@ -975,7 +761,7 @@ class AdditionalSpellCostServiceTest {
         @DisplayName("A cost of one kind counts no locked stun counter")
         void lockedStunCountersDontCount() {
             permanent.setCounterCount(CounterType.STUN, 2);
-            when(gameQueryService.removableCounterCount(gd, permanent, CounterType.STUN)).thenReturn(0);
+            when(gameQueryService.counterReplacements().removableCounterCount(gd, permanent, CounterType.STUN)).thenReturn(0);
 
             assertThat(svc.removableCostCounters(gd, permanent, CounterType.STUN)).isZero();
         }
@@ -983,8 +769,8 @@ class AdditionalSpellCostServiceTest {
         @Test
         @DisplayName("ANY counts the removable +1/+1 and -1/-1 counters")
         void anyCountsPlusOneAndMinusOneCounters() {
-            when(gameQueryService.removableCounterCount(gd, permanent, CounterType.MINUS_ONE_MINUS_ONE)).thenReturn(1);
-            when(gameQueryService.removableCounterCount(gd, permanent, CounterType.PLUS_ONE_PLUS_ONE)).thenReturn(2);
+            when(gameQueryService.counterReplacements().removableCounterCount(gd, permanent, CounterType.MINUS_ONE_MINUS_ONE)).thenReturn(1);
+            when(gameQueryService.counterReplacements().removableCounterCount(gd, permanent, CounterType.PLUS_ONE_PLUS_ONE)).thenReturn(2);
 
             assertThat(svc.removableCostCounters(gd, permanent, CounterType.ANY)).isEqualTo(3);
         }

@@ -19,9 +19,7 @@ import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.FlashSurchargeCast;
@@ -52,6 +50,7 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueC
 import com.github.laxika.magicalvibes.model.effect.PlayFromAmongExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantCastAdditionalNonartifactSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantCastSpellTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.CantCastSpellsSharingColorWithMostRecentSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CantCastSpellsWithSameNameAsExiledCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardNameRestrictionEffect;
@@ -106,7 +105,6 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -126,6 +124,7 @@ import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.model.effect.MayCastTopInstantOrSorceryFromGraveyardUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToNextMatchingSpellEffect;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.OptionCosts;
 import com.github.laxika.magicalvibes.service.spell.SplitCards;
@@ -162,7 +161,6 @@ public class CastingPermissionService {
     private final PredicateEvaluationService predicateEvaluationService;
     private final ConditionEvaluationService conditionEvaluationService;
     private final AmountEvaluationService amountEvaluationService;
-    private final StaticEffectConditionResolver staticEffectConditionResolver;
     private final OptionCosts optionCosts;
 
     @Autowired
@@ -170,13 +168,11 @@ public class CastingPermissionService {
                                     PredicateEvaluationService predicateEvaluationService,
                                     ConditionEvaluationService conditionEvaluationService,
                                     AmountEvaluationService amountEvaluationService,
-                                    StaticEffectConditionResolver staticEffectConditionResolver,
                                     OptionCosts optionCosts) {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.conditionEvaluationService = conditionEvaluationService;
         this.amountEvaluationService = amountEvaluationService;
-        this.staticEffectConditionResolver = staticEffectConditionResolver;
         this.optionCosts = optionCosts;
     }
 
@@ -185,8 +181,11 @@ public class CastingPermissionService {
                                     ConditionEvaluationService conditionEvaluationService) {
         this(gameQueryService, predicateEvaluationService, conditionEvaluationService,
                 new AmountEvaluationService(predicateEvaluationService, gameQueryService),
-                new StaticEffectConditionResolver(conditionEvaluationService),
                 new OptionCosts(new CostHandlerRegistry(List.of()), null));
+    }
+
+    private StaticAbilitiesInForce staticAbilities() {
+        return gameQueryService.staticAbilitiesInForce();
     }
 
     /**
@@ -267,25 +266,14 @@ public class CastingPermissionService {
         for (LimitSpellsPerTurnEffect spellLimit : floatedSpellLimits(gameData, playerId)) {
             if (spellLimitReached(gameData, playerId, card, spellLimit, null)) return true;
         }
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) {
-                    continue;
-                }
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (!(effect instanceof LimitSpellsPerTurnEffect spellLimit)) continue;
-                    boolean applies = switch (spellLimit.scope()) {
-                        case EACH_PLAYER -> true;
-                        case CONTROLLER -> pid.equals(playerId);
-                        case ENCHANTED_PLAYER -> perm.isAttached() && playerId.equals(perm.getAttachedTo());
-                    };
-                    if (!applies) continue;
-
-                    if (spellLimitReached(gameData, playerId, card, spellLimit, perm.getCard().getId())) return true;
-                }
-            }
+        for (var active : staticAbilities().all(gameData, LimitSpellsPerTurnEffect.class)) {
+            Permanent source = active.permanent();
+            boolean applies = switch (active.effect().scope()) {
+                case EACH_PLAYER -> true;
+                case CONTROLLER -> playerId.equals(active.controllerId());
+                case ENCHANTED_PLAYER -> source != null && source.isAttached() && playerId.equals(source.getAttachedTo());
+            };
+            if (applies && spellLimitReached(gameData, playerId, card, active.effect(), active.cardId())) return true;
         }
         return false;
     }
@@ -336,60 +324,31 @@ public class CastingPermissionService {
         // A resolved "can't cast spells" (Silence) or a static lock now holding (Grand Abolisher, City of Solitude, Dosan the
         // Falling Leaf, Basandra during combat, Teferi outside the player's sorcery timing).
         if (gameQueryService.isPlayerRestricted(gameData, playerId, PlayerRestriction::stopsEverySpell)) return true;
-        for (UUID controllerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (!permanent.isAttacking()
-                        || permanent.isFaceDown()
-                        || gameQueryService.hasLostAllAbilities(gameData, permanent)
-                        || permanent.getCard().getStaticEffects().stream()
-                        .noneMatch(DefendingPlayerCantCastSpellsWhileAttackingEffect.class::isInstance)) {
-                    continue;
-                }
-                UUID attackedTargetId = permanent.getAttackTarget();
-                UUID defendingPlayerId = attackedTargetId != null && gameData.playerIds.contains(attackedTargetId)
-                        ? attackedTargetId
-                        : attackedTargetId == null
-                                ? gameData.orderedPlayerIds.stream()
-                                .filter(id -> !id.equals(controllerId)).findFirst().orElse(null)
-                                : findAttackedPlaneswalkerController(gameData, attackedTargetId);
-                if (playerId.equals(defendingPlayerId)) return true;
+        for (var active : staticAbilities().all(gameData, DefendingPlayerCantCastSpellsWhileAttackingEffect.class)) {
+            Permanent attacker = active.permanent();
+            if (attacker == null || !attacker.isAttacking()) {
+                continue;
             }
+            UUID attackedTargetId = attacker.getAttackTarget();
+            UUID defendingPlayerId = attackedTargetId != null && gameData.playerIds.contains(attackedTargetId)
+                    ? attackedTargetId
+                    : attackedTargetId == null
+                            ? gameData.orderedPlayerIds.stream()
+                            .filter(id -> !id.equals(active.controllerId())).findFirst().orElse(null)
+                            : findAttackedPlaneswalkerController(gameData, attackedTargetId);
+            if (playerId.equals(defendingPlayerId)) return true;
         }
 
         boolean playerAttackedThisTurn = AttackHistory.attacked(gameData.turnHistory(), playerId);
         if (!playerAttackedThisTurn) return false;
 
-        if (gameData.planechase != null) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof OpponentsCantCastSpellsIfAttackedThisTurnEffect restriction
-                            && !restriction.onlyIfAttackedControllerOrPlaneswalker()
-                            && SubjectResolutionService.namesPlayer(
-                                    null, gameData.planechase.controllerId, playerId, restriction.players())) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) {
-                    continue;
-                }
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (effect instanceof OpponentsCantCastSpellsIfAttackedThisTurnEffect restriction
-                            && SubjectResolutionService.namesPlayer(perm, pid, playerId, restriction.players())
-                            && (!restriction.onlyIfAttackedControllerOrPlaneswalker()
-                            || AttackHistory.playersWhoAttackedPlayerOrPlaneswalker(gameData.turnHistory(), pid)
-                            .contains(playerId))) {
-                        return true;
-                    }
-                }
+        for (var active : staticAbilities().all(gameData, OpponentsCantCastSpellsIfAttackedThisTurnEffect.class)) {
+            if (SubjectResolutionService.namesPlayer(
+                    active.permanent(), active.controllerId(), playerId, active.effect().players())
+                    && (!active.effect().onlyIfAttackedControllerOrPlaneswalker()
+                    || AttackHistory.playersWhoAttackedPlayerOrPlaneswalker(
+                            gameData.turnHistory(), active.controllerId()).contains(playerId))) {
+                return true;
             }
         }
         return false;
@@ -414,21 +373,9 @@ public class CastingPermissionService {
         Set<CardType> restricted = gameQueryService.restrictedSpellTypes(gameData, playerId);
         // Controller-only restrictions (Steel Golem) come from the player's own permanents;
         // symmetric restrictions (Aether Storm) apply no matter whose battlefield they sit on.
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                // A face-down permanent has no characteristics beyond those its face-down rule lists (CR 708.2), so its
-                // static restriction is off.
-                if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) {
-                    continue;
-                }
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (effect instanceof CantCastSpellTypeEffect cantCast
-                            && (cantCast.appliesToAllPlayers() || pid.equals(playerId))) {
-                        restricted.addAll(cantCast.restrictedTypes());
-                    }
-                }
+        for (var active : staticAbilities().all(gameData, CantCastSpellTypeEffect.class)) {
+            if (active.effect().appliesToAllPlayers() || playerId.equals(active.controllerId())) {
+                restricted.addAll(active.effect().restrictedTypes());
             }
         }
         addWardOfBonesRestrictedTypes(gameData, playerId, restricted);
@@ -506,18 +453,9 @@ public class CastingPermissionService {
     }
 
     private boolean hasActiveDampingEngine(GameData gameData, UUID playerId) {
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (gameData.ignoresEffectOf(permanent.getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, playerId)) continue;
-                if (permanent.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, permanent)) continue;
-                if (permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(DampingEngineEffect.class::isInstance)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return staticAbilities().all(gameData, DampingEngineEffect.class).stream()
+                .anyMatch(active -> active.sourceId() == null || !gameData.ignoresEffectOf(
+                        active.sourceId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, playerId));
     }
 
     private boolean controlsMorePermanentsThanEachOtherPlayer(GameData gameData, UUID playerId) {
@@ -537,20 +475,9 @@ public class CastingPermissionService {
     }
 
     private boolean hasActiveGlobalLandPlayRestriction(GameData gameData) {
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (permanent.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, permanent)) continue;
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                    if (effect instanceof GlobalLandPlayRestrictionEffect restriction
-                            && countMatchingPermanents(gameData, restriction.filter())
-                            >= restriction.minimumCount()) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
+        return staticAbilities().all(gameData, GlobalLandPlayRestrictionEffect.class).stream()
+                .anyMatch(active -> countMatchingPermanents(gameData, active.effect().filter())
+                        >= active.effect().minimumCount());
     }
 
     private long countMatchingPermanents(GameData gameData, PermanentPredicate filter) {
@@ -563,14 +490,7 @@ public class CastingPermissionService {
     }
 
     private boolean controlsWardOfBones(GameData gameData, UUID playerId) {
-        return controlsStatic(gameData, playerId, WardOfBonesEffect.class);
-    }
-
-    private boolean controlsStatic(GameData gameData, UUID playerId, Class<? extends CardEffect> effectType) {
-        List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-        if (bf == null) return false;
-        return bf.stream().anyMatch(perm -> gameQueryService.getActiveStaticEffects(gameData, perm, playerId).stream()
-                .anyMatch(effectType::isInstance));
+        return !staticAbilities().controlledBy(gameData, playerId, WardOfBonesEffect.class).isEmpty();
     }
 
     private long countControlledOfType(GameData gameData, UUID playerId, CardType type) {
@@ -595,18 +515,11 @@ public class CastingPermissionService {
         int manaValue = gameData.manaValueOf(card);
         ManaCost ownManaCost = gameData.manaCostOf(card);
         boolean hasX = ownManaCost != null && ownManaCost.hasX();
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) continue;
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (!(effect instanceof NoncreatureSpellsCantBeCastEffect restriction)
-                            || (!restriction.appliesToAllPlayers() && !pid.equals(playerId))) continue;
-                    if (manaValue >= restriction.minManaValue()) return true;
-                    if (restriction.restrictXSpells() && hasX) return true;
-                }
-            }
+        for (var active : staticAbilities().all(gameData, NoncreatureSpellsCantBeCastEffect.class)) {
+            NoncreatureSpellsCantBeCastEffect restriction = active.effect();
+            if (!restriction.appliesToAllPlayers() && !playerId.equals(active.controllerId())) continue;
+            if (manaValue >= restriction.minManaValue()) return true;
+            if (restriction.restrictXSpells() && hasX) return true;
         }
         return false;
     }
@@ -647,34 +560,12 @@ public class CastingPermissionService {
      */
     public boolean isOpponentsSpellMatchingPredicateRestricted(GameData gameData, UUID castingPlayerId,
                                                                  Card card, Integer chosenX) {
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                // A face-down permanent has no text (CR 708.2a).
-                if (perm.isFaceDown()) continue;
-                for (CardEffect effect : gameQueryService.asTextChanged(
-                        gameData, perm, perm.getCard().getStaticEffects())) {
-                    if (effect instanceof OpponentsCantCastSpellsMatchingPredicateEffect restriction
-                            && !gameQueryService.hasLostAllAbilities(gameData, perm)
-                            && SubjectResolutionService.namesPlayer(
-                                    gameData, perm, pid, castingPlayerId, restriction.players())
-                            && restrictionMatchesSpell(gameData, restriction.predicate(), perm,
-                            perm.getCard().getId(), castingPlayerId, card, chosenX)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        for (Emblem emblem : gameData.emblems) {
-            for (CardEffect effect : emblem.staticEffects()) {
-                if (effect instanceof OpponentsCantCastSpellsMatchingPredicateEffect restriction
-                        && SubjectResolutionService.namesPlayer(
-                                gameData, null, emblem.controllerId(), castingPlayerId, restriction.players())
-                        && restrictionMatchesSpell(gameData, restriction.predicate(), null,
-                        emblem.sourceCard().getId(), castingPlayerId, card, chosenX)) {
-                    return true;
-                }
+        for (var active : staticAbilities().all(gameData, OpponentsCantCastSpellsMatchingPredicateEffect.class)) {
+            if (SubjectResolutionService.namesPlayer(gameData, active.permanent(), active.controllerId(),
+                    castingPlayerId, active.effect().players())
+                    && restrictionMatchesSpell(gameData, active.effect().predicate(), active.permanent(),
+                    active.cardId(), castingPlayerId, card, chosenX)) {
+                return true;
             }
         }
         return false;
@@ -706,13 +597,13 @@ public class CastingPermissionService {
 
     /**
      * Ethersworn Canonist: "Each player who has cast a nonartifact spell this turn can't cast
-     * additional nonartifact spells." Returns true if {@code card} is a nonartifact spell, some
-     * permanent carries the effect, and {@code playerId} has already cast a nonartifact spell this
+     * additional nonartifact spells." Returns true if {@code card} is a nonartifact spell, the
+     * effect is in force, and {@code playerId} has already cast a nonartifact spell this
      * turn. Artifact spells and each player's first nonartifact spell are never restricted; symmetric.
      */
     public boolean isAdditionalNonartifactSpellRestricted(GameData gameData, UUID playerId, Card card) {
         if (gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData, playerId)) return false;
-        if (!anyPlayerControlsEtherswornCanonist(gameData)) return false;
+        if (!staticAbilities().any(gameData, CantCastAdditionalNonartifactSpellsEffect.class)) return false;
         return gameData.getCastsThisTurn(playerId).stream().anyMatch(cast -> !cast.wasOfType(CardType.ARTIFACT));
     }
 
@@ -728,27 +619,17 @@ public class CastingPermissionService {
 
     private boolean isSpellCastingRestrictedByMostRecentSpellInScope(GameData gameData, Card card, Integer chosenX) {
         Card mostRecentSpell = gameData.getMostRecentSpellCastThisTurn();
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) {
-                    continue;
-                }
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (effect instanceof com.github.laxika.magicalvibes.model.effect.CantCastSpellsSharingColorWithMostRecentSpellEffect) {
-                        if (mostRecentSpell != null && card != null
-                                && colorsWhenCast(gameData, mostRecentSpell).stream()
-                                .anyMatch(gameQueryService.getEffectiveCardColors(gameData, card)::contains)) {
-                            return true;
-                        }
-                        continue;
-                    }
-                    if (effect instanceof SpellCastingRestrictionEffect restriction
-                            && restriction.preventsCasting(gameData, perm, mostRecentSpell, card, chosenX)) {
-                        return true;
-                    }
-                }
+        if (mostRecentSpell != null && card != null
+                && staticAbilities().any(gameData, CantCastSpellsSharingColorWithMostRecentSpellEffect.class)
+                && colorsWhenCast(gameData, mostRecentSpell).stream()
+                .anyMatch(gameQueryService.getEffectiveCardColors(gameData, card)::contains)) {
+            return true;
+        }
+        for (var active : staticAbilities().all(gameData, SpellCastingRestrictionEffect.class)) {
+            if (!(active.effect() instanceof CantCastSpellsSharingColorWithMostRecentSpellEffect)
+                    && active.effect().preventsCasting(
+                    gameData, active.permanent(), mostRecentSpell, card, chosenX)) {
+                return true;
             }
         }
         return false;
@@ -765,7 +646,7 @@ public class CastingPermissionService {
     }
 
     public boolean isSpellCastingRestrictedByTopLibraryCard(GameData gameData, Card card) {
-        if (card == null || card.hasType(CardType.LAND) || gameData.planechase == null) {
+        if (card == null || card.hasType(CardType.LAND)) {
             return false;
         }
 
@@ -780,30 +661,9 @@ public class CastingPermissionService {
             return false;
         }
 
-        for (var planar : gameData.planechase.faceUp) {
-            for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                if (!(effect instanceof SpellCastingRestrictionEffect restriction)) {
-                    continue;
-                }
-                for (Card topCard : topCards) {
-                    if (restriction.preventsCastingFromTopOfLibrary(topCard, card)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    private boolean anyPlayerControlsEtherswornCanonist(GameData gameData) {
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) continue;
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (effect instanceof CantCastAdditionalNonartifactSpellsEffect) return true;
-                }
+        for (var active : staticAbilities().all(gameData, SpellCastingRestrictionEffect.class)) {
+            if (topCards.stream().anyMatch(top -> active.effect().preventsCastingFromTopOfLibrary(top, card))) {
+                return true;
             }
         }
         return false;
@@ -811,49 +671,39 @@ public class CastingPermissionService {
 
     public Set<String> getForbiddenCardNames(GameData gameData, UUID castingPlayerId) {
         Set<String> forbidden = new HashSet<>();
-        Set<String> nontokenPermanentNames = null;
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) {
-                    continue;
-                }
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (effect instanceof CantCastSpellsWithSameNameAsExiledCardEffect cantCast) {
-                        // If opponentsOnly, skip if the casting player is the controller
-                        if (cantCast.opponentsOnly() && pid.equals(castingPlayerId)) {
-                            continue;
-                        }
-                        // The restriction names the exiled card, so it ends once that card leaves exile.
-                        Card imprinted = gameData.getImprintedCard(perm.getCard());
-                        if (imprinted != null && gameData.findExiledCard(imprinted.getId()) != null) {
-                            forbidden.addAll(CardNames.of(imprinted));
-                        }
-                        gameData.getCardsExiledWith(perm.getId(), perm.getCard()).stream()
-                                .map(CardNames::of)
-                                .forEach(forbidden::addAll);
-                    }
-                    if (effect instanceof SpellsWithChosenNameCantBeCastEffect chosenNameCast) {
-                        // Gideon's Intervention restricts only opponents; the controller may still cast.
-                        if (chosenNameCast.opponentsOnly() && pid.equals(castingPlayerId)) {
-                            continue;
-                        }
-                        if (perm.getChosenName() != null) {
-                            forbidden.add(perm.getChosenName());
-                        }
-                        if (perm.getSecondChosenName() != null) {
-                            forbidden.add(perm.getSecondChosenName());
-                        }
-                    }
-                    if (effect instanceof CardNameRestrictionEffect restriction) {
-                        if (nontokenPermanentNames == null) {
-                            nontokenPermanentNames = getNontokenPermanentNames(gameData);
-                        }
-                        forbidden.addAll(restriction.forbiddenSpellNames(nontokenPermanentNames));
-                    }
-                }
+        for (var active : staticAbilities().all(gameData, CantCastSpellsWithSameNameAsExiledCardEffect.class)) {
+            Permanent source = active.permanent();
+            // If opponentsOnly, skip if the casting player is the controller
+            if (source == null || active.effect().opponentsOnly() && castingPlayerId.equals(active.controllerId())) {
+                continue;
             }
+            // The restriction names the exiled card, so it ends once that card leaves exile.
+            Card imprinted = gameData.getImprintedCard(source.getCard());
+            if (imprinted != null && gameData.findExiledCard(imprinted.getId()) != null) {
+                forbidden.addAll(CardNames.of(imprinted));
+            }
+            gameData.getCardsExiledWith(source.getId(), source.getCard()).stream()
+                    .map(CardNames::of)
+                    .forEach(forbidden::addAll);
+        }
+        for (var active : staticAbilities().all(gameData, SpellsWithChosenNameCantBeCastEffect.class)) {
+            Permanent source = active.permanent();
+            // Gideon's Intervention restricts only opponents; the controller may still cast.
+            if (source == null || active.effect().opponentsOnly() && castingPlayerId.equals(active.controllerId())) {
+                continue;
+            }
+            if (source.getChosenName() != null) {
+                forbidden.add(source.getChosenName());
+            }
+            if (source.getSecondChosenName() != null) {
+                forbidden.add(source.getSecondChosenName());
+            }
+        }
+        var nameRestrictions = staticAbilities().all(gameData, CardNameRestrictionEffect.class);
+        if (!nameRestrictions.isEmpty()) {
+            Set<String> nontokenPermanentNames = getNontokenPermanentNames(gameData);
+            nameRestrictions.forEach(active ->
+                    forbidden.addAll(active.effect().forbiddenSpellNames(nontokenPermanentNames)));
         }
         // Comply, Conjurer's Ban: until the namer's next turn, their opponents, or nobody, can cast spells so named.
         for (FloatingContinuousEffect fe : gameData.floatingEffectsOfTypes(
@@ -877,26 +727,21 @@ public class CastingPermissionService {
      * spell-casting filters (they aren't spells), so the name check has its own entry point here.
      */
     public boolean isLandPlayForbiddenByChosenName(GameData gameData, Card card) {
-        Set<String> nontokenPermanentNames = null;
-        for (GameQueryService.ActiveStaticEffect<CardEffect> active
-                : gameQueryService.activeStaticEffects(gameData, CardEffect.class)) {
-            Permanent perm = active.source();
-            CardEffect effect = active.effect();
-            if (effect instanceof SpellsWithChosenNameCantBeCastEffect chosenNames && chosenNames.landsToo()
-                    && (card.hasName(perm.getChosenName())
-                        || card.hasName(perm.getSecondChosenName()))) {
+        for (var active : staticAbilities().all(gameData, SpellsWithChosenNameCantBeCastEffect.class)) {
+            if (active.effect().landsToo() && active.permanent() != null
+                    && (card.hasName(active.permanent().getChosenName())
+                        || card.hasName(active.permanent().getSecondChosenName()))) {
                 return true;
             }
-            if (effect instanceof CardNameRestrictionEffect restriction) {
-                if (nontokenPermanentNames == null) {
-                    nontokenPermanentNames = getNontokenPermanentNames(gameData);
-                }
-                boolean nonbasicLandRestricted = !gameData.supertypesOf(card).contains(CardSupertype.BASIC)
-                        && restriction.forbiddenNonbasicLandNames(nontokenPermanentNames).stream()
-                        .anyMatch(card::hasName);
-                boolean landRestricted = restriction.forbiddenLandNames(nontokenPermanentNames).stream()
-                        .anyMatch(card::hasName);
-                if (nonbasicLandRestricted || landRestricted) {
+        }
+        var nameRestrictions = staticAbilities().all(gameData, CardNameRestrictionEffect.class);
+        if (!nameRestrictions.isEmpty()) {
+            Set<String> nontokenPermanentNames = getNontokenPermanentNames(gameData);
+            boolean basic = gameData.supertypesOf(card).contains(CardSupertype.BASIC);
+            for (var active : nameRestrictions) {
+                if (!basic && active.effect().forbiddenNonbasicLandNames(nontokenPermanentNames).stream()
+                        .anyMatch(card::hasName)
+                        || active.effect().forbiddenLandNames(nontokenPermanentNames).stream().anyMatch(card::hasName)) {
                     return true;
                 }
             }
@@ -1411,7 +1256,7 @@ public class CastingPermissionService {
                 .map(floating -> (GrantFlashToNextMatchingSpellEffect) floating.effect())
                 .anyMatch(grant -> grant.playsLand() && predicateEvaluationService.matchesCardPredicate(
                         land, grant.predicate(), null, gameData, playerId))
-                || gameQueryService.activeStaticEffects(gameData, playerId, GrantFlashToCardTypeEffect.class).stream()
+                || staticAbilities().controlledBy(gameData, playerId, GrantFlashToCardTypeEffect.class).stream()
                 .anyMatch(grant -> grant.effect().grantsKeyword() && predicateEvaluationService.matchesCardPredicate(
                         land, grant.effect().filter(), null, gameData, playerId));
     }
@@ -1462,44 +1307,20 @@ public class CastingPermissionService {
                         playerId))) {
             return true;
         }
-        for (UUID ownerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(ownerId);
-            if (battlefield == null) continue;
-            for (Permanent perm : battlefield) {
-                for (CardEffect effect : gameQueryService.asTextChanged(
-                        gameData, perm, perm.getCard().getStaticEffects())) {
-                    CardEffect resolved = staticEffectConditionResolver.resolve(gameData, perm, ownerId, effect);
-                    if (resolved instanceof FirstMatchingSpellFlashGrant grant
-                            && !gameQueryService.hasLostAllAbilities(gameData, perm)
-                            && ownerId.equals(playerId)
-                            && predicateEvaluationService.matchesCardPredicate(
-                            card, grant.predicate(), perm.getCard().getId(), gameData, playerId)
-                            && gameData.getCastsThisTurn(playerId).stream().noneMatch(previousCast ->
-                            predicateEvaluationService.matchesCast(
-                                    previousCast, grant.predicate(), perm.getCard().getId(), gameData))) {
-                        return true;
-                    }
-                    if (resolved instanceof GrantFlashToCardTypeEffect grant
-                            && (!grant.alternativeCostOnly() || includeAlternativeCostFlash
-                            && mayUseFreeCastOf(gameData, perm.getId(), card, xValue))
-                            && !gameQueryService.hasLostAllAbilities(gameData, perm)
-                            && flashGrantCovers(gameData, playerId, ownerId, card, grant)) {
-                        return true;
-                    }
-                }
+        for (var active : staticAbilities().controlledBy(gameData, playerId, FirstMatchingSpellFlashGrant.class)) {
+            CardPredicate predicate = active.effect().predicate();
+            if (predicateEvaluationService.matchesCardPredicate(card, predicate, active.cardId(), gameData, playerId)
+                    && gameData.getCastsThisTurn(playerId).stream().noneMatch(previousCast ->
+                    predicateEvaluationService.matchesCast(previousCast, predicate, active.cardId(), gameData))) {
+                return true;
             }
         }
-        if (gameData.planechase != null) {
-            UUID planarControllerId = gameData.planechase.controllerId;
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof GrantFlashToCardTypeEffect grant
-                            && (!grant.alternativeCostOnly() || includeAlternativeCostFlash
-                            && mayUseFreeCastOf(gameData, planar.getId(), card, xValue))
-                            && flashGrantCovers(gameData, playerId, planarControllerId, card, grant)) {
-                        return true;
-                    }
-                }
+        for (var active : staticAbilities().all(gameData, GrantFlashToCardTypeEffect.class)) {
+            GrantFlashToCardTypeEffect grant = active.effect();
+            if ((!grant.alternativeCostOnly() || includeAlternativeCostFlash
+                    && mayUseFreeCastOf(gameData, active.sourceId(), card, xValue))
+                    && flashGrantCovers(gameData, playerId, active.controllerId(), card, grant)) {
+                return true;
             }
         }
         for (UUID sourceControllerId : gameData.orderedPlayerIds) {
@@ -1521,89 +1342,50 @@ public class CastingPermissionService {
         return false;
     }
 
-    /** Returns whether a specific land may be played from the controller's graveyard. */
-    public boolean canPlayLandsFromGraveyard(GameData gameData, UUID playerId, Card card) {
-        if (findGraveyardLandPermission(gameData, playerId, card).isPresent()) {
-            return true;
-        }
-        return gameData.emblems.stream()
-                .filter(emblem -> emblem.controllerId().equals(playerId))
-                .flatMap(emblem -> emblem.staticEffects().stream())
-                .filter(PlayLandsFromGraveyardPermission.class::isInstance)
-                .map(PlayLandsFromGraveyardPermission.class::cast)
-                .anyMatch(permission -> permission.landFilter() == null
-                        || predicateEvaluationService.matchesCardPredicate(
-                        card, permission.landFilter(), null, gameData, playerId));
-    }
-
     /** Returns whether a specific land matches a currently available graveyard-play permission. */
     public boolean canPlayLandFromGraveyard(GameData gameData, UUID playerId, Card card) {
-        if (findGraveyardLandPermission(gameData, playerId, card).isPresent()) {
-            return true;
-        }
-        return gameData.emblems.stream()
-                .filter(emblem -> emblem.controllerId().equals(playerId))
-                .flatMap(emblem -> emblem.staticEffects().stream())
-                .filter(PlayLandsFromGraveyardPermission.class::isInstance)
-                .map(PlayLandsFromGraveyardPermission.class::cast)
-                .anyMatch(permission -> matchesLandFilter(gameData, playerId, card, permission, null));
+        return findGraveyardLandPermission(gameData, playerId, card).isPresent();
     }
 
-    /** Returns the available permanent granting permission for the specified graveyard land. */
+    /**
+     * The permission a play of the graveyard land {@code card} uses, of a permanent, plane or emblem {@code playerId}
+     * controls (an emblem's has no source id); for no {@code card}, of any land in their graveyard.
+     */
     public Optional<GraveyardLandPermission> findGraveyardLandPermission(
             GameData gameData, UUID playerId, Card card) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         Optional<GraveyardLandPermission> limitedPermission = Optional.empty();
-        for (Permanent perm : battlefield == null ? List.<Permanent>of() : battlefield) {
-            if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) continue;
-            for (CardEffect effect : gameQueryService.asTextChanged(
-                    gameData, perm, perm.getCard().getStaticEffects())) {
-                CardEffect resolved = staticEffectConditionResolver.resolve(gameData, perm, playerId, effect);
-                if (!(resolved instanceof PlayLandsFromGraveyardPermission permission)) {
-                    continue;
-                }
-                CardPredicate landFilter = permission.landFilter();
-                if (landFilter != null) {
-                    if (card != null) {
-                        if (!predicateEvaluationService.matchesCardPredicate(
-                                card, landFilter, perm.getOriginalCard().getId(), gameData, playerId)) {
-                            continue;
-                        }
-                    } else if (gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                            .noneMatch(graveyardCard -> graveyardCard.hasType(CardType.LAND)
-                                    && predicateEvaluationService.matchesCardPredicate(
-                                    graveyardCard, landFilter, perm.getOriginalCard().getId(), gameData, playerId))) {
-                        continue;
-                    }
-                }
-                if (permission.oncePerControllerTurn()
-                        && (!playerId.equals(gameData.activePlayerId)
-                        || gameData.turnRecords.graveyardCastPermissionsUsed.contains(perm.getId()))) {
-                    continue;
-                }
-                if (permission.oncePerControllerTurnForLand()
-                        && (!playerId.equals(gameData.activePlayerId)
-                        || gameData.turnRecords.graveyardLandPermissionsUsed.contains(perm.getId()))) {
-                    continue;
-                }
-                if (permission.onlyDuringControllerTurn()
-                        && !playerId.equals(gameData.activePlayerId)) {
-                    continue;
-                }
-                if (card != null && !matchesLandFilter(gameData, playerId, card, permission,
-                        perm.getOriginalCard().getId())) {
-                    continue;
-                }
-                if (card != null && !matchesGraveyardPermission(gameData, playerId, card, permission)) {
-                    continue;
-                }
-                GraveyardLandPermission available = new GraveyardLandPermission(perm.getId(), permission);
-                if (!permission.oncePerControllerTurn() && !permission.oncePerControllerTurnForLand()) {
-                    return Optional.of(available);
-                }
-                if (limitedPermission.isEmpty()) {
-                    limitedPermission = Optional.of(available);
-                }
+        for (var active : staticAbilities().controlledBy(gameData, playerId, PlayLandsFromGraveyardPermission.class)) {
+            PlayLandsFromGraveyardPermission permission = active.effect();
+            if (card == null && permission.landFilter() != null
+                    && gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .noneMatch(graveyardCard -> graveyardCard.hasType(CardType.LAND)
+                            && predicateEvaluationService.matchesCardPredicate(graveyardCard, permission.landFilter(),
+                            active.originalCardId(), gameData, playerId))) {
+                continue;
+            }
+            if (permission.oncePerControllerTurn()
+                    && (!playerId.equals(gameData.activePlayerId)
+                    || gameData.turnRecords.graveyardCastPermissionsUsed.contains(active.sourceId()))) {
+                continue;
+            }
+            if (permission.oncePerControllerTurnForLand()
+                    && (!playerId.equals(gameData.activePlayerId)
+                    || gameData.turnRecords.graveyardLandPermissionsUsed.contains(active.sourceId()))) {
+                continue;
+            }
+            if (permission.onlyDuringControllerTurn() && !playerId.equals(gameData.activePlayerId)) {
+                continue;
+            }
+            if (card != null && (!matchesLandFilter(gameData, playerId, card, permission, active.originalCardId())
+                    || !matchesGraveyardPermission(gameData, playerId, card, permission))) {
+                continue;
+            }
+            GraveyardLandPermission available = new GraveyardLandPermission(active.sourceId(), permission);
+            if (!permission.oncePerControllerTurn() && !permission.oncePerControllerTurnForLand()) {
+                return Optional.of(available);
+            }
+            if (limitedPermission.isEmpty()) {
+                limitedPermission = Optional.of(available);
             }
         }
         // A permission that is not limited to once per turn is used first so a limited one (Kagha)
@@ -1649,19 +1431,10 @@ public class CastingPermissionService {
      * nonland card on top of their library.
      */
     public boolean canPlotNonlandCardsFromTopOfLibrary(GameData gameData, UUID playerId, Card card) {
-        if (card.hasType(CardType.LAND) || gameData.baseManaCostOf(card) == null
-                || !ownLibraryTopPermissionCovers(gameData, playerId, card)) return false;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return false;
-        for (Permanent perm : battlefield) {
-            if (gameQueryService.hasLostPrintedAbilities(gameData, perm)) continue;
-            for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                if (effect instanceof PlotNonlandCardsFromTopOfLibraryEffect) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return !card.hasType(CardType.LAND) && gameData.baseManaCostOf(card) != null
+                && ownLibraryTopPermissionCovers(gameData, playerId, card)
+                && !staticAbilities().controlledBy(
+                gameData, playerId, PlotNonlandCardsFromTopOfLibraryEffect.class).isEmpty();
     }
 
     /**
@@ -1729,8 +1502,9 @@ public class CastingPermissionService {
 
     /**
      * A permission to play from the top of a library that the player has: a static ability of a face-up permanent they
-     * control whose abilities work ({@code source}), a static ability of a face-up plane while they are the planar
-     * controller (CR 311.4, 901.6), or a floating copy a resolution gave them ({@code source} {@code null} for both;
+     * control whose abilities work ({@code source}), a static ability of an emblem of theirs or of a face-up plane while they are
+     * the planar controller (CR 114.4, 311.4, 901.6), or a floating copy a resolution gave them ({@code source}
+     * {@code null} for all three;
      * "until end of turn, you may play cards from the top of your library" is
      * {@link com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect} over the permission records).
      * Which libraries it opens is its {@link #libraryOwners()}. {@code id} is what a cast names it by and
@@ -1761,7 +1535,7 @@ public class CastingPermissionService {
     /**
      * The player's {@link AllowCastFromTopOfLibraryEffect}, {@link PlayLandsFromTopOfLibraryEffect} and
      * {@link PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect} permissions, the floating copies first, then those
-     * of the face-up planes they control, then the static abilities of their permanents with each condition applied.
+     * of the emblems and face-up planes they control, then those of their permanents.
      */
     private List<LibraryTopGrant> libraryTopGrants(GameData gameData, UUID playerId) {
         List<LibraryTopGrant> grants = new ArrayList<>();
@@ -1769,38 +1543,23 @@ public class CastingPermissionService {
                 AllowCastFromTopOfLibraryEffect.class, PlayLandsFromTopOfLibraryEffect.class)) {
             grants.add(new LibraryTopGrant(null, fe.effect(), fe.id().toString(), fe.sourceCardName()));
         }
-        if (gameData.planechase != null && Objects.equals(gameData.planechase.controllerId, playerId)) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof AllowCastFromTopOfLibraryEffect
-                            || effect instanceof PlayLandsFromTopOfLibraryEffect) {
-                        grants.add(new LibraryTopGrant(null, effect, grantId(grants, planar.getId()),
-                                planar.getCard().getName()));
-                    }
-                }
-            }
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return grants;
-        for (Permanent perm : battlefield) {
-            if (perm.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, perm)) continue;
-            for (CardEffect effect : gameQueryService.asTextChanged(
-                    gameData, perm, perm.getCard().getStaticEffects())) {
-                CardEffect resolved = staticEffectConditionResolver.resolve(gameData, perm, playerId, effect);
-                if (resolved instanceof AllowCastFromTopOfLibraryEffect
-                        || resolved instanceof PlayLandsFromTopOfLibraryEffect
-                        || resolved instanceof PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect) {
-                    grants.add(new LibraryTopGrant(perm, resolved, grantId(grants, perm.getId()), perm.getCard().getName()));
-                }
-            }
+        List<StaticAbilitiesInForce.InForce<? extends CardEffect>> statics = new ArrayList<>();
+        statics.addAll(staticAbilities().controlledBy(gameData, playerId, AllowCastFromTopOfLibraryEffect.class));
+        statics.addAll(staticAbilities().controlledBy(gameData, playerId, PlayLandsFromTopOfLibraryEffect.class));
+        statics.addAll(staticAbilities().controlledBy(
+                gameData, playerId, PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect.class));
+        statics.sort(Comparator.comparing(active -> active.permanent() != null));
+        for (var active : statics) {
+            grants.add(new LibraryTopGrant(active.permanent(), active.effect(), grantId(grants, active.sourceKey()),
+                    active.sourceName()));
         }
         return grants;
     }
 
-    /** The id of the next permission of the object {@code objectId}: the object's own id, numbered from its second on. */
-    private static String grantId(List<LibraryTopGrant> grants, UUID objectId) {
-        long earlier = grants.stream().filter(grant -> grant.id().startsWith(objectId.toString())).count();
-        return earlier == 0 ? objectId.toString() : objectId + "-" + (earlier + 1);
+    /** The id of the next permission of the object {@code objectKey}: the object's own key, numbered from its second on. */
+    private static String grantId(List<LibraryTopGrant> grants, String objectKey) {
+        long earlier = grants.stream().filter(grant -> grant.id().startsWith(objectKey)).count();
+        return earlier == 0 ? objectKey : objectKey + "-" + (earlier + 1);
     }
 
     /**
@@ -1842,22 +1601,14 @@ public class CastingPermissionService {
         if (hasMatchingLandTopLibraryPermission(gameData, playerId, card, playerId)) {
             return Optional.empty();
         }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return Optional.empty();
-        for (Permanent perm : battlefield) {
-            if (perm.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, perm)) continue;
-            if (gameData.turnRecords.libraryPlayPermissionsUsed.contains(perm.getId())) continue;
-            for (CardEffect effect : gameQueryService.asTextChanged(
-                    gameData, perm, perm.getCard().getStaticEffects())) {
-                CardEffect resolved = staticEffectConditionResolver.resolve(gameData, perm, playerId, effect);
-                if (resolved instanceof PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect permission
+        return staticAbilities().controlledBy(
+                        gameData, playerId, PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect.class).stream()
+                .filter(active -> active.sourceId() != null
+                        && !gameData.turnRecords.libraryPlayPermissionsUsed.contains(active.sourceId())
                         && predicateEvaluationService.matchesCardPredicate(
-                        card, permission.filter(), perm.getOriginalCard().getId(), gameData, playerId)) {
-                    return Optional.of(perm.getId());
-                }
-            }
-        }
-        return Optional.empty();
+                        card, active.effect().filter(), active.originalCardId(), gameData, playerId))
+                .map(StaticAbilitiesInForce.InForce::sourceId)
+                .findFirst();
     }
 
     /** Marks a shared top-library land-play permission after the land play succeeds. */
@@ -1891,7 +1642,7 @@ public class CastingPermissionService {
 
     /**
      * The matching graveyard-cast permissions, with their additional cast costs, one for each thing that gives one: the
-     * permanents', then the effects', the planes' and the emblems'. The permissions of different sources are separate,
+     * permanents', then the effects', the emblems' and the planes'. The permissions of different sources are separate,
      * so the player chooses which one a cast uses, and with it which once-each-turn permission is spent. An unlimited
      * permission equal to an earlier one offers nothing to choose and is left out.
      */
@@ -1901,23 +1652,13 @@ public class CastingPermissionService {
             return List.of();
         }
         List<FilteredGraveyardPermission> permissions = new ArrayList<>();
-        for (Permanent perm : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-            if (gameQueryService.hasLostAllAbilities(gameData, perm)) {
-                continue;
-            }
-            for (CardEffect effect : gameQueryService.asTextChanged(
-                    gameData, perm, perm.getCard().getStaticEffects())) {
-                addFilteredPermission(permissions, gameData, playerId, card,
-                        staticEffectConditionResolver.resolve(gameData, perm, playerId, effect), perm.getId(),
-                        perm.getOriginalCard().getId(), perm.getId().toString(), perm.getCard().getName());
-            }
-        }
-        for (GameQueryService.ActiveStaticEffect<CastSpellsFromGraveyardPermission> granted
-                : gameQueryService.grantedStaticEffects(gameData, CastSpellsFromGraveyardPermission.class)) {
-            Permanent source = granted.source();
-            if (playerId.equals(granted.controllerId())) {
-                addFilteredPermission(permissions, gameData, playerId, card, granted.effect(), source.getId(),
-                        source.getOriginalCard().getId(), source.getId().toString(), source.getCard().getName());
+        // An emblem's static ability works from the command zone (CR 114.4); it is the emblem's, not the card's,
+        // so it still applies while cards in graveyards have lost all abilities.
+        var statics = staticAbilities().controlledBy(gameData, playerId, CastSpellsFromGraveyardPermission.class);
+        for (var active : statics) {
+            if (active.permanent() != null) {
+                addFilteredPermission(permissions, gameData, playerId, card, active.effect(), active.sourceId(),
+                        active.originalCardId(), active.sourceKey(), active.sourceName());
             }
         }
         for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPlayer(
@@ -1925,26 +1666,10 @@ public class CastingPermissionService {
             addFilteredPermission(permissions, gameData, playerId, card, floating.effect(), null, null,
                     floating.id().toString(), floating.sourceCardName());
         }
-        if (gameData.planechase != null && Objects.equals(gameData.planechase.controllerId, playerId)) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    addFilteredPermission(permissions, gameData, playerId, card, effect, planar.getId(), null,
-                            planar.getId().toString(), planar.getCard().getName());
-                }
-            }
-        }
-        // An emblem's static ability works from the command zone (CR 114.4); it is the emblem's, not the card's,
-        // so it still applies while cards in graveyards have lost all abilities.
-        for (int i = 0; i < gameData.emblems.size(); i++) {
-            Emblem emblem = gameData.emblems.get(i);
-            if (!emblem.controllerId().equals(playerId)) {
-                continue;
-            }
-            Card source = emblem.sourceCard();
-            for (CardEffect effect : emblem.staticEffects()) {
-                addFilteredPermission(permissions, gameData, playerId, card, effect, null,
-                        source == null ? null : source.getId(), "emblem-" + i,
-                        source == null ? "Emblem" : source.getName());
+        for (var active : statics) {
+            if (active.permanent() == null) {
+                addFilteredPermission(permissions, gameData, playerId, card, active.effect(), active.sourceId(),
+                        active.originalCardId(), active.sourceKey(), active.sourceName());
             }
         }
         return permissions;
@@ -2035,41 +1760,16 @@ public class CastingPermissionService {
         markOncePerTurnGraveyardPermissionUsed(gameData, playerId, permanentId, true);
     }
 
-    private void markOncePerTurnGraveyardPermissionUsed(GameData gameData, UUID playerId, UUID permanentId,
+    private void markOncePerTurnGraveyardPermissionUsed(GameData gameData, UUID playerId, UUID sourceId,
                                                         boolean land) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield != null) {
-            Optional<Permanent> source = battlefield.stream()
-                    .filter(perm -> perm.getId().equals(permanentId))
-                    .findFirst();
-            if (source.isPresent()) {
-                Permanent perm = source.get();
-                List<GraveyardPlayPermission> permissions = new ArrayList<>(gameQueryService.asTextChanged(
-                        gameData, perm, perm.getCard().getStaticEffects()).stream()
-                        .map(effect -> staticEffectConditionResolver.resolve(gameData, perm, playerId, effect))
-                        .filter(GraveyardPlayPermission.class::isInstance)
-                        .map(GraveyardPlayPermission.class::cast)
-                        .toList());
-                gameQueryService.grantedStaticEffects(gameData, GraveyardPlayPermission.class).stream()
-                        .filter(granted -> granted.source() == perm)
-                        .forEach(granted -> permissions.add(granted.effect()));
-                markGraveyardPermissionsUsed(gameData, permanentId, land, permissions);
-                return;
-            }
+        if (sourceId == null) {
+            return;
         }
-        if (gameData.planechase != null && Objects.equals(gameData.planechase.controllerId, playerId)) {
-            List<GraveyardPlayPermission> permissions = gameData.planechase.faceUp.stream()
-                    .filter(planar -> planar.getId().equals(permanentId))
-                    .flatMap(planar -> planar.getCard().getStaticEffects().stream())
-                    .filter(GraveyardPlayPermission.class::isInstance)
-                    .map(GraveyardPlayPermission.class::cast)
-                    .toList();
-            markGraveyardPermissionsUsed(gameData, permanentId, land, permissions);
-        }
-    }
-
-    private void markGraveyardPermissionsUsed(GameData gameData, UUID sourceId, boolean land,
-                                             List<GraveyardPlayPermission> permissions) {
+        List<GraveyardPlayPermission> permissions =
+                staticAbilities().controlledBy(gameData, playerId, GraveyardPlayPermission.class).stream()
+                        .filter(active -> sourceId.equals(active.sourceId()))
+                        .<GraveyardPlayPermission>map(StaticAbilitiesInForce.InForce::effect)
+                        .toList();
         if (permissions.stream().anyMatch(GraveyardPlayPermission::oncePerControllerTurn)) {
             gameData.turnRecords.graveyardCastPermissionsUsed.add(sourceId);
         }
@@ -2106,19 +1806,11 @@ public class CastingPermissionService {
      */
     public Optional<UUID> findGraveyardCastSourcePermanentId(GameData gameData, UUID playerId, Card card) {
         if (!playerId.equals(gameData.activePlayerId)) return Optional.empty();
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return Optional.empty();
-        for (Permanent perm : battlefield) {
-            if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) continue;
-            for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                if (effect instanceof CastPermanentSpellsFromGraveyardEffect
-                        && hasUnusedPermanentTypeSlot(gameData, card,
-                        gameData.turnRecords.permanentTypesCastFromGraveyard.getOrDefault(perm.getId(), Set.of()))) {
-                    return Optional.of(perm.getId());
-                }
-            }
-        }
-        return Optional.empty();
+        return staticAbilities().controlledBy(gameData, playerId, CastPermanentSpellsFromGraveyardEffect.class).stream()
+                .map(StaticAbilitiesInForce.InForce::sourceId)
+                .filter(sourceId -> sourceId != null && hasUnusedPermanentTypeSlot(gameData, card,
+                        gameData.turnRecords.permanentTypesCastFromGraveyard.getOrDefault(sourceId, Set.of())))
+                .findFirst();
     }
 
     public boolean hasGrantedGraveyardCardCastPermission(GameData gameData, Card card, UUID playerId) {
@@ -2162,7 +1854,7 @@ public class CastingPermissionService {
                         && predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null, gameData))) {
             return true;
         }
-        return card.hasType(CardType.LAND) && canPlayLandsFromGraveyard(gameData, playerId, card);
+        return card.hasType(CardType.LAND) && canPlayLandFromGraveyard(gameData, playerId, card);
     }
 
     private boolean cardWasPutIntoGraveyardFromLibraryThisTurn(GameData gameData, Card card) {
@@ -2239,25 +1931,11 @@ public class CastingPermissionService {
         if (!isCastableSpellCard(card)) {
             return Optional.empty();
         }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return Optional.empty();
-        }
-        for (Permanent permanent : battlefield) {
-            if (gameQueryService.hasLostAllAbilities(gameData, permanent)) {
-                continue;
-            }
-            for (CardEffect effect : gameQueryService.asTextChanged(
-                    gameData, permanent, permanent.getCard().getStaticEffects())) {
-                if (effect instanceof GrantMayhemToGraveyardCardsEffect mayhem
-                        && predicateEvaluationService.matchesCardPredicate(
-                                card, mayhem.filter(), null, gameData, playerId)) {
-                    return Optional.of(new GraveyardCast(
-                            null, null, List.of(), new CardDiscardedThisTurn()));
-                }
-            }
-        }
-        return Optional.empty();
+        return staticAbilities().controlledBy(gameData, playerId, GrantMayhemToGraveyardCardsEffect.class).stream()
+                .filter(active -> predicateEvaluationService.matchesCardPredicate(
+                        card, active.effect().filter(), null, gameData, playerId))
+                .findFirst()
+                .map(active -> new GraveyardCast(null, null, List.of(), new CardDiscardedThisTurn()));
     }
 
     /**
@@ -2389,13 +2067,13 @@ public class CastingPermissionService {
                 permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.GRANTED_HARMONIZE, manaCost));
             }
             if (card.getCastingOption(JumpStartCast.class).isPresent()
-                    || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.JUMP_START,
+                    || gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.JUMP_START,
                     Zone.GRAVEYARD)
                     || gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.JUMP_START)) {
                 permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.JUMP_START, manaCost));
             }
             if (card.getCastingOption(Retrace.class).isPresent()
-                    || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.RETRACE,
+                    || gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.RETRACE,
                     Zone.GRAVEYARD)) {
                 permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.RETRACE, manaCost));
             }
@@ -2514,29 +2192,9 @@ public class CastingPermissionService {
                 || !playerId.equals(gameQueryService.findGraveyardOwnerById(gameData, card.getId()))) {
             return costs;
         }
-        for (UUID sourceControllerId : gameData.orderedPlayerIds) {
-            for (Permanent permanent : gameData.playerBattlefields.getOrDefault(sourceControllerId, List.of())) {
-                if (gameQueryService.hasLostAllAbilities(gameData, permanent)) {
-                    continue;
-                }
-                for (CardEffect effect : gameQueryService.asTextChanged(
-                        gameData, permanent, permanent.getCard().getStaticEffects())) {
-                    if (staticEffectConditionResolver.resolve(gameData, permanent, sourceControllerId, effect)
-                            instanceof GrantAbilityToGraveyardCardsEffect grant
-                            && staticGrantNames(gameData, permanent, sourceControllerId, playerId, card, grant)) {
-                        costs.add(grant.cost());
-                    }
-                }
-            }
-        }
-        if (gameData.planechase != null) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof GrantAbilityToGraveyardCardsEffect grant && staticGrantNames(gameData, null,
-                            gameData.planechase.controllerId, playerId, card, grant)) {
-                        costs.add(grant.cost());
-                    }
-                }
+        for (var active : staticAbilities().all(gameData, GrantAbilityToGraveyardCardsEffect.class)) {
+            if (staticGrantNames(gameData, active.permanent(), active.controllerId(), playerId, card, active.effect())) {
+                costs.add(active.effect().cost());
             }
         }
         if (gameData.baseManaCostOf(card) == null) {
@@ -2624,7 +2282,7 @@ public class CastingPermissionService {
 
     /**
      * Returns whether the owner may privately look at their own top card via a static ability of a
-     * permanent they control, including one granted to it by another permanent (such as an equipment
+     * permanent, plane or emblem they control, including one granted to a permanent by another (such as an equipment
      * granting the equipped creature the ability), or a floating copy a resolution gave them ("until end of turn, you
      * may look at the top card of your library any time"). A card in the library has no abilities that function there,
      * so the card on top of the library does not grant this permission to itself.
@@ -2633,21 +2291,7 @@ public class CastingPermissionService {
         if (gameData.hasFloatingEffectOnPlayer(playerId, LookAtTopCardOfOwnLibraryEffect.class)) {
             return true;
         }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return false;
-        }
-        return battlefield.stream()
-                .filter(permanent -> !permanent.isFaceDown())
-                .filter(permanent -> !gameQueryService.hasLostPrintedAbilities(gameData, permanent))
-                .flatMap(permanent -> Stream.concat(
-                        gameQueryService.getActiveStaticEffects(gameData, permanent, playerId).stream(),
-                        gameQueryService.getGrantedEffects(gameData, permanent).stream()))
-                .anyMatch(effect -> effect instanceof LookAtTopCardOfOwnLibraryEffect
-                        || effect instanceof ConditionalEffect conditional
-                        && conditional.wrapped() instanceof LookAtTopCardOfOwnLibraryEffect
-                        && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                                ConditionContext.forCasting(playerId)));
+        return !staticAbilities().controlledBy(gameData, playerId, LookAtTopCardOfOwnLibraryEffect.class).isEmpty();
     }
 
     /**
@@ -2692,14 +2336,12 @@ public class CastingPermissionService {
      */
     public Set<UUID> libraryTopsVisibleTo(GameData gameData, UUID viewerId) {
         Set<UUID> revealedPlayerIds = new HashSet<>();
-        if (gameData.planechase != null) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof PlayWithTopCardRevealedEffect topCardRevealed
-                            && topCardRevealed.allPlayers()) {
-                        revealedPlayerIds.addAll(gameData.orderedPlayerIds);
-                    }
-                }
+        for (var active : staticAbilities().all(gameData, PlayWithTopCardRevealedEffect.class)) {
+            // Public: visible to all
+            if (active.effect().allPlayers()) {
+                revealedPlayerIds.addAll(gameData.orderedPlayerIds);
+            } else {
+                revealedPlayerIds.add(active.controllerId());
             }
         }
         for (UUID pid : gameData.orderedPlayerIds) {
@@ -2730,31 +2372,17 @@ public class CastingPermissionService {
             if (pid.equals(viewerId) && canPlayLandsFromTopOfLibrary(gameData, pid)) {
                 revealedPlayerIds.add(pid);
             }
-
-            for (GameQueryService.ActiveStaticEffect<CardEffect> active
-                    : gameQueryService.activeStaticEffects(gameData, pid, CardEffect.class)) {
-                Permanent perm = active.source();
-                if (perm.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, perm)) continue;
-                CardEffect effect = active.effect();
-                if (effect instanceof PlayWithTopCardRevealedEffect topCardRevealed) {
-                    // Public: visible to all
-                    if (topCardRevealed.allPlayers()) {
-                        revealedPlayerIds.addAll(gameData.orderedPlayerIds);
-                    } else {
+            if (pid.equals(viewerId)) {
+                for (var active : staticAbilities().controlledBy(gameData, pid, AllowCastFromTopOfLibraryEffect.class)) {
+                    // A filtered permission only exposes a top card it lets the player cast.
+                    boolean hidesTop = active.effect().filter() != null && deck != null && !deck.isEmpty()
+                            && !canCastFromTopOfLibrary(gameData, pid, deck.getFirst())
+                            && !canCastFromTopOfLibraryAsOtherFace(gameData, pid, deck.getFirst());
+                    // Private: only visible to the controller; a permission over other libraries shows those above
+                    if (!hidesTop && SubjectResolutionService.namesPlayer(
+                            gameData, active.permanent(), pid, pid, active.effect().libraryOwners())) {
                         revealedPlayerIds.add(pid);
                     }
-                } else if (pid.equals(viewerId) && effect instanceof AllowCastFromTopOfLibraryEffect allow
-                        && allow.filter() != null && deck != null && !deck.isEmpty()
-                        && !canCastFromTopOfLibrary(gameData, pid, deck.getFirst())
-                        && !canCastFromTopOfLibraryAsOtherFace(gameData, pid, deck.getFirst())) {
-                    // A filtered permission only exposes a top card it lets the player cast.
-                    continue;
-                } else if (pid.equals(viewerId) &&
-                        (effect instanceof LookAtTopCardOfOwnLibraryEffect
-                                || effect instanceof AllowCastFromTopOfLibraryEffect own
-                                && SubjectResolutionService.namesPlayer(gameData, perm, pid, pid, own.libraryOwners()))) {
-                    // Private: only visible to the controller; a permission over other libraries shows those above
-                    revealedPlayerIds.add(pid);
                 }
             }
         }
@@ -3260,46 +2888,6 @@ public class CastingPermissionService {
         }
     }
 
-    /**
-     * Returns the additional counter cost imposed by the applicable top-library permission. A
-     * present zero means the card is castable without a counter cost; an empty result means no
-     * applicable permission was found.
-     */
-    public OptionalInt findAdditionalCounterCostFromTopOfLibrary(GameData gameData, UUID playerId,
-                                                                  Card card) {
-        return findAdditionalCounterCostFromTopOfLibrary(gameData, playerId, card, null);
-    }
-
-    /**
-     * {@link #findAdditionalCounterCostFromTopOfLibrary(GameData, UUID, Card)} of the permission with the id
-     * {@code permissionId}; with {@code null}, of the one the cast in progress uses, else of the one a cast that names
-     * none would use, else the lowest there is.
-     */
-    public OptionalInt findAdditionalCounterCostFromTopOfLibrary(GameData gameData, UUID playerId, Card card,
-                                                                 String permissionId) {
-        if (card.hasType(CardType.LAND)) {
-            return OptionalInt.empty();
-        }
-        OptionalInt lowestCounterCost = OptionalInt.empty();
-        for (LibraryTopGrant grant : libraryTopCastGrants(gameData, playerId,
-                costPermissionId(gameData, playerId, card, permissionId))) {
-            if (!(grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow)
-                    || allow.alternativeCost() != null
-                    || !matchesTopLibraryPermission(gameData, playerId, grant, card, allow)
-                    || isOncePerTurnCastPermissionUsed(gameData, grant, allow)) {
-                continue;
-            }
-            if (allow.additionalCosts().isEmpty()) return OptionalInt.of(0);
-            OptionalInt counterCost = allow.counterRemovalCost();
-            if (counterCost.isPresent()
-                    && (lowestCounterCost.isEmpty()
-                    || counterCost.getAsInt() < lowestCounterCost.getAsInt())) {
-                lowestCounterCost = counterCost;
-            }
-        }
-        return lowestCounterCost;
-    }
-
     private String costPermissionId(GameData gameData, UUID playerId, Card card, String permissionId) {
         if (permissionId != null || usedLibraryTopPermissionId(gameData, playerId) != null) {
             return permissionId;
@@ -3310,13 +2898,7 @@ public class CastingPermissionService {
 
     private boolean canPayTopLibraryAdditionalCosts(GameData gameData, UUID playerId, Card card,
                                                      AllowCastFromTopOfLibraryEffect permission) {
-        if (permission.additionalCosts().isEmpty()) return true;
-        OptionalInt counterCost = permission.counterRemovalCost();
-        if (counterCost.isPresent()) {
-            return hasSufficientCountersAmongControlledCreatures(gameData, playerId, counterCost.getAsInt());
-        }
-        return optionCosts.canPayAll(gameData, playerId, card, permission.additionalCosts(), 0)
-                && permission.additionalCosts().stream().noneMatch(CastingCost.class::isInstance);
+        return optionCosts.canPayAll(gameData, playerId, card, permission.additionalCosts());
     }
 
     /** Returns the additional casting costs imposed by the selected top-library permission. */
@@ -3410,19 +2992,10 @@ public class CastingPermissionService {
 
     private boolean hasBattlefieldSpendPermission(GameData gameData, UUID playerId, Card card,
                                                   boolean asThoughAnyColor) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return false;
-        for (Permanent perm : battlefield) {
-            for (CardEffect resolved : gameQueryService.getActiveStaticEffects(gameData, perm, playerId)) {
-                if (resolved instanceof SpendAnyManaTypeToCastEffect anyMana
-                        && anyMana.asThoughAnyColor() == asThoughAnyColor
-                        && predicateEvaluationService.matchesCardPredicate(card, anyMana.spellFilter(),
-                        perm.getOriginalCard().getId(), gameData, playerId)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return staticAbilities().controlledBy(gameData, playerId, SpendAnyManaTypeToCastEffect.class).stream()
+                .anyMatch(active -> active.effect().asThoughAnyColor() == asThoughAnyColor
+                        && predicateEvaluationService.matchesCardPredicate(card, active.effect().spellFilter(),
+                        active.originalCardId(), gameData, playerId));
     }
 
     /**
@@ -3452,15 +3025,8 @@ public class CastingPermissionService {
 
     /** Whether the permanent is still on the battlefield with the static ability that grants a permission. */
     private boolean staticAbilitySourceStillGrants(GameData gameData, UUID sourcePermanentId) {
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent permanent : battlefield) {
-                if (sourcePermanentId.equals(permanent.getId())) {
-                    return gameQueryService.hasActiveStaticEffect(gameData, permanent,
-                            UbaMaskDrawReplacementEffect.class);
-                }
-            }
-        }
-        return false;
+        return staticAbilities().all(gameData, UbaMaskDrawReplacementEffect.class).stream()
+                .anyMatch(active -> sourcePermanentId.equals(active.sourceId()));
     }
 
     /** Returns whether the player has an active direct permission to play the exiled card. */
@@ -3780,12 +3346,11 @@ public class CastingPermissionService {
         if (entry.faceDown() || entry.sourcePermanentId() == null || gameData.planechase == null) {
             return false;
         }
-        UUID planarControllerId = gameData.planechase.controllerId;
-        return gameData.planechase.faceUp.stream()
-                .filter(planar -> planar.getId().equals(entry.sourcePermanentId()))
-                .flatMap(planar -> planar.getCard().getStaticEffects().stream())
-                .anyMatch(effect -> effect instanceof AllowCastFromCardsExiledWithSourceEffect permission
-                        && planarExilePermissionApplies(gameData, playerId, planarControllerId, permission, entry));
+        return staticAbilities().all(gameData, AllowCastFromCardsExiledWithSourceEffect.class).stream()
+                .anyMatch(active -> active.permanent() == null
+                        && entry.sourcePermanentId().equals(active.sourceId())
+                        && planarExilePermissionApplies(
+                        gameData, playerId, active.controllerId(), active.effect(), entry));
     }
 
     private boolean planarExilePermissionApplies(GameData gameData, UUID playerId, UUID planarControllerId,
@@ -4073,24 +3638,6 @@ public class CastingPermissionService {
     }
 
     /**
-     * Whether the creatures {@code playerId} controls have {@code required} counters among them that a "remove a
-     * counter from a creature you control" cast cost can take: none of the stun counters an opponent's Fear of Sleep
-     * Paralysis keeps on them ({@link GameQueryService#removableCounterTotal}, CR 118.3).
-     */
-    public boolean hasSufficientCountersAmongControlledCreatures(GameData gameData, UUID playerId, int required) {
-        if (required <= 0) return true;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return false;
-        int available = 0;
-        for (Permanent permanent : battlefield) {
-            if (!gameQueryService.isCreature(gameData, permanent)) continue;
-            available += gameQueryService.removableCounterTotal(gameData, permanent);
-            if (available >= required) return true;
-        }
-        return false;
-    }
-
-    /**
      * Whether a permission that is lost for good once its source changes control (Taster of Wares: "for as long
      * as you control this creature") still applies; permissions with any other scope always do.
      */
@@ -4153,25 +3700,8 @@ public class CastingPermissionService {
 
     private Stream<AllowCastFromCardsExiledWithSourceEffect> activeExileCastPermissions(
             GameData gameData, Permanent source, UUID sourceControllerId) {
-        if (source.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, source)) {
-            return Stream.empty();
-        }
-        return source.getCard().getStaticEffects().stream()
-                .flatMap(effect -> activeExileCastPermissions(
-                        gameData, source, sourceControllerId, effect));
-    }
-
-    private Stream<AllowCastFromCardsExiledWithSourceEffect> activeExileCastPermissions(
-            GameData gameData, Permanent source, UUID sourceControllerId, CardEffect effect) {
-        if (effect instanceof AllowCastFromCardsExiledWithSourceEffect permission) {
-            return Stream.of(permission);
-        }
-        if (effect instanceof ConditionalEffect conditional
-                && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                ConditionContext.forStaticEffect(source, sourceControllerId))) {
-            return activeExileCastPermissions(gameData, source, sourceControllerId, conditional.wrapped());
-        }
-        return Stream.empty();
+        return staticAbilities().of(
+                gameData, source, sourceControllerId, AllowCastFromCardsExiledWithSourceEffect.class).stream();
     }
 
     private GameData.ExileCastPermission findTemporaryExileCastPermission(
@@ -4391,12 +3921,11 @@ public class CastingPermissionService {
 
     private boolean hasPlayFromAmongExiledCardsPermission(GameData gameData, UUID playerId, ExiledCardEntry entry,
                                                           boolean snowManaRequired) {
-        for (GameQueryService.ActiveStaticEffect<PlayFromAmongExiledCardsEffect> permission
-                : gameQueryService.activeStaticEffects(gameData, playerId, PlayFromAmongExiledCardsEffect.class)) {
-            if ((!snowManaRequired || permission.effect().snowManaAsAnyColor())
-                    && SubjectResolutionService.namesExiledCard(permission.source(), playerId, entry,
-                    permission.effect().cards(), (card, ownerId, filter) -> predicateEvaluationService
-                            .matchesCardPredicate(card, filter, permission.source().getCard().getId(), gameData, ownerId))) {
+        for (var active : staticAbilities().controlledBy(gameData, playerId, PlayFromAmongExiledCardsEffect.class)) {
+            if ((!snowManaRequired || active.effect().snowManaAsAnyColor())
+                    && SubjectResolutionService.namesExiledCard(active.permanent(), playerId, entry,
+                    active.effect().cards(), (card, ownerId, filter) -> predicateEvaluationService
+                            .matchesCardPredicate(card, filter, active.cardId(), gameData, ownerId))) {
                 return true;
             }
         }

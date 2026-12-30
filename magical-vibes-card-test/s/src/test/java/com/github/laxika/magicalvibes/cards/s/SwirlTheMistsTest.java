@@ -41,9 +41,9 @@ class SwirlTheMistsTest extends BaseCardTest {
         Permanent paladin = harness.addToBattlefieldAndReturn(player2, new PaladinEnVec());
         addSwirl(CardColor.GREEN);
 
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -52,8 +52,8 @@ class SwirlTheMistsTest extends BaseCardTest {
         Permanent paladin = harness.addToBattlefieldAndReturn(player1, new PaladinEnVec());
         addSwirl(CardColor.BLUE);
 
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -62,8 +62,8 @@ class SwirlTheMistsTest extends BaseCardTest {
         Permanent paladin = harness.addToBattlefieldAndReturn(player2, new PaladinEnVec());
         addSwirl(CardColor.RED);
 
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -72,9 +72,9 @@ class SwirlTheMistsTest extends BaseCardTest {
         Permanent paladin = harness.addToBattlefieldAndReturn(player2, new PaladinEnVec());
         harness.addToBattlefield(player1, new SwirlTheMists());
 
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -82,12 +82,12 @@ class SwirlTheMistsTest extends BaseCardTest {
     void rewriteEndsWhenSwirlLeaves() {
         Permanent paladin = harness.addToBattlefieldAndReturn(player2, new PaladinEnVec());
         Permanent swirl = addSwirl(CardColor.GREEN);
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(swirl);
 
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -98,8 +98,8 @@ class SwirlTheMistsTest extends BaseCardTest {
                 paladin.getId(), Duration.PERMANENT);
         addSwirl(CardColor.GREEN);
 
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -116,8 +116,8 @@ class SwirlTheMistsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -147,8 +147,8 @@ class SwirlTheMistsTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
         harness.handleListChoice(player1, "WHITE");
 
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -161,8 +161,8 @@ class SwirlTheMistsTest extends BaseCardTest {
         Permanent newer = addSwirl(CardColor.GREEN);
         newer.setTimestamp(gd.nextTimestamp());
 
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.RED)).isFalse();
     }
 
     @Test

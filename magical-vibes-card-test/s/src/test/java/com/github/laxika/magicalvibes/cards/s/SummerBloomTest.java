@@ -23,7 +23,7 @@ class SummerBloomTest extends BaseCardTest {
         harness.castFromHand(player1, new SummerBloom(), "{1}{G}");
         harness.passBothPriorities();
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(4);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(4);
     }
 
     @Test
@@ -34,8 +34,8 @@ class SummerBloomTest extends BaseCardTest {
         harness.castFromHand(player1, new SummerBloom(), "{1}{G}");
         harness.passBothPriorities();
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(4);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(4);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     @Test
@@ -49,8 +49,8 @@ class SummerBloomTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     @Test
@@ -127,7 +127,7 @@ class SummerBloomTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(7);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(7);
     }
 
     @Test
@@ -137,11 +137,11 @@ class SummerBloomTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new SummerBloom(), "{1}{G}");
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
 
         harness.passBothPriorities();
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(4);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(4);
     }
 
     @Test

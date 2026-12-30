@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PaidWith;
 
 /**
  * Cost that removes counters of the given type from the source permanent, the number removed riding along on the
@@ -41,5 +42,10 @@ public record RemoveXCountersFromSourceCost(CounterType counterType, boolean all
     /** "Remove all {@code counterType} counters from [the granting Equipment]" (Hankyu); the number removed becomes X. */
     public static RemoveXCountersFromSourceCost allFromGrantingEquipment(CounterType counterType) {
         return new RemoveXCountersFromSourceCost(counterType, true, true);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

@@ -77,7 +77,7 @@ public class CreateTokensAttachedToControlledCreaturesEffectHandler implements N
         List<Permanent> eligibleCreatures = matchingCreatures.stream()
                 .filter(creature -> auraAttachmentService.canEnchant(
                         gameData, preview, entry.getControllerId(), creature))
-                .filter(creature -> !gameQueryService.hasProtectionFromSource(
+                .filter(creature -> !gameQueryService.protectionRules().hasProtectionFromSource(
                         gameData, creature, previewPermanent))
                 .toList();
         if (eligibleCreatures.isEmpty()) {

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BloatedToad;
 import com.github.laxika.magicalvibes.cards.g.GiantCockroach;
 import com.github.laxika.magicalvibes.cards.o.Ostracize;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Unearth.class, BloatedToad.class, GiantCockroach.class, Ostracize.class})
@@ -116,17 +119,20 @@ class UnearthTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot cast Unearth without a target even with an eligible creature in the graveyard")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void requiresTargetAtCasting() {
-        harness.setGraveyard(player1, List.of(new BloatedToad()));
+        Card card = new BloatedToad();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new Unearth()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castSorcery(player1, 0);
 
-        harness.assertInHand(player1, "Unearth");
-        harness.assertInGraveyard(player1, "Bloated Toad");
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

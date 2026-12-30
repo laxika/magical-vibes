@@ -489,22 +489,10 @@ public class LibrarySearchSupport {
     public UUID oppositionAgentControllerId(GameData gameData, UUID searcherId) {
         UUID controllerId = null;
         long newestTimestamp = Long.MIN_VALUE;
-        for (UUID battlefieldControllerId : gameData.orderedPlayerIds) {
-            if (battlefieldControllerId.equals(searcherId)) {
-                continue;
-            }
-            List<Permanent> battlefield = gameData.playerBattlefields.get(battlefieldControllerId);
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent permanent : battlefield) {
-                boolean isOppositionAgent = permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(OppositionAgentEffect.class::isInstance)
-                        && !gameQueryService.hasLostAllAbilities(gameData, permanent);
-                if (isOppositionAgent && permanent.getTimestamp() >= newestTimestamp) {
-                    newestTimestamp = permanent.getTimestamp();
-                    controllerId = battlefieldControllerId;
-                }
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, OppositionAgentEffect.class)) {
+            if (!searcherId.equals(active.controllerId()) && active.timestamp() >= newestTimestamp) {
+                newestTimestamp = active.timestamp();
+                controllerId = active.controllerId();
             }
         }
         return controllerId;
@@ -601,9 +589,9 @@ public class LibrarySearchSupport {
      */
     public int opponentSearchTopCardsLimit(GameData gameData, UUID searchingPlayerId) {
         int limit = Integer.MAX_VALUE;
-        for (GameQueryService.ActiveStaticEffect<OpponentSearchesTopCardsInsteadEffect> active
-                : gameQueryService.activeStaticEffects(gameData, OpponentSearchesTopCardsInsteadEffect.class)) {
-            if (!active.controllerId().equals(searchingPlayerId)) {
+        for (var active : gameQueryService.staticAbilitiesInForce().all(
+                gameData, OpponentSearchesTopCardsInsteadEffect.class)) {
+            if (!searchingPlayerId.equals(active.controllerId())) {
                 limit = Math.min(limit, active.effect().count());
             }
         }

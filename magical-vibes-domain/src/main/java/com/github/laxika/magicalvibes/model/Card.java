@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.EntryFactCondition;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -35,12 +34,13 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.NinjutsuEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.StaticEffectTypes;
 import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
@@ -786,6 +786,11 @@ public class Card {
     public void setCombinedManaValue(Integer combinedManaValue) { assertMutable(); this.combinedManaValue = combinedManaValue; }
     public void setSplitHalves(List<OracleData> splitHalves) { assertMutable(); this.splitHalves = List.copyOf(splitHalves); }
     public void setBedtimeStory(boolean bedtimeStory) { assertMutable(); this.bedtimeStory = bedtimeStory; }
+    /** Whether this is a token and not also a card (CR 108.2b), as a token card that a digital-only card creates is. */
+    public boolean isPlainToken() {
+        return token && !tokenCard;
+    }
+
     public void setTokenCard(boolean tokenCard) { assertMutable(); this.tokenCard = tokenCard; }
     public void setConjured(boolean conjured) { assertMutable(); this.conjured = conjured; }
     public void setCantBeCopied(boolean cantBeCopied) { assertMutable(); this.cantBeCopied = cantBeCopied; }
@@ -1642,7 +1647,7 @@ public class Card {
 
     /**
      * The casting costs followed by the spell ability's effects, for the cast paths that take the
-     * costs out of one list as the spell is cast ({@code AdditionalSpellCostService.extractAndRemove})
+     * costs out of one list as the spell is cast ({@code AdditionalSpellCostService.takeCosts})
      * and put the rest on the stack.
      */
     public List<CardEffect> getCastingCostsAndSpellEffects() {
@@ -1726,6 +1731,11 @@ public class Card {
      */
     public List<CardEffect> getStaticEffects() {
         return abilityIndex().staticEffects();
+    }
+
+    /** The types of {@link #getStaticEffects()}, the effects those can grant included. */
+    public StaticEffectTypes getStaticEffectTypes() {
+        return abilityIndex().staticEffectTypes();
     }
 
     /** The effects of the static abilities that function while the card is in {@code zone}, in order. */
@@ -2240,7 +2250,8 @@ public class Card {
      * their copies can share it across threads; two threads that both build it build the same index.
      */
     private record AbilityIndex(List<StaticAbility> staticAbilities,
-                             List<CardEffect> staticEffects, Map<Trigger, TriggerView> byTrigger,
+                             List<CardEffect> staticEffects, StaticEffectTypes staticEffectTypes,
+                             Map<Trigger, TriggerView> byTrigger,
                              TriggerView ownEntry, List<CardEffect> ownEntrySureToTrigger,
                              Map<TriggeredAbility, List<EffectRegistration>> ownEntryByAbility) {
 
@@ -2274,7 +2285,7 @@ public class Card {
             TriggerView ownEntry = new TriggerView(List.copyOf(ownEntryRegistrations),
                     ownEntryRegistrations.stream().map(EffectRegistration::effect).toList());
             return new AbilityIndex(List.copyOf(statics), List.copyOf(staticEffects),
-                    byTrigger, ownEntry, List.copyOf(ownEntrySureToTrigger), Collections.unmodifiableMap(ownEntryByAbility));
+                    StaticEffectTypes.of(staticEffects), byTrigger, ownEntry, List.copyOf(ownEntrySureToTrigger), Collections.unmodifiableMap(ownEntryByAbility));
         }
 
         private static Map<Trigger, TriggerView> viewsByTrigger(
@@ -2585,15 +2596,7 @@ public class Card {
     /** Builds the unearth graveyard-activated ability for {@code cost}. */
     public static ActivatedAbility unearthAbility(String cost) {
         return new ActivatedAbility(false, cost,
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardIsSelfPredicate())
-                        .returnAll(true)
-                        .grantHaste(true)
-                        .exileAtEndStep(true)
-                        .exileIfLeavesBattlefield(true)
-                        .unearth(true)
-                        .build()),
+                List.of(PutCardsOntoBattlefieldEffect.unearthed()),
                 "Unearth " + cost,
                 ActivationTimingRestriction.SORCERY_SPEED)
                 .withZones(AbilityZones.GRAVEYARD);

@@ -42,8 +42,6 @@ import com.github.laxika.magicalvibes.model.effect.SpendAnyManaTypeForNextSpellT
 import com.github.laxika.magicalvibes.model.effect.GrantPayLifeEqualToSpellManaValueForNextSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantConvokeToNextSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerPlaysAdditionalLandEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayersWithChosenPlanarModePlayAdditionalLandEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
@@ -57,7 +55,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
@@ -752,43 +749,14 @@ public class GameData {
     /** Unified exile zone: every exiled card with its owner and optional source permanent. */
     public final List<ExiledCardEntry> exiledCards = Collections.synchronizedList(exileZone);
     /**
-     * During a cast from exile ({@link CastSource.Exile}), the entry of the card being cast, which left
-     * {@link #exiledCards} as the cast began (CR 601.2a), and the position it had there
-     * ({@link #castSourceExiledIndex}). {@link #findExiledCard} still finds it, so the permissions the card is cast with
-     * apply, while everything that looks at the cards in exile no longer sees it. A cast that stops or fails puts the
-     * same entry back at its position ({@link #putBackExiledCastCard}, CR 734.1); one that completes forgets it as the
-     * card leaves exile ({@link #removeFromExile}). Set only around that cast.
+     * The card of the cast in progress that left its zone as the cast began (CR 601.2a), or {@code null} when there is
+     * none: a card cast from exile, from a graveyard, from a library other than its top, or from a hand while an effect
+     * resolves. {@link #findExiledCard} still finds one that left exile, so the permissions it is cast with apply, while
+     * everything that looks at the cards in its zone no longer sees it. A cast that stops or fails puts it back
+     * ({@link #putBackCardBeingCast}, CR 734.1); one that completes forgets it ({@link #forgetCardBeingCast},
+     * {@link #removeFromExile}). Set only around that cast.
      */
-    public ExiledCardEntry castSourceExiledEntry;
-    public int castSourceExiledIndex;
-    /**
-     * During a cast from a graveyard ({@link CastSource.Graveyard}, {@link CastSource.GraveyardResolution}), the card
-     * being cast, which left its owner's graveyard as the cast began (CR 601.2a), and the position it had there
-     * ({@link #castSourceGraveyardIndex}). A cast that stops or fails puts it back at its position
-     * ({@link #putBackGraveyardCastCard}, CR 734.1); one that completes forgets it ({@link #forgetGraveyardCastCard}).
-     * Set only around that cast.
-     */
-    public Card castSourceGraveyardCard;
-    public UUID castSourceGraveyardOwnerId;
-    public int castSourceGraveyardIndex;
-    /**
-     * During a cast from a library ({@link CastSource.Library}), the card being cast, which left its owner's library as
-     * the cast began (CR 601.2a), and the position it had there ({@link #castSourceLibraryIndex}). A cast that stops or
-     * fails puts it back at its position ({@link #putBackLibraryCastCard}, CR 734.1); one that completes forgets it
-     * ({@link #forgetLibraryCastCard}). Set only around that cast.
-     */
-    public Card castSourceLibraryCard;
-    public UUID castSourceLibraryOwnerId;
-    public int castSourceLibraryIndex;
-    /**
-     * During a cast from a hand made while an effect resolves ({@link CastSource.Hand}), the card being cast, which left
-     * its owner's hand as the cast began (CR 601.2a), and the position it had there ({@link #castSourceHandIndex}). A
-     * cast that stops or fails puts it back at its position ({@link #putBackHandCastCard}, CR 734.1); one that completes
-     * forgets it ({@link #forgetHandCastCard}). Set only around that cast.
-     */
-    public Card castSourceHandCard;
-    public UUID castSourceHandOwnerId;
-    public int castSourceHandIndex;
+    public CardBeingCast cardBeingCast;
     /** Exiled haunting card UUID -> the permanent UUID it haunts. */
     public final Map<UUID, UUID> hauntingCardToPermanentId = new ConcurrentHashMap<>();
     /** Exiled Cosima card UUID → controller of the ability that exiled it. */
@@ -2098,11 +2066,13 @@ public class GameData {
 
 
     /**
-     * Plotting a card from hand (a special action) stopped before it paid its plot cost, so that the Lich's Duel
-     * Mastery its Phyrexian mana paid with life would sacrifice could have its death replacement chosen first
-     * (CR 616.1): the card, by id, to plot again once every answer is in.
+     * Plotting a card (a special action) from hand, or from the top of its owner's library when
+     * {@code fromLibraryTop}, stopped before it paid its plot cost, so that the Lich's Duel Mastery its Phyrexian mana
+     * paid with life would sacrifice could have its death replacement chosen first (CR 616.1): the card, by id, to plot
+     * again once every answer is in.
      */
-    public record PlotReplay(Player player, UUID cardId) implements DeathReplacementChoiceReplay {
+    public record PlotReplay(Player player, UUID cardId, boolean fromLibraryTop)
+            implements DeathReplacementChoiceReplay {
     }
 
     /**
@@ -2149,21 +2119,21 @@ public class GameData {
      * before its targets were chosen, so that opponents could choose the ones they choose (CR 601.2c): the cast
      * request to make again, with every choice it announced ({@code request}), once every answer is in. Plain data
      * (permanents and cards by id), so a simulation copy casts it on its own state. {@code castCardId} is the card
-     * cast. {@code commandCastCardId} is the commander being cast from the command zone (the cast is made
-     * again from there), or {@code null} for a cast from hand. {@code foreignHandOwnerId} is the player whose hand
-     * the spell is cast from when that isn't the caster's own (Sen Triplets), or {@code null}. {@code castSource} is
-     * the zone it is cast from when that is neither a hand nor the command zone ({@link #castSource}), such as the top of
-     * a library, or {@code null}. {@code alternativeCostId} is the alternative cost the cast announced ({@link #announcedAlternativeCostId}), or
+     * cast. {@code castSource} is where it is cast from ({@link #castSourceOf}).
+     * {@code alternativeCostId} is the alternative cost the cast announced ({@link #announcedAlternativeCostId}), or
      * {@code null}. {@code grantedAdventure} is whether it announced the Adventure a static effect grants its card
      * ({@link #announcedGrantedAdventure}). {@code lockedCosts} are the cost changes
      * locked in before its caster could activate mana abilities ({@link #castCostDetermination}), or {@code null} when
      * it hasn't stopped for that.
      */
     public record SpellCastReplay(Player player, CastRequest request, UUID castCardId,
-                                  UUID commandCastCardId,
-                                  UUID foreignHandOwnerId, CastSource castSource, String alternativeCostId,
+                                  CastSource castSource, String alternativeCostId,
                                   boolean grantedAdventure, CastCostDetermination lockedCosts)
             implements DeathReplacementChoiceReplay {
+
+        public SpellCastReplay {
+            Objects.requireNonNull(castSource, "castSource");
+        }
 
         /** This replay, casting the spell with the targets {@code targetId} and {@code targetIds}. */
         public SpellCastReplay withTargets(UUID targetId, java.util.List<UUID> targetIds) {
@@ -2172,27 +2142,26 @@ public class GameData {
 
         /** This replay, casting the spell as {@code changed} announces it. */
         public SpellCastReplay withRequest(CastRequest changed) {
-            return new SpellCastReplay(player, changed, castCardId, commandCastCardId,
-                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, lockedCosts);
+            return new SpellCastReplay(player, changed, castCardId, castSource, alternativeCostId,
+                    grantedAdventure, lockedCosts);
         }
 
         /** This replay, its spell cast as the half {@code half} of a split card ({@link CastSource#withHalfChosen}). */
         public SpellCastReplay withHalfChosen(int half) {
-            return castSource == null ? this : new SpellCastReplay(player, request, castCardId,
-                    commandCastCardId, foreignHandOwnerId, castSource.withHalfChosen(half),
+            return new SpellCastReplay(player, request, castCardId, castSource.withHalfChosen(half),
                     alternativeCostId, grantedAdventure, lockedCosts);
         }
 
         /** This replay, casting the spell for the alternative cost with id {@code id}, or for none. */
         public SpellCastReplay withAlternativeCostId(String id) {
-            return new SpellCastReplay(player, request, castCardId, commandCastCardId,
-                    foreignHandOwnerId, castSource, id, grantedAdventure, lockedCosts);
+            return new SpellCastReplay(player, request, castCardId, castSource, id,
+                    grantedAdventure, lockedCosts);
         }
 
         /** This replay, casting the spell for the total cost {@code costs} locked in. */
         public SpellCastReplay withLockedCosts(CastCostDetermination costs) {
-            return new SpellCastReplay(player, request, castCardId, commandCastCardId,
-                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, costs);
+            return new SpellCastReplay(player, request, castCardId, castSource, alternativeCostId,
+                    grantedAdventure, costs);
         }
     }
 
@@ -5319,7 +5288,7 @@ public class GameData {
             gameData.stampSpellEnteringStack(entry);
             entry.setPutDuringResolution(gameData.isMidResolution()
                     // A cast offered as the last instruction of a resolution is still made during it (CR 608.2g).
-                    || gameData.castSource != null && gameData.castSource.resolution() != null);
+                    || gameData.resolutionCastInProgress() != null);
             boolean added = super.add(entry);
             if (added) {
                 gameData.recordCardStays(entry);
@@ -5723,7 +5692,7 @@ public class GameData {
     /**
      * How many of the lands {@code playerId} may play this turn are used up (CR 305.2): the lands they played and the
      * land drops they gave up by paying {D} ({@link TurnRecords#landDropsPaid}). Compared against
-     * {@link #getMaxLandsThisTurn}.
+     * {@code LandPlayPermissionService.getMaxLandsThisTurn}.
      */
     public int landDropsUsedThisTurn(UUID playerId) {
         if (playerId == null) {
@@ -6415,52 +6384,6 @@ public class GameData {
         }
     }
 
-    /**
-     * Total lands the given player may play this turn: the normal one, plus any granted for the turn
-     * ({@link PlaysAdditionalLandEachTurnEffect} floated on the player), plus one for each
-     * {@link EachPlayerPlaysAdditionalLandEffect} static permanent on any battlefield (Storm Cauldron — symmetric, benefits every player), plus
-     * the {@code amount} of each {@link PlaysAdditionalLandEachTurnEffect} static permanent the player
-     * themselves controls (The Gitrog Monster / Azusa, Lost but Seeking — controller-only). Face-up
-     * planar cards are command-zone sources, so their land-play static effects are included as well.
-     */
-    public int getMaxLandsThisTurn(UUID playerId) {
-        long extraFromStatics = 0;
-        for (UUID pid : orderedPlayerIds) {
-            List<Permanent> battlefield = playerBattlefields.get(pid);
-            if (battlefield == null) continue;
-            for (Permanent perm : battlefield) {
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                    if (effect instanceof EachPlayerPlaysAdditionalLandEffect) {
-                        extraFromStatics = Math.min(Integer.MAX_VALUE, extraFromStatics + 1);
-                    } else if (effect instanceof PlaysAdditionalLandEachTurnEffect additional && pid.equals(playerId)) {
-                        extraFromStatics = Math.min(Integer.MAX_VALUE,
-                                extraFromStatics + additional.amount());
-                    }
-                }
-            }
-        }
-        if (planechase != null) {
-            for (var planar : planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof EachPlayerPlaysAdditionalLandEffect) {
-                        extraFromStatics = Math.min(Integer.MAX_VALUE, extraFromStatics + 1);
-                    } else if (effect instanceof PlayersWithChosenPlanarModePlayAdditionalLandEffect mode
-                            && mode.mode().equals(planar.getChosenModeByPlayer().get(playerId))) {
-                        extraFromStatics = Math.min(Integer.MAX_VALUE, extraFromStatics + 1);
-                    } else if (effect instanceof PlaysAdditionalLandEachTurnEffect additional
-                            && playerId.equals(planechase.controllerId)) {
-                        extraFromStatics = Math.min(Integer.MAX_VALUE,
-                                extraFromStatics + additional.amount());
-                    }
-                }
-            }
-        }
-        long granted = floatingPlayerEffects(playerId, PlaysAdditionalLandEachTurnEffect.class).stream()
-                .mapToLong(effect -> ((PlaysAdditionalLandEachTurnEffect) effect).amount()).sum();
-        long total = 1L + granted + extraFromStatics;
-        return (int) Math.min(Integer.MAX_VALUE, total);
-    }
-
     /** The mana value a spell cast this turn had on the stack, including its chosen X (CR 202.3e). */
     public int getSpellCastStackManaValue(Card card) {
         SpellEvent.Cast cast = CastHistory.latestCastOf(turnHistory(), card.getId());
@@ -6984,28 +6907,18 @@ public class GameData {
         return drained;
     }
     public final Map<UUID, UUID> pendingCommandCasts = new ConcurrentHashMap<>();
-    /** While set, {@link #commandCastPlayerId} is casting {@link #commandCastCardId} from the command zone. */
-    public UUID commandCastPlayerId;
-    public UUID commandCastCardId;
-    /** While set, {@link #foreignHandPlayPlayerId} is playing a card from {@link #foreignHandOwnerId}'s hand
-     *  (Sen Triplets): the hand cast and land-play paths read that hand instead of the player's own. */
-    public UUID foreignHandPlayPlayerId;
-    public UUID foreignHandOwnerId;
     /**
-     * While set, {@link #castSourcePlayerId} casts the card the hand's cast pipeline casts from {@link #castSource}
-     * instead of their hand (the top of a library, exile): {@link #castingSourceCards} and {@link #castingSourceZone} read it.
-     * Set only around that cast.
+     * While set, {@link #castSourcePlayerId} casts or plays a card from {@link #castSource} rather than from their own
+     * hand: {@link #castSourceOf}, {@link #castingSourceCards} and {@link #castingSourceZone} read it. Set only around
+     * that cast.
      */
     public UUID castSourcePlayerId;
     public CastSource castSource;
     /**
-     * During a cast from exile, from a graveyard, from outside the game or of a spellmorph permanent
-     * ({@link CastSource.Exile}, {@link CastSource.Graveyard}, {@link CastSource.OutsideGame},
-     * {@link CastSource.Battlefield}), the cards {@link #castingSourceCards} reads: the card cast, which leaves this list
-     * as the cast takes it and comes back to it when the cast stops or fails. An exiled card leaves exile as the cast
-     * begins ({@link #castSourceExiledEntry}), a graveyard card its graveyard ({@link #castSourceGraveyardCard}); a
-     * sideboard card or a permanent
-     * stays where it is until the cast is complete. Set only around that cast.
+     * During a cast from anywhere but a hand, the command zone or the top of a library, the cards
+     * {@link #castingSourceCards} reads: the card cast, which leaves this list as the cast takes it and comes back to it
+     * when the cast stops or fails. The card itself may have left its zone ({@link #cardBeingCast}); a sideboard card or
+     * a permanent stays where it is until the cast is complete. Set only around that cast.
      */
     public List<Card> castSourceSlot;
     /**
@@ -7053,28 +6966,28 @@ public class GameData {
      */
     public boolean announcedGrantedAdventure;
     /**
-     * The cards a hand cast or land play by {@code playerId} takes its card from: a library during a cast from its top
-     * ({@link #castSource}, the top card at index 0), the card cast during a cast from exile, from a graveyard, from
-     * outside the game or of a spellmorph permanent ({@link #castSourceSlot}),
-     * the commander cast from the player's command zone, at index 0, during a commander cast, another
-     * player's hand during a foreign-hand play, otherwise the player's own hand. The hand
-     * cast and land-play paths read the card through this and never through {@link #playerHands}, so one cast path
-     * serves every source zone. Costs are still paid from the caster's own pool and hand.
+     * The cards a cast or land play by {@code playerId} takes its card from ({@link #castSourceOf}): their own hand, the
+     * other player's hand they play from, the library whose top card (at index 0) they play, their commander alone, at
+     * index 0, or the one card of a cast from anywhere else ({@link #castSourceSlot}). The cast and land-play paths read
+     * the card through this and never through {@link #playerHands}, so one cast path serves every source zone. Costs are
+     * still paid from the caster's own pool and hand.
      */
     public List<Card> castingSourceCards(UUID playerId) {
-        if (castSource instanceof CastSource.LibraryTop top && playerId.equals(castSourcePlayerId)) {
-            return playerDecks.get(top.libraryOwnerId());
-        }
-        if ((castSource instanceof CastSource.Exile || castSource instanceof CastSource.OutsideGame
-                || castSource instanceof CastSource.Battlefield || castSource instanceof CastSource.Graveyard
-                || castSource instanceof CastSource.Library || castSource instanceof CastSource.Hand
-                || castSource instanceof CastSource.GraveyardResolution || castSource instanceof CastSource.Revealed)
-                && playerId.equals(castSourcePlayerId)) {
-            return castSourceSlot;
-        }
-        if (playerId.equals(commandCastPlayerId)) return new CommanderCastSlot(playerCommandZones.get(playerId), commandCastCardId);
-        if (playerId.equals(foreignHandPlayPlayerId)) return playerHands.get(foreignHandOwnerId);
-        return playerHands.get(playerId);
+        return switch (castSourceOf(playerId)) {
+            case CastSource.OwnHand ignored -> playerHands.get(playerId);
+            case CastSource.AnotherPlayersHand hand -> playerHands.get(hand.ownerId());
+            case CastSource.Command command ->
+                    new CommanderCastSlot(playerCommandZones.get(playerId), command.cardId());
+            case CastSource.LibraryTop top -> playerDecks.get(top.libraryOwnerId());
+            case CastSource.Exile ignored -> castSourceSlot;
+            case CastSource.OutsideGame ignored -> castSourceSlot;
+            case CastSource.Battlefield ignored -> castSourceSlot;
+            case CastSource.Graveyard ignored -> castSourceSlot;
+            case CastSource.GraveyardResolution ignored -> castSourceSlot;
+            case CastSource.Library ignored -> castSourceSlot;
+            case CastSource.Hand ignored -> castSourceSlot;
+            case CastSource.Revealed ignored -> castSourceSlot;
+        };
     }
 
     /**
@@ -7108,15 +7021,22 @@ public class GameData {
         @Override public void add(int index, Card card) { modCount++; commandZone.add(card); }
     }
 
-    public boolean isForeignHandPlay(UUID playerId) { return playerId.equals(foreignHandPlayPlayerId); }
+    /** The zone {@code playerId} casts or plays a card from now ({@link #castSourceOf}). */
     public Zone castingSourceZone(UUID playerId) {
-        if (castSource != null && playerId.equals(castSourcePlayerId)) return castSource.zone();
-        return playerId.equals(commandCastPlayerId) ? Zone.COMMAND : Zone.HAND;
+        return castSourceOf(playerId).zone();
     }
 
-    /** The cast source {@code playerId} casts from now ({@link #castSource}), or {@code null} for a hand. */
+    /**
+     * Where {@code playerId} casts or plays a card from now: {@link #castSource} during a cast or land play of theirs
+     * from there, otherwise their own hand.
+     */
     public CastSource castSourceOf(UUID playerId) {
-        return playerId.equals(castSourcePlayerId) ? castSource : null;
+        return castSource != null && playerId.equals(castSourcePlayerId) ? castSource : CastSource.OWN_HAND;
+    }
+
+    /** How an effect that resolves has the cast in progress made (CR 608.2g), or {@code null} for any other. */
+    public CastSource.ResolutionCast resolutionCastInProgress() {
+        return castSource == null ? null : castSource.resolution();
     }
     @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public DeckFormat format = DeckFormat.CASUAL;
@@ -8064,16 +7984,15 @@ public class GameData {
     }
 
     /**
-     * The cards in exile with the card of a cast from exile in progress ({@link #castSourceExiledEntry}) back at its
+     * The cards in exile with the card of a cast from exile in progress ({@link #cardBeingCast}) back at its
      * position: what a permission to cast a card "exiled with" a permanent reads, as {@link #findExiledCard} does, so
      * that the permission the card is being cast with still applies to it until the cast completes.
      */
     private List<ExiledCardEntry> exiledCardsWithCastCard() {
         synchronized (exiledCards) {
             List<ExiledCardEntry> entries = new ArrayList<>(exiledCards);
-            ExiledCardEntry casting = castSourceExiledEntry;
-            if (casting != null) {
-                entries.add(Math.min(castSourceExiledIndex, entries.size()), casting);
+            if (cardBeingCast != null && cardBeingCast.zone() == Zone.EXILE) {
+                entries.add(Math.min(cardBeingCast.index(), entries.size()), cardBeingCast.exiledEntry());
             }
             return entries;
         }
@@ -8139,162 +8058,87 @@ public class GameData {
 
     /**
      * Takes {@code entry} out of {@link #exiledCards} as a cast of its card from exile begins (CR 601.2a), keeping it
-     * and its position as {@link #castSourceExiledEntry}: nothing else about the card in exile changes until the cast
-     * completes ({@link #removeFromExile}) or is undone ({@link #putBackExiledCastCard}).
+     * as {@link #cardBeingCast}: nothing else about the card in exile changes until the cast completes
+     * ({@link #removeFromExile}) or is undone ({@link #putBackCardBeingCast}).
      */
-    public void takeOutExiledCastCard(ExiledCardEntry entry) {
+    public void takeOutCardBeingCast(ExiledCardEntry entry) {
         synchronized (exiledCards) {
             int index = exiledCards.indexOf(entry);
-            if (index < 0) {
-                return;
+            if (index >= 0) {
+                exiledCards.remove(index);
+                cardBeingCast = new CardBeingCast(Zone.EXILE, entry.card(), entry.ownerId(), index, entry);
             }
-            exiledCards.remove(index);
-            castSourceExiledEntry = entry;
-            castSourceExiledIndex = index;
         }
     }
 
     /**
-     * Takes {@code card} out of {@code ownerId}'s graveyard as a cast of it from there begins (CR 601.2a), keeping it,
-     * its owner and its position as {@link #castSourceGraveyardCard}: nothing else about it changes until the cast
-     * completes ({@link #forgetGraveyardCastCard}) or is undone ({@link #putBackGraveyardCastCard}).
+     * Takes {@code card} out of {@code ownerId}'s hand, library or graveyard, {@code zone}, as a cast of it from there
+     * begins (CR 601.2a), keeping it as {@link #cardBeingCast} until the cast completes ({@link #forgetCardBeingCast})
+     * or is undone ({@link #putBackCardBeingCast}).
      */
-    public void takeOutGraveyardCastCard(UUID ownerId, Card card) {
-        List<Card> graveyard = playerGraveyards.get(ownerId);
-        if (graveyard == null) {
+    public void takeOutCardBeingCast(Zone zone, UUID ownerId, Card card) {
+        List<Card> cards = cardsOfPlayerIn(zone, ownerId);
+        if (cards == null) {
             return;
         }
-        synchronized (graveyard) {
-            int index = graveyard.indexOf(card);
-            if (index < 0) {
-                return;
+        synchronized (cards) {
+            int index = cards.indexOf(card);
+            if (index >= 0) {
+                cards.remove(index);
+                cardBeingCast = new CardBeingCast(zone, card, ownerId, index, null);
             }
-            graveyard.remove(index);
-            castSourceGraveyardCard = card;
-            castSourceGraveyardOwnerId = ownerId;
-            castSourceGraveyardIndex = index;
         }
     }
 
     /**
-     * Puts the card of a cast from a graveyard that stopped or failed back where it was in its owner's graveyard, the
-     * same card (CR 734.1). It never left the graveyard as far as the game is concerned, so nothing reports it arriving
-     * there.
+     * Puts the card of a cast that stopped or failed back where it was, the same card or exile entry with everything it
+     * had (CR 734.1). It never left as far as the game is concerned, so nothing reports it arriving there.
      */
-    public void putBackGraveyardCastCard() {
-        Card card = castSourceGraveyardCard;
-        if (card == null) {
+    public void putBackCardBeingCast() {
+        CardBeingCast taken = cardBeingCast;
+        if (taken == null) {
             return;
         }
-        List<Card> graveyard = playerGraveyards.get(castSourceGraveyardOwnerId);
-        int index = castSourceGraveyardIndex;
-        forgetGraveyardCastCard();
-        synchronized (graveyard) {
-            graveyard.add(Math.min(index, graveyard.size()), card);
+        cardBeingCast = null;
+        if (taken.zone() == Zone.EXILE) {
+            synchronized (exiledCards) {
+                exileZone.restore(Math.min(taken.index(), exileZone.size()), taken.exiledEntry());
+            }
+            return;
         }
+        List<Card> cards = cardsOfPlayerIn(taken.zone(), taken.ownerId());
+        synchronized (cards) {
+            cards.add(Math.min(taken.index(), cards.size()), taken.card());
+        }
+    }
+
+    private List<Card> cardsOfPlayerIn(Zone zone, UUID playerId) {
+        return switch (zone) {
+            case HAND -> playerHands.get(playerId);
+            case LIBRARY -> playerDecks.get(playerId);
+            case GRAVEYARD -> playerGraveyards.get(playerId);
+            default -> throw new IllegalArgumentException("No card of a cast is taken out of " + zone);
+        };
+    }
+
+    /**
+     * Forgets the card of a cast that completed: it left its zone for the stack. One that was on top of its library
+     * ends the permissions for that top card.
+     */
+    public void forgetCardBeingCast() {
+        if (cardBeingCast != null && cardBeingCast.zone() == Zone.LIBRARY && cardBeingCast.index() == 0) {
+            endLibraryTopPermission(cardBeingCast.ownerId());
+        }
+        cardBeingCast = null;
     }
 
     /**
      * Whether the card {@code cardId} is in a graveyard, the card of a cast from a graveyard in progress
-     * ({@link #castSourceGraveyardCard}) included: a cost change for spells cast from a graveyard reads it there.
+     * ({@link #cardBeingCast}) included: a cost change for spells cast from a graveyard reads it there.
      */
     public boolean isInGraveyardOrCastFromThere(UUID cardId) {
-        Card casting = castSourceGraveyardCard;
-        return casting != null && casting.getId().equals(cardId) || playerGraveyards.values().stream()
+        return cardBeingCast != null && cardBeingCast.is(Zone.GRAVEYARD, cardId) || playerGraveyards.values().stream()
                 .anyMatch(graveyard -> graveyard.stream().anyMatch(card -> card.getId().equals(cardId)));
-    }
-
-    /** Forgets the card of a cast from a graveyard that completed: it left the graveyard for the stack. */
-    public void forgetGraveyardCastCard() {
-        castSourceGraveyardCard = null;
-        castSourceGraveyardOwnerId = null;
-        castSourceGraveyardIndex = 0;
-    }
-
-    /**
-     * Takes {@code card} out of {@code ownerId}'s library as a cast of it from there begins (CR 601.2a), keeping it, its
-     * owner and its position as {@link #castSourceLibraryCard} until the cast completes ({@link #forgetLibraryCastCard})
-     * or is undone ({@link #putBackLibraryCastCard}).
-     */
-    public void takeOutLibraryCastCard(UUID ownerId, Card card) {
-        List<Card> library = playerDecks.get(ownerId);
-        if (library == null) {
-            return;
-        }
-        synchronized (library) {
-            int index = library.indexOf(card);
-            if (index < 0) {
-                return;
-            }
-            library.remove(index);
-            castSourceLibraryCard = card;
-            castSourceLibraryOwnerId = ownerId;
-            castSourceLibraryIndex = index;
-        }
-    }
-
-    /**
-     * Puts the card of a cast from a library that stopped or failed back where it was in its owner's library, the same
-     * card (CR 734.1).
-     */
-    public void putBackLibraryCastCard() {
-        Card card = castSourceLibraryCard;
-        if (card == null) {
-            return;
-        }
-        castSourceLibraryCard = null;
-        List<Card> library = playerDecks.get(castSourceLibraryOwnerId);
-        synchronized (library) {
-            library.add(Math.min(castSourceLibraryIndex, library.size()), card);
-        }
-    }
-
-    /** Forgets the card of a cast from a library that completed: it left the library for the stack. */
-    public void forgetLibraryCastCard() {
-        if (castSourceLibraryCard != null && castSourceLibraryIndex == 0) {
-            endLibraryTopPermission(castSourceLibraryOwnerId);
-        }
-        castSourceLibraryCard = null;
-    }
-
-    /**
-     * Takes {@code card} out of {@code ownerId}'s hand as a cast of it from there made while an effect resolves begins
-     * (CR 601.2a), keeping it, its owner and its position as {@link #castSourceHandCard} until the cast completes
-     * ({@link #forgetHandCastCard}) or is undone ({@link #putBackHandCastCard}).
-     */
-    public void takeOutHandCastCard(UUID ownerId, Card card) {
-        List<Card> hand = playerHands.get(ownerId);
-        if (hand == null) {
-            return;
-        }
-        synchronized (hand) {
-            int index = hand.indexOf(card);
-            if (index < 0) {
-                return;
-            }
-            hand.remove(index);
-            castSourceHandCard = card;
-            castSourceHandOwnerId = ownerId;
-            castSourceHandIndex = index;
-        }
-    }
-
-    /** Puts the card of a cast from a hand that stopped or failed back where it was in that hand (CR 734.1). */
-    public void putBackHandCastCard() {
-        Card card = castSourceHandCard;
-        if (card == null) {
-            return;
-        }
-        castSourceHandCard = null;
-        List<Card> hand = playerHands.computeIfAbsent(castSourceHandOwnerId, ignored -> new ArrayList<>());
-        synchronized (hand) {
-            hand.add(Math.min(castSourceHandIndex, hand.size()), card);
-        }
-    }
-
-    /** Forgets the card of a cast from a hand that completed: it left the hand for the stack. */
-    public void forgetHandCastCard() {
-        castSourceHandCard = null;
     }
 
     /**
@@ -8307,30 +8151,14 @@ public class GameData {
     }
 
     /**
-     * Puts the entry of a cast from exile that stopped or failed back where it was in {@link #exiledCards}, the same
-     * entry object with everything it had (CR 734.1). The card never left exile as far as the game is concerned, so
-     * nothing reports it arriving there.
-     */
-    public void putBackExiledCastCard() {
-        ExiledCardEntry entry = castSourceExiledEntry;
-        if (entry == null) {
-            return;
-        }
-        castSourceExiledEntry = null;
-        synchronized (exiledCards) {
-            exileZone.restore(Math.min(castSourceExiledIndex, exileZone.size()), entry);
-        }
-    }
-
-    /**
-     * Removes an exiled card by card ID, the card of a cast from exile in progress ({@link #castSourceExiledEntry})
+     * Removes an exiled card by card ID, the card of a cast from exile in progress ({@link #cardBeingCast})
      * included, and forgets what it had in exile: it becomes a new object (CR 400.7). Returns true if found and
      * removed.
      */
     public boolean removeFromExile(UUID cardId) {
         boolean removed = exiledCards.removeIf(e -> e.card().getId().equals(cardId));
-        if (!removed && castSourceExiledEntry != null && castSourceExiledEntry.card().getId().equals(cardId)) {
-            castSourceExiledEntry = null;
+        if (!removed && cardBeingCast != null && cardBeingCast.is(Zone.EXILE, cardId)) {
+            cardBeingCast = null;
             removed = true;
         }
         if (removed) {
@@ -8813,8 +8641,8 @@ public class GameData {
                 .filter(e -> e.card().getId().equals(cardId))
                 .findFirst()
                 .orElse(null);
-        ExiledCardEntry casting = castSourceExiledEntry;
-        return found == null && casting != null && casting.card().getId().equals(cardId) ? casting : found;
+        return found == null && cardBeingCast != null && cardBeingCast.is(Zone.EXILE, cardId)
+                ? cardBeingCast.exiledEntry() : found;
     }
 
     /** The cards {@code cardIds} name that are in exile, in that order. */

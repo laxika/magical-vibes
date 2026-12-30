@@ -3,9 +3,9 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PreserveCountersOnZoneChangeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -31,6 +31,6 @@ public class MeTheImmortal extends Card {
                         "menace counter", PutCountersEffect.onSelf(CounterType.MENACE))
         )));
         addStaticEffect(new PreserveCountersOnZoneChangeEffect());
-        addCastingOption(new GraveyardCast(List.of(new DiscardCardCastingCost(null, null, 2))));
+        addCastingOption(new GraveyardCast(List.of(new DiscardCardTypeCost(null, null, 2))));
     }
 }

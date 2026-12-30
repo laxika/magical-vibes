@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.f.FeralThallid;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -39,7 +38,6 @@ class NightSoilTest extends BaseCardTest {
         assertThat(nightSoil.isTapped()).isFalse();
 
         harness.activateAbility(player1, 0, 0, null, null);
-        harness.handleMultipleCardsChosen(player1, List.of(third.getId(), fourth.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -55,8 +53,9 @@ class NightSoilTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NightSoil());
         ElvishFarmer first = new ElvishFarmer();
         FeralThallid second = new FeralThallid();
+        ElvishFarmer third = new ElvishFarmer();
         ElvishFarmer opponentCreature = new ElvishFarmer();
-        harness.setGraveyard(player1, List.of(first, second));
+        harness.setGraveyard(player1, List.of(first, second, third));
         harness.setGraveyard(player2, List.of(opponentCreature));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -68,7 +67,7 @@ class NightSoilTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
                 List.of(first.getId(), opponentCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second, third);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentCreature);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
         assertThat(countPermanents(player1, "Saproling")).isZero();
@@ -76,7 +75,7 @@ class NightSoilTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(third);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentCreature);
         assertThat(countPermanents(player1, "Saproling")).isEqualTo(1);
     }
@@ -93,9 +92,6 @@ class NightSoilTest extends BaseCardTest {
                 gd.playerManaPools.get(player1.getId()))).isTrue();
         harness.activateAbility(player1, 0, 0, null, null);
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CardPick.class);
-        harness.handleMultipleCardsChosen(player1, List.of(farmer.getId(), thallid.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -118,7 +114,6 @@ class NightSoilTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
-        harness.handleMultipleCardsChosen(player1, List.of(farmer.getId(), thallid.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -154,7 +149,6 @@ class NightSoilTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
-        harness.handleMultipleCardsChosen(player1, List.of(farmer.getId(), thallid.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(fortress);
@@ -184,15 +178,17 @@ class NightSoilTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NightSoil());
         ElvishFarmer farmer = new ElvishFarmer();
         FeralThallid thallid = new FeralThallid();
+        FeralThallid secondThallid = new FeralThallid();
         ElvenFortress fortress = new ElvenFortress();
-        harness.setGraveyard(player1, List.of(farmer, thallid, fortress));
+        harness.setGraveyard(player1, List.of(farmer, thallid, secondThallid, fortress));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(farmer.getId(), fortress.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(farmer, thallid, fortress);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(farmer, thallid, secondThallid,
+                fortress);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
     }
 }

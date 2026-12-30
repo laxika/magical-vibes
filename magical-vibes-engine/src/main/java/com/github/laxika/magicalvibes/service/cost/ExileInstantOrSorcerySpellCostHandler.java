@@ -49,6 +49,19 @@ public class ExileInstantOrSorcerySpellCostHandler implements CostHandler<ExileI
     }
 
     @Override
+    public Optional<CostQuestion> question(CostContext context, ExileInstantOrSorcerySpellCost cost, int xValue) {
+        return Optional.of(CostQuestion.exactly(1, candidates(context, cost, xValue), cost.anySpell()
+                ? "a spell you control" : "an instant or sorcery spell you control", "to exile"));
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, ExileInstantOrSorcerySpellCost cost, int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain(cost.anySpell() ? "No spell you control to exile from the stack"
+                : "No instant or sorcery spell you control to exile from the stack"));
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, ExileInstantOrSorcerySpellCost cost, int xValue,
                                     CostObjects objects) {
         if (objects.stackCards().size() != 1 || spellOf(context, cost, objects.stackCards().getFirst()) == null) {

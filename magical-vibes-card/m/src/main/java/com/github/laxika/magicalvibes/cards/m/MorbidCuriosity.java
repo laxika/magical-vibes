@@ -20,7 +20,7 @@ public class MorbidCuriosity extends Card {
                         new PermanentIsArtifactPredicate(),
                         new PermanentIsCreaturePredicate()
                 )),
-                "Sacrifice an artifact or creature",
+                "an artifact or creature",
                 true,
                 false,
                 true,

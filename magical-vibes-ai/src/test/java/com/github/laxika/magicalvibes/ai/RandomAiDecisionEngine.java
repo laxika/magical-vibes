@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -412,7 +411,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             } else if (modalPlan == null && !EffectResolution.needsDamageDistribution(card)
                     && (EffectResolution.needsTarget(card) || card.isAura())
                     && !targetSelector.needsXScaledTargetSelection(gameData, card)
-                    && !hasRequiresManaValueAtMostX(card)
                     && !hasPermanentManaValueXTarget(card)) {
                 targetId = pickRandomTarget(gameData, card);
                 if (targetId == null) {
@@ -430,32 +428,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     telemetry.recordSkip("spell: X cost unaffordable", card.getName());
                     continue;
                 }
-                // For requiresManaValueEqualsX spells (e.g. Postmortem Lunge), X must match the
-                // graveyard target's mana value — re-pick an affordable target and set X accordingly.
-                if (hasRequiresManaValueEqualsX(card)) {
-                    List<Card> validTargets = targetSelector.findValidGraveyardTargets(
-                            gameData, card, aiPlayer.getId(), maxX);
-                    if (validTargets.isEmpty()) {
-                        telemetry.recordSkip("spell: no affordable mana-value-X target", card.getName());
-                        continue;
-                    }
-                    Card chosen = validTargets.get(rng.nextInt(validTargets.size()));
-                    targetId = chosen.getId();
-                    xValue = chosen.getManaValue();
-                } else if (hasRequiresManaValueAtMostX(card)) {
-                    List<Card> validTargets = targetSelector.findValidGraveyardTargets(
-                            gameData, card, aiPlayer.getId(), maxX);
-                    if (validTargets.isEmpty()) {
-                        telemetry.recordSkip("spell: no affordable mana-value-at-most-X target", card.getName());
-                        continue;
-                    }
-                    Card chosen = validTargets.get(rng.nextInt(validTargets.size()));
-                    targetId = chosen.getId();
-                    int minimumX = Math.max(1, chosen.getManaValue());
-                    xValue = minimumX + (maxX == minimumX
-                            ? 0
-                            : rng.nextInt(maxX - minimumX + 1));
-                } else if (hasPermanentManaValueXTarget(card)) {
+                if (hasPermanentManaValueXTarget(card)) {
                     // For permanent mana-value-constrained spells, co-select the target and X.
                     List<Permanent> validTargets = targetSelector.findValidPermanentTargetsForManaValueX(
                             gameData, card, aiPlayer.getId(), maxX);
@@ -543,25 +516,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             return true;
         }
         return false;
-    }
-
-    /**
-     * Returns true if the card has a ReturnCardFromGraveyardEffect with requiresManaValueEqualsX,
-     * meaning X must match the graveyard target's mana value (e.g. Postmortem Lunge).
-     */
-    private boolean hasRequiresManaValueEqualsX(Card card) {
-        return card.getSpellEffects().stream()
-                .anyMatch(e -> e instanceof ReturnCardFromGraveyardEffect rge && rge.requiresManaValueEqualsX());
-    }
-
-    /**
-     * Returns true if the card has a targeted graveyard return whose target mana value is capped
-     * by the spell's chosen X (e.g. Stir the Grave).
-     */
-    private boolean hasRequiresManaValueAtMostX(Card card) {
-        return card.getSpellEffects().stream()
-                .anyMatch(e -> e instanceof ReturnCardFromGraveyardEffect rge
-                        && rge.requiresManaValueAtMostX());
     }
 
     // ===== Random Target Selection =====

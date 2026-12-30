@@ -142,6 +142,7 @@ class ObzedatsAidTest extends BaseCardTest {
     void returnedAuraCanEnchantOpponentsCreature() {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         Card aura = new UnflinchingCourage();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         prepareReturn(aura);
 
         harness.castAndResolveSorcery(player1, 0, aura.getId());

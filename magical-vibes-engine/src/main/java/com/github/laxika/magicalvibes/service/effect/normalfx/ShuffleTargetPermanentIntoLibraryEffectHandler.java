@@ -242,8 +242,8 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
         }
         UUID thenTargetId = entry.getTargetId();
         StackEntry thenEntry = StackEntry.derivedFrom(entry, entry.getCard(), thenControllerId,
-                entry.getDescription(), List.of(shuffle.thenEffect()), thenTargetId,
-                entry.getSourcePermanentId());
+                entry.getDescription(), List.of(shuffle.thenEffect()))
+                .targetId(thenTargetId).sourcePermanentId(entry.getSourcePermanentId()).build();
         thenEntry.setSourcePermanentSnapshot(entry.getSourcePermanentSnapshot());
 
         effectResolutionService.resolveNestedInCurrentResolution(gameData, thenEntry);

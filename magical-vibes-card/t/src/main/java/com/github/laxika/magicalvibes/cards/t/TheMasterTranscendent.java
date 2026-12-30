@@ -6,15 +6,16 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GiveRadCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate.Way;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -40,18 +41,13 @@ public class TheMasterTranscendent extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                        .targetGraveyard(true)
-                        .targetMilledThisTurn(true)
-                        .battlefieldEffectGrants(List.of(
+                List.of(PutCardsOntoBattlefieldEffect.targetFromAGraveyard(new CardAllOfPredicate(List.of(
+                        new CardTypePredicate(CardType.CREATURE),
+                        CardPutIntoGraveyardPredicate.thisTurn(Way.MILLED))))
+                        .enteringWith(
                                 new GrantColorEffect(CardColor.GREEN, Subjects.target(), true),
                                 new GrantSubtypeEffect(CardSubtype.MUTANT, Subjects.target(), true),
-                                new SetBasePowerToughnessEffect(3, 3, Subjects.target(),
-                                        Duration.PERMANENT)))
-                        .build()),
+                                new SetBasePowerToughnessEffect(3, 3, Subjects.target(), Duration.PERMANENT))),
                 "Put target creature card in a graveyard that was milled this turn onto the battlefield under your control. "
                         + "It's a green Mutant with base power and toughness 3/3."
         ));

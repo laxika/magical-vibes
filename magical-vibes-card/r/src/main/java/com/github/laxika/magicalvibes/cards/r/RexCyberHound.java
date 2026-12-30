@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardHasCounterInExilePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -43,10 +42,6 @@ public class RexCyberHound extends Card {
                                 GraveyardSearchScope.ALL_GRAVEYARDS)),
                         PutCounterOnExiledCardsEffect.onCardsExiledThisWay(CounterType.BRAIN)),
                 "Pay {E}{E}: Choose target creature card in a graveyard. Exile it with a brain counter on it. Activate only as a sorcery.",
-                new GraveyardCardPredicateTargetFilter(
-                        new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.ALL_GRAVEYARDS),
-                null,
-                null,
                 ActivationTimingRestriction.SORCERY_SPEED));
     }
 }

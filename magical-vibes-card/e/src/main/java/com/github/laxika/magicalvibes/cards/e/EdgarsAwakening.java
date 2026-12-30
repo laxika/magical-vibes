@@ -4,9 +4,9 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -17,20 +17,14 @@ public class EdgarsAwakening extends Card {
 
     public EdgarsAwakening() {
         // Return target creature card from your graveyard to the battlefield.
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .targetGraveyard(true)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardTypePredicate(
+                CardType.CREATURE)));
 
         // When you discard this card, you may pay {B}. When you do, return target creature card
         // from your graveyard to your hand.
         // The "when you do" return is a separate reflexive trigger, so it goes on the stack after the
         // payment and can be responded to (CR 603.12).
-        addTrigger(Triggers.youDiscardThisCard(), UnlessPaysEffect.youMayPay("{B}", new QueueReflexiveAbilityEffect(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .targetGraveyard(true)
-                        .build())).withPrompt("Pay {B} to return a creature card from your graveyard to your hand?"));
+        addTrigger(Triggers.youDiscardThisCard(), UnlessPaysEffect.youMayPay("{B}", new QueueReflexiveAbilityEffect(
+                PutCardsIntoHandEffect.targetFromYourGraveyard(new CardTypePredicate(CardType.CREATURE)))).withPrompt("Pay {B} to return a creature card from your graveyard to your hand?"));
     }
 }

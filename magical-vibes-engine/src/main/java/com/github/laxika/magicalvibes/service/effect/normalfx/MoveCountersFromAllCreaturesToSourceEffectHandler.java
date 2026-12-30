@@ -37,11 +37,11 @@ public class MoveCountersFromAllCreaturesToSourceEffectHandler implements Normal
 
         MoveCountersFromAllCreaturesToSourceEffect move =
                 (MoveCountersFromAllCreaturesToSourceEffect) effect;
-        if (gameQueryService.cantHaveCounters(gameData, source)
+        if (gameQueryService.counterReplacements().cantHaveCounters(gameData, source)
                 || (move.counterType() == com.github.laxika.magicalvibes.model.CounterType.PLUS_ONE_PLUS_ONE
-                && gameQueryService.cantHavePlusOnePlusOneCounters(gameData, source))
+                && gameQueryService.counterReplacements().cantHavePlusOnePlusOneCounters(gameData, source))
                 || (move.counterType() == com.github.laxika.magicalvibes.model.CounterType.MINUS_ONE_MINUS_ONE
-                && gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, source))) {
+                && gameQueryService.counterReplacements().cantHaveMinusOneMinusOneCounters(gameData, source))) {
             return;
         }
         int total = 0;

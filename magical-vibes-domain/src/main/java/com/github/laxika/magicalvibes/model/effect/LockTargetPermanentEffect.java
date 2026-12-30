@@ -68,11 +68,6 @@ public record LockTargetPermanentEffect(
     }
 
     @Override
-    public boolean endsWhenSourceControllerChanges() {
-        return Duration.WHILE_SOURCE_ON_BATTLEFIELD.equals(duration);
-    }
-
-    @Override
     public TargetSpec targetSpec() {
         if (!subject.declaresTarget()) {
             return TargetSpec.NONE;

@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -24,16 +23,10 @@ public class OpenTheVaults extends Card {
     public OpenTheVaults() {
         // Return all artifact and enchantment cards from all graveyards to the battlefield
         // under their owners' control.
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAnyOfPredicate(List.of(
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsInGraveyards(
+                Subjects.eachPlayer(),
+                new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.ARTIFACT),
-                        new CardTypePredicate(CardType.ENCHANTMENT)
-                )))
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .returnAll(true)
-                .chooseAuraAttachment(true)
-                .underOwnersControl(true)
-                .build());
+                        new CardTypePredicate(CardType.ENCHANTMENT))))));
     }
 }

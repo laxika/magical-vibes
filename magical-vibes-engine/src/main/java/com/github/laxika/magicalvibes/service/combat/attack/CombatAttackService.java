@@ -75,6 +75,7 @@ import lombok.extern.slf4j.Slf4j;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -213,7 +214,7 @@ public class CombatAttackService {
      * not), or from an attached Aura's restriction on it (Errantry).
      */
     private boolean canOnlyAttackAlone(GameData gameData, Permanent creature) {
-        boolean selfRestricted = gameQueryService.hasActiveStaticEffectIncludingGranted(gameData, creature,
+        boolean selfRestricted = gameQueryService.staticAbilitiesInForce().has(gameData, creature,
                 CanOnlyAttackAloneEffect.class);
         return selfRestricted || gameQueryService.hasAttachedPermanentRestriction(gameData, creature,
                 CanOnlyAttackAloneEffect.class::isInstance);
@@ -349,7 +350,7 @@ public class CombatAttackService {
             Permanent attacker = battlefield.get(index);
             UUID chosenTargetId = attackTargets == null ? null : attackTargets.get(index);
             UUID targetId = chosenTargetId == null ? gameQueryService.getOpponentId(gameData, playerId) : chosenTargetId;
-            return gameQueryService.getCreatureAttackTax(gameData, attacker) > 0
+            return gameQueryService.combatTaxes().getCreatureAttackTax(gameData, attacker) > 0
                     || validTargetIds.contains(targetId)
                     && (castingCostService.getAttackPaymentPerCreature(gameData, playerId, targetId, attacker) > 0
                     || !castingCostService.getPhyrexianAttackPaymentsPerCreature(gameData, playerId, targetId).isEmpty());
@@ -510,7 +511,7 @@ public class CombatAttackService {
                         defenderTax, Integer::sum);
             }
             totalTax += defenderTax;
-            selfTaxTotal += gameQueryService.getCreatureAttackTax(gameData, attacker);
+            selfTaxTotal += gameQueryService.combatTaxes().getCreatureAttackTax(gameData, attacker);
             attackLifeTaxTotal += castingCostService.getAttackLifePaymentPerCreature(
                     gameData, playerId, resolvedTargets.get(idx), attacker);
         }
@@ -909,10 +910,9 @@ public class CombatAttackService {
      * creature attacks and carried out at once; its "when you do" is a triggered ability linked to it.
      */
     private void queueExertAsItAttacks(GameData gameData, UUID playerId, Permanent attacker) {
-        if (gameQueryService.getActiveStaticEffects(gameData, attacker).stream()
-                .anyMatch(effect -> effect instanceof ExertAsItAttacksEffect exert && (exert.condition() == null
-                        || conditionEvaluationService.isMet(gameData, exert.condition(),
-                        ConditionContext.forPermanent(attacker, playerId))))) {
+        if (gameQueryService.staticAbilitiesInForce().of(gameData, attacker, ExertAsItAttacksEffect.class).stream()
+                .anyMatch(exert -> exert.condition() == null || conditionEvaluationService.isMet(gameData,
+                        exert.condition(), ConditionContext.forPermanent(attacker, playerId)))) {
             GameText.ObjectRef attackerRef = FaceDownVisibility.ref(gameData, attacker);
             GameText question = GameText.builder().text("Exert ").ref(attackerRef).text(" as it attacks?").build();
             gameData.queueMayAbilityForPlayer(attackerRef, playerId,
@@ -1186,7 +1186,7 @@ public class CombatAttackService {
             for (int idx : attackable) {
                 own.put(idx, attackLegalityService.attackRequirements(gameData, battlefield.get(idx)));
             }
-            for (var active : gameQueryService.activeStaticEffects(gameData, OpponentsMustAttackControllerEffect.class)) {
+            for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, OpponentsMustAttackControllerEffect.class)) {
                 if (active.controllerId().equals(playerId)) {
                     continue;
                 }
@@ -1200,17 +1200,17 @@ public class CombatAttackService {
                         .forEach(planeswalker -> targets.add(planeswalker.getId()));
                 attackWithOne.add(new AttackWithOne(active.controllerId(), targets));
             }
-            for (var active : gameQueryService.activeStaticEffects(gameData,
+            for (var active : gameQueryService.staticAbilitiesInForce().all(gameData,
                     CreaturesWithCounterAttackTogetherEffect.class)) {
                 attackTogether.add(new AttackTogether(matching(active, active.effect().attackers()),
                         matching(active, active.effect().required())));
             }
         }
 
-        private Set<Integer> matching(GameQueryService.ActiveStaticEffect<?> requirement, PermanentPredicate filter) {
+        private Set<Integer> matching(StaticAbilitiesInForce.InForce<?> requirement, PermanentPredicate filter) {
             FilterContext context = FilterContext.of(gameData)
-                    .withSourceCardId(requirement.source().getCard().getId())
-                    .withSourcePermanentId(requirement.source().getId())
+                    .withSourceCardId(requirement.cardId())
+                    .withSourcePermanentId(requirement.sourceId())
                     .withSourceControllerId(requirement.controllerId());
             return attackable.stream().filter(idx -> predicateEvaluationService.matchesPermanentPredicate(
                     battlefield.get(idx), filter, context)).collect(Collectors.toSet());
@@ -1416,7 +1416,7 @@ public class CombatAttackService {
      * creature to tap, permanents to sacrifice or permanents to return to hand.
      */
     private boolean requiresNonManaAttackCost(GameData gameData, UUID playerId, Permanent creature) {
-        return gameQueryService.getCreatureAttackTax(gameData, creature) > 0
+        return gameQueryService.combatTaxes().getCreatureAttackTax(gameData, creature) > 0
                 || combatCostPaymentService.hasAttackCost(gameData, creature);
     }
 

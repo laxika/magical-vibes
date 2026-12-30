@@ -92,6 +92,7 @@ class RescueSkiffTest extends BaseCardTest {
     void returnedAuraEntersAttachedToChosenCreature() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card aura = new Pacifism();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(aura));
 
         harness.castFromHand(player1, new RescueSkiff(), "{5}{W}");

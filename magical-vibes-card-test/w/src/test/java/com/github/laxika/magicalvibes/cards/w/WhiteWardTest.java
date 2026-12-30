@@ -37,7 +37,7 @@ class WhiteWardTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Holy Strength");
         harness.assertInGraveyard(player1, "Holy Strength");
         assertThat(findPermanent(player1, "White Ward").getAttachedTo()).isEqualTo(bears.getId());
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -67,7 +67,7 @@ class WhiteWardTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "White Ward").getAttachedTo()).isEqualTo(bears.getId());
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -78,7 +78,7 @@ class WhiteWardTest extends BaseCardTest {
         Permanent auraPerm = harness.addToBattlefieldAndReturn(player1, new WhiteWard());
         auraPerm.setAttachedTo(bearsPerm.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -89,8 +89,8 @@ class WhiteWardTest extends BaseCardTest {
         Permanent auraPerm = harness.addToBattlefieldAndReturn(player1, new WhiteWard());
         auraPerm.setAttachedTo(bearsPerm.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -101,11 +101,11 @@ class WhiteWardTest extends BaseCardTest {
         Permanent auraPerm = harness.addToBattlefieldAndReturn(player1, new WhiteWard());
         auraPerm.setAttachedTo(bearsPerm.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.WHITE)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(auraPerm);
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -121,7 +121,7 @@ class WhiteWardTest extends BaseCardTest {
         Permanent aura = findPermanent(player1, "White Ward");
         assertThat(aura.isAttached()).isTrue();
         assertThat(aura.getAttachedTo()).isEqualTo(bears.getId());
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.WHITE)).isTrue();
     }
 
     @Test

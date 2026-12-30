@@ -4,7 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -17,8 +20,8 @@ import java.util.List;
 public class BackInTown extends Card {
 
     public BackInTown() {
-        addSpellEffect(new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                new CardAllOfPredicate(List.of(
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(
+                Subjects.targetGraveyardCards(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardAnyOfPredicate(List.of(
                                 new CardSubtypePredicate(CardSubtype.ASSASSIN),
@@ -27,6 +30,6 @@ public class BackInTown extends Card {
                                 new CardSubtypePredicate(CardSubtype.ROGUE),
                                 new CardSubtypePredicate(CardSubtype.WARLOCK)
                         ))
-                ))));
+                )), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, new XValue()).exactly()));
     }
 }

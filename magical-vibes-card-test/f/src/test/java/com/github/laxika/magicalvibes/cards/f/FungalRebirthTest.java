@@ -66,7 +66,7 @@ class FungalRebirthTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("permanent card");
+                .hasMessageContaining("Not enough matching cards in your graveyard");
     }
 
     @Test

@@ -24,8 +24,8 @@ class DarkwatchElvesTest extends BaseCardTest {
     void hasProtectionFromBlack() {
         Permanent elves = addCreatureReady(player1, new DarkwatchElves());
 
-        assertThat(gqs.hasProtectionFrom(gd, elves, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, elves, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elves, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elves, CardColor.RED)).isFalse();
     }
 
     @Test

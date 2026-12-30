@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate.Stat;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchParts;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
@@ -40,7 +41,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.filter.CardHasCounterInExilePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasGreatestAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
@@ -164,6 +165,13 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     void setUpService() {
         subjects = GameTestEngineContext.get().getBean(SubjectResolutionService.class);
         harness.forceActivePlayer(player1);
+    }
+
+    /** An ability of player 1's that targets {@code card} in a graveyard. */
+    private StackEntry entryTargetingCard(Card card) {
+        StackEntry entry = entry(player1, null, null);
+        entry.setTargetCardIds(List.of(card.getId()));
+        return entry;
     }
 
     private StackEntry entry(Player controller, UUID targetId, UUID sourcePermanentId) {
@@ -532,7 +540,7 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         private CardSubject greatestCreatureCards() {
             CardPredicate creature = new CardTypePredicate(CardType.CREATURE);
             return Subjects.cardsInYourHand(new CardAllOfPredicate(List.of(creature,
-                    new CardHasGreatestManaValueAmongCardsPredicate(Subjects.cardsInYourHand(creature)))));
+                    new CardHasGreatestAmongCardsPredicate(Stat.MANA_VALUE, Subjects.cardsInYourHand(creature)))));
         }
 
         @Test
@@ -624,66 +632,8 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         @DisplayName("Can't join a target subject")
         void rejectsATarget() {
             assertThatThrownBy(() -> Subjects.allOf(Subjects.cardsInYourHand(null),
-                    Subjects.targetCard(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD)))
+                    Subjects.targetExiledCard(null)))
                     .isInstanceOf(IllegalArgumentException.class);
-        }
-    }
-
-    @Nested
-    @DisplayName("targetCardDeclaredElsewhere(group, filter, scope)")
-    class TargetCardDeclaredElsewhere {
-
-        private final CardSubject creatureCardInGroupOne = Subjects.targetCardDeclaredElsewhere(1,
-                new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.ALL_GRAVEYARDS);
-
-        private StackEntry entryTargeting(UUID... targetIds) {
-            StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Test ability",
-                    List.of(EFFECT), null, List.of(targetIds));
-            gd.stack.add(entry);
-            return entry;
-        }
-
-        @Test
-        @DisplayName("Names the graveyard card chosen for its group, not another group's target")
-        void namesOnlyItsGroupsCard() {
-            Card ownGroup = new GrizzlyBears();
-            Card otherGroup = new HillGiant();
-            harness.setGraveyard(player2, List.of(ownGroup, otherGroup));
-
-            StackEntry entry = entryTargeting(otherGroup.getId(), ownGroup.getId());
-
-            assertThat(subjects.cards(gd, entry, EFFECT, creatureCardInGroupOne)).containsExactly(ownGroup);
-        }
-
-        @Test
-        @DisplayName("Names nothing once the card has left its graveyard")
-        void namesNothingOnceTheCardLeft() {
-            Card card = new GrizzlyBears();
-            harness.setGraveyard(player2, List.of(card));
-            StackEntry entry = entryTargeting(player1.getId(), card.getId());
-            harness.setGraveyard(player2, List.of());
-
-            assertThat(subjects.cards(gd, entry, EFFECT, creatureCardInGroupOne)).isEmpty();
-        }
-
-        @Test
-        @DisplayName("Names nothing when the group's card no longer matches the filter")
-        void namesNothingForACardOutsideTheFilter() {
-            Card land = new Forest();
-            harness.setGraveyard(player2, List.of(land));
-
-            StackEntry entry = entryTargeting(player1.getId(), land.getId());
-
-            assertThat(subjects.cards(gd, entry, EFFECT, creatureCardInGroupOne)).isEmpty();
-        }
-
-        @Test
-        @DisplayName("Declares no target: the group's target filter does")
-        void declaresNoTarget() {
-            assertThat(creatureCardInGroupOne.declaresTarget()).isFalse();
-            assertThat(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS).declaresTarget()).isTrue();
-            assertThatThrownBy(() -> Subjects.targetCardDeclaredElsewhere(-1, null,
-                    GraveyardSearchScope.ALL_GRAVEYARDS)).isInstanceOf(IllegalArgumentException.class);
         }
     }
 
@@ -3039,7 +2989,7 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         void skipsCardsOutsideTheScopeOrGone() {
             Card bears = new GrizzlyBears();
             harness.setGraveyard(player1, List.of(bears));
-            StackEntry entry = entry(player1, bears.getId(), null);
+            StackEntry entry = entryTargetingCard(bears);
 
             assertThat(subjects.cards(gd, entry, EFFECT, Subjects.targetCard(
                     null, GraveyardSearchScope.OPPONENT_GRAVEYARD))).isEmpty();
@@ -3061,18 +3011,17 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             CardSubject creatureSlot = Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
                     GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
             CardSubject anySlot = Subjects.targetCard(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
+            CastCardEffect castCreature = CastCardEffect.of(creatureSlot);
+            CastCardEffect castAny = CastCardEffect.of(anySlot);
             StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Test ability",
-                    List.of(CastCardEffect.of(creatureSlot), CastCardEffect.of(anySlot)), (UUID) null, (UUID) null);
+                    List.of(castCreature, castAny), (UUID) null, (UUID) null);
             gd.stack.add(entry);
             entry.setTargetCardIds(List.of(bears.getId(), forest.getId()));
+            entry.setTargetCardIdsByEffect(Map.of(castCreature, List.of(bears.getId()), castAny,
+                    List.of(forest.getId())));
 
-            assertThat(subjects.cards(gd, entry, EFFECT, creatureSlot)).containsExactly(bears);
-            assertThat(subjects.cards(gd, entry, EFFECT, anySlot)).containsExactly(forest);
-
-            entry.setTargetCardIds(List.of(forest.getId(), bears.getId()));
-
-            assertThat(subjects.cards(gd, entry, EFFECT, creatureSlot)).containsExactly(bears);
-            assertThat(subjects.cards(gd, entry, EFFECT, anySlot)).containsExactly(forest);
+            assertThat(subjects.cards(gd, entry, castCreature, creatureSlot)).containsExactly(bears);
+            assertThat(subjects.cards(gd, entry, castAny, anySlot)).containsExactly(forest);
         }
 
         @Test
@@ -3080,7 +3029,7 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         void bindsTheEventValue() {
             Card bears = new GrizzlyBears();
             harness.setGraveyard(player1, List.of(bears));
-            StackEntry entry = entry(player1, bears.getId(), null);
+            StackEntry entry = entryTargetingCard(bears);
             CardSubject subject = Subjects.targetCard(new CardManaValueEqualsEventValuePredicate(),
                     GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
 
@@ -3406,13 +3355,13 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             harness.setGraveyard(player1, List.of(bears, forest));
             CardPredicate creature = new CardTypePredicate(CardType.CREATURE);
 
-            StackEntry onBears = entry(player1, bears.getId(), null);
+            StackEntry onBears = entryTargetingCard(bears);
             assertThat(subjects.cards(gd, onBears, EFFECT,
                     Subjects.targetCard(creature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))).containsExactly(bears);
             assertThat(subjects.cards(gd, onBears, EFFECT,
                     Subjects.targetCard(creature, GraveyardSearchScope.OPPONENT_GRAVEYARD))).isEmpty();
 
-            StackEntry onForest = entry(player1, forest.getId(), null);
+            StackEntry onForest = entryTargetingCard(forest);
             assertThat(subjects.cards(gd, onForest, EFFECT,
                     Subjects.targetCard(creature, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))).isEmpty();
         }

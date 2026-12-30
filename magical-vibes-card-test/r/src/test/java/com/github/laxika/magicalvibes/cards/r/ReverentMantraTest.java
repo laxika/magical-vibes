@@ -34,13 +34,13 @@ class ReverentMantraTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, ownOtherCreature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opposingCreature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opposingLand, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, ownOtherCreature, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, opposingCreature, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownOtherCreature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingCreature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingLand, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownOtherCreature, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingCreature, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -53,7 +53,7 @@ class ReverentMantraTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLUE)).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card().getName()).containsExactly("Fresh Volunteers");
     }
@@ -76,13 +76,13 @@ class ReverentMantraTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLACK");
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -95,8 +95,8 @@ class ReverentMantraTest extends BaseCardTest {
         harness.handleListChoice(player1, "WHITE");
         Permanent afterResolution = harness.addToBattlefieldAndReturn(player1, new FreshVolunteers());
 
-        assertThat(gqs.hasProtectionFrom(gd, beforeResolution, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, afterResolution, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, beforeResolution, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, afterResolution, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -160,7 +160,7 @@ class ReverentMantraTest extends BaseCardTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         harness.handleListChoice(player1, "GREEN");
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -174,6 +174,6 @@ class ReverentMantraTest extends BaseCardTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         harness.handleListChoice(player1, "BLUE");
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLUE)).isTrue();
     }
 }

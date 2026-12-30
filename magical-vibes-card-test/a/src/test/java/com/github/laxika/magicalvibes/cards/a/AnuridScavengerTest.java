@@ -38,12 +38,6 @@ class AnuridScavengerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
-
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(scavenger);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentGraveyardCard);
@@ -64,11 +58,9 @@ class AnuridScavengerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(0, 1);
-        harness.handleGraveyardCardChosen(player1, 1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
+                .containsExactly(creatureCard, instantCard);
+        harness.handleMultipleCardsChosen(player1, List.of(instantCard.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(scavenger);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creatureCard);
@@ -148,7 +140,6 @@ class AnuridScavengerTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(countPermanents(player1, "Anurid Scavenger")).isEqualTo(1);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();

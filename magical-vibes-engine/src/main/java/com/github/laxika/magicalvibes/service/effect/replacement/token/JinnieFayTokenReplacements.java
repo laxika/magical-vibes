@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.replacement.token;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.JinnieFayTokenReplacementEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -16,7 +15,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -94,19 +92,10 @@ public class JinnieFayTokenReplacements implements ReplacementCandidateSource<To
         if (event.amount() <= 0) {
             return List.of();
         }
-        List<Instance> instances = new ArrayList<>();
-        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(creatorOf(gameData, event), List.of())) {
-            if (permanent.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, permanent)
-                    || gameData.removesOwnStaticAbility(permanent.getId(), JinnieFayTokenReplacementEffect.class)) {
-                continue;
-            }
-            List<CardEffect> statics = permanent.getCard().getStaticEffects();
-            for (int i = 0; i < statics.size(); i++) {
-                if (statics.get(i) instanceof JinnieFayTokenReplacementEffect) {
-                    instances.add(new Instance(KEY_PREFIX + permanent.getId() + ":" + i, permanent));
-                }
-            }
-        }
-        return instances;
+        return gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, creatorOf(gameData, event), JinnieFayTokenReplacementEffect.class).stream()
+                .filter(active -> active.permanent() != null)
+                .map(active -> new Instance(KEY_PREFIX + active.key(), active.permanent()))
+                .toList();
     }
 }

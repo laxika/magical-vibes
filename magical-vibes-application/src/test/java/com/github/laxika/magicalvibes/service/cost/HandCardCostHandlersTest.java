@@ -302,6 +302,22 @@ class HandCardCostHandlersTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Exiling a card with mana value X takes one with it, and some X is payable before X is announced")
+        void exilesACardWithManaValueX() {
+            Card forest = new Forest();
+            Card bears = new GrizzlyBears();
+            harness.setHand(player1, List.of(forest, bears));
+            ExileCardFromHandCost cost = ExileCardFromHandCost.withManaValueX(null, null);
+            CostContext context = CostContext.spellCast(gd, player1, new GrizzlyBears());
+
+            assertThat(handler(cost).candidates(context, cost, 2).handCards()).containsExactly(bears);
+            assertThat(handler(cost).check(context, cost, 2, CostObjects.handCards(List.of(bears)))).isEmpty();
+            assertThat(handler(cost).check(context, cost, 2, CostObjects.handCards(List.of(forest)))).isPresent();
+            assertThat(handler(cost).canPay(context, cost, 1)).isFalse();
+            assertThat(handler(cost).canPayWithSomeX(context, cost)).isTrue();
+        }
+
+        @Test
         @DisplayName("Exiling any number of cards can be paid with none")
         void anyNumberIsPayableWithNone() {
             harness.setHand(player1, List.of());

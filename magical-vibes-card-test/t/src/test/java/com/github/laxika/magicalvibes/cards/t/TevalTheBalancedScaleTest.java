@@ -32,14 +32,12 @@ class TevalTheBalancedScaleTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        harness.handleGraveyardCardChosen(player1, choice.validIndices().getFirst());
+        harness.handleMultipleCardsChosen(player1, List.of(choice.validCardIds().getFirst()));
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -66,7 +64,7 @@ class TevalTheBalancedScaleTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -84,14 +82,13 @@ class TevalTheBalancedScaleTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).hasSize(1);
-        harness.handleGraveyardCardChosen(player1, choice.validIndices().getFirst());
+        assertThat(choice.validCardIds()).hasSize(1);
+        harness.handleMultipleCardsChosen(player1, List.of(choice.validCardIds().getFirst()));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
@@ -112,9 +109,6 @@ class TevalTheBalancedScaleTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, true);
-        }
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(milledCard);

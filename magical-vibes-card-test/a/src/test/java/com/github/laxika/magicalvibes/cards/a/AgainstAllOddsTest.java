@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CrucibleOfWorlds;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -235,10 +236,13 @@ class AgainstAllOddsTest extends BaseCardTest {
         prepareSpell();
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(-3)
-                .targetIds(List.of(bears.getId())).build()))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(-3)
                 .targetId(creature.getId()).build()))
+                .isInstanceOf(IllegalStateException.class);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(-3).targetIds(List.of(bears.getId())).build());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(creature.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

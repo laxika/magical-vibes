@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.effect.AllowCastTargetCardFromGraveyardThisTurnEffect;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.effect.ExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
@@ -30,7 +34,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -41,7 +44,6 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -95,7 +97,6 @@ import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doReturn;
@@ -103,7 +104,9 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
+import static org.mockito.Mockito.spy;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 
 @ExtendWith(MockitoExtension.class)
 class TargetLegalityServiceTest {
@@ -160,8 +163,8 @@ class TargetLegalityServiceTest {
         Card source = new Card();
         when(gameQueryService.getEffectiveCardColors(gd, source))
                 .thenReturn(Set.of(CardColor.BLUE, CardColor.BLACK));
-        when(gameQueryService.playerProtectionFrom(eq(gd), eq(player2Id), any(GameQueryService.ProtectionSource.class)))
-                .thenAnswer(invocation -> invocation.<GameQueryService.ProtectionSource>getArgument(2).colors()
+        when(gameQueryService.protectionRules().playerProtectionFrom(eq(gd), eq(player2Id), any(ProtectionRules.ProtectionSource.class)))
+                .thenAnswer(invocation -> invocation.<ProtectionRules.ProtectionSource>getArgument(2).colors()
                         .contains(CardColor.BLACK) ? "black" : null);
         var filter = new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent");
@@ -186,20 +189,23 @@ class TargetLegalityServiceTest {
 
     /** {@code target} has {@code restriction} on what may target it. */
     private void restrict(Permanent target, TargetingRestrictionEffect restriction) {
-        when(gameQueryService.getActiveStaticEffects(eq(gd), eq(target), any())).thenReturn(List.of(restriction));
+        StaticAbilitiesInForce inForce = spy(gameQueryService.staticAbilitiesInForce());
+        doReturn(List.of(restriction)).when(inForce).of(eq(gd), eq(target), any(), eq(CardEffect.class));
+        lenient().doReturn(inForce).when(gameQueryService).staticAbilitiesInForce();
     }
 
     /** {@code target} has protection from {@code color}, whatever kind of source asks. */
     private void protectFrom(Permanent target, CardColor color) {
-        when(gameQueryService.hasProtectionFrom(gd, target, color)).thenReturn(true);
-        lenient().when(gameQueryService.hasProtectionFromSource(eq(gd), eq(target), any(Card.class), any()))
+        when(gameQueryService.protectionRules().hasProtectionFrom(gd, target, color)).thenReturn(true);
+        lenient().when(gameQueryService.protectionRules().hasProtectionFromSource(eq(gd), eq(target), any(Card.class), any()))
                 .thenReturn(true);
-        lenient().when(gameQueryService.hasProtectionFromSource(eq(gd), eq(target), any(Permanent.class), any(), any()))
+        lenient().when(gameQueryService.protectionRules().hasProtectionFromSource(eq(gd), eq(target), any(Permanent.class), any(), any()))
                 .thenReturn(true);
     }
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, org.mockito.Mockito.mock(ConditionEvaluationService.class));
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         lenient().when(gameQueryService.computeStaticBonus(any(), any()))
                 .thenReturn(GameQueryService.StaticBonus.NONE);
@@ -395,7 +401,7 @@ class TargetLegalityServiceTest {
     }
 
     @Test
-    @DisplayName("An optional graveyard exile ability accepts an omitted target while a mandatory one rejects it")
+    @DisplayName("An ability that exiles up to two target cards accepts an omitted target")
     void activatedGraveyardExileHonorsOptionalTargets() {
         Card source = createCreature("Source", CardColor.BLACK);
         ExileCardsEffect optional = ExileCardsEffect.cards(Subjects.targetGraveyardCards(null,
@@ -404,12 +410,6 @@ class TargetLegalityServiceTest {
 
         assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
                 List.of(optional), null, Zone.GRAVEYARD, source, 0)).isEmpty();
-
-        ExileCardsEffect mandatory = ExileCardsEffect.cards(Subjects.targetCard(null,
-                GraveyardSearchScope.ALL_GRAVEYARDS));
-        assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
-                List.of(mandatory), null, Zone.GRAVEYARD, source, 0).map(GameText::renderPublic))
-                .hasValueSatisfying(reason -> assertThat(reason).contains("requires a target"));
     }
 
     @Test
@@ -422,7 +422,7 @@ class TargetLegalityServiceTest {
                 self, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly());
         putInGraveyard(player1Id, target);
         when(predicateEvaluationService.matchesCardPredicate(target, self, source.getId(), gd, player1Id, null,
-                null, 0, null, null, null)).thenReturn(false);
+                null, null, null, null, null)).thenReturn(false);
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
                 source.getId(), null, null).map(GameText::renderPublic))
@@ -440,7 +440,7 @@ class TargetLegalityServiceTest {
                 self, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly());
         putInGraveyard(player1Id, target);
         when(predicateEvaluationService.matchesCardPredicate(target, self, source.getId(), gd, player1Id, null,
-                null, 0, null, null, gainLink)).thenReturn(true);
+                null, null, null, null, gainLink)).thenReturn(true);
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
                 source.getId(), null, gainLink)).isEmpty();
@@ -466,32 +466,6 @@ class TargetLegalityServiceTest {
 
         verify(targetValidationService).checkEffectTargets(eq(List.of(effect)),
                 org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())));
-    }
-
-    @Test
-    @DisplayName("A gained \"card of the chosen type\" graveyard return reads the type chosen under its gain")
-    void gainedChosenTypeGraveyardReturnReadsItsGainsChoice() {
-        Card sourceCard = createCreature("Source", CardColor.WHITE);
-        Permanent source = addPermanent(player1Id, sourceCard);
-        String gainLink = LinkedScope.gainLink(UUID.randomUUID());
-        source.setChosenSubtype(CardSubtype.ELF);
-        source.updateChoices(gainLink, choices -> choices.withSubtype(CardSubtype.GOBLIN));
-        Card target = createCreature("Target", CardColor.RED);
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .sourceChosenSubtype(true)
-                .targetGraveyard(true)
-                .build();
-        lenient().when(gameQueryService.findCardInGraveyardById(gd, target.getId())).thenReturn(target);
-        lenient().when(gameQueryService.findGraveyardOwnerById(gd, target.getId())).thenReturn(player1Id);
-        lenient().when(gameQueryService.cardHasSubtype(eq(target), any(CardSubtype.class), eq(gd), any()))
-                .thenAnswer(invocation -> invocation.getArgument(1) == CardSubtype.GOBLIN);
-
-        assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
-                sourceCard.getId(), null, gainLink)).isEmpty();
-        assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
-                List.of(target.getId()), sourceCard.getId(), null, null).map(GameText::renderPublic))
-                .hasValueSatisfying(reason -> assertThat(reason).contains("chosen type"));
     }
 
     /** Puts {@code card} in {@code ownerId}'s graveyard, where a spell or ability may target it. */
@@ -951,8 +925,8 @@ class TargetLegalityServiceTest {
         void throwsWhenTargetHasProtectionFromSourceCardType() {
             Permanent target = addPermanent(player2Id, createCreature("Protected", CardColor.WHITE));
             Card spell = createTargetingSpell("Burn", CardColor.RED);
-            when(gameQueryService.hasProtectionFromSource(gd, target, spell, player1Id)).thenReturn(true);
-            when(gameQueryService.hasProtectionFromSourceCardTypes(gd, target, spell)).thenReturn(true);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, target, spell, player1Id)).thenReturn(true);
+            when(gameQueryService.protectionRules().hasProtectionFromSourceCardTypes(gd, target, spell)).thenReturn(true);
 
             assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id).map(GameText::renderPublic))
                     .hasValueSatisfying(reason -> assertThat(reason).contains("has protection from"));
@@ -2046,13 +2020,14 @@ class TargetLegalityServiceTest {
         @DisplayName("Holds a pairwise constraint only for the pairs with a changed target")
         void judgesPairwiseConstraintOnChangedPairs() {
             Card spell = anyTargetSpell(3);
-            spell.setMultiTargetConstraint(com.github.laxika.magicalvibes.model.MultiTargetConstraint.DIFFERENT_NAMES);
+            spell.setMultiTargetConstraint(com.github.laxika.magicalvibes.model.MultiTargetConstraint.SHARE_NO_CREATURE_TYPES);
             Permanent bear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Permanent otherBear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Permanent wolf = addPermanent(player2Id, createCreature("Wolf", CardColor.GREEN));
             Permanent thirdBear = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
-            when(gameQueryService.namesOf(eq(gd), any(Permanent.class))).thenAnswer(invocation ->
-                    List.of(invocation.<Permanent>getArgument(1).getCard().getName()));
+            when(gameQueryService.shareCreatureType(eq(gd), any(Permanent.class), any(Permanent.class)))
+                    .thenAnswer(invocation -> invocation.<Permanent>getArgument(1).getCard().getName()
+                            .equals(invocation.<Permanent>getArgument(2).getCard().getName()));
 
             MultiSpellTargetLegality legality = legality(spell, 3);
 
@@ -2068,16 +2043,13 @@ class TargetLegalityServiceTest {
         @DisplayName("Judges a graveyard target from the stack entry's effects, in the graveyard they name")
         void judgesGraveyardTargetFromTheEntry() {
             Card spell = new Card();
-            spell.setName("Disentomb");
+            spell.setName("Gravecast");
             spell.setType(CardType.SORCERY);
-            CardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                    .targetGraveyard(true)
-                    .build();
+            CardEffect effect = new AllowCastTargetCardFromGraveyardThisTurnEffect(new CardTypePredicate(CardType.CREATURE),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD, true);
             Card current = createCreature("Current", CardColor.GREEN);
             Card candidate = createCreature("Candidate", CardColor.GREEN);
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Disentomb",
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Gravecast",
                     List.of(effect), current.getId(), Zone.GRAVEYARD);
             when(gameQueryService.findCardInGraveyardById(gd, candidate.getId())).thenReturn(candidate);
             when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
@@ -2162,9 +2134,9 @@ class TargetLegalityServiceTest {
             Card target = createCreature("Bear", CardColor.GREEN);
             gd.markGraveyardEntry(target);
             when(gameQueryService.findCardInGraveyardById(gd, target.getId())).thenReturn(target);
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, createTargetingSpell("Return", CardColor.BLACK),
-                    player1Id, "Return", List.of(), 0, target.getId(), null, Map.of(),
-                    com.github.laxika.magicalvibes.model.Zone.GRAVEYARD, List.of(), List.of());
+            StackEntry entry = StackEntry.builder(StackEntryType.INSTANT_SPELL,
+                    createTargetingSpell("Return", CardColor.BLACK), player1Id, "Return", List.of())
+                    .targetId(target.getId()).targetZone(com.github.laxika.magicalvibes.model.Zone.GRAVEYARD).build();
             gd.stack.add(entry);
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isFalse();
 
@@ -2358,8 +2330,9 @@ class TargetLegalityServiceTest {
             var put = new PutCardsOntoBattlefieldEffect(Subjects.targetGraveyardCards(
                     new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 99)
                     .withTotalPowerAtMost(10));
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Reunion",
-                    List.of(put), 0, null, null, Map.of(), null, List.of(first.getId(), second.getId()), List.of());
+            StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, spell, player1Id, "Reunion",
+                    List.of(put))
+                    .targetCardIds(List.of(first.getId(), second.getId())).build();
             when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
             when(gameQueryService.findCardInGraveyardById(gd, first.getId())).thenReturn(first);
             when(gameQueryService.findCardInGraveyardById(gd, second.getId())).thenReturn(second);
@@ -2652,8 +2625,8 @@ class TargetLegalityServiceTest {
             Card spell = new Card();
             spell.setName("Exile Cards");
             spell.setType(CardType.SORCERY);
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Exile",
-                    List.of(), List.of(UUID.randomUUID(), UUID.randomUUID()));
+            StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, spell, player1Id, "Exile", List.of())
+                    .targetCardIds(List.of(UUID.randomUUID(), UUID.randomUUID())).build();
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
         }
@@ -2666,8 +2639,8 @@ class TargetLegalityServiceTest {
             Card spell = new Card();
             spell.setName("Exile Cards");
             spell.setType(CardType.SORCERY);
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Exile",
-                    List.of(), List.of(cardInGY.getId(), UUID.randomUUID()));
+            StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, spell, player1Id, "Exile", List.of())
+                    .targetCardIds(List.of(cardInGY.getId(), UUID.randomUUID())).build();
             when(gameQueryService.findCardInGraveyardById(gd, cardInGY.getId())).thenReturn(cardInGY);
             when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
 
@@ -3028,7 +3001,6 @@ class TargetLegalityServiceTest {
             Card spell = new Card();
             spell.setName("One Per Color");
             spell.setType(CardType.SORCERY);
-            spell.setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_COLOR);
             for (CardColor color : List.of(CardColor.WHITE, CardColor.BLUE)) {
                 spell.target(new GraveyardCardPredicateTargetFilter(new CardColorPredicate(color),
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1);

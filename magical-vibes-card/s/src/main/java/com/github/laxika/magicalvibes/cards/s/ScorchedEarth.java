@@ -15,7 +15,7 @@ public class ScorchedEarth extends Card {
     public ScorchedEarth() {
         // Additional cost: discard X land cards (the same X the spell is cast for).
         addCastingCost(new DiscardXCardsCost(
-                new CardTypePredicate(CardType.LAND), "land cards"));
+                new CardTypePredicate(CardType.LAND), "land"));
 
         // Destroy X target lands: one X-scaled target group, every chosen target destroyed.
         targetExactlyX(new PermanentPredicateTargetFilter(

@@ -26,11 +26,11 @@ class LouvaqTheAberrantTest extends BaseCardTest {
         Permanent louvaq = harness.addToBattlefieldAndReturn(player1, new LouvaqTheAberrant());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        assertThat(gqs.hasProtectionFromSource(gd, louvaq, bears)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, louvaq, bears)).isFalse();
 
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        assertThat(gqs.hasProtectionFromSource(gd, louvaq, bears)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, louvaq, bears)).isTrue();
     }
 
     @Test
@@ -59,7 +59,7 @@ class LouvaqTheAberrantTest extends BaseCardTest {
         harness.ensurePriority(player2);
         harness.castAndResolveInstant(player2, 0, bears.getId());
 
-        assertThat(gqs.hasProtectionFromSource(gd, louvaq, bears)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, louvaq, bears)).isTrue();
     }
 
     @Test
@@ -69,7 +69,7 @@ class LouvaqTheAberrantTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.setCounterCount(CounterType.CHARGE, 1);
 
-        assertThat(gqs.hasProtectionFromSource(gd, louvaq, bears)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, louvaq, bears)).isFalse();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.model.Card;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({PhyrexianDelver.class, GrizzlyBears.class, HolyDay.class})
+@CardUsed({GrafdiggersCage.class, PhyrexianDelver.class, GrizzlyBears.class, HolyDay.class})
 class PhyrexianDelverTest extends BaseCardTest {
 
     @Test
@@ -130,5 +131,24 @@ class PhyrexianDelverTest extends BaseCardTest {
                 });
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         harness.assertLife(player1, 15);
+    }
+
+    @Test
+    @DisplayName("If the card can't enter the battlefield, you still lose life equal to its mana value (CR 101.3)")
+    void losesLifeThoughTheCardCannotEnter() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setLife(player1, 20);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castFromHand(player1, new PhyrexianDelver(), "{3}{B}{B}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
+        harness.assertLife(player1, 18);
     }
 }

@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * Static replacement marker for an effect that returns a dying creature to its owner's hand.
  */
-public interface DyingCreatureReturnToHandReplacementEffect extends CardEffect {
+public interface DyingCreatureReturnToHandReplacementEffect extends PermanentMoveReplacementEffect {
 
     /**
      * Returns whether this replacement effect applies to the source and the creature that would

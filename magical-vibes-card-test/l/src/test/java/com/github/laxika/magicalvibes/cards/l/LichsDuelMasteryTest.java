@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.d.DarkConfidant;
 import com.github.laxika.magicalvibes.cards.d.DeadlyTempest;
 import com.github.laxika.magicalvibes.cards.d.DireTactics;
 import com.github.laxika.magicalvibes.cards.d.DuskmantleSeer;
+import com.github.laxika.magicalvibes.cards.f.FblthpLostOnTheRange;
 import com.github.laxika.magicalvibes.cards.f.FeedTheSwarm;
 import com.github.laxika.magicalvibes.cards.f.FandanielTelophoroiAscian;
 import com.github.laxika.magicalvibes.cards.f.FeralMaaka;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HideousEnd;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.m.MornsongAria;
+import com.github.laxika.magicalvibes.cards.m.MutagenicGrowth;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.o.OrzhovGuildmage;
 import com.github.laxika.magicalvibes.cards.p.PainfulQuandary;
@@ -1258,5 +1260,25 @@ class LichsDuelMasteryTest extends BaseCardTest {
         return gd.playerBattlefields.get(player.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken())
                 .count();
+    }
+
+    @Test
+    @DisplayName("Plotting the library's top card for Phyrexian mana paid with life asks which replacement applies to it first")
+    @CardUsed({WheelOfSunAndMoon.class, LeylineOfTheVoid.class, FblthpLostOnTheRange.class,
+            MutagenicGrowth.class})
+    void plottingTheLibrarysTopWithLifeAsksFirst() {
+        Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
+        harness.addToBattlefield(player2, new FblthpLostOnTheRange());
+        MutagenicGrowth growth = new MutagenicGrowth();
+        harness.setLibrary(player2, List.of(growth));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.plotFromLibraryTop(player2);
+        harness.handleListChoice(player2, "Exile it");
+
+        assertThat(gd.plottedCardIds).contains(growth.getId());
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(mastery.getCard());
     }
 }

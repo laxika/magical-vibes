@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.cards.g.GnarledMass;
 import com.github.laxika.magicalvibes.cards.g.GodsEyeGateToTheReikai;
 import com.github.laxika.magicalvibes.cards.t.TorrentOfStone;
@@ -196,5 +197,18 @@ class InkEyesServantOfOniTest extends BaseCardTest {
     private void attackWithInkEyesDealingDamage() {
         addCreatureReady(player1, new InkEyesServantOfOni()).setAttacking(true);
         resolveCombat();
+    }
+
+    @Test
+    @DisplayName("With three players, only the damaged player's graveyard is offered")
+    void anotherOpponentsGraveyardIsNotOffered() {
+        Player player3 = harness.addOpponent("Charlie");
+        Card damagedPlayersCreature = new GnarledMass();
+        harness.setGraveyard(player2, List.of(damagedPlayersCreature));
+        harness.setGraveyard(player3, List.of(new GnarledMass()));
+        attackWithInkEyesDealingDamage();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(damagedPlayersCreature.getId());
     }
 }

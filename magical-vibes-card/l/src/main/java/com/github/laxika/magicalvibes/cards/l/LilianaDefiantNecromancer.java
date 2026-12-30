@@ -7,11 +7,10 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedReturnDyingCreatureUnderControlEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
@@ -19,6 +18,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsXPredicate;
 
 /**
  * Liliana, Defiant Necromancer — back face of Liliana, Heretical Healer.
@@ -37,14 +37,10 @@ public class LilianaDefiantNecromancer extends Card {
         // −X: Return target nonlegendary creature card with mana value X from your graveyard to the
         // battlefield. X is the loyalty paid, and it also narrows the legal graveyard targets.
         addActivatedAbility(ActivatedAbility.variableLoyaltyAbility(
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardAllOfPredicate(List.of(
-                                new CardTypePredicate(CardType.CREATURE),
-                                new CardNotPredicate(new CardSupertypePredicate(CardSupertype.LEGENDARY)))))
-                        .targetGraveyard(true)
-                        .requiresManaValueEqualsX(true)
-                        .build()),
+                List.of(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                        new CardTypePredicate(CardType.CREATURE),
+                        new CardNotPredicate(new CardSupertypePredicate(CardSupertype.LEGENDARY)),
+                        new CardManaValueEqualsXPredicate())))),
                 "-X: Return target nonlegendary creature card with mana value X from your graveyard "
                         + "to the battlefield.",
                 null

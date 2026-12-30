@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import java.util.Objects;
 
@@ -30,5 +31,10 @@ public record PayXManaCost(String manaCost, DynamicAmount maximumX) implements C
     /** This cost with {@code x} for its X: the mana paid once X is chosen. */
     public String withX(int x) {
         return manaCost.replace("{X}", "{" + x + "}");
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

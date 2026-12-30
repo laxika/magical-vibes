@@ -3,10 +3,9 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -25,14 +24,11 @@ public class BrunaTheFadingLight extends Card {
     public BrunaTheFadingLight() {
         // When you cast this spell, you may return target Angel or Human creature card from your
         // graveyard to the battlefield.
-        addTrigger(Triggers.youCastThisSpell(), new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAllOfPredicate(List.of(
+        addTrigger(Triggers.youCastThisSpell(), new MayEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(
+                new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardAnyOfPredicate(List.of(
                                 new CardSubtypePredicate(CardSubtype.ANGEL),
-                                new CardSubtypePredicate(CardSubtype.HUMAN))))))
-                .targetGraveyard(true)
-                .build(), "Return the targeted creature card to the battlefield?"));
+                                new CardSubtypePredicate(CardSubtype.HUMAN)))))), "Return the targeted creature card to the battlefield?"));
     }
 }

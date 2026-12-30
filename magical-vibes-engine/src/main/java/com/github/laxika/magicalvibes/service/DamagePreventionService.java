@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 
 @Slf4j
 @Component
@@ -87,7 +88,7 @@ public class DamagePreventionService {
         if (permanent == null || damage <= 0) {
             return;
         }
-        if (gameQueryService.hasActiveStaticEffect(gameData, permanent, DamageHealingEffect.class)) {
+        if (gameQueryService.staticAbilitiesInForce().has(gameData, permanent, DamageHealingEffect.class)) {
             permanent.healDamage();
         }
     }
@@ -137,8 +138,8 @@ public class DamagePreventionService {
     /** The static ability of this type the damaged permanent has, or {@code null}. */
     private <T extends CardEffect> T replacingEffect(GameData gameData, CreatureDamageStep.Context context,
                                                      Class<T> type) {
-        return gameQueryService.getActiveStaticEffects(gameData, context.permanent()).stream()
-                .filter(type::isInstance).map(type::cast).findFirst().orElse(null);
+        return gameQueryService.staticAbilitiesInForce().of(gameData, context.permanent(), type).stream()
+                .findFirst().orElse(null);
     }
 
     private List<CreatureDamageStep> buildCreatureDamageSteps() {
@@ -220,12 +221,9 @@ public class DamagePreventionService {
         UUID controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
         if (controllerId == null || damage <= 0) return damage;
 
-        // The active static abilities only: a face-down source or one that lost its abilities has none (CR 613.1f,
-        // 708.2a).
         long totalReduction = 0;
-        for (GameQueryService.ActiveStaticEffect<ControlledCreaturesDamageReductionEffect> active
-                : gameQueryService.activeStaticEffects(gameData, controllerId,
-                ControlledCreaturesDamageReductionEffect.class)) {
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, controllerId, ControlledCreaturesDamageReductionEffect.class)) {
             totalReduction += active.effect().amount();
             if (totalReduction >= damage) return 0;
         }
@@ -241,19 +239,15 @@ public class DamagePreventionService {
             GameData gameData, UUID controllerId, int damage, boolean combatDamage, Permanent damageSource,
             Permanent protectedCreature) {
         if (controllerId == null || damage <= 0) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return 0;
-
         int reduction = 0;
         boolean sourceIsCreature = damageSource != null && gameQueryService.isCreature(gameData, damageSource);
-        for (Permanent source : battlefield) {
-            for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, source, controllerId)) {
-                if (effect instanceof PreventXDamagePerSourceToControllerAndCreaturesEffect prevention
-                        && (!prevention.combatOnly() || combatDamage)
-                        && (!prevention.creatureSourcesOnly() || sourceIsCreature)) {
-                    reduction += amountEvaluationService.evaluate(gameData, prevention.amount(),
-                            AmountContext.forStaticEffect(source, controllerId));
-                }
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, controllerId, PreventXDamagePerSourceToControllerAndCreaturesEffect.class)) {
+            var prevention = active.effect();
+            if (active.permanent() != null && (!prevention.combatOnly() || combatDamage)
+                    && (!prevention.creatureSourcesOnly() || sourceIsCreature)) {
+                reduction += amountEvaluationService.evaluate(gameData, prevention.amount(),
+                        AmountContext.forStaticEffect(active.permanent(), controllerId));
             }
         }
         return Math.min(damage, reduction);
@@ -271,21 +265,17 @@ public class DamagePreventionService {
     private int evaluatePerSourceControllerAndCreaturesDamagePrevention(
             GameData gameData, UUID controllerId, int damage, boolean combatDamage, Permanent damageSource,
             Permanent protectedCreature) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return 0;
-
         int reduction = 0;
-        for (Permanent source : battlefield) {
-            for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, source, controllerId)) {
-                if (effect instanceof PreventXDamagePerSourceToControllerAndCreaturesEffect prevention
-                        && (!prevention.combatOnly() || combatDamage)
-                        && (!prevention.creatureSourcesOnly() || gameQueryService.isCreature(gameData, damageSource))) {
-                    int amount = amountEvaluationService.evaluate(gameData, prevention.amount(),
-                            AmountContext.forStaticEffect(source, controllerId));
-                    UUID recipientId = protectedCreature == null ? controllerId : protectedCreature.getId();
-                    reduction += sharedCombatPreventionAmount(gameData, damageSource.getId(), source.getId(),
-                            recipientId, amount, combatDamage);
-                }
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, controllerId, PreventXDamagePerSourceToControllerAndCreaturesEffect.class)) {
+            var prevention = active.effect();
+            if (active.permanent() != null && (!prevention.combatOnly() || combatDamage)
+                    && (!prevention.creatureSourcesOnly() || gameQueryService.isCreature(gameData, damageSource))) {
+                int amount = amountEvaluationService.evaluate(gameData, prevention.amount(),
+                        AmountContext.forStaticEffect(active.permanent(), controllerId));
+                UUID recipientId = protectedCreature == null ? controllerId : protectedCreature.getId();
+                reduction += sharedCombatPreventionAmount(gameData, damageSource.getId(), active.sourceId(),
+                        recipientId, amount, combatDamage);
             }
         }
         return Math.min(damage, reduction);
@@ -333,11 +323,11 @@ public class DamagePreventionService {
     /** Active optional-prevention sources for one player's impending damage. */
     public List<UUID> clericPreventionSources(GameData gameData) {
         List<UUID> result = new ArrayList<>();
-        gameData.forEachPermanent((controller, permanent) -> {
-            if (gameQueryService.hasActiveStaticEffectIncludingGranted(gameData, permanent,
-                    PreventDamageToControllerPerClericEffect.class)
-                    && clericPreventionAmount(gameData, controller) > 0) result.add(permanent.getId());
-        });
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .all(gameData, PreventDamageToControllerPerClericEffect.class)) {
+            if (active.permanent() != null && !result.contains(active.sourceId())
+                    && clericPreventionAmount(gameData, active.controllerId()) > 0) result.add(active.sourceId());
+        }
         return result;
     }
 
@@ -362,7 +352,7 @@ public class DamagePreventionService {
         if (damageSource != null && gameQueryService.damageCantBePreventedFromSource(gameData, damageSource, combat)) return false;
         for (int index = 0; index < alchemistIds.size(); index++) {
             Permanent alchemist = gameQueryService.findPermanentById(gameData, alchemistIds.get(index));
-            if (alchemist == null || !gameQueryService.hasActiveStaticEffectIncludingGranted(gameData,
+            if (alchemist == null || !gameQueryService.staticAbilitiesInForce().has(gameData,
                     alchemist, PreventDamageToControllerPerClericEffect.class)) continue;
             UUID controller = gameQueryService.findPermanentController(gameData, alchemist.getId());
             if (controller == null || clericPreventionAmount(gameData, controller) == 0) continue;
@@ -400,13 +390,13 @@ public class DamagePreventionService {
     public List<Permanent> staticPermanentDamageRedirectSources(GameData gameData, UUID protectedPlayerId,
                                                                UUID damagedPermanentId) {
         if (protectedPlayerId == null || damagedPermanentId == null) return List.of();
-        return gameData.playerBattlefields.getOrDefault(protectedPlayerId, List.of()).stream()
-                .filter(permanent -> !permanent.getId().equals(damagedPermanentId)
-                        && gameQueryService.getActiveStaticEffects(gameData, permanent).stream()
-                        .anyMatch(effect -> effect instanceof RedirectPlayerDamageToSelfEffect redirect
-                                && redirect.includeOtherPermanents())
-                        && !gameQueryService.hasLostAllAbilities(gameData, permanent)
+        return gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, protectedPlayerId, RedirectPlayerDamageToSelfEffect.class).stream()
+                .filter(active -> active.effect().includeOtherPermanents())
+                .map(InForce::permanent)
+                .filter(permanent -> permanent != null && !permanent.getId().equals(damagedPermanentId)
                         && isRedirectDestination(gameData, permanent.getId()))
+                .distinct()
                 .toList();
     }
 
@@ -425,9 +415,17 @@ public class DamagePreventionService {
         Permanent sourcePermanent = sourcePermanentId == null
                 ? null : gameQueryService.findPermanentById(gameData, sourcePermanentId);
         Set<Permanent> absorbers = new LinkedHashSet<>();
-        absorbers.addAll(gameQueryService.findEnchantedCreaturesByAuraEffect(
-                gameData, playerId, effect -> effect instanceof RedirectPlayerDamageToSelfEffect redirect
-                        && redirect.subject() instanceof PermanentSubject.Attached));
+        var redirections = gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, playerId, RedirectPlayerDamageToSelfEffect.class);
+        for (var active : redirections) {
+            Permanent aura = active.permanent();
+            if (aura != null && aura.isAttached() && active.effect().subject() instanceof PermanentSubject.Attached) {
+                Permanent enchanted = gameQueryService.findPermanentById(gameData, aura.getAttachedTo());
+                if (enchanted != null) {
+                    absorbers.add(enchanted);
+                }
+            }
+        }
         for (FloatingContinuousEffect fe : gameData.floatingEffectsOnPlayer(playerId,
                 RedirectPlayerDamageToSelfEffect.class)) {
             Permanent floatSource = fe.sourcePermanentId() == null
@@ -437,11 +435,10 @@ public class DamagePreventionService {
                 absorbers.add(floatSource);
             }
         }
-        for (GameQueryService.ActiveStaticEffect<RedirectPlayerDamageToSelfEffect> active
-                : gameQueryService.activeStaticEffects(gameData, playerId, RedirectPlayerDamageToSelfEffect.class)) {
-            Permanent permanent = active.source();
-            if (gameQueryService.hasLostAllAbilities(gameData, permanent)) continue;
-            if (redirectsToSource(gameData, active.effect(), permanent, sourceEntry, sourceCard, sourcePermanent,
+        for (var active : redirections) {
+            Permanent permanent = active.permanent();
+            if (permanent != null && redirectsToSource(gameData, active.effect(), permanent, sourceEntry, sourceCard,
+                    sourcePermanent,
                     sourcePermanentId, combat)) {
                 absorbers.add(permanent);
             }

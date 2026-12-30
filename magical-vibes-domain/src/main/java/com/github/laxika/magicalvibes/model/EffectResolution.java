@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
@@ -40,6 +39,7 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.TeamworkCostPaid;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -103,36 +103,64 @@ public final class EffectResolution {
      * bottom") have them once. Empty, and nothing allocated, for effects that take none.
      */
     public static List<CardSubject.TargetGraveyardCards> graveyardTargets(List<CardEffect> effects) {
-        return graveyardTargets(effects, null, null);
+        return graveyardTargets(effects, null, null, null);
     }
 
     /**
-     * {@link #graveyardTargets(List)} of a spell that was kicked or not and whose gift was promised or not ({@code kicked}
-     * and {@code giftPromised}, {@code null} while that isn't known): without the groups of what it does only in the
-     * other case.
+     * {@link #graveyardTargets(List)} of a spell that was kicked or not, whose gift was promised or not and whose teamwork
+     * was paid or not ({@code kicked}, {@code giftPromised} and {@code teamworkPaid}, {@code null} while that isn't
+     * known): without the groups of what it does only in the other case. Until it is known whether teamwork is paid, the
+     * targets are those it has when it is, which are the wider choice.
      */
     public static List<CardSubject.TargetGraveyardCards> graveyardTargets(List<CardEffect> effects, Boolean kicked,
-                                                                         Boolean giftPromised) {
+                                                                         Boolean giftPromised, Boolean teamworkPaid) {
         List<CardSubject.TargetGraveyardCards> groups = List.of();
         for (int i = 0; i < effects.size(); i++) {
             CardEffect effect = effects.get(i);
             if (kicked != null && effect instanceof ConditionalReplacementEffect replacement
                     && replacement.condition() instanceof Kicked) {
                 effect = kicked ? replacement.upgradedEffect() : replacement.baseEffect();
+            } else if (effect instanceof ConditionalReplacementEffect replacement
+                    && replacement.condition() instanceof TeamworkCostPaid) {
+                effect = Boolean.FALSE.equals(teamworkPaid) ? replacement.baseEffect() : replacement.upgradedEffect();
             }
             List<CardSubject.TargetGraveyardCards> own = effect == null ? List.of() : effect.graveyardTargets();
-            if (own.isEmpty() || giftPromised != null && effect instanceof ConditionalEffect conditional
-                    && Boolean.valueOf(!giftPromised).equals(giftNeeded(conditional.condition()))) {
+            if (own.isEmpty() || effect instanceof ConditionalEffect conditional
+                    && (neededOtherwise(conditional.condition(), GiftPromised.class, giftPromised)
+                    || neededOtherwise(conditional.condition(), Kicked.class, kicked))) {
                 continue;
             }
             if (groups.isEmpty()) {
                 groups = own;
-            } else if (Collections.indexOfSubList(groups, own) < 0) {
+            } else if (takesOwnTargets(own) || Collections.indexOfSubList(groups, own) < 0) {
                 groups = new ArrayList<>(groups);
                 groups.addAll(own);
             }
         }
         return groups;
+    }
+
+    /**
+     * Whether one of {@code effects} is a cost that sets the ability's X as it is paid ("Sacrifice an artifact with mana
+     * value X"), so that X isn't known yet as the ability's targets are chosen (CR 601.2c, 602.2b).
+     */
+    public static boolean costSetsX(List<CardEffect> effects) {
+        for (CardEffect effect : effects) {
+            if (effect instanceof SacrificePermanentCost sacrifice && sacrifice.trackSacrificedManaValue()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code effect} targets anything: an object or player its spec declares, or a target group's cards. */
+    public static boolean declaresTarget(CardEffect effect) {
+        return effect.targetSpec().declaredTarget() != null || !effect.graveyardTargets().isEmpty();
+    }
+
+    /** Whether {@code effect} targets a card in a graveyard, as a target group's or as one of the kinds its target may be. */
+    public static boolean targetsGraveyardCard(CardEffect effect) {
+        return effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD) || !effect.graveyardTargets().isEmpty();
     }
 
     /**
@@ -143,8 +171,22 @@ public final class EffectResolution {
                                                                        List<CardSubject.TargetGraveyardCards> groups,
                                                                        List<List<UUID>> chosen) {
         Map<CardEffect, List<UUID>> byEffect = new IdentityHashMap<>();
-        effects.forEach(effect -> addGraveyardTargets(effect, groups, chosen, byEffect));
+        int taken = 0;
+        for (CardEffect effect : effects) {
+            List<CardSubject.TargetGraveyardCards> own = effect == null ? List.of() : effect.graveyardTargets();
+            int from = 0;
+            if (takesOwnTargets(own)) {
+                from = taken + Math.max(0, Collections.indexOfSubList(groups.subList(taken, groups.size()), own));
+                taken = from + own.size();
+            }
+            addGraveyardTargets(effect, groups.subList(from, groups.size()), chosen.subList(from, chosen.size()), byEffect);
+        }
         return byEffect;
+    }
+
+    /** Whether an effect naming {@code groups} shares none of its targets with one that names the same. */
+    private static boolean takesOwnTargets(List<CardSubject.TargetGraveyardCards> groups) {
+        return !groups.isEmpty() && groups.getFirst().eachTimeChosen();
     }
 
     private static void addGraveyardTargets(CardEffect effect, List<CardSubject.TargetGraveyardCards> groups,
@@ -179,12 +221,15 @@ public final class EffectResolution {
         }
     }
 
-    /** Whether {@code condition} needs the gift promised, or needs it not promised; {@code null} for any other. */
-    private static Boolean giftNeeded(Condition condition) {
-        if (condition instanceof GiftPromised) {
-            return true;
+    /**
+     * Whether {@code condition} is that {@code choice} ("if the gift was promised", "if this spell was kicked") was made,
+     * or that it wasn't, and the cast did the other ({@code made}, {@code null} while that isn't known).
+     */
+    private static boolean neededOtherwise(Condition condition, Class<? extends Condition> choice, Boolean made) {
+        if (made == null) {
+            return false;
         }
-        return condition instanceof NotCondition not && not.inner() instanceof GiftPromised ? false : null;
+        return made ? condition instanceof NotCondition not && choice.isInstance(not.inner()) : choice.isInstance(condition);
     }
 
     /**
@@ -685,13 +730,11 @@ public final class EffectResolution {
             return look.lookCount() instanceof ManaSpentToCast
                     || look.chooseCount() instanceof ManaSpentToCast;
         }
-        if (e instanceof ReturnCardFromGraveyardEffect returnEffect) {
-            return returnEffect.dynamicMaxManaValue() instanceof ManaSpentToCast;
-        }
         if (e instanceof CreateTokenEffect createToken) {
             return createToken.amount() instanceof ManaSpentToCast;
         }
-        return false;
+        return e.graveyardTargets().stream().flatMap(group -> CardPredicateUtils.amountsOf(group.filter()))
+                .anyMatch(ManaSpentToCast.class::isInstance);
     }
 
     /**
@@ -743,7 +786,6 @@ public final class EffectResolution {
             return groups.stream().noneMatch(group -> group.ofTargetPlayer() || group.minTargets() > 0);
         }
         return switch (effect) {
-            case ReturnCardFromGraveyardEffect returned -> returned.upTo();
             case DealDividedDamageEffect divided -> divided.allowsZeroTargetsWithPositiveTotal();
             default -> false;
         };

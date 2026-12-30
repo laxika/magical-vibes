@@ -185,4 +185,21 @@ class ObsidianFireheartTest extends BaseCardTest {
     private Permanent addReadyFireheart(Player player) {
         return addCreatureReady(player, new ObsidianFireheart());
     }
+
+    @Test
+    @DisplayName("A blaze counter put on the land after its last one was removed doesn't bring the ability back (CR 611.2b)")
+    void laterBlazeCounterDoesNotRestartTheAbility() {
+        addReadyFireheart(player1);
+        Permanent mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
+        addCreatureReady(player1, new VampireHexmage());
+        ignite(mountain);
+        harness.activateAbility(player1, 1, null, mountain.getId());
+        harness.passBothPriorities();
+
+        mountain.setCounterCount(CounterType.BLAZE, 1);
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 20);
+    }
 }

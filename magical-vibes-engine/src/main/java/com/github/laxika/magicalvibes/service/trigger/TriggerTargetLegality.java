@@ -35,7 +35,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -153,7 +152,9 @@ public class TriggerTargetLegality {
     /** The cards in graveyards {@code instruction} of {@code trigger} may target. */
     private List<UUID> graveyardCandidates(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
         TriggerGraveyardTargets targets = instruction.graveyardCards();
+        // What an amount decides is judged with the amounts, for the ability as it is (isTargetCardLegal).
         List<CardPredicate> predicates = targets.predicates().stream()
+                .filter(predicate -> !AmountEvaluationService.readsAmounts(predicate))
                 .map(predicate -> AmountEvaluationService.bindTriggeringCard(AmountEvaluationService
                         .bindTriggeringSpellName(gameData, predicate, trigger), trigger.getTriggeringCardId()))
                 .toList();
@@ -190,15 +191,7 @@ public class TriggerTargetLegality {
         if (instruction.graveyardCards().scope() == GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD) {
             return trigger.eventPlayerId();
         }
-        UUID player = null;
-        for (CardEffect effect : instruction.effects()) {
-            GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElse(null);
-            if (scope == GraveyardSearchScope.OPPONENT_GRAVEYARD && trigger.getTriggeringPlayerId() != null) {
-                player = trigger.getTriggeringPlayerId();
-            }
-        }
-        return player != null && gameData.playerIds.contains(player) && !player.equals(trigger.getControllerId())
-                ? player : null;
+        return null;
     }
 
     /**
@@ -480,14 +473,12 @@ public class TriggerTargetLegality {
             return Optional.of(GameText.plain("The total mana value of the targets cannot exceed " + limit));
         }
         TriggerGraveyardTargets graveyard = instruction.graveyardCards();
-        if (graveyard != null && graveyard.maxTotalPower() != null
-                && totalPower(gameData, targetIds) > graveyard.maxTotalPower()) {
-            return Optional.of(GameText.plain("The total power of the targets cannot exceed "
-                    + graveyard.maxTotalPower()));
-        }
-        if (graveyard != null && graveyard.singleGraveyard() && targetIds.stream()
-                .map(id -> gameQueryService.findGraveyardOwnerById(gameData, id)).distinct().count() > 1) {
-            return Optional.of(GameText.plain("All targets must be in a single graveyard"));
+        if (graveyard != null && graveyard.group() != null) {
+            Optional<GameText> apart = targetLegalityService.checkGraveyardCardsTogether(gameData, trigger,
+                    graveyard.group(), limit, targetIds);
+            if (apart.isPresent()) {
+                return apart;
+            }
         }
         return leavesTargets(gameData, trigger, laterRequirements(gameData, trigger, instructions,
                 with.targets().size()), with.targets()) ? Optional.empty()
@@ -567,13 +558,8 @@ public class TriggerTargetLegality {
     /** The most mana value the targets of {@code instruction} may have together, or {@code null} for no limit. */
     private Integer manaValueLimit(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
         if (instruction.graveyardCards() != null) {
-            // The limit fixed as the ability triggered, that of an object as it last existed (Soulshift X), or the one
-            // its maker set; else the one its effects say, as it goes on the stack.
             DynamicAmount limit = instruction.graveyardCards().maxTotalManaValue();
-            if (trigger.getGraveyardTargetMaxManaValue() != null || limit == null) {
-                return trigger.getGraveyardTargetMaxManaValue();
-            }
-            return amountOf(gameData, trigger, limit);
+            return limit == null ? null : (Integer) amountOf(gameData, trigger, limit);
         }
         return instruction.effects().stream()
                 .filter(AggregateManaValueTargetEffect.class::isInstance)
@@ -594,13 +580,6 @@ public class TriggerTargetLegality {
             Card card = gameQueryService.findCardInGraveyardById(gameData, id);
             return card == null ? 0 : gameData.manaValueOf(card);
         }).sum();
-    }
-
-    private int totalPower(GameData gameData, List<UUID> cardIds) {
-        return cardIds.stream().map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
-                .filter(Objects::nonNull)
-                .map(card -> gameQueryService.getEffectiveCardPower(gameData, card)).filter(Objects::nonNull)
-                .mapToInt(Integer::intValue).sum();
     }
 
     /**

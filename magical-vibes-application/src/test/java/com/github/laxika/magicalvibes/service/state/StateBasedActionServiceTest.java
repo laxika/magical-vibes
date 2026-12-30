@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.state;
 
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -114,6 +116,7 @@ class StateBasedActionServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, org.mockito.Mockito.mock(ConditionEvaluationService.class));
         TestDepartures.withoutReplacements(permanentRemovalService);
         sut = new StateBasedActionService(gameOutcomeService, gameQueryService, gameLogService,
                 permanentRemovalService, graveyardService, creatureControlService, stateTriggerService,
@@ -600,15 +603,13 @@ class StateBasedActionServiceTest {
             Card lurkerCard = new Card();
             lurkerCard.setName("Sanctum Lurker");
             lurkerCard.setType(CardType.CREATURE);
+            lurkerCard.addStaticEffect(new PlaneswalkersYouControlSurviveZeroLoyaltyEffect());
             Permanent lurker = new Permanent(lurkerCard);
             gd.playerBattlefields.get(player1Id).add(lurker);
 
             when(gameQueryService.isCreature(gd, perm)).thenReturn(false);
             when(gameQueryService.isPlaneswalker(gd, perm)).thenReturn(true);
             when(gameQueryService.findPermanentController(gd, perm.getId())).thenReturn(player1Id);
-            lenient().when(gameQueryService.hasActiveStaticEffect(gd, lurker,
-                    PlaneswalkersYouControlSurviveZeroLoyaltyEffect.class))
-                    .thenReturn(true);
 
             sut.performStateBasedActions(gd);
 

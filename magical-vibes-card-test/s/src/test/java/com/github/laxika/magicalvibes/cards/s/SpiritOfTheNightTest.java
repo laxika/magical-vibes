@@ -34,11 +34,11 @@ class SpiritOfTheNightTest extends BaseCardTest {
     void hasProtectionFromBlack() {
         Permanent spirit = addSpirit();
 
-        assertThat(gqs.hasProtectionFrom(gd, spirit, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, spirit, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, spirit, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, spirit, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, spirit, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, spirit, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, spirit, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, spirit, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, spirit, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, spirit, CardColor.GREEN)).isFalse();
     }
 
     @Test

@@ -33,7 +33,7 @@ class WardOfLightsTest extends BaseCardTest {
         Permanent falcon = addCreatureReady(player1, new BayFalcon());
         attachWard(falcon, CardColor.BLACK);
 
-        assertThat(gqs.hasProtectionFrom(gd, falcon, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -42,8 +42,8 @@ class WardOfLightsTest extends BaseCardTest {
         Permanent falcon = addCreatureReady(player1, new BayFalcon());
         attachWard(falcon, CardColor.BLACK);
 
-        assertThat(gqs.hasProtectionFrom(gd, falcon, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, falcon, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -53,7 +53,7 @@ class WardOfLightsTest extends BaseCardTest {
         attachWard(falcon, null);
 
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, falcon, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, color)).isFalse();
         }
     }
 
@@ -63,11 +63,11 @@ class WardOfLightsTest extends BaseCardTest {
         Permanent falcon = addCreatureReady(player1, new BayFalcon());
         Permanent aura = attachWard(falcon, CardColor.RED);
 
-        assertThat(gqs.hasProtectionFrom(gd, falcon, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, CardColor.RED)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
-        assertThat(gqs.hasProtectionFrom(gd, falcon, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -80,7 +80,7 @@ class WardOfLightsTest extends BaseCardTest {
 
         assertThat(changed).isFalse();
         harness.assertOnBattlefield(player1, "Ward of Lights");
-        assertThat(gqs.hasProtectionFrom(gd, falcon, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -94,7 +94,7 @@ class WardOfLightsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLACK");
 
-        assertThat(gqs.hasProtectionFrom(gd, falcon, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, CardColor.BLACK)).isTrue();
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
 
@@ -153,7 +153,7 @@ class WardOfLightsTest extends BaseCardTest {
 
         Permanent aura = findPermanent(player1, "Ward of Lights");
         assertThat(aura.getAttachedTo()).isEqualTo(falcon.getId());
-        assertThat(gqs.hasProtectionFrom(gd, falcon, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, CardColor.WHITE)).isTrue();
         assertThat(harness.getPermanentRemovalService().enforceAttachmentLegality(gd)).isFalse();
         harness.assertOnBattlefield(player1, "Ward of Lights");
 
@@ -183,7 +183,7 @@ class WardOfLightsTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Ward of Lights");
         harness.assertInGraveyard(player1, "Ward of Lights");
-        assertThat(gqs.hasProtectionFrom(gd, falcon, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, CardColor.BLACK)).isFalse();
         assertThat(countPermanents(player1, "Bay Falcon")).isEqualTo(2);
     }
 
@@ -200,7 +200,7 @@ class WardOfLightsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gqs.hasProtectionFrom(gd, falcon, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, CardColor.RED)).isTrue();
         harness.passUntilWithNoAttackers(player2, TurnStep.CLEANUP);
         harness.assertOnBattlefield(player1, "Ward of Lights");
         harness.passBothPriorities();
@@ -208,6 +208,6 @@ class WardOfLightsTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Ward of Lights");
         harness.assertInGraveyard(player1, "Ward of Lights");
         harness.assertOnBattlefield(player2, "Bay Falcon");
-        assertThat(gqs.hasProtectionFrom(gd, falcon, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, falcon, CardColor.RED)).isFalse();
     }
 }

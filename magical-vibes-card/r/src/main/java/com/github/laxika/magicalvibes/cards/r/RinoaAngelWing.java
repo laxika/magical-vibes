@@ -4,12 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -31,20 +31,15 @@ public class RinoaAngelWing extends Card {
                 BoostEffect.creaturesYouControl(1, 1, flying),
                 new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.creaturesYouControl(), flying)));
 
-        ReturnCardFromGraveyardEffect returnAttacker = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .eventCardIdsOnly(true)
-                .enterTapped(true)
-                .underOwnersControl(true)
-                .enterWithCounter(CounterType.FLYING)
-                .enterWithCounterCount(1)
-                .build();
+        SequenceEffect returnAttacker = PutCardsOntoBattlefieldEffect.oneOf(
+                Subjects.triggeringCards(new CardTypePredicate(CardType.CREATURE)),
+                put -> put.putByYouUnderControlOf(Subjects.ownersOf(Subjects.cardsThisWay(StepKind.CHOOSE)))
+                        .enteringTapped()
+                        .withCounters(CounterType.FLYING, 1));
         addTrigger(new TriggerCondition(Triggers.creatureDies(
                                 new PermanentIsAttackingPredicate(),
                                 ObjectRelation.YOU_CONTROL)),
-                TriggerOptions.ONE_OR_MORE.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                returnAttacker);
+                TriggerOptions.ONE_OR_MORE.withLimit(TriggerLimit.DO_ONLY_ONCE_EACH_TURN),
+                new MayEffect(returnAttacker, "Return one of those creature cards to the battlefield?"));
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.m.MindclawShaman;
 import com.github.laxika.magicalvibes.cards.a.AncientGrudge;
 import com.github.laxika.magicalvibes.cards.b.BattleMammoth;
 import com.github.laxika.magicalvibes.cards.g.GoldveinPick;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({VegaTheWatcher.class, AncientGrudge.class, GoldveinPick.class, BattleMammoth.class, SenTriplets.class,
-        Shock.class})
+        Shock.class, MindclawShaman.class, Divination.class})
 class VegaTheWatcherTest extends BaseCardTest {
 
     @Test
@@ -122,6 +124,22 @@ class VegaTheWatcherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castInstant(player1, 0, player2.getId()));
+
+        assertThat(gd.stack).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A spell an effect lets you cast from an opponent's hand is cast from somewhere other than your hand")
+    void castingFromOpponentsHandDuringResolutionTriggers() {
+        harness.addToBattlefield(player1, new VegaTheWatcher());
+        harness.setHand(player1, List.of(new MindclawShaman()));
+        harness.setHand(player2, List.of(new Divination()));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.castCreature(player1, 0, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).hasSize(2);
     }

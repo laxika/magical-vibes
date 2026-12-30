@@ -5,12 +5,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -38,18 +39,15 @@ public class ExcavaTheRisenPast extends Card {
                 new CardMaxManaValuePredicate(3)));
 
         addTrigger(Triggers.attacks(),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(returnableCard)
-                        .targetGraveyard(true)
-                        .upTo(true)
-                        .enterWithCounter(CounterType.FINALITY)
-                        .enterWithCounterCount(1)
-                        .grantSubtype(CardSubtype.SPIRIT)
-                        .battlefieldEffectGrants(List.of(
+                new PutCardsOntoBattlefieldEffect(Subjects.upToOneTargetCard(
+                        returnableCard,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                        .underControlOf(Subjects.you())
+                        .withCounters(CounterType.FINALITY, 1)
+                        .enteringWith(
                                 new GrantCardTypeEffect(CardType.CREATURE, Subjects.target()),
+                                new GrantSubtypeEffect(CardSubtype.SPIRIT, Subjects.target()),
                                 SetBasePowerToughnessEffect.indefinitely(1, 1),
-                                new GrantKeywordEffect(Keyword.FLYING, Subjects.target(), Duration.PERMANENT)))
-                        .build());
+                                new GrantKeywordEffect(Keyword.FLYING, Subjects.target(), Duration.PERMANENT)));
     }
 }

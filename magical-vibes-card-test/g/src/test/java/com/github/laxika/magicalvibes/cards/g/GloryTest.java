@@ -55,8 +55,8 @@ class GloryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opposingCreature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingCreature, CardColor.RED)).isFalse();
         harness.assertInGraveyard(player1, "Glory");
     }
 
@@ -71,11 +71,11 @@ class GloryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isTrue();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isFalse();
     }
 
     private void prepareAbilityMana() {
@@ -105,8 +105,8 @@ class GloryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, ownLand, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownLand, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -123,7 +123,7 @@ class GloryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -138,8 +138,8 @@ class GloryTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLACK");
         Permanent afterResolution = addCreatureReady(player1, new SuntailHawk());
 
-        assertThat(gqs.hasProtectionFrom(gd, beforeResolution, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, afterResolution, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, beforeResolution, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, afterResolution, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -158,8 +158,8 @@ class GloryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.RED)).isTrue();
         harness.assertInGraveyard(player1, "Glory");
     }
 
@@ -175,6 +175,6 @@ class GloryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLUE)).isTrue();
     }
 }

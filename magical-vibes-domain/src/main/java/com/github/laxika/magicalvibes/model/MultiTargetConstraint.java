@@ -97,12 +97,6 @@ public enum MultiTargetConstraint {
     AT_MOST_ONE_INSTANT_AND_ONE_SORCERY,
     /** The second target must be another creature or land of the Aura's current host type. */
     SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST,
-    /** At most one selected card may be assigned to each color. */
-    AT_MOST_ONE_PER_COLOR,
-    /** The chosen graveyard cards must have different mana values. */
-    DIFFERENT_MANA_VALUES,
-    /** The chosen targets must have different names. */
-    DIFFERENT_NAMES,
     /** Every chosen target must be a different object or player, including across modes. */
     DISTINCT_TARGETS,
     /** Every chosen graveyard card must be in the same graveyard; non-card targets are ignored (Waste Management). */

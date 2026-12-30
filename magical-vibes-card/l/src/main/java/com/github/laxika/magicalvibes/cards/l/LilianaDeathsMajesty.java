@@ -6,11 +6,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -45,13 +46,11 @@ public class LilianaDeathsMajesty extends Card {
         //     That creature is a black Zombie in addition to its other colors and types.
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .targetGraveyard(true)
-                        .grantColor(CardColor.BLACK)
-                        .grantSubtype(CardSubtype.ZOMBIE)
-                        .build()),
+                List.of(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardTypePredicate(
+                        CardType.CREATURE))
+                        .enteringWith(
+                                new GrantColorEffect(CardColor.BLACK, Subjects.target()),
+                                new GrantSubtypeEffect(CardSubtype.ZOMBIE, Subjects.target()))),
                 "−3: Return target creature card from your graveyard to the battlefield. That creature is a black Zombie in addition to its other colors and types."
         ));
 

@@ -56,8 +56,8 @@ class KatildaDawnhartMartyrTest extends BaseCardTest {
 
         Card vampire = card("Vampire", CardType.CREATURE, CardSubtype.VAMPIRE);
         Card human = card("Human", CardType.CREATURE, CardSubtype.HUMAN);
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, creature, new Permanent(vampire))).isTrue();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, creature, new Permanent(human))).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, creature, new Permanent(vampire))).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, creature, new Permanent(human))).isFalse();
     }
 
     @Test

@@ -27,7 +27,7 @@ class BeornReluctantHostTest extends BaseCardTest {
         harness.castAdventure(player1, 0, List.of());
         harness.passBothPriorities();
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
 
@@ -70,7 +70,7 @@ class BeornReluctantHostTest extends BaseCardTest {
         assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(2);
         assertThatThrownBy(() -> harness.playLand(player1, 0)).isInstanceOf(IllegalStateException.class);
         assertThat(countPermanents(player1, "Forest")).isEqualTo(2);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     @Test
@@ -105,7 +105,7 @@ class BeornReluctantHostTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -114,7 +114,7 @@ class BeornReluctantHostTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Beorn, Reluctant Host");
         assertThat(gd.findExiledCard(card.getId())).isNull();
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(1);
     }
 
     @Test

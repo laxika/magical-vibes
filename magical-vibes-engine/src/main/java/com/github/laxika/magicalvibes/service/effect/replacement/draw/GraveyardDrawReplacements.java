@@ -54,7 +54,8 @@ class GraveyardDrawReplacements extends DrawCandidateSource {
         UUID playerId = draw.playerId();
         if (gameData.playerDecks.getOrDefault(playerId, List.of()).isEmpty()) {
             addFirst(gameData, draw, "EmptyLibraryReturn",
-                    gameQueryService.activeStaticEffects(gameData, playerId, EmptyLibraryDrawReplacementEffect.class),
+                    gameQueryService.staticAbilitiesInForce().controlledBy(gameData, playerId,
+                        EmptyLibraryDrawReplacementEffect.class),
                     into, (source, replaced) -> returnOrLose(gameData, playerId,
                             card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData)
                                     && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card,
@@ -64,7 +65,8 @@ class GraveyardDrawReplacements extends DrawCandidateSource {
                             " can't return a creature card from their graveyard and loses the game."));
         }
         addFirst(gameData, draw, "GraveyardReturn",
-                gameQueryService.activeStaticEffects(gameData, playerId, ReturnFromGraveyardInsteadOfDrawEffect.class),
+                gameQueryService.staticAbilitiesInForce().controlledBy(gameData, playerId,
+                        ReturnFromGraveyardInsteadOfDrawEffect.class),
                 into, (source, replaced) -> returnOrLose(gameData, playerId, card -> true,
                         GraveyardChoiceDestination.HAND, "Return a card from your graveyard to your hand.",
                         " can't return a card from their graveyard and loses the game."));

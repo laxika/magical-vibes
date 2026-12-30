@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
@@ -31,5 +32,10 @@ public record SacrificePermanentsSequenceCost(List<PermanentPredicate> filters, 
     @Override
     public boolean sacrificesChosenPermanent() {
         return true;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

@@ -5,15 +5,15 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsAuraPredicate;
@@ -34,16 +34,12 @@ public class AbuelosAwakening extends Card {
                         new CardTypePredicate(CardType.ENCHANTMENT),
                         new CardNotPredicate(new CardIsAuraPredicate())))));
 
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(artifactOrNonAuraEnchantment)
-                .targetGraveyard(true)
-                .battlefieldEffectGrants(List.of(
+        addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(artifactOrNonAuraEnchantment)
+                .withCounters(CounterType.PLUS_ONE_PLUS_ONE, new XValue())
+                .enteringWith(
                         new GrantCardTypeEffect(CardType.CREATURE, Subjects.target()),
                         new GrantSubtypeEffect(CardSubtype.SPIRIT, Subjects.target()),
                         SetBasePowerToughnessEffect.indefinitely(1, 1),
-                        new GrantKeywordEffect(Keyword.FLYING, Subjects.target(), Duration.PERMANENT)))
-                .plusOneCounterCount(new XValue())
-                .build());
+                        new GrantKeywordEffect(Keyword.FLYING, Subjects.target(), Duration.PERMANENT)));
     }
 }

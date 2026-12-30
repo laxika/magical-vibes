@@ -123,7 +123,7 @@ class InsidiousDreamsTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstantForXWithDiscards(
                 player1, 0, 2, List.of(), List.of(1, 2)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must discard");
+                .hasMessageContaining("There is no card 2 in your hand");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(spell, discard);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
@@ -81,6 +84,20 @@ public record EscalateCost(CostEffect perModeCost, Kind kind) implements CostEff
         };
     }
 
+    /** The one cost that takes the objects of {@code payments} payments together; none for a payment of mana. */
+    public CostEffect objectsOf(int payments) {
+        if (payments == 1) {
+            return perModeCost;
+        }
+        return switch (perModeCost) {
+            case DiscardCardTypeCost discard -> new DiscardCardTypeCost(discard.predicate(), discard.label(), payments);
+            case SacrificePermanentCost sacrifice ->
+                    SacrificePermanentCost.of(sacrifice.count() * payments, sacrifice.filter());
+            case TapMultiplePermanentsCost tap -> new TapMultiplePermanentsCost(payments, tap.filter());
+            default -> throw new IllegalStateException("No objects pay " + perModeCost);
+        };
+    }
+
     /** The mana one payment costs, or null when the per-mode cost isn't mana. */
     public String manaCost() {
         return perModeCost instanceof PayManaCost mana ? mana.manaCost() : null;
@@ -118,5 +135,18 @@ public record EscalateCost(CostEffect perModeCost, Kind kind) implements CostEff
     @Override
     public PermanentPredicate consumedPermanentFilter() {
         return perModeCost.consumedPermanentFilter();
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        if (sacrifices()) {
+            return PaidWith.permanents(CostAction.SACRIFICE, "Sacrifice for each mode beyond the first", PaidWith.OPEN,
+                    Takes.ANY);
+        }
+        if (taps()) {
+            return PaidWith.permanents(CostAction.TAP, "Tap for each mode beyond the first", PaidWith.OPEN, Takes.ANY);
+        }
+        return discards() ? PaidWith.handCards(CostAction.DISCARD, "Discard for each mode beyond the first",
+                PaidWith.OPEN) : PaidWith.NOTHING;
     }
 }

@@ -35,8 +35,8 @@ class BlueWardTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Blue Ward");
         harness.assertInGraveyard(player1, "Blue Ward");
         harness.assertOnBattlefield(player1, "White Ward");
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -61,7 +61,7 @@ class BlueWardTest extends BaseCardTest {
         Permanent auraPerm = harness.addToBattlefieldAndReturn(player1, new BlueWard());
         auraPerm.setAttachedTo(bearsPerm.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.BLUE)).isTrue();
     }
 
     @Test
@@ -72,8 +72,8 @@ class BlueWardTest extends BaseCardTest {
         Permanent auraPerm = harness.addToBattlefieldAndReturn(player1, new BlueWard());
         auraPerm.setAttachedTo(bearsPerm.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -84,11 +84,11 @@ class BlueWardTest extends BaseCardTest {
         Permanent auraPerm = harness.addToBattlefieldAndReturn(player1, new BlueWard());
         auraPerm.setAttachedTo(bearsPerm.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.BLUE)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(auraPerm);
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -105,7 +105,7 @@ class BlueWardTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, aura)).containsExactly(CardColor.BLUE);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(aura);
         assertThat(aura.getAttachedTo()).isEqualTo(bears.getId());
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.BLUE)).isTrue();
     }
 
     @Test
@@ -122,7 +122,7 @@ class BlueWardTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getClass() == BlueWard.class
                         && bears.getId().equals(permanent.getAttachedTo()));
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.BLUE)).isTrue();
     }
 
     @Test
@@ -135,7 +135,7 @@ class BlueWardTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, bears.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.BLUE)).isTrue();
     }
 
     @Test

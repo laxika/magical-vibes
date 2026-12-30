@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.cards.c.CorpseberryCultivator;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HavocFestival;
 import com.github.laxika.magicalvibes.cards.k.KarnsSylex;
 import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.cards.s.SidisiBroodTyrant;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.EachOpponentGainsLifeCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.LandDropCost;
@@ -39,10 +41,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The cost handlers that spend a player's own resources rather than a chosen object: life, a land drop, the top cards
- * of their library, and forage, which composes the Food sacrifice and graveyard exile handlers. Covers what each can
+ * of their library, life an opponent gains, and forage, which composes the Food sacrifice and graveyard exile handlers. Covers what each can
  * pay, what it refuses, and that one payment is one rules event however many cards it moves.
  */
-@CardUsed({Forest.class, GrizzlyBears.class, KarnsSylex.class, PlatinumEmperion.class,
+@CardUsed({Forest.class, GrizzlyBears.class, HavocFestival.class, KarnsSylex.class, PlatinumEmperion.class,
         SidisiBroodTyrant.class, StormElemental.class, CorpseberryCultivator.class})
 @DisplayName("Player resource cost handlers")
 class PlayerResourceCostHandlersTest extends BaseCardTest {
@@ -351,6 +353,35 @@ class PlayerResourceCostHandlersTest extends BaseCardTest {
 
             assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(food);
             assertThat(stackEntriesNamed("Corpseberry Cultivator")).isOne();
+        }
+    }
+
+    @Nested
+    @DisplayName("Each opponent gains life")
+    class EachOpponentGainsLife {
+
+        private final EachOpponentGainsLifeCost cost = new EachOpponentGainsLifeCost(3);
+
+        @Test
+        @DisplayName("Each opponent gains the life and the payer none")
+        void opponentsGainLife() {
+            harness.setLife(player1, 20);
+            harness.setLife(player2, 20);
+
+            pay(cost, CostContext.spellCast(gd, player1, new GrizzlyBears()), 0, CostObjects.NONE);
+
+            harness.assertLife(player1, 20);
+            harness.assertLife(player2, 23);
+        }
+
+        @Test
+        @DisplayName("Can't be paid while the opponent can't gain life")
+        void notPayableWhileOpponentCantGainLife() {
+            harness.addToBattlefield(player1, new HavocFestival());
+            CostContext context = CostContext.spellCast(gd, player1, new GrizzlyBears());
+
+            assertThat(handler(cost).canPay(context, cost, 0)).isFalse();
+            assertThat(handler(cost).check(context, cost, 0, CostObjects.NONE)).isPresent();
         }
     }
 }

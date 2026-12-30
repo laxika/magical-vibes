@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -13,7 +14,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
-import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
+import com.github.laxika.magicalvibes.service.spell.LandPlayService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
@@ -36,7 +37,7 @@ public class ExileFreeCastSupport {
     private final AdditionalSpellCostService additionalSpellCostService;
     private final InputCompletionService inputCompletionService;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
-    private SpellCastingService spellCastingService;
+    private LandPlayService landPlayService;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
     private FreeCastChecks freeCastChecks;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
@@ -187,7 +188,8 @@ public class ExileFreeCastSupport {
         Card card = exiled.card();
         boolean hidden = exiled.faceDown();
         if (suspended && card.hasType(CardType.LAND)) {
-            if (!spellCastingService.playLandFromExileDuringResolution(gameData, player, card.getId(), false)) {
+            if (!landPlayService.playDuringResolution(gameData, player, card.getId(), card, Zone.EXILE,
+                    false)) {
                 gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card,
                         " cannot be played and stays exiled."));
             }

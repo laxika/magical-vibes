@@ -5,12 +5,11 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -44,18 +43,13 @@ public class HavenOfTheSpiritDragon extends Card {
                 "{2}",
                 List.of(
                         new SacrificeSelfCost(),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(new CardAnyOfPredicate(List.of(
-                                        new CardAllOfPredicate(List.of(
-                                                new CardTypePredicate(CardType.CREATURE),
-                                                new CardSubtypePredicate(CardSubtype.DRAGON))),
-                                        new CardAllOfPredicate(List.of(
-                                                new CardTypePredicate(CardType.PLANESWALKER),
-                                                new CardSubtypePredicate(CardSubtype.UGIN))))))
-                                .targetGraveyard(true)
-                                .build()
-                ),
+                        PutCardsIntoHandEffect.targetFromYourGraveyard(new CardAnyOfPredicate(List.of(
+                                new CardAllOfPredicate(List.of(
+                                        new CardTypePredicate(CardType.CREATURE),
+                                        new CardSubtypePredicate(CardSubtype.DRAGON))),
+                                new CardAllOfPredicate(List.of(
+                                        new CardTypePredicate(CardType.PLANESWALKER),
+                                        new CardSubtypePredicate(CardSubtype.UGIN))))))),
                 "{2}, {T}, Sacrifice this land: Return target Dragon creature card or Ugin planeswalker card from your graveyard to your hand."
         ));
     }

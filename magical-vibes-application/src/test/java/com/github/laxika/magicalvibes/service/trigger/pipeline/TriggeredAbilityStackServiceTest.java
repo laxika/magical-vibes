@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtRandomEffect;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.service.battlefield.TriggerCounts;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceKind;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -35,7 +37,6 @@ import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentMatches
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -68,7 +69,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCounterOnTargetForEachDyin
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTriggeringCardFromGraveyardIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
@@ -139,6 +139,8 @@ class TriggeredAbilityStackServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(gameQueryService.triggerCounts())
+                .thenReturn(org.mockito.Mockito.mock(TriggerCounts.class));
         stackService = new TriggeredAbilityStackService(conditionEvaluationService, gameQueryService,
                 gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), targetTriggers, amountEvaluationService,
                 predicateEvaluationService, triggerTargetCollector);
@@ -879,7 +881,7 @@ class TriggeredAbilityStackServiceTest {
         Card card = createCreature("Blocker", 1, 1);
         Permanent blocker = new Permanent(card);
         Permanent attacker = new Permanent(createCreature("Attacker", 2, 2));
-        when(gameQueryService.countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, blocker, false, null))
+        when(gameQueryService.triggerCounts().countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, blocker, false, null))
                 .thenReturn(1);
 
         stackService.put(gd, blockRequest(new TriggeredAbility(Triggers.blocks(), new GainLifeEffect(1)),
@@ -970,10 +972,7 @@ class TriggeredAbilityStackServiceTest {
         Card card = createCreature("Blocked", 2, 2);
         Permanent attacker = new Permanent(card);
         Permanent blocker = new Permanent(createCreature("Blocker", 1, 1));
-        var effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .targetGraveyard(true)
-                .build();
+        var effect = PutCardsIntoHandEffect.targetFromYourGraveyard(null);
 
         stackService.put(gd, blockRequest(new TriggeredAbility(Triggers.becomesBlocked(), effect), card, attacker,
                 blocker));
@@ -1107,21 +1106,25 @@ class TriggeredAbilityStackServiceTest {
     }
 
     @Test
-    @DisplayName("An opponent's graveyard of an ability about one player is that player's")
-    void opponentGraveyardOfAnAbilityAboutOnePlayerIsThatPlayers() {
+    @DisplayName("\"That player's graveyard\" is the damaged or defending player's; \"an opponent's\" is no one player's")
+    void thatPlayersGraveyardIsTheEventsPlayers() {
         Card card = createCreature("Raider", 2, 2);
-        var effect = ExileCardsEffect.cards(Subjects.targetCard(null, GraveyardSearchScope.OPPONENT_GRAVEYARD));
+        var thatPlayers = new PutCardsOntoBattlefieldEffect(
+                Subjects.targetCard(null, GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD));
+        var anOpponents = PutCardsOntoBattlefieldEffect.targetFromAnOpponentsGraveyard(null);
 
-        stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), effect), card,
+        stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), thatPlayers), card,
                 new Permanent(card)));
-        stackService.put(gd, new TriggeredAbilityRequest(new TriggeredAbility(Triggers.attacks(), effect), card,
+        stackService.put(gd, new TriggeredAbilityRequest(new TriggeredAbility(Triggers.attacks(), thatPlayers), card,
                 new Permanent(card), PLAYER1_ID, "attack", ConditionContext.forCard(card, PLAYER1_ID),
                 entry -> entry.setDefendingPlayerId(PLAYER2_ID)));
+        stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), anOpponents), card,
+                new Permanent(card)));
 
         assertThat(gd.pendingInteractions).extracting(waiting -> {
             StackEntry trigger = ((PermanentChoiceContext.TriggerTargetChoice) waiting).triggerRecord();
             return TriggerTargetLegality.graveyardOwner(gd, trigger, TriggerTargetLegality.nextInstructionOf(trigger));
-        }).containsExactly(PLAYER2_ID, null);
+        }).containsExactly(PLAYER2_ID, PLAYER2_ID, null);
     }
 
     @Test
@@ -1135,7 +1138,7 @@ class TriggeredAbilityStackServiceTest {
         stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.attacks(), new GainLifeEffect(1)), card,
                 creature).causedByAttack().withCause(event));
 
-        verify(gameQueryService).countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, creature, true, event);
+        verify(gameQueryService.triggerCounts()).countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, creature, true, event);
     }
 
     @Test
@@ -1312,7 +1315,7 @@ class TriggeredAbilityStackServiceTest {
                 "watch", ConditionContext.forPermanent(watcher, PLAYER1_ID),
                 TriggeredAbilityRequest.TriggerRecord.NONE).withCause(event));
 
-        verify(gameQueryService).countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, watcher, false, event);
+        verify(gameQueryService.triggerCounts()).countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, watcher, false, event);
     }
 
     @Test
@@ -1332,7 +1335,7 @@ class TriggeredAbilityStackServiceTest {
             assertThat(entry.getTargetId()).isEqualTo(PLAYER1_ID);
             assertThat(entry.isNonTargeting()).isTrue();
         });
-        verify(gameQueryService, never()).countAdditionalTriggeredAbilityTriggers(any(), any(), any(),
+        verify(gameQueryService.triggerCounts(), never()).countAdditionalTriggeredAbilityTriggers(any(), any(), any(),
                 org.mockito.ArgumentMatchers.anyBoolean(), any());
     }
 
@@ -1370,7 +1373,7 @@ class TriggeredAbilityStackServiceTest {
     void manaAbilityResolvesAtOnceForEachTimeItTriggers() {
         Card card = createCreature("Mana Grower", 1, 1);
         Permanent grower = new Permanent(card);
-        when(gameQueryService.countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, grower, false, null))
+        when(gameQueryService.triggerCounts().countAdditionalTriggeredAbilityTriggers(gd, PLAYER1_ID, grower, false, null))
                 .thenReturn(1);
         List<StackEntry> resolved = new ArrayList<>();
 
@@ -1546,7 +1549,7 @@ class TriggeredAbilityStackServiceTest {
         Card entering = createCreature("Newcomer", 1, 1);
         Permanent watcher = new Permanent(card);
         Permanent newcomer = new Permanent(entering);
-        when(gameQueryService.areOpponentPermanentETBTriggersSuppressed(gd, PLAYER1_ID)).thenReturn(true);
+        when(gameQueryService.triggerCounts().areOpponentPermanentETBTriggersSuppressed(gd, PLAYER1_ID)).thenReturn(true);
 
         boolean triggered = stackService.put(gd, new TriggeredAbilityRequest(new TriggeredAbility(
                 Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL), new GainLifeEffect(1)), card,

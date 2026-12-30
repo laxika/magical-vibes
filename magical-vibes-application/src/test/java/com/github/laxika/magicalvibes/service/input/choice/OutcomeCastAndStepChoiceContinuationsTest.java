@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.model.Card;
@@ -102,7 +103,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
     private GameData.SpellCastReplay castBy(Player player) {
         Card spell = card("Spell");
         return new GameData.SpellCastReplay(player, CastRequest.forCard(spell.getId()).build(), spell.getId(),
-                null, null, null, null, false, null);
+                CastSource.OWN_HAND, null, false, null);
     }
 
     private void awaitSomething() {
@@ -266,21 +267,18 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         void answersAreHandedOn() {
             var cost = new ChoiceContext.CastAlternativeCostChoice(castBy(alice), card("Spell"));
             var counterType = new ChoiceContext.CastCounterTypeChoice(castBy(alice));
-            var group = new ChoiceContext.CastTargetGroupChoice(castBy(alice), java.util.Map.of("Red", 3));
             var forage = new ChoiceContext.ActivatedAbilityForageCostChoice(alice.getId());
             var kind = new ChoiceContext.ActivationCounterKindChoice(List.of(CounterType.PLUS_ONE_PLUS_ONE));
 
             assertThat(continuation.apply(gameData, alice, cost, answer(cost, "FREE"))).isEqualTo(Epilogue.NONE);
             assertThat(continuation.apply(gameData, alice, counterType, answer(counterType, "CHARGE")))
                     .isEqualTo(Epilogue.NONE);
-            assertThat(continuation.apply(gameData, alice, group, answer(group, "Red"))).isEqualTo(Epilogue.NONE);
             assertThat(continuation.apply(gameData, alice, forage, answer(forage, "Sacrifice a Food")))
                     .isEqualTo(Epilogue.NONE);
             assertThat(continuation.apply(gameData, alice, kind, answer(kind, "+1/+1"))).isEqualTo(Epilogue.NONE);
 
             verify(spellCastingService).completeCastAlternativeCostChoice(gameData, "FREE", cost);
             verify(spellCastingService).completeCastCounterTypeChoice(gameData, counterType, "CHARGE");
-            verify(spellCastingService).completeCastTargetGroupChoice(gameData, group, "Red");
             verify(abilityActivationService).handleForageCostChosen(gameData, alice, true);
             verify(abilityActivationService).handleCounterCostKindChosen(gameData, alice, kind, "+1/+1");
         }

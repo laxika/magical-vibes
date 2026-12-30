@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -36,15 +36,11 @@ public class TombTyrant extends Card {
                 "{2}{B}",
                 List.of(
                         SacrificePermanentCost.creature(),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardAllOfPredicate(List.of(
+                        PutCardsOntoBattlefieldEffect.chosenFromYourGraveyard(ChooseCardEffect.atRandom(
+                                Subjects.cardsInYourGraveyard(new CardAllOfPredicate(List.of(
                                         new CardTypePredicate(CardType.CREATURE),
-                                        new CardSubtypePredicate(CardSubtype.ZOMBIE)
-                                )))
-                                .returnAtRandom(true)
-                                .build()
-                ),
+                                        new CardSubtypePredicate(CardSubtype.ZOMBIE)))),
+                                "Zombie creature cards in your graveyard"))),
                 "{2}{B}, {T}, Sacrifice a creature: Return a Zombie creature card at random from "
                         + "your graveyard to the battlefield. Activate only during your turn and "
                         + "only if there are at least three Zombie creature cards in your graveyard.",

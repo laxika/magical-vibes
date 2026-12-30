@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.model.filter;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import java.util.ArrayList;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 
 public final class CardPredicateUtils {
 
@@ -253,23 +254,14 @@ public final class CardPredicateUtils {
         if (predicate instanceof CardNamedPredicate p) {
             return "card named " + p.cardName();
         }
-        if (predicate instanceof CardPutIntoGraveyardThisTurnPredicate) {
-            return "card put into a graveyard this turn";
-        }
         if (predicate instanceof CardSharesCardTypeWithCardsPredicate) {
             return "card that shares a card type with that card";
         }
-        if (predicate instanceof CardMilledThisTurnPredicate) {
-            return "card milled this turn";
-        }
-        if (predicate instanceof CardPutIntoGraveyardFromLibraryThisTurnPredicate) {
-            return "card put into a graveyard from a library this turn";
+        if (predicate instanceof CardPutIntoGraveyardPredicate p) {
+            return p.description();
         }
         if (predicate instanceof CardPutIntoExileFromGraveyardThisTurnPredicate) {
             return "card put into exile from a graveyard this turn";
-        }
-        if (predicate instanceof CardPutIntoGraveyardFromNonBattlefieldThisTurnPredicate) {
-            return "card put into a graveyard from a non-battlefield zone this turn";
         }
         if (predicate instanceof CardCouldEnchantPredicate) {
             return "Aura card that could enchant it";
@@ -292,8 +284,15 @@ public final class CardPredicateUtils {
         if (predicate instanceof CardIsAmongCardsPredicate) {
             return "that card";
         }
-        if (predicate instanceof CardHasGreatestManaValueAmongCardsPredicate) {
-            return "card with the greatest mana value among those cards";
+        if (predicate instanceof CardStatAmountPredicate p) {
+            return "card with a " + switch (p.comparison()) {
+                case LESS_THAN, AT_MOST -> "low enough ";
+                case EXACTLY -> "fitting ";
+                case AT_LEAST, GREATER_THAN -> "high enough ";
+            } + p.stat().words();
+        }
+        if (predicate instanceof CardHasGreatestAmongCardsPredicate p) {
+            return "card with the greatest " + p.stat().words() + " among those cards";
         }
         if (predicate instanceof CardNotPredicate p && p.predicate() instanceof CardSharesNameWithPermanentsPredicate) {
             return "card with a different name";
@@ -339,6 +338,18 @@ public final class CardPredicateUtils {
                     : oneOf(parts);
         }
         return "card";
+    }
+
+    /** The amounts {@code filter} compares a card with ("with mana value less than or equal to [amount]"). */
+    public static Stream<DynamicAmount> amountsOf(CardPredicate filter) {
+        return switch (filter) {
+            case CardStatAmountPredicate compared -> Stream.of(compared.amount());
+            case CardColorCountEqualsAmountPredicate equal -> Stream.of(equal.amount());
+            case CardAllOfPredicate all -> all.predicates().stream().flatMap(CardPredicateUtils::amountsOf);
+            case CardAnyOfPredicate any -> any.predicates().stream().flatMap(CardPredicateUtils::amountsOf);
+            case CardNotPredicate not -> amountsOf(not.predicate());
+            case null, default -> Stream.empty();
+        };
     }
 
     /** Whether {@code description} is words before "card" alone: "black creature card", not "card with that card's name". */

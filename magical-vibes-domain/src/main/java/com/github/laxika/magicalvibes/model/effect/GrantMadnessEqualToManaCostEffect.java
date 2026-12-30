@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *
  * <p>Passively scanned from the {@code STATIC} slot via the {@link MadnessGrantingEffect}
  * capability. {@code GraveyardService.discardCard} consults
- * {@code GameQueryService.findGrantedMadnessCost} at discard time and snapshots the cost onto
+ * {@code CastGrants.findGrantedMadnessCost} at discard time and snapshots the cost onto
  * {@link MadnessMayCastEffect} so the cast still works if the grant source leaves the battlefield
  * before the madness trigger resolves.
  */

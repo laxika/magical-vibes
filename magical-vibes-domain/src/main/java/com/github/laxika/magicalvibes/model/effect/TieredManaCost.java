@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 import java.util.List;
 
 /**
@@ -15,5 +17,10 @@ public record TieredManaCost(List<String> additionalManaCosts) implements CostEf
             throw new IllegalArgumentException("Tiered mana costs must contain at least one non-null cost");
         }
         additionalManaCosts = List.copyOf(additionalManaCosts);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

@@ -8,7 +8,9 @@ import com.github.laxika.magicalvibes.model.effect.RegisterDelayedReturnDyingCre
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -21,7 +23,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.SourceIsOnBattlefield;
+import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterSourceControlLossSacrificeTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnDelayedGraveyardCardUnderControlEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -74,17 +79,25 @@ public class RegisterDelayedReturnDyingCreatureUnderControlEffectHandler impleme
             return;
         }
         if (e.returnUnderOwnersControl()) {
-            var returnEffect = com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect.builder()
-                    .destination(com.github.laxika.magicalvibes.model.GraveyardChoiceDestination.BATTLEFIELD)
-                    .source(com.github.laxika.magicalvibes.model.GraveyardSearchScope.ALL_GRAVEYARDS)
-                    .filter(new com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate(
-                            stays.keySet(), stays))
-                    .returnAll(true).underOwnersControl(true)
-                    .enterWithCounter(e.counterType()).enterWithCounterCount(e.counterAmount())
-                    .grantColor(e.grantColor()).grantSubtype(e.grantSubtype()).build();
-            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(Triggers.endStep(
-                    ActivePlayer.ANY), entry.getControllerId(), entry.getCard(), entry.getSourcePermanentId(), null,
-                    returnEffect));
+            // No controller named: each card enters under its owner's control.
+            var put = new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards());
+            if (e.counterType() != null) {
+                put = put.withCounters(e.counterType(), e.counterAmount());
+            }
+            List<CardEffect> grants = new ArrayList<>();
+            if (e.grantColor() != null) {
+                grants.add(new GrantColorEffect(e.grantColor(), Subjects.target()));
+            }
+            if (e.grantSubtype() != null) {
+                grants.add(new GrantSubtypeEffect(e.grantSubtype(), Subjects.target()));
+            }
+            if (!grants.isEmpty()) {
+                put = put.enteringWith(grants.toArray(CardEffect[]::new));
+            }
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
+                    entry.getControllerId(), entry.getCard(),
+                    new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), put),
+                    entry.getSourcePermanentId(), null, null, DelayedReferents.graveyardCards(stays)));
             return;
         }
         var returnEffect = new ReturnDelayedGraveyardCardUnderControlEffect(returnControllerId,

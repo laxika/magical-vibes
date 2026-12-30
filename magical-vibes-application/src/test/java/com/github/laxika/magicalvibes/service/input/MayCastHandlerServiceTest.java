@@ -1,4 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.effect.AllowCastTargetCardFromGraveyardThisTurnEffect;
 import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -15,7 +17,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -34,7 +35,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -72,6 +72,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.spell.LandPlayService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -94,6 +95,7 @@ class MayCastHandlerServiceTest {
     @Mock private com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     @Mock private com.github.laxika.magicalvibes.service.cast.PotentialManaService potentialManaService;
     @Mock private SpellCastingService spellCastingService;
+    @Mock private LandPlayService landPlayService;
     @Mock private TargetLegalityService targetLegalityService;
     @Mock private ValidTargetService validTargetService;
 
@@ -422,13 +424,11 @@ class MayCastHandlerServiceTest {
         @Test
         @DisplayName("Includes graveyard-card targets for alternate casts")
         void includesGraveyardCardTargets() {
-            Card card = createSorcery("Call to the Netherworld");
+            Card card = createSorcery("Gravecast");
             Card graveyardCard = createCreature("Walking Corpse");
             gd.playerGraveyards.get(PLAYER1_ID).add(graveyardCard);
-            CardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .targetGraveyard(true)
-                    .build();
+            CardEffect effect = new AllowCastTargetCardFromGraveyardThisTurnEffect(new CardTypePredicate(CardType.CREATURE),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD, true);
             when(validTargetService.computeValidTargetsForSpell(
                     eq(gd), eq(card), eq(PLAYER1_ID), eq(List.of()), eq(0), eq(null)))
                     .thenReturn(new ValidTargetsResponse(
@@ -598,7 +598,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Land is played onto battlefield and increments land count")
+        @DisplayName("A land is played from the library")
         void landPlayedOntoBattlefield() {
             Card land = createLand("Forest");
             gd.playerDecks.get(PLAYER1_ID).add(land);
@@ -606,11 +606,8 @@ class MayCastHandlerServiceTest {
 
             svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
-            assertThat(gd.playerDecks.get(PLAYER1_ID)).isEmpty();
-            verify(battlefieldEntryService).putLandOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class),
-                    eq(Zone.LIBRARY));
-            assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isEqualTo(1);
-            assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(land);
+            verify(landPlayService).playDuringResolution(gd, player1, land.getId(), land, Zone.LIBRARY, false);
+            verify(gameLogService, never()).append(any(), any());
             verify(inputCompletionService).finish(gd);
         }
 
@@ -626,15 +623,13 @@ class MayCastHandlerServiceTest {
         void acceptedLandIsPlayedAsTheLandPlay() {
             Card land = createLand("Forest");
             gd.playerDecks.get(PLAYER1_ID).add(land);
-            when(castingPermissionService.canPlayLandDuringResolution(gd, PLAYER1_ID, land)).thenReturn(true);
+            when(landPlayService.playDuringResolution(gd, player1, land.getId(), land, Zone.LIBRARY, false))
+                    .thenReturn(true);
 
             svc.handlePlayLandFromLibraryChoice(gd, player1, true, abilityFor(land));
 
-            assertThat(gd.playerDecks.get(PLAYER1_ID)).isEmpty();
-            verify(battlefieldEntryService).putLandOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class),
-                    eq(Zone.LIBRARY));
-            assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isEqualTo(1);
-            assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(land);
+            verify(landPlayService).playDuringResolution(gd, player1, land.getId(), land, Zone.LIBRARY, false);
+            verify(gameLogService, never()).append(any(), any());
             verify(inputCompletionService).finish(gd);
         }
 
@@ -657,7 +652,6 @@ class MayCastHandlerServiceTest {
         void landNoLongerPlayableStaysInTheLibrary() {
             Card land = createLand("Forest");
             gd.playerDecks.get(PLAYER1_ID).add(land);
-            when(castingPermissionService.canPlayLandDuringResolution(gd, PLAYER1_ID, land)).thenReturn(false);
 
             svc.handlePlayLandFromLibraryChoice(gd, player1, true, abilityFor(land));
 
@@ -1294,20 +1288,17 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A land played from the graveyard counts among the lands played this turn")
-        void landPlayedFromGraveyardIsRecordedAsPlayed() {
+        @DisplayName("A land that may be played is played from the graveyard")
+        void landIsPlayedFromGraveyard() {
             Card land = createLand("Forest");
             when(gameQueryService.findCardInGraveyardById(gd, land.getId())).thenReturn(land);
             when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(PLAYER1_ID);
-            when(spellCastingService.canPlayLandDuringResolution(gd, PLAYER1_ID, land, Zone.GRAVEYARD)).thenReturn(true);
+            when(landPlayService.canPlayDuringResolution(gd, PLAYER1_ID, land, Zone.GRAVEYARD)).thenReturn(true);
 
             svc.handlePlayFromGraveyardChoice(gd, player1, true, abilityFor(land),
                     new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), null);
 
-            verify(battlefieldEntryService).putLandOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class),
-                    eq(Zone.GRAVEYARD));
-            assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isEqualTo(1);
-            assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(land);
+            verify(landPlayService).playDuringResolution(gd, player1, land.getId(), land, Zone.GRAVEYARD, false);
         }
 
         @Test
@@ -1338,15 +1329,12 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(PLAYER1_ID);
             when(resolutionPlayFaces.choose(eq(gd), eq(player1), any(), eq(land), eq(Zone.GRAVEYARD), any()))
                     .thenReturn(back);
-            when(spellCastingService.canPlayLandDuringResolution(gd, PLAYER1_ID, back, Zone.GRAVEYARD)).thenReturn(true);
+            when(landPlayService.canPlayDuringResolution(gd, PLAYER1_ID, back, Zone.GRAVEYARD)).thenReturn(true);
 
             svc.handlePlayFromGraveyardChoice(gd, player1, true, abilityFor(land),
                     new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), null);
 
-            verify(battlefieldEntryService).putLandOntoBattlefield(eq(gd), eq(PLAYER1_ID),
-                    argThat((Permanent permanent) -> permanent.getCard() == back && permanent.getOriginalCard() == land),
-                    eq(Zone.GRAVEYARD));
-            assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(back);
+            verify(landPlayService).playDuringResolution(gd, player1, land.getId(), back, Zone.GRAVEYARD, false);
         }
 
         private void allowPlaying(Card card) {

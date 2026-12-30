@@ -36,6 +36,10 @@ public class ReorderControllerGraveyardEffectHandler implements NormalEffectHand
         if (graveyard == null || graveyard.size() < 2) {
             return;
         }
+        if (((ReorderControllerGraveyardEffect) effect).atRandom()) {
+            gameData.random.shuffle(graveyard);
+            return;
+        }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryReorder(
                 controllerId, List.copyOf(graveyard), false, controllerId,
                 "Reorder your graveyard as you choose.", 0, null, false, false, Zone.GRAVEYARD));

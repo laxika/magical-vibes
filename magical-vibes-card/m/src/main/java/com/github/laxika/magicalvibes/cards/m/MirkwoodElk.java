@@ -3,13 +3,10 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.RecordReturnedGraveyardCardValueEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnedGraveyardCardValue;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -28,12 +25,7 @@ public class MirkwoodElk extends Card {
 
     private static CardEffect returnElfAndGainLife() {
         return SequenceEffect.of(
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .filter(new CardSubtypePredicate(CardSubtype.ELF))
-                        .targetGraveyard(true)
-                        .build(),
-                new RecordReturnedGraveyardCardValueEffect(ReturnedGraveyardCardValue.POWER),
-                new GainLifeEffect(new EventValue()));
+                PutCardsIntoHandEffect.targetFromYourGraveyard(new CardSubtypePredicate(CardSubtype.ELF)),
+                new GainLifeEffect(AmountThisWay.returnedPower()));
     }
 }

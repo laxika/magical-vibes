@@ -18,11 +18,11 @@ class BloodBaronOfVizkopaTest extends BaseCardTest {
     void hasProtectionFromWhiteAndBlack() {
         Permanent baron = putBaronOnBattlefield();
 
-        assertThat(gqs.hasProtectionFrom(gd, baron, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, baron, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, baron, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, baron, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, baron, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, baron, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, baron, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, baron, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, baron, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, baron, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -130,8 +130,8 @@ class BloodBaronOfVizkopaTest extends BaseCardTest {
         assertBaron(baron, 4, 4, false);
         harness.setLife(player1, 30);
         assertBaron(baron, 10, 10, true);
-        assertThat(gqs.hasProtectionFrom(gd, baron, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, baron, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, baron, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, baron, CardColor.BLACK)).isTrue();
     }
 
     private Permanent putBaronOnBattlefield() {

@@ -29,17 +29,18 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockPerEquipmentEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.combat.CombatCompanionRestrictions;
 import com.github.laxika.magicalvibes.service.combat.CombatHelper;
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
@@ -49,7 +50,6 @@ import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.effect.CombatCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -83,7 +83,6 @@ public class CombatBlockService {
     private final CombatTriggerService combatTriggerService;
     private final CombatCostPaymentService combatCostPaymentService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-    private final StaticEffectConditionResolver staticEffectConditionResolver;
     private final PlayerInputService playerInputService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final CombatCompanionRestrictions combatCompanionRestrictions;
@@ -478,14 +477,14 @@ public class CombatBlockService {
             Permanent blocker = defenderBattlefield.get(assignment.blockerIndex());
 
             // Additional cost to declare this block (e.g. Hipparion — {1} to block power 3+).
-            total += gameQueryService.getBlockManaTax(gameData, blocker, attacker);
+            total += gameQueryService.combatTaxes().getBlockManaTax(gameData, blocker, attacker);
             if (blockerIndices.add(assignment.blockerIndex())) {
                 // Board-wide mana tax to block at all (Archangel of Tithes, War Cadence): once per
                 // unique blocker, however many attackers it blocks.
-                total += gameQueryService.getGlobalBlockManaTax(gameData, blocker);
+                total += gameQueryService.combatTaxes().getGlobalBlockManaTax(gameData, blocker);
             } else {
-                total -= gameQueryService.getEnchantedCreatureBlockerTax(gameData, blocker);
-                total -= gameQueryService.getPerCreatureBlockTax(gameData, blocker);
+                total -= gameQueryService.combatTaxes().getEnchantedCreatureBlockerTax(gameData, blocker);
+                total -= gameQueryService.combatTaxes().getPerCreatureBlockTax(gameData, blocker);
             }
         }
         return total;
@@ -528,7 +527,7 @@ public class CombatBlockService {
             Permanent blocker = defenderBattlefield.get(assignment.blockerIndex());
 
             // Board-wide life tax (Heat Wave): once per unique qualifying blocker.
-            int lifeTax = gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker);
+            int lifeTax = gameQueryService.combatTaxes().getGlobalBlockLifeTax(gameData, blocker, attacker);
             if (lifeTax > 0) {
                 blockLifeTaxByBlocker.merge(blocker.getId(), lifeTax, Math::max);
             }
@@ -884,12 +883,12 @@ public class CombatBlockService {
         return controls.isEmpty() ? defenderId : controls.getLast().controllerId();
     }
 
+    private StaticAbilitiesInForce staticAbilities() {
+        return gameQueryService.staticAbilitiesInForce();
+    }
+
     private boolean hasGlobalBlockerDeclarationControl(GameData gameData) {
-        return gameData.playerBattlefields.values().stream()
-                .flatMap(Collection::stream)
-                .filter(permanent -> !gameQueryService.hasLostAllAbilities(gameData, permanent))
-                .flatMap(permanent -> permanent.getCard().getStaticEffects().stream())
-                .anyMatch(BlockerDeclarationControlEffect.class::isInstance);
+        return staticAbilities().any(gameData, BlockerDeclarationControlEffect.class);
     }
 
     /**
@@ -1009,7 +1008,7 @@ public class CombatBlockService {
 
     public int getMaxBlocksForCreature(GameData gameData, Permanent creature, List<Permanent> battlefield) {
         // Check for "can block any number of creatures" on the creature itself
-        if (gameQueryService.hasActiveStaticEffect(gameData, creature, CanBlockAnyNumberOfCreaturesEffect.class)) {
+        if (staticAbilities().has(gameData, creature, CanBlockAnyNumberOfCreaturesEffect.class)) {
             return Integer.MAX_VALUE;
         }
         if (gameQueryService.hasAuraWithEffect(gameData, creature, CanBlockAnyNumberOfCreaturesEffect.class)) {
@@ -1021,66 +1020,49 @@ public class CombatBlockService {
         if (additionalBlocks == Integer.MAX_VALUE) {
             return Integer.MAX_VALUE;
         }
-        List<Permanent> allPermanents = gameData.playerBattlefields.values().stream()
-                .flatMap(List::stream)
-                .toList();
-        for (Permanent p : allPermanents) {
-            if (gameQueryService.hasLostAllAbilities(gameData, p)) {
-                continue;
+        for (var active : staticAbilities().all(gameData, GrantAdditionalBlockEffect.class)) {
+            if (grantsAdditionalBlock(gameData, active, creature)) {
+                additionalBlocks += active.effect().additionalBlocks();
             }
-            for (CardEffect effect : gameQueryService.asTextChanged(gameData, p, p.getCard().getStaticEffects())) {
-                CardEffect effectiveEffect = staticEffectConditionResolver.resolve(gameData, p,
-                        gameQueryService.findPermanentController(gameData, p.getId()), effect);
-                if (effectiveEffect == null) {
-                    continue;
-                }
-                if (effectiveEffect instanceof GrantAdditionalBlockEffect e) {
-                    boolean isAttachable = p.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)
-                            || p.getCard().isAura();
-                    // An attached Equipment or Aura works from any battlefield, since its controller
-                    // is separate from the equipped creature's controller; other sources only count
-                    // while they are on the defender's battlefield.
-                    if (!isAttachable && !battlefield.contains(p)) {
-                        continue;
-                    }
-                    if (e.controlledFilter() != null) {
-                        // Grant applies to each of the source controller's permanents matching the filter.
-                        FilterContext ctx = FilterContext.of(gameData)
-                                .withSourceCardId(p.getCard().getId())
-                                .withSourceControllerId(gameQueryService.findPermanentController(gameData, p.getId()));
-                        if (predicateEvaluationService.matchesPermanentPredicate(creature, e.controlledFilter(), ctx)) {
-                            additionalBlocks += e.additionalBlocks();
-                        }
-                        continue;
-                    }
-                    if (isAttachable) {
-                        if (creature.getId().equals(p.getAttachedTo())) {
-                            additionalBlocks += e.additionalBlocks();
-                        }
-                    } else if (p.getCard().hasType(CardType.CREATURE)) {
-                        // Creature with "can block an additional creature" — self-only
-                        if (p.getId().equals(creature.getId())) {
-                            additionalBlocks += e.additionalBlocks();
-                        }
-                    } else {
-                        // Non-creature, non-attachable (e.g. enchantment) — global effect
-                        additionalBlocks += e.additionalBlocks();
-                    }
-                } else if (effectiveEffect instanceof GrantAdditionalBlockPerEquipmentEffect
-                        && p.getId().equals(creature.getId())) {
-                    // Equipment counts while attached to the creature, whichever player controls it.
-                    for (List<Permanent> controlledPermanents : gameData.playerBattlefields.values()) {
-                        for (Permanent eq : controlledPermanents) {
-                            if (creature.getId().equals(eq.getAttachedTo())
-                                    && gameQueryService.hasEffectiveSubtype(gameData, eq, CardSubtype.EQUIPMENT)) {
-                                additionalBlocks++;
-                            }
-                        }
+        }
+        for (var ignored : staticAbilities().of(gameData, creature, GrantAdditionalBlockPerEquipmentEffect.class)) {
+            // Equipment counts while attached to the creature, whichever player controls it.
+            for (List<Permanent> controlledPermanents : gameData.playerBattlefields.values()) {
+                for (Permanent eq : controlledPermanents) {
+                    if (creature.getId().equals(eq.getAttachedTo())
+                            && gameQueryService.hasEffectiveSubtype(gameData, eq, CardSubtype.EQUIPMENT)) {
+                        additionalBlocks++;
                     }
                 }
             }
         }
         return 1 + additionalBlocks;
+    }
+
+    /**
+     * Whether {@code active} lets {@code creature}, of the defending player's, block additional
+     * creatures: an Aura's or Equipment's what it is attached to, whoever controls either; one with a filter, or of
+     * a source that is no creature (High Ground), the creatures its controller controls; a creature's itself.
+     */
+    private boolean grantsAdditionalBlock(GameData gameData,
+                                          StaticAbilitiesInForce.InForce<GrantAdditionalBlockEffect> active,
+                                          Permanent creature) {
+        Permanent source = active.permanent();
+        boolean attachable = source != null && (source.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)
+                || source.getCard().isAura());
+        if (!attachable && !active.controllerId().equals(gameData.findControllerOf(creature))) {
+            return false;
+        }
+        PermanentPredicate filter = active.effect().controlledFilter();
+        if (filter != null) {
+            return predicateEvaluationService.matchesPermanentPredicate(creature, filter, FilterContext.of(gameData)
+                    .withSourceCardId(active.cardId())
+                    .withSourceControllerId(active.controllerId()));
+        }
+        if (attachable) {
+            return creature.getId().equals(source.getAttachedTo());
+        }
+        return source == null || !source.getCard().hasType(CardType.CREATURE) || source.getId().equals(creature.getId());
     }
 
     /**
@@ -1203,8 +1185,8 @@ public class CombatBlockService {
      */
     private int maxBlockersOn(GameData gameData, Permanent attacker) {
         boolean exactlyOneRequirementUnobeyable = gameQueryService.hasKeyword(gameData, attacker, Keyword.MENACE)
-                && gameQueryService.hasActiveStaticEffect(gameData, attacker, MustBeBlockedIfAbleEffect.class,
-                        requirement -> requirement.blockerFilter() == null);
+                && staticAbilities().of(gameData, attacker, MustBeBlockedIfAbleEffect.class).stream()
+                .anyMatch(requirement -> requirement.blockerFilter() == null);
         return exactlyOneRequirementUnobeyable
                 ? gameQueryService.getMaxBlockersAllowedIgnoringOwnStatics(gameData, attacker)
                 : gameQueryService.getMaxBlockersAllowed(gameData, attacker);
@@ -1460,7 +1442,7 @@ public class CombatBlockService {
             for (int blockerIdx : requirements.blockable) {
                 Permanent blocker = defenderBattlefield.get(blockerIdx);
                 if (combatCostPaymentService.hasBlockCost(gameData, blocker)
-                        || gameQueryService.getGlobalBlockManaTax(gameData, blocker) > 0) {
+                        || gameQueryService.combatTaxes().getGlobalBlockManaTax(gameData, blocker) > 0) {
                     continue;
                 }
                 List<Integer> blockableAttackers = new ArrayList<>();
@@ -1468,8 +1450,8 @@ public class CombatBlockService {
                 for (int attackerIdx : requirements.attackers) {
                     Permanent attacker = attackerBattlefield.get(attackerIdx);
                     if (blockLegalityService.canBlockAttacker(blockContext, blocker, attacker)
-                            && gameQueryService.getBlockManaTax(gameData, blocker, attacker) == 0
-                            && gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker) == 0) {
+                            && gameQueryService.combatTaxes().getBlockManaTax(gameData, blocker, attacker) == 0
+                            && gameQueryService.combatTaxes().getGlobalBlockLifeTax(gameData, blocker, attacker) == 0) {
                         blockableAttackers.add(attackerIdx);
                         ableBlockers[attackerIdx]++;
                         obeyable += requirements.mustBlockAttacker[blockerIdx][attackerIdx];

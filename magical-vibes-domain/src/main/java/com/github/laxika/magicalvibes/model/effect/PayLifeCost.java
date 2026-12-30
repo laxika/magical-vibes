@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -53,5 +55,10 @@ public record PayLifeCost(DynamicAmount amount) implements CostEffect {
             return fixed.value();
         }
         throw new IllegalStateException("The life payment is " + amount + ", not fixed");
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.resource(CostAction.PAY_LIFE).includingX(amount instanceof XValue);
     }
 }

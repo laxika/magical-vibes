@@ -2,12 +2,12 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.VotesFor;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -25,7 +25,7 @@ public class TravelThroughCaradhras extends Card {
         addSpellEffect(new RepeatEffect(new VotesFor(REDHORN_PASS),
                 new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED)));
         addSpellEffect(new RepeatEffect(new VotesFor(MINES_OF_MORIA),
-                ReturnCardFromGraveyardEffect.builder().destination(GraveyardChoiceDestination.HAND).build()));
+                PutCardsIntoHandEffect.fromYourGraveyard(new Fixed(1), null, "a card")));
         addSpellEffect(new ExileSpellEffect());
     }
 }

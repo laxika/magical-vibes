@@ -154,8 +154,9 @@ class InventorsGogglesTest extends BaseCardTest {
         Permanent returnedGoggles = harness.enterBattlefieldAndReturn(player1, goggles.getCard());
 
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
+        // Attaching is impossible, so it can't be chosen (CR 608.2d).
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(returnedGoggles.getId()).isNotEqualTo(goggles.getId());
         assertThat(returnedGoggles.getAttachedTo()).isNull();
     }
@@ -171,8 +172,9 @@ class InventorsGogglesTest extends BaseCardTest {
         harness.setExile(player1, List.of(artificer.getCard()));
 
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
+        // Attaching is impossible, so it can't be chosen (CR 608.2d).
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(goggles.getAttachedTo()).isEqualTo(originalHost.getId());
     }
 }

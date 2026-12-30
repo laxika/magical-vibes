@@ -93,8 +93,8 @@ class TheGitrogMonsterTest extends BaseCardTest {
     void grantsControllerOnlyExtraLandPlay() {
         harness.addToBattlefield(player1, new TheGitrogMonster());
 
-        assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
-        assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player1.getId())).isEqualTo(2);
+        assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(1);
     }
 
     @Test

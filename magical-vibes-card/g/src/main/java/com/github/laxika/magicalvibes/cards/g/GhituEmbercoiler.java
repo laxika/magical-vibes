@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -27,7 +27,7 @@ public class GhituEmbercoiler extends Card {
                         new DiscardEffect(1, Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.discarded(),
                                 SeekLibraryEffect.exiledPlayableUntilNextTurn(1, new CardNotPredicate(
-                                        new CardManaValueAtMostAmountPredicate(new LastDiscardedCardManaValue()))))),
+                                        CardStatAmountPredicate.manaValueAtMost(new LastDiscardedCardManaValue()))))),
                 "Discard a card to seek a card with greater mana value?"));
     }
 }

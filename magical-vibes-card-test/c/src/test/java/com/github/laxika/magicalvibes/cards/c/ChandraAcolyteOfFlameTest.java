@@ -161,7 +161,7 @@ class ChandraAcolyteOfFlameTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, disentomb.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Lavakin Brawler");

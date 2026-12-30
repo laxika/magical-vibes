@@ -392,4 +392,28 @@ class MilaCraftyCompanionTest extends BaseCardTest {
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 2);
         assertThat(gd.getLife(player1.getId())).isEqualTo(controllerLifeBefore + 2);
     }
+
+    @Test
+    @DisplayName("Lukka's -2: the returned creature has haste and is exiled at the beginning of your next upkeep, not an opponent's")
+    void lukkaReturnsACreatureUntilYourNextUpkeep() {
+        addReadyLukka(5);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears));
+
+        harness.activateAbilityWithGraveyardTargets(player1, 0, 1, List.of(bears.getId()));
+        harness.passBothPriorities();
+
+        Permanent returned = findPermanent(player1, "Grizzly Bears");
+        assertThat(gqs.hasKeyword(gd, returned, Keyword.HASTE)).isTrue();
+
+        harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(card -> card.getId().equals(bears.getId()));
+    }
 }

@@ -5,20 +5,17 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -59,31 +56,19 @@ public class SeasonOfTheBurrow extends Card {
                     new DrawCardEffect(1, Subjects.controllerOf(Subjects.target()))));
         }
         if (returns == 1) {
-            effects.add(ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                    .filter(new CardAllOfPredicate(List.of(
-                            new CardIsPermanentPredicate(),
-                            new CardMaxManaValuePredicate(3))))
-                    .targetGraveyard(true)
-                    .enterWithCounter(CounterType.INDESTRUCTIBLE)
-                    .enterWithCounterCount(1)
-                    .build());
+            effects.add(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                    new CardIsPermanentPredicate(),
+                    new CardMaxManaValuePredicate(3))))
+                    .withCounters(CounterType.INDESTRUCTIBLE, 1));
         }
 
         String label = modeLabel(rabbits, exiles, returns);
-        if (exiles == 0 && returns == 0) {
+        if (exiles == 0) {
             return new ChooseOneEffect.ChooseOneOption(label, effects);
         }
         List<TargetFilter> targetFilters = new ArrayList<>();
         for (int i = 0; i < exiles; i++) {
             targetFilters.add(TargetFilters.nonlandPermanent());
-        }
-        if (returns == 1) {
-            targetFilters.add(new GraveyardCardPredicateTargetFilter(
-                    new CardAllOfPredicate(List.of(
-                            new CardIsPermanentPredicate(),
-                            new CardMaxManaValuePredicate(3))),
-                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
         }
         return new ChooseOneEffect.ChooseOneOption(label, effects, targetFilters);
     }

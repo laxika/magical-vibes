@@ -135,12 +135,18 @@ class ReturnToNatureTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its graveyard mode cast without naming a card asks for one before it is cast")
     void graveyardModeRequiresTarget() {
-        harness.setGraveyard(player2, List.of(new DrowsingTyrannodon()));
+        Card tyrannodon = new DrowsingTyrannodon();
+        harness.setGraveyard(player2, List.of(tyrannodon));
         setUpSpell();
 
-        assertThatThrownBy(() -> harness.castInstant(player1, 0, 2, (UUID) null))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castInstant(player1, 0, 2, (UUID) null);
+
+        assertThat(gd.stack).isEmpty();
+        harness.handleMultipleCardsChosen(player1, List.of(tyrannodon.getId()));
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(tyrannodon);
     }
 
     @Test

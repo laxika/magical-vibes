@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.ActiveStaticEffect;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementCandidateSource;
 import org.springframework.context.annotation.Lazy;
@@ -56,11 +56,11 @@ class DrawInstructionReplacements implements ReplacementCandidateSource<DrawInst
         if (event.amount() <= 0) {
             return options;
         }
-        for (ActiveStaticEffect<?> riddler : gameQueryService.activeStaticEffects(gameData, event.playerId(),
+        for (InForce<?> riddler : gameQueryService.staticAbilitiesInForce().controlledBy(gameData, event.playerId(),
                 QuantumRiddlerDrawReplacementEffect.class)) {
-            String key = ONE_MORE + riddler.source().getId();
+            String key = ONE_MORE + riddler.sourceKey();
             if (!event.appliedKeys().contains(key)) {
-                options.add(new ReplacementOption(key, DrawCandidateSource.label(gameData, riddler.source()),
+                options.add(new ReplacementOption(key, riddler.source(),
                         ReplacementOption.Kind.REPLACEMENT, true));
                 break;
             }
@@ -69,12 +69,12 @@ class DrawInstructionReplacements implements ReplacementCandidateSource<DrawInst
             return options;
         }
         for (UUID opponentId : SubjectResolutionService.apnapOpponents(gameData, event.playerId())) {
-            for (ActiveStaticEffect<?> collector : gameQueryService.activeStaticEffects(gameData, opponentId,
+            for (InForce<?> collector : gameQueryService.staticAbilitiesInForce().controlledBy(gameData, opponentId,
                     OpponentDrawTwoOrMoreReplacedEffect.class)) {
-                String key = ONE_EACH + collector.source().getId();
+                String key = ONE_EACH + collector.sourceKey();
                 if (!event.appliedKeys().contains(key)) {
                     options.add(new ReplacementOption(key, GameText.builder()
-                            .ref(FaceDownVisibility.ref(gameData, collector.source()))
+                            .append(collector.source())
                             .text(" (" + gameData.playerIdToName.get(opponentId) + ")").build(),
                             ReplacementOption.Kind.REPLACEMENT, false));
                     break;

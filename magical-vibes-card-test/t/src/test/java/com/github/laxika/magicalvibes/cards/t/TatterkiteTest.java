@@ -43,7 +43,7 @@ class TatterkiteTest extends BaseCardTest {
     @DisplayName("Query service reports Tatterkite can't have counters")
     void cantHaveCountersReported() {
         Permanent tatterkite = harness.addToBattlefieldAndReturn(player1, new Tatterkite());
-        assertThat(gqs.cantHaveCounters(gd, tatterkite)).isTrue();
+        assertThat(gqs.counterReplacements().cantHaveCounters(gd, tatterkite)).isTrue();
     }
 
     @ParameterizedTest

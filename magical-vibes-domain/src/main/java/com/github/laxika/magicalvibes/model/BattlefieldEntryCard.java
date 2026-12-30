@@ -59,6 +59,12 @@ public record BattlefieldEntryCard(UUID controllerId, UUID zoneOwnerId, Card car
         this(controllerId, zoneOwnerId, card, origin, attachmentId, null);
     }
 
+    public BattlefieldEntryCard withController(UUID id) {
+        return new BattlefieldEntryCard(id, zoneOwnerId, card, origin, attachmentId, protectorPlayerId,
+                preparedPermanent, afterEntryTriggers, tapped, entering, hosts, recordsStep, returnRiders,
+                returnedWhenSourceLeftId, putOntoBattlefieldBy);
+    }
+
     public BattlefieldEntryCard withAttachment(UUID id) {
         return new BattlefieldEntryCard(controllerId, zoneOwnerId, card, origin, id, protectorPlayerId,
                 preparedPermanent, afterEntryTriggers, tapped, entering, hosts, recordsStep, returnRiders,

@@ -5,8 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
@@ -20,14 +19,9 @@ import java.util.List;
 public class Persist extends Card {
 
     public Persist() {
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAllOfPredicate(List.of(
-                        new CardTypePredicate(CardType.CREATURE),
-                        new CardNotPredicate(new CardSupertypePredicate(CardSupertype.LEGENDARY)))))
-                .targetGraveyard(true)
-                .enterWithCounter(CounterType.MINUS_ONE_MINUS_ONE)
-                .enterWithCounterCount(1)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                new CardTypePredicate(CardType.CREATURE),
+                new CardNotPredicate(new CardSupertypePredicate(CardSupertype.LEGENDARY)))))
+                .withCounters(CounterType.MINUS_ONE_MINUS_ONE, 1));
     }
 }

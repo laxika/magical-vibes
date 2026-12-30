@@ -60,7 +60,7 @@ Why: Commit // Memory has mana value 10 everywhere but the stack.
 
 ### On the stack only the cast half exists (CR 709.3b)
 Halves are the modes of one `ChooseOneEffect` in printed order; choosing mode *i* gives the spell half *i*'s characteristics, and an aftermath spell is its cast half.
-Owner: `SpellCastingService.applyModeManaCost`; `StackEntry.getCard`.
+Owner: `CastModes.applyModeManaCost`; `StackEntry.getCard`.
 Why: timing, cost and colour come from the half alone.
 
 ### Only a castable half is offered (CR 709.3a)
@@ -70,7 +70,7 @@ Why: the limit applies to what is actually cast.
 
 ### Fuse only from the owner's hand (CR 702.102a)
 The fused mode needs `FUSE` and a cast from the owner's hand; it and any `handOnly` mode are refused elsewhere, and exile or library casts never offer it.
-Owner: `SpellCastingService.validateModeCastZone`.
+Owner: `CastModes.checkModeCastZone`.
 Why: cascade must not cast both halves.
 
 ### Either half's name matches (CR 709.4a)

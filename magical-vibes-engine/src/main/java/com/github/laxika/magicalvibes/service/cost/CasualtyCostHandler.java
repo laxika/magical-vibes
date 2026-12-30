@@ -49,6 +49,12 @@ public class CasualtyCostHandler implements CostHandler<CasualtyCost> {
                 .toList());
     }
 
+    @Override
+    public Optional<CostQuestion> question(CostContext context, CasualtyCost cost, int xValue) {
+        return Optional.of(CostQuestion.between(0, 1, candidates(context, cost, xValue), description(cost, xValue),
+                "to sacrifice for casualty"));
+    }
+
     /**
      * Checks the creature a spell names for its casualty, if any, with the messages a caster reads
      * ({@link PermanentSacrificePaymentSupport#checkChosenForSpell}).
@@ -70,6 +76,11 @@ public class CasualtyCostHandler implements CostHandler<CasualtyCost> {
         return PermanentSacrificePaymentSupport.checkChosenForSpell(gameData, gameQueryService, context.payer(),
                 context.source(), ids.getFirst(), description(cost, xValue),
                 permanent -> qualifies(gameData, cost, xValue, permanent));
+    }
+
+    @Override
+    public List<UUID> sacrificed(CostContext context, CasualtyCost cost, CostObjects objects) {
+        return objects.permanentIds();
     }
 
     @Override

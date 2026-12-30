@@ -35,6 +35,8 @@ import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.Raid;
 import com.github.laxika.magicalvibes.model.effect.CantHaveCountersEffect;
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
+import com.github.laxika.magicalvibes.model.LandPlay;
 import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersEffect;
@@ -59,6 +61,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.effect.StaticEffectHandlerRegistry;
@@ -116,13 +119,14 @@ class BattlefieldPlacementServiceTest {
         PredicateEvaluationService predicateEvaluationService = new PredicateEvaluationService(gameQueryService);
         ConditionEvaluationService conditionEvaluationService = new ConditionEvaluationService(
                 gameQueryService, predicateEvaluationService);
+        ActiveStaticEffectStubs.stub(gameQueryService, conditionEvaluationService);
         service = createPlacementService(gameQueryService, predicateEvaluationService, conditionEvaluationService);
 
         player1Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
         gd.orderedPlayerIds.add(player1Id);
         gd.playerBattlefields.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
-        lenient().when(gameQueryService.replaceCounters(any(), any(), any(), any(), anyInt()))
+        lenient().when(gameQueryService.counterReplacements().replaceCounters(any(), any(), any(), any(), anyInt()))
                 .thenAnswer(invocation -> invocation.getArgument(4));
         lenient().when(gameQueryService.computeStaticBonus(any(), any()))
                 .thenReturn(GameQueryService.StaticBonus.NONE);
@@ -152,6 +156,24 @@ class BattlefieldPlacementServiceTest {
         ReflectionTestUtils.setField(placementService, "resolvedPermanentSpellEntrySupport",
                 resolvedPermanentSpellEntrySupport);
         return placementService;
+    }
+
+    @Test
+    @DisplayName("A played land is reported as played as it enters, with where it was played from")
+    void playedLandIsReportedAsItEnters() {
+        Card land = new Card();
+        land.setName("Test Land");
+        land.setType(CardType.LAND);
+        UUID exiledWith = UUID.randomUUID();
+        LandPlay play = new LandPlay(player1Id, Zone.EXILE, exiledWith, null, false);
+
+        service.place(gd, new BattlefieldEntryRequest(player1Id, new Permanent(land), Set.of(), List.of(), 0, false,
+                List.of(), 0, null, play, null));
+
+        assertThat(gd.rulesEvents.pending().stream().flatMap(batch -> batch.events().stream()))
+                .filteredOn(SpellEvent.LandPlayed.class::isInstance)
+                .containsExactly(new SpellEvent.LandPlayed(player1Id, land, Zone.EXILE, exiledWith));
+        assertThat(gd.landsPlayedThisTurn(player1Id)).isEqualTo(1);
     }
 
     private void putPermanentOntoBattlefield(
@@ -552,7 +574,7 @@ class BattlefieldPlacementServiceTest {
         Permanent entering = enteringWithEffect(
                 new EnterWithCountersEffect(CounterType.CHARGE, new Fixed(3)));
         TestCards.mutableCard(entering).addStaticEffect(new CantHaveCountersEffect());
-        when(gameQueryService.cantHaveCountersForController(gd, entering, player1Id)).thenReturn(true);
+        when(gameQueryService.counterReplacements().cantHaveCountersForController(gd, entering, player1Id)).thenReturn(true);
 
         putPermanentOntoBattlefield(service, gd, player1Id, entering);
 
@@ -567,7 +589,7 @@ class BattlefieldPlacementServiceTest {
         StackEntry spell = new StackEntry(StackEntryType.ARTIFACT_SPELL, entering.getCard(), player1Id,
                 "Entering Permanent", List.of());
         spell.grantEntryCounters(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        when(gameQueryService.replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 3))
+        when(gameQueryService.counterReplacements().replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 3))
                 .thenReturn(4);
 
         service.place(gd, new BattlefieldEntryRequest(player1Id, entering, service.snapshotEnterTappedTypes(gd),
@@ -582,7 +604,7 @@ class BattlefieldPlacementServiceTest {
         Permanent entering = enteringWithEffect(
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(2)));
         entering.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        when(gameQueryService.replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 3))
+        when(gameQueryService.counterReplacements().replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 3))
                 .thenReturn(4);
 
         putPermanentOntoBattlefield(service, gd, player1Id, entering);
@@ -631,12 +653,6 @@ class BattlefieldPlacementServiceTest {
         sourceCard.addStaticEffect(byAmount);
         Permanent source = new Permanent(sourceCard);
         gd.playerBattlefields.get(player1Id).add(source);
-        when(gameQueryService.activeStaticEffects(eq(gd), eq(player1Id), any()))
-                .thenAnswer(invocation -> invocation.getArgument(2) == ControlledPermanentEntryReplacementEffect.class
-                        ? List.of(new GameQueryService.ActiveStaticEffect<ControlledPermanentEntryReplacementEffect>(
-                                byAmount, source, player1Id))
-                        : List.of());
-        when(gameQueryService.activeStaticEffects(eq(gd), any())).thenReturn(List.of());
 
         Card landOne = new Card();
         landOne.setType(CardType.LAND);
@@ -720,7 +736,10 @@ class BattlefieldPlacementServiceTest {
 
             ConditionEvaluationService lookaheadConditions =
                     new ConditionEvaluationService(lookaheadGqs, lookaheadEvaluator);
+            StaticAbilitiesInForceWiring.wire(lookaheadGqs, lookaheadLayerSystem, lookaheadConditions);
             ReflectionTestUtils.setField(lookaheadGqs, "conditionEvaluationService", lookaheadConditions);
+            ReflectionTestUtils.setField(lookaheadGqs, "counterReplacements",
+                    new CounterReplacements(lookaheadGqs, lookaheadEvaluator));
             lookaheadService = createPlacementService(lookaheadGqs, lookaheadEvaluator, lookaheadConditions);
 
             playerId = UUID.randomUUID();

@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.effect;
  * library (Wheel of Sun and Moon). Tokens aren't cards, so it
  * doesn't apply to them.
  */
-public record RevealAndPutOnBottomOfLibraryInsteadOfGraveyardEffect() implements CardEffect {
+public record RevealAndPutOnBottomOfLibraryInsteadOfGraveyardEffect() implements PermanentMoveReplacementEffect {
 }

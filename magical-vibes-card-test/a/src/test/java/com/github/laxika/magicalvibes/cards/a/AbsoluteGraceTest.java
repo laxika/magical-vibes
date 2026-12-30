@@ -31,9 +31,9 @@ class AbsoluteGraceTest extends BaseCardTest {
         Permanent ownGorilla = harness.addToBattlefieldAndReturn(player1, new GorillaWarrior());
         Permanent opponentGorilla = harness.addToBattlefieldAndReturn(player2, new GorillaWarrior());
 
-        assertThat(gqs.hasProtectionFrom(gd, ownGorilla, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opponentGorilla, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, ownGorilla, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownGorilla, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opponentGorilla, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownGorilla, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -41,12 +41,12 @@ class AbsoluteGraceTest extends BaseCardTest {
     void protectionEndsWhenAbsoluteGraceLeaves() {
         harness.addToBattlefield(player1, new AbsoluteGrace());
         Permanent gorilla = harness.addToBattlefieldAndReturn(player1, new GorillaWarrior());
-        assertThat(gqs.hasProtectionFrom(gd, gorilla, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, gorilla, CardColor.BLACK)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).removeIf(
                 permanent -> permanent.getCard().getName().equals("Absolute Grace"));
 
-        assertThat(gqs.hasProtectionFrom(gd, gorilla, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, gorilla, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -57,7 +57,7 @@ class AbsoluteGraceTest extends BaseCardTest {
         Permanent grace = harness.addToBattlefieldAndReturn(player1, new AbsoluteGrace());
 
         assertThat(gqs.isCreature(gd, grace)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, grace, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, grace, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -66,8 +66,8 @@ class AbsoluteGraceTest extends BaseCardTest {
         Permanent grace = harness.addToBattlefieldAndReturn(player1, new AbsoluteGrace());
         Permanent pestilence = harness.addToBattlefieldAndReturn(player2, new Pestilence());
 
-        assertThat(gqs.hasProtectionFrom(gd, grace, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, pestilence, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, grace, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, pestilence, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -78,7 +78,7 @@ class AbsoluteGraceTest extends BaseCardTest {
 
         Permanent gorilla = harness.enterBattlefieldAndReturn(player2, new GorillaWarrior());
 
-        assertThat(gqs.hasProtectionFrom(gd, gorilla, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, gorilla, CardColor.BLACK)).isTrue();
     }
 
     @Test

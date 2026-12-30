@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueLessThanSourcePowerPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -35,12 +34,10 @@ public class NarsetEnlightenedExile extends Card {
     public NarsetEnlightenedExile() {
         addStaticEffect(new GrantKeywordEffect(Keyword.PROWESS, Subjects.creaturesYouControl()));
 
-        target(new GraveyardCardPredicateTargetFilter(
-                NONCREATURE_NONLAND_BELOW_POWER, GraveyardSearchScope.ALL_GRAVEYARDS))
-                .addTrigger(Triggers.attacks(),
-                        SequenceEffect.of(
-                                ExileCardsEffect.cards(Subjects.targetCard(NONCREATURE_NONLAND_BELOW_POWER,
-                                        GraveyardSearchScope.ALL_GRAVEYARDS)),
-                                CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))));
+        addTrigger(Triggers.attacks(),
+                SequenceEffect.of(
+                        ExileCardsEffect.cards(Subjects.targetCard(NONCREATURE_NONLAND_BELOW_POWER,
+                                GraveyardSearchScope.ALL_GRAVEYARDS)),
+                        CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))));
     }
 }

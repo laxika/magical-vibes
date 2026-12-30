@@ -37,7 +37,7 @@ import java.util.Objects;
  *
  * <p>The variants and the wording each stands for are listed in {@code agent-docs/SUBJECTS_REFERENCE.md}.
  */
-public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubject.TargetCard,
+public sealed interface CardSubject permits CardSubject.CardsThisWay,
         CardSubject.TriggeringCards, CardSubject.TriggeringCardsInHand, CardSubject.SourceCard, CardSubject.InYourGraveyard,
         CardSubject.InAGraveyard, CardSubject.OwnedBy,
         CardSubject.InGraveyards, CardSubject.InExile, CardSubject.ExiledWithSource, CardSubject.TopOf, CardSubject.LastOf,
@@ -66,6 +66,11 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      */
     default List<TargetGraveyardCards> targetGraveyardCards() {
         return List.of();
+    }
+
+    /** Whether it names targets: one its effect declares, or a target group's cards. */
+    default boolean namesTargets() {
+        return declaresTarget() || !targetGraveyardCards().isEmpty();
     }
 
     /** {@link #targetGraveyardCards()} of {@code cards}; none for {@code null}. */
@@ -308,7 +313,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         public InYourGraveyard {
             Objects.requireNonNull(cards, "cards");
-            if (cards.declaresTarget()) {
+            if (cards.namesTargets()) {
                 throw new IllegalArgumentException("A target card's graveyard is the target's scope: " + cards);
             }
         }
@@ -325,7 +330,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         public InAGraveyard {
             Objects.requireNonNull(cards, "cards");
-            if (cards.declaresTarget()) {
+            if (cards.namesTargets()) {
                 throw new IllegalArgumentException("A target card's graveyard is the target's scope: " + cards);
             }
         }
@@ -344,7 +349,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         public OwnedBy {
             Objects.requireNonNull(cards, "cards");
             Objects.requireNonNull(owners, "owners");
-            if (cards.declaresTarget() || owners.declaresTarget()) {
+            if (cards.namesTargets() || owners.declaresTarget()) {
                 throw new IllegalArgumentException("Cards narrowed by owner declare no target: " + cards + ", "
                         + owners);
             }
@@ -475,7 +480,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         public LinkedChosen {
             Objects.requireNonNull(cards, "cards");
             Objects.requireNonNull(choice, "choice");
-            if (cards.declaresTarget()) {
+            if (cards.namesTargets()) {
                 throw new IllegalArgumentException("The chosen card is no target: " + cards);
             }
         }
@@ -497,7 +502,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
             if (count < 1) {
                 throw new IllegalArgumentException("The top of several cards is at least one: " + count);
             }
-            if (cards.declaresTarget()) {
+            if (cards.namesTargets()) {
                 throw new IllegalArgumentException("The top card of a pile is no target: " + cards);
             }
         }
@@ -518,7 +523,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         public LastOf {
             Objects.requireNonNull(cards, "cards");
-            if (cards.declaresTarget()) {
+            if (cards.namesTargets()) {
                 throw new IllegalArgumentException("The last of several cards is no target: " + cards);
             }
         }
@@ -592,49 +597,6 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
     }
 
     /**
-     * "Target [filter] card in a graveyard": the card the effect targets in a graveyard of {@code scope}, while it is
-     * still there and still matches {@code filter} (CR 608.2b). The effect reading it declares the target.
-     *
-     * <p>With a {@code group} it is the card chosen for that target group of a spell with several targets, read
-     * without this effect declaring it: the card's {@code target(...)} declaration or the mode's target filter for that
-     * group declares it ("exile target creature card from a graveyard. Put X +1/+1 counters on target creature", the
-     * graveyard card of Flesh // Blood's Flesh, fused or not). A card that has left its graveyard, or that the spell's
-     * target check found illegal, is not named.
-     *
-     * @param filter which cards; {@code null} for every card
-     * @param scope  whose graveyards
-     * @param group  the target group it is read from, declared elsewhere; {@code null} for the target this effect
-     *               declares
-     */
-    record TargetCard(CardPredicate filter, GraveyardSearchScope scope, Integer group) implements CardSubject {
-
-        public TargetCard {
-            Objects.requireNonNull(scope, "scope");
-            if (group != null && group < 0) {
-                throw new IllegalArgumentException("A target group is not negative: " + group);
-            }
-        }
-
-        public TargetCard(CardPredicate filter, GraveyardSearchScope scope) {
-            this(filter, scope, null);
-        }
-
-        @Override
-        public boolean declaresTarget() {
-            return group == null;
-        }
-
-        @Override
-        public TargetSpec targetSpec() {
-            if (group != null) {
-                return TargetSpec.NONE;
-            }
-            return TargetSpec.benign(filter == null ? TargetPredicates.graveyardCard(scope)
-                    : TargetPredicates.graveyardCards(filter, scope));
-        }
-    }
-
-    /**
      * "Up to three target cards from a single graveyard", "up to four target cards in your graveyard": every card the
      * spell targets in a graveyard of {@code scope}, while it is still there and matches {@code filter}; an illegal
      * target is not named (CR 608.2b). It declares no target: the card declares the targets
@@ -675,10 +637,14 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * @param ofTargetPlayer  whether they come from the graveyard of the player the spell targets
      * @param other           "other target card": whether they differ from the cards the target groups before this one
      *                        chose. Without it a card may be chosen for each of several groups (CR 115.3)
+     * @param eachTimeChosen  whether every effect naming it takes cards of its own, though another names the same ones:
+     *                        the effect of a mode that may be chosen more than once (CR 700.2d)
+     * @param chosenByAnOpponent "of an opponent's choice": an opponent chooses them, not the player who targets with them
      * @param together        what the cards chosen have to be together; {@code null} for nothing
      */
     record TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, DynamicAmount min, DynamicAmount max,
-                                boolean singleGraveyard, boolean ofTargetPlayer, boolean other, Together together)
+                                boolean singleGraveyard, boolean ofTargetPlayer, boolean other,
+                                boolean eachTimeChosen, boolean chosenByAnOpponent, Together together)
             implements CardSubject {
 
         /** "Any number of target cards": as many as there are. */
@@ -729,6 +695,14 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
                 }
             }
 
+            /** "Target creature cards with different names" (CR 201.2b). */
+            record WithDifferentNames() implements Together {
+            }
+
+            /** "Target cards with different mana values". */
+            record WithDifferentManaValues() implements Together {
+            }
+
             /** "With total mana value {@code most} or less". */
             record TotalManaValueAtMost(DynamicAmount most) implements Together {
             }
@@ -746,13 +720,13 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         /** Up to {@code max} target cards in the graveyards of {@code scope}. */
         public static TargetGraveyardCards upTo(CardPredicate filter, GraveyardSearchScope scope, DynamicAmount max) {
-            return new TargetGraveyardCards(filter, scope, NONE, max, false, false, false, null);
+            return new TargetGraveyardCards(filter, scope, NONE, max, false, false, false, false, false, null);
         }
 
         /** Up to {@code max} target cards in the graveyard of the player the spell targets. */
         public static TargetGraveyardCards upToOfTargetPlayer(CardPredicate filter, DynamicAmount max) {
             return new TargetGraveyardCards(filter, GraveyardSearchScope.ALL_GRAVEYARDS, NONE, max, true, true, false,
-                    null);
+                    false, false, null);
         }
 
         /** "X target [filter] cards from target player's graveyard"; {@code null} for any card. */
@@ -762,7 +736,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         /** "From a single graveyard". */
         public TargetGraveyardCards fromASingleGraveyard() {
-            return new TargetGraveyardCards(filter, scope, min, max, true, ofTargetPlayer, other, together);
+            return new TargetGraveyardCards(filter, scope, min, max, true, ofTargetPlayer, other, eachTimeChosen, chosenByAnOpponent, together);
         }
 
         /** "With total power {@code max} or less": the chosen cards' powers add up to no more than that. */
@@ -770,9 +744,20 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
             return choosing(new Together.TotalPowerAtMost(max));
         }
 
+        /** "With total mana value {@code max} or less": the chosen cards' mana values add up to no more than that. */
+        public TargetGraveyardCards withTotalManaValueAtMost(int max) {
+            return withTotalManaValueAtMost(new Fixed(max));
+        }
+
+        /** {@link #withTotalManaValueAtMost(int)}, the most counted as the targets are chosen ("X or less"). */
+        public TargetGraveyardCards withTotalManaValueAtMost(DynamicAmount max) {
+            return choosing(new Together.TotalManaValueAtMost(max));
+        }
+
         /** The cards chosen have to be {@code together}. */
         public TargetGraveyardCards choosing(Together together) {
-            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, other, together);
+            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, other, eachTimeChosen,
+                    chosenByAnOpponent, together);
         }
 
         /** "Two target creature cards": exactly as many as {@code max}, not up to that many (CR 601.2c). */
@@ -782,12 +767,26 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         /** "One or two target cards": at least {@code least} of them (CR 601.2c). */
         public TargetGraveyardCards atLeast(DynamicAmount least) {
-            return new TargetGraveyardCards(filter, scope, least, max, singleGraveyard, ofTargetPlayer, other, together);
+            return new TargetGraveyardCards(filter, scope, least, max, singleGraveyard, ofTargetPlayer, other,
+                    eachTimeChosen, chosenByAnOpponent, together);
         }
 
         /** "Other target card": none that a target group before this one chose. */
         public TargetGraveyardCards otherThanEarlierTargets() {
-            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, true, together);
+            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, true, eachTimeChosen,
+                    chosenByAnOpponent, together);
+        }
+
+        /** Of a mode that may be chosen more than once: each time it is, the effect takes targets of its own (CR 700.2d). */
+        public TargetGraveyardCards eachTimeItsModeIsChosen() {
+            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, other, true,
+                    chosenByAnOpponent, together);
+        }
+
+        /** "Target creature card of an opponent's choice": an opponent the ability's controller chooses chooses it. */
+        public TargetGraveyardCards ofAnOpponentsChoice() {
+            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, other, eachTimeChosen,
+                    true, together);
         }
 
         /** The most that may be chosen where the text fixes it, and no bound where it is counted. */
@@ -867,13 +866,15 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * "The top card of your graveyard", "if the top card of target player's graveyard is a creature card, that card":
      * the last card put into each named player's graveyard, if it matches {@code filter}; "the top two cards of your
      * graveyard" is {@code count} 2, the last {@code count} cards put there (fewer if it holds fewer), each named if it
-     * matches {@code filter}.
+     * matches {@code filter}. "The top creature card of your graveyard" passes over the cards above it that don't match
+     * ({@code topmostMatching}).
      *
      * @param owners whose graveyards
      * @param filter what each card has to be; {@code null} for any card
      * @param count  how many cards from the top are read
+     * @param topmostMatching whether only cards matching {@code filter} count among those
      */
-    record TopOfGraveyard(PlayerSubject owners, CardPredicate filter, int count)
+    record TopOfGraveyard(PlayerSubject owners, CardPredicate filter, int count, boolean topmostMatching)
             implements CardSubject, GraveyardOrderReader {
 
         public TopOfGraveyard {
@@ -884,7 +885,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         }
 
         public TopOfGraveyard(PlayerSubject owners, CardPredicate filter) {
-            this(owners, filter, 1);
+            this(owners, filter, 1, false);
         }
 
         @Override

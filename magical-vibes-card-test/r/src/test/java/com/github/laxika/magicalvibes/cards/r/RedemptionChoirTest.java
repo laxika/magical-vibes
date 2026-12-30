@@ -163,7 +163,7 @@ class RedemptionChoirTest extends BaseCardTest {
         declareAttack();
         chooseReturnedCard(returned);
 
-        assertThat(gd.interaction.pendingAuraCard()).isNotNull();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, host.getId());
 
         harness.assertOnBattlefield(player1, "Pacifism");

@@ -22,7 +22,7 @@ public class AngelicPurge extends Card {
     public AngelicPurge() {
         // As an additional cost to cast this spell, sacrifice a permanent.
         addCastingCost(new SacrificePermanentCost(
-                new PermanentTruePredicate(), "Sacrifice a permanent"));
+                new PermanentTruePredicate(), "a permanent"));
 
         // Exile target artifact, creature, or enchantment.
         target(new PermanentPredicateTargetFilter(

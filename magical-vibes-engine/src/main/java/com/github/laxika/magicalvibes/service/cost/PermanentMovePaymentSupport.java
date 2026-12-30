@@ -100,8 +100,8 @@ public class PermanentMovePaymentSupport {
     /**
      * The permanents the payer could choose for a cost, in battlefield order: their own, or any player's when
      * {@code anyController}; matching {@code filter} ({@code null}: any) as {@link #matches} reads it; not the cost's
-     * source permanent when {@code excludeSource}; never one that can't be chosen, nor one an activation already chose
-     * to sacrifice for another of its costs.
+     * source permanent when {@code excludeSource}; never one that can't be chosen, nor one another cost of the
+     * same payment takes ({@link CostContext#taken}).
      */
     public List<Permanent> candidates(CostContext context, PermanentPredicate filter, boolean excludeSource,
                                       boolean anyController) {
@@ -130,6 +130,7 @@ public class PermanentMovePaymentSupport {
         GameData gameData = context.gameData();
         UUID sourceId = excludedSourceId(context);
         return permanent -> (!excludeSource || sourceId == null || !permanent.getId().equals(sourceId))
+                && !context.taken().contains(permanent.getId())
                 && (filter == null || matches(context, permanent, filter))
                 && !gameQueryService.cantBeChosen(gameData, permanent);
     }

@@ -27,7 +27,7 @@ class GreenWardTest extends BaseCardTest {
         Permanent auraPerm = harness.addToBattlefieldAndReturn(player1, new GreenWard());
         auraPerm.setAttachedTo(bearsPerm.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -38,8 +38,8 @@ class GreenWardTest extends BaseCardTest {
         Permanent auraPerm = harness.addToBattlefieldAndReturn(player1, new GreenWard());
         auraPerm.setAttachedTo(bearsPerm.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -50,11 +50,11 @@ class GreenWardTest extends BaseCardTest {
         Permanent auraPerm = harness.addToBattlefieldAndReturn(player1, new GreenWard());
         auraPerm.setAttachedTo(bearsPerm.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.GREEN)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(auraPerm);
 
-        assertThat(gqs.hasProtectionFrom(gd, bearsPerm, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bearsPerm, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -71,7 +71,7 @@ class GreenWardTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, aura)).containsExactly(CardColor.GREEN);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(aura);
         assertThat(aura.getAttachedTo()).isEqualTo(bears.getId());
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -91,7 +91,7 @@ class GreenWardTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(greenWard.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(whiteWard, bears);
         assertThat(whiteWard.getAttachedTo()).isEqualTo(bears.getId());
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -102,8 +102,8 @@ class GreenWardTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new GreenWard());
         aura.setAttachedTo(enchanted.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, enchanted, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, other, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, enchanted, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, other, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -137,7 +137,7 @@ class GreenWardTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getClass() == GreenWard.class
                         && bears.getId().equals(permanent.getAttachedTo()));
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -150,7 +150,7 @@ class GreenWardTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, bears.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.GREEN)).isTrue();
     }
 
     @Test

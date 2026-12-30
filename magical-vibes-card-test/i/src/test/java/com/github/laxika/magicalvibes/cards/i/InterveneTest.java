@@ -190,7 +190,7 @@ class InterveneTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, wurm.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.GREEN.name());
-        assertThat(gqs.hasProtectionFrom(gd, wurm, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, wurm, CardColor.GREEN)).isTrue();
         resolveAllTriggers();
 
         assertThat(gd.stack).isEmpty();
