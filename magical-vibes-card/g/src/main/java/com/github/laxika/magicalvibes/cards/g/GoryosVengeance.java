@@ -5,12 +5,19 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
 
@@ -20,15 +27,13 @@ import java.util.List;
 public class GoryosVengeance extends Card {
 
     public GoryosVengeance() {
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAllOfPredicate(List.of(
-                        new CardSupertypePredicate(CardSupertype.LEGENDARY),
-                        new CardTypePredicate(CardType.CREATURE))))
-                .targetGraveyard(true)
-                .grantHaste(true)
-                .exileAtEndStep(true)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                new CardSupertypePredicate(CardSupertype.LEGENDARY),
+                new CardTypePredicate(CardType.CREATURE)))));
+        addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.returned(), Duration.PERMANENT));
+        addSpellEffect(RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(
+                Triggers.endStep(ActivePlayer.ANY),
+                new ExileTargetPermanentEffect(Subjects.triggering())));
         addStaticEffect(new SpliceEffect(CardSubtype.ARCANE, "{2}{B}"));
     }
 }

@@ -1,10 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.OpponentsExiledCardsSupport;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
@@ -18,16 +15,10 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
@@ -38,7 +29,6 @@ import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -72,7 +62,6 @@ public class GraveyardChoiceHandlerService {
     private final PermanentRemovalService permanentRemovalService;
     private final TargetTriggers targetTriggers;
     private final PlayerInputService playerInputService;
-    private final LifeSupport lifeSupport;
     private final ExileService exileService;
     private final GraveyardService graveyardService;
     private final GraveyardReturnSupport graveyardReturnSupport;
@@ -81,7 +70,6 @@ public class GraveyardChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     private final SpellGraveyardTargetChoices spellGraveyardTargetChoices;
     private final DredgeSupport dredgeSupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport equipSupport;
     private final com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry
             choiceContinuationRegistry;
     @org.springframework.beans.factory.annotation.Autowired
@@ -151,10 +139,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        boolean gainLifeEqualToManaValue = graveyardChoice.gainLifeEqualToManaValue();
-        UUID attachToSourcePermanentId = graveyardChoice.attachToSourcePermanentId();
-        CardColor grantColor = graveyardChoice.grantColor();
-        CardSubtype grantSubtype = graveyardChoice.grantSubtype();
         int exileRemainingCount = graveyardChoice.exileRemainingCount();
         UUID trackWithSourcePermanentId = graveyardChoice.trackWithSourcePermanentId();
         boolean enterTapped = graveyardChoice.enterTapped();
@@ -245,13 +229,6 @@ public class GraveyardChoiceHandlerService {
 
                     gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " returns " , card, " from graveyard to hand."));
                     log.info("Game {} - {} returns {} from graveyard to hand", gameData.id, player.getUsername(), card.getName());
-
-                    if (gainLifeEqualToManaValue) {
-                        int manaValue = gameData.manaValueOf(card);
-                        if (manaValue > 0) {
-                            lifeSupport.applyGainLife(gameData, playerId, manaValue);
-                        }
-                    }
                 }
                 case BATTLEFIELD -> {
                     if (blockedFromEntering) {
@@ -272,15 +249,6 @@ public class GraveyardChoiceHandlerService {
                     }
                     Permanent perm = new Permanent(card);
                     perm.setEnteredFromGraveyardOwnerId(cardGraveyardOwnerId);
-                    if (grantColor != null) {
-                        gameData.addEffectOnPermanent(card.getName(), perm.getId(), playerId,
-                                new GrantColorEffect(grantColor, Subjects.target()), perm.getId(), Duration.PERMANENT);
-                    }
-                    if (grantSubtype != null) {
-                        gameData.addEffectOnPermanent(card.getName(), perm.getId(), playerId,
-                                new GrantSubtypeEffect(grantSubtype, Subjects.target()), perm.getId(),
-                                Duration.PERMANENT);
-                    }
                     if (enterTapped) {
                         perm.tap();
                     }
@@ -301,28 +269,6 @@ public class GraveyardChoiceHandlerService {
                     log.info("Game {} - {} puts {} from graveyard onto battlefield", gameData.id, player.getUsername(), card.getName());
 
                     battlefieldEntryService.processEntry(gameData, perm);
-
-                    if (attachToSourcePermanentId != null) {
-                        Permanent sourcePerm = gameQueryService.findPermanentById(gameData, attachToSourcePermanentId);
-                        // An Equipment that can't be attached to it leaves nothing to choose (CR 608.2d).
-                        if (sourcePerm != null && equipSupport.canAttachEquipment(gameData, perm, sourcePerm)) {
-                            gameData.interaction.setPendingEquipmentAttach(perm.getId(), sourcePerm.getId());
-                            gameData.pendingMayAbilities.add(new PendingMayAbility(
-                                    sourcePerm.getCard(), playerId, List.of(),
-                                    GameText.builder()
-                                            .ref(FaceDownVisibility.ref(gameData, sourcePerm))
-                                            .text(" — Attach ")
-                                            .ref(FaceDownVisibility.ref(gameData, card))
-                                            .text(" to ")
-                                            .ref(FaceDownVisibility.ref(gameData, sourcePerm))
-                                            .text("?")
-                                            .build()
-                            ));
-                            if (!gameData.interaction.isAwaitingInput()) {
-                                playerInputService.processNextMayAbility(gameData);
-                            }
-                        }
-                    }
 
                     if (!gameData.interaction.isAwaitingInput()) {
                         legendRuleService.checkLegendRule(gameData, battlefieldControllerId);

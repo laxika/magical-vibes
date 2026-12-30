@@ -60,7 +60,7 @@ class MacabreMockeryTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("creature card");
+                .hasMessageContaining("Not enough matching cards in an opponent's graveyard");
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.a.AladdinsRing;
 import com.github.laxika.magicalvibes.cards.a.AnointedProcession;
+import com.github.laxika.magicalvibes.cards.c.CallTheCrash;
 import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.z.Zombify;
 import com.github.laxika.magicalvibes.model.Card;
@@ -283,4 +284,25 @@ class GatherSpecimensTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
     }
 
+    @Test
+    @CardUsed({GatherSpecimens.class, CallTheCrash.class})
+    @DisplayName("Creatures an opponent conjures onto the battlefield enter under your control, their enters abilities yours")
+    void opponentsConjuredCreaturesEnterUnderYourControl() {
+        castGatherSpecimens();
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new CallTheCrash()));
+        for (ManaColor color : List.of(ManaColor.WHITE, ManaColor.BLACK, ManaColor.GREEN, ManaColor.COLORLESS)) {
+            harness.addMana(player2, color, 6);
+        }
+        harness.castSorcery(player2, 0, List.of());
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Siege Rhino")).hasSize(2);
+        harness.assertNotOnBattlefield(player2, "Siege Rhino");
+        harness.assertLife(player1, 26);
+        harness.assertLife(player2, 14);
+    }
 }

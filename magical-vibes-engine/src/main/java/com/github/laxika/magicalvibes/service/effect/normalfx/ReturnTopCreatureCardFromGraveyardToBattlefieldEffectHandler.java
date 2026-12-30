@@ -72,7 +72,7 @@ public class ReturnTopCreatureCardFromGraveyardToBattlefieldEffectHandler implem
             graveyard.remove(index);
             graveyardService.notifyCardsLeftGraveyard(gameData, graveyardOwnerId, card);
             Permanent returned = graveyardReturnSupport.putCardOntoBattlefield(
-                    gameData, controllerId, card, null, null, false, false, null);
+                    gameData, controllerId, card, false, null);
             if (returned != null && returnEffect.assignNoCombatDamageIfReturned()) {
                 assignNoCombatDamage(gameData, entry);
             }

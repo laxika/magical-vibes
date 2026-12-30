@@ -4,9 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -27,12 +26,8 @@ public class PortalToPhyrexia extends Card {
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate())),
                 Subjects.eachOpponent()));
 
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .targetGraveyard(true)
-                .grantSubtype(CardSubtype.PHYREXIAN)
-                .build());
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU), PutCardsOntoBattlefieldEffect.targetFromAGraveyard(
+                new CardTypePredicate(CardType.CREATURE))
+                .enteringWith(new GrantSubtypeEffect(CardSubtype.PHYREXIAN, Subjects.target())));
     }
 }

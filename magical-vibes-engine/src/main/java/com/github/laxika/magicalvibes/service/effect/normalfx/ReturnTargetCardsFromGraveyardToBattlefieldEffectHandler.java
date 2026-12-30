@@ -322,7 +322,7 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler
                     (ignoredGraveyard, card) -> graveyardReturnSupport.moveCardToDestination(
                             gameData, graveyardOwnerId, card,
                             GraveyardChoiceDestination.BOTTOM_OF_OWNERS_LIBRARY,
-                            effect.grantColor(), effect.grantSubtype(), effect.enterTapped()),
+                            effect.enterTapped()),
                     " puts ", " on the bottom of their library from graveyard.");
         }
 

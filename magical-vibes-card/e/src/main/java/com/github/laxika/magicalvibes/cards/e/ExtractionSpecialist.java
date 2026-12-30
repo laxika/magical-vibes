@@ -3,10 +3,10 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.LockTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -19,15 +19,11 @@ import java.util.List;
 public class ExtractionSpecialist extends Card {
 
     public ExtractionSpecialist() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAllOfPredicate(List.of(
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardMaxManaValuePredicate(2))))
-                .targetGraveyard(true)
-                .battlefieldEffectGrants(List.of(new LockTargetPermanentEffect(
-                        true, true, false, Duration.WHILE_SOURCE_ON_BATTLEFIELD)))
-                .battlefieldEffectGrantDuration(Duration.WHILE_SOURCE_ON_BATTLEFIELD)
-                .build());
+                        new CardMaxManaValuePredicate(2)))),
+                new LockTargetPermanentEffect(true, true, false, Duration.WHILE_SOURCE_ON_BATTLEFIELD, null,
+                        Subjects.returned()));
     }
 }

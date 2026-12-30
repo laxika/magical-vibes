@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.w;
 
-import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BalothGorger;
@@ -102,8 +101,8 @@ class WarcryPhoenixTest extends BaseCardTest {
         // CR 508.4: a creature put onto the battlefield attacking is attacking but never "attacked".
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), phoenixPerm.getId())).isFalse();
 
-        // Verify the game log recorded "tapped and attacking"
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("Warcry Phoenix") && log.contains("tapped and attacking"));
+        // The three 4/4s and the 2/2 Phoenix all dealt combat damage.
+        harness.assertLife(player2, 6);
 
         // Phoenix should no longer be in the graveyard
         assertThat(gd.playerGraveyards.get(player1.getId()))

@@ -2136,7 +2136,7 @@ class GameDataDeepCopyTest {
         Card card = new GrizzlyBears();
         Permanent prepared = new Permanent(card);
         GraveyardReturnRiders riders = GraveyardReturnRiders.of(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD).returnAll(true).grantHaste(true).build())
+                .destination(GraveyardChoiceDestination.BATTLEFIELD).returnAll(true).build())
                 .given();
         gd.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(List.of(
                 new BattlefieldEntryCard(playerId, playerId, card, Zone.GRAVEYARD, null)

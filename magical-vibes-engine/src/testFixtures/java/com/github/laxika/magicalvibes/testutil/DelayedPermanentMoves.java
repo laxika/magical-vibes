@@ -127,15 +127,15 @@ public final class DelayedPermanentMoves {
             return null;
         }
         DelayedPermanentActionKind.Op op = switch (effects.getFirst()) {
-            case ExileTargetPermanentEffect exile when aboutAll(exile.subject()) ->
+            case ExileTargetPermanentEffect exile when aboutIt(exile.subject()) ->
                     effects.size() > 1 && effects.get(1) instanceof AllowPlayCardsFromExileEffect permission
                             && permission.warped()
                             ? DelayedPermanentActionKind.Op.EXILE_WARPED : DelayedPermanentActionKind.Op.EXILE;
-            case SacrificeSelfEffect sacrifice when aboutAll(sacrifice.subject()) ->
+            case SacrificeSelfEffect sacrifice when aboutIt(sacrifice.subject()) ->
                     DelayedPermanentActionKind.Op.SACRIFICE;
-            case DestroyTargetPermanentEffect destroy when aboutAll(destroy.subject()) ->
+            case DestroyTargetPermanentEffect destroy when aboutIt(destroy.subject()) ->
                     DelayedPermanentActionKind.Op.DESTROY;
-            case ReturnToHandEffect bounce when aboutAll(bounce.subject()) ->
+            case ReturnToHandEffect bounce when aboutIt(bounce.subject()) ->
                     DelayedPermanentActionKind.Op.RETURN_TO_HAND;
             default -> null;
         };
@@ -150,7 +150,7 @@ public final class DelayedPermanentMoves {
         return null;
     }
 
-    private static boolean aboutAll(PermanentSubject subject) {
-        return subject instanceof PermanentSubject.TriggeringAll;
+    private static boolean aboutIt(PermanentSubject subject) {
+        return subject instanceof PermanentSubject.TriggeringAll || subject instanceof PermanentSubject.Triggering;
     }
 }

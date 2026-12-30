@@ -4,8 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPowerAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -24,15 +23,10 @@ import java.util.List;
 public class AleshaWhoSmilesAtDeath extends Card {
 
     public AleshaWhoSmilesAtDeath() {
-        addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay("{W/B}{W/B}", ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardAllOfPredicate(List.of(
-                                new CardTypePredicate(CardType.CREATURE),
-                                new CardPowerAtMostPredicate(2)
-                        )))
-                        .targetGraveyard(true)
-                        .enterTapped(true)
-                        .enterAttacking(true)
-                        .build()).withPrompt("Pay {W/B}{W/B} to return target creature card with power 2 or less from your graveyard to the battlefield tapped and attacking?"));
+        addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay("{W/B}{W/B}",
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                        new CardTypePredicate(CardType.CREATURE),
+                        new CardPowerAtMostPredicate(2))))
+                        .enteringTappedAndAttacking()).withPrompt("Pay {W/B}{W/B} to return target creature card with power 2 or less from your graveyard to the battlefield tapped and attacking?"));
     }
 }

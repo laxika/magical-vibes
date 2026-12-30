@@ -1,8 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,14 +32,7 @@ class CardGraveyardKeywordTest {
         assertThat(ability.getManaCost()).isEqualTo("{B}");
         assertThat(ability.getDescription()).isEqualTo("Unearth {B}");
         assertThat(ability.getTimingRestriction()).isEqualTo(ActivationTimingRestriction.SORCERY_SPEED);
-        assertThat(ability.getEffects()).containsExactly(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardIsSelfPredicate())
-                .returnAll(true)
-                .grantHaste(true)
-                .exileAtEndStep(true)
-                .exileIfLeavesBattlefield(true)
-                .build());
+        assertThat(ability.getEffects()).containsExactly(PutCardsOntoBattlefieldEffect.unearthed());
         // unearth returns the card itself, it does not make a token copy
         assertThat(ability.isEmbalmOrEternalize()).isFalse();
     }

@@ -4,11 +4,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "M10", collectorNumber = "109")
 @CardRegistration(set = "M11", collectorNumber = "114")
@@ -29,13 +30,9 @@ public class RiseFromTheGrave extends Card {
     public RiseFromTheGrave() {
         // Put target creature card from a graveyard onto the battlefield under your control.
         // That creature is a black Zombie in addition to its other colors and types.
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .targetGraveyard(true)
-                .grantColor(CardColor.BLACK)
-                .grantSubtype(CardSubtype.ZOMBIE)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromAGraveyard(new CardTypePredicate(CardType.CREATURE))
+                .enteringWith(
+                        new GrantColorEffect(CardColor.BLACK, Subjects.target()),
+                        new GrantSubtypeEffect(CardSubtype.ZOMBIE, Subjects.target())));
     }
 }

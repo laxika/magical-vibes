@@ -133,7 +133,7 @@ Owner: `AsEntersInteractionService.beginPermanentChoiceAsEnters`, `AttachmentTri
 Why: Metamorphic Alteration had its own choice record, choice path and copy service.
 
 ### "Return it and it's a [type]" applies as it enters (CR 611.2e)
-A return that says the permanent "is" or "has" a characteristic sets it before the permanent enters (pre-entry `battlefieldEffectGrants`, a keyword without a duration included, `withEntryAnimation`), so enter-tapped replacements and enter triggers see it; "becomes" and "gains" (`grantKeywords`) apply after it is on the battlefield. While a choice about how it enters is open, the rest of the return waits as the entry's next step (`FinishGraveyardReturnEffect`).
+A put that says the permanent "is" or "has" a characteristic sets it before the permanent enters (`PutCardsOntoBattlefieldEffect.enteringWith`, a keyword without a duration included), so its own as-enters choices, enter-tapped replacements and enter triggers see it; "becomes" and "gains" are steps over `Subjects.returned()` once it is on the battlefield (CR 611.2e).
 Owner: `GraveyardReturnSupport`, `ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler`.
 Why: Brilliance Unleashed's returned Sol Ring enters as a creature (False Floor taps it); Tune Up's Vehicle does not.
 

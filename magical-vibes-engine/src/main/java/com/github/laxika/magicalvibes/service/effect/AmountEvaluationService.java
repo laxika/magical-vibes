@@ -2434,6 +2434,13 @@ public class AmountEvaluationService {
                                 .findFirst()
                                 .orElse(null);
                     }
+                    if (card == null && !graveyardOnly) {
+                        card = gameData.playerDecks.values().stream()
+                                .flatMap(List::stream)
+                                .filter(libraryCard -> libraryCard.getId().equals(id))
+                                .findFirst()
+                                .orElse(null);
+                    }
                     return card == null && !graveyardOnly ? cardOnBattlefield(gameData, id) : card;
                 })
                 .filter(java.util.Objects::nonNull)

@@ -63,11 +63,6 @@ public class LosesAllAbilitiesEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        if (!(subject instanceof PermanentSubject.Source) && !(subject instanceof PermanentSubject.Target)
-                && !(subject instanceof PermanentSubject.TargetAbilitySource)) {
-            return;
-        }
-
         for (Permanent target : subjectResolutionService.permanents(gameData, entry, effect, subject)) {
             if (!applyEffect(gameData, entry, e, target)) {
                 continue;

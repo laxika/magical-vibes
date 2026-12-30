@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Fog;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -34,7 +35,8 @@ class RiseFromTheGraveTest extends BaseCardTest {
         StackEntry entry = gd.stack.getFirst();
         assertThat(entry.getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
         assertThat(entry.getCard()).isInstanceOf(RiseFromTheGrave.class);
-        assertThat(entry.getTargetId()).isEqualTo(gd.playerGraveyards.get(player1.getId()).getFirst().getId());
+        assertThat(entry.getTargetCardIds())
+                .containsExactly(gd.playerGraveyards.get(player1.getId()).getFirst().getId());
     }
 
     @Test
@@ -169,14 +171,15 @@ class RiseFromTheGraveTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot cast without choosing a creature card target")
-    void cannotCastWithoutTarget() {
+    @DisplayName("Casting it without naming a target asks for the creature card before it is on the stack")
+    void castingWithoutATargetAsksForOne() {
         harness.setGraveyard(player1, List.of(new RuneclawBear()));
         harness.setHand(player1, List.of(new RiseFromTheGrave()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castSorcery(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(gd.stack).isEmpty();
     }
 

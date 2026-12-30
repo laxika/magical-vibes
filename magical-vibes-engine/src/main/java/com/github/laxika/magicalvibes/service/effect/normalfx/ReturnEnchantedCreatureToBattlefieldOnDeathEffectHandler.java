@@ -95,12 +95,12 @@ public class ReturnEnchantedCreatureToBattlefieldOnDeathEffectHandler implements
 
         if (controllerId == null || controllerId.equals(ownerId)) {
             graveyardReturnSupport.putCardOntoBattlefield(gameData, ownerId, creatureCard,
-                    null, null, e.enterTapped(), false, e.enterWithCounter());
+                    e.enterTapped(), e.enterWithCounter());
             return true;
         }
 
         Permanent permanent = graveyardReturnSupport.putCardOntoBattlefield(gameData, controllerId, creatureCard,
-                null, null, e.enterTapped(), false, e.enterWithCounter());
+                e.enterTapped(), e.enterWithCounter());
         if (permanent == null) {
             return false;
         }

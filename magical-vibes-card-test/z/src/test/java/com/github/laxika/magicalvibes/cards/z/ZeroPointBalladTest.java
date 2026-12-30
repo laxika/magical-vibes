@@ -46,13 +46,13 @@ class ZeroPointBalladTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 6);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.LibraryRevealChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).extracting(Card::getId)
+        assertThat(choice.allCards()).extracting(Card::getId)
                 .containsExactly(bears.getCard().getId(), giant.getCard().getId());
 
-        harness.handleGraveyardCardChosen(player1, choice.cardPool().indexOf(giant.getCard()));
+        harness.handleMultipleCardsChosen(player1, List.of(giant.getCard().getId()));
 
         harness.assertOnBattlefield(player1, "Hill Giant");
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -72,23 +72,24 @@ class ZeroPointBalladTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Hill Giant");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getLife(player1.getId())).isEqualTo(15);
     }
 
     @Test
     void cannotDeclineReturningAnEligibleCreature() {
-        harness.addToBattlefield(player2, new HillGiant());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        var giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         harness.setHand(player1, List.of(new ZeroPointBallad()));
         harness.addMana(player1, ManaColor.BLACK, 7);
 
         harness.castAndResolveSorcery(player1, 0, 6);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class)).isNotNull();
 
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(giant.getCard().getId()));
 
         harness.assertOnBattlefield(player1, "Hill Giant");
         harness.assertNotInGraveyard(player2, "Hill Giant");
@@ -109,7 +110,7 @@ class ZeroPointBalladTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Hill Giant");
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test
@@ -126,7 +127,7 @@ class ZeroPointBalladTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Hill Giant");
         harness.assertLife(player1, 14);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test
@@ -136,7 +137,6 @@ class ZeroPointBalladTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 8);
 
         harness.castAndResolveSorcery(player1, 0, 7);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
@@ -162,20 +162,13 @@ class ZeroPointBalladTest extends BaseCardTest {
     void regeneratedCreatureSurvivesAndIsNotEligibleToReturn() {
         var bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         WaitingEffects.addRegenerationShields(gd, bears.getId(), 1);
-        var giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.addToBattlefield(player2, new HillGiant());
         harness.setHand(player1, List.of(new ZeroPointBallad()));
         harness.addMana(player1, ManaColor.BLACK, 7);
 
         harness.castAndResolveSorcery(player1, 0, 6);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).extracting(Card::getId).containsExactly(giant.getCard().getId());
-
-        harness.handleGraveyardCardChosen(player1, 0);
-
         harness.assertOnBattlefield(player1, "Hill Giant");
         harness.assertLife(player1, 14);
     }
@@ -187,7 +180,7 @@ class ZeroPointBalladTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Saproling");
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        var giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.addToBattlefield(player2, new HillGiant());
         harness.setHand(player1, List.of(new ZeroPointBallad()));
         harness.addMana(player1, ManaColor.BLACK, 7);
 
@@ -195,13 +188,6 @@ class ZeroPointBalladTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Verdant Force");
         harness.assertNotOnBattlefield(player1, "Saproling");
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).extracting(Card::getId).containsExactly(giant.getCard().getId());
-
-        harness.handleGraveyardCardChosen(player1, 0);
-
         harness.assertOnBattlefield(player1, "Hill Giant");
         harness.assertLife(player1, 14);
     }

@@ -6,12 +6,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TotemArmorEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -63,17 +62,8 @@ public class EstridTheMasked extends Card {
                 -7,
                 List.of(
                         new MillEffect(7, Subjects.you()),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(nonAuraEnchantment)
-                                .returnAll(true)
-                                .build(),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(auraEnchantment)
-                                .attachmentTarget(new PermanentTruePredicate())
-                                .returnAll(true)
-                                .build()),
+                        PutCardsOntoBattlefieldEffect.allFromYourGraveyard(nonAuraEnchantment),
+                        PutCardsOntoBattlefieldEffect.allFromYourGraveyard(auraEnchantment)),
                 "−7: Mill seven cards. Return all non-Aura enchantment cards from your graveyard to the battlefield, "
                         + "then do the same for Aura cards."
         ));

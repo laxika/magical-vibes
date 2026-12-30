@@ -1,36 +1,31 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import java.util.List;
-import java.util.Set;
 import lombok.Builder;
 
 /**
  * Unified effect for returning one or more cards from a graveyard to the controller's hand or
  * battlefield. Handles all graveyard-return patterns: choose one, return all, pre-targeted,
- * cross-graveyard search, aura attachment, equipment attachment to source, and life gain.
+ * cross-graveyard search. What happens to the returned card besides ("it gains haste", "exile it at the beginning of
+ * the next end step", "attached to", "you gain life equal to") is said with {@link PutCardsOntoBattlefieldEffect} or
+ * {@link PutCardsIntoHandEffect} and the steps after them, not here.
  *
  * <p>Resolution is handled by {@code ReturnCardFromGraveyardEffectHandler}, which selects one of
  * three paths:</p>
  * <ol>
  *   <li><b>Pre-targeted</b> — the card was targeted during casting or ability activation
- *       ({@link #targetGraveyard} is {@code true} and the stack entry has a graveyard target).
- *       Supports optional aura attachment via {@link #attachmentTarget}.</li>
+ *       ({@link #targetGraveyard} is {@code true} and the stack entry has a graveyard target).</li>
  *   <li><b>Return all</b> — returns every matching card without player choice
  *       ({@link #returnAll} is {@code true}).</li>
  *   <li><b>Search and choose</b> — prompts the controller to pick a card at resolution time.
- *       Searches either the controller's graveyard or all graveyards based on {@link #source}.
- *       Supports optional attachment of an Equipment via {@link #attachTo}.</li>
+ *       Searches either the controller's graveyard or all graveyards based on {@link #source}.</li>
  *   <li><b>Return at random</b> — returns a random matching card from the controller's graveyard
  *       without player choice ({@link #returnAtRandom} is {@code true}).</li>
  * </ol>
@@ -55,38 +50,6 @@ import lombok.Builder;
  * @param mandatory            {@code true} when a resolution-time graveyard choice cannot be declined
  * @param returnAll            {@code true} to return all matching cards without player choice;
  *                             {@code false} to let the controller pick one
- * @param attachmentTarget     when non-null, the returned card (typically an Aura) is attached to a
- *                             permanent matching this predicate after entering the battlefield; for a
- *                             single return, the controller chooses the permanent (e.g. Nomad Mythmaker),
- *                             while a mass return attaches each matching card when possible and leaves
- *                             cards with no legal attachment in the graveyard
- * @param gainLifeEqualToManaValue {@code true} if the controller gains life equal to the returned
- *                             card's mana value after it is returned (e.g. Razor Hippogriff)
- * @param attachTo             the permanent the returned card is attached to ("attached to this creature":
- *                             {@code source()}; "attached to that token": {@code triggering()}), or {@code null}. On the
- *                             search-and-choose path the controller gets a second "you may" prompt and the
- *                             equipment enters the battlefield first. On the pre-targeted Equipment path the
- *                             Equipment attaches without a prompt.
- *                             On the pre-targeted Aura battlefield path attachment is mandatory and prompt-free —
- *                             the Aura enters already attached to it, and the ability fizzles when
- *                             it is gone or the Aura can't legally enchant it (Hakim, Loreweaver)
- * @param grantHaste           {@code true} to grant haste to the permanent when it enters the battlefield
- *                             (e.g. Postmortem Lunge)
- *                             ({@link #hasteUntilEndOfTurn} limits it to this turn)
- * @param grantKeywords        keywords granted indefinitely to the returned permanent (e.g. Kheru
- *                             Lich Lord)
- * @param exileAtEndStep       {@code true} to schedule the permanent for exile at the beginning of the
- *                             next end step (Unearth, Postmortem Lunge, Shallow Grave). Unearth's extra
- *                             "exile it instead if it would leave the battlefield" clause is the separate
- *                             {@link #exileIfLeavesBattlefield} flag — Shallow Grave has no such clause
- * @param exileAtYourNextEndStep {@code true} to schedule the permanent for exile at the beginning of
- *                             its controller's next end step (e.g. Coalstoke Gearhulk)
- * @param sacrificeAtEndStep   {@code true} to schedule the permanent for sacrifice at the beginning of the
- *                             next end step (Apprentice Necromancer)
- * @param grantColor           when non-null, permanently grants this color to the returned creature
- *                             "in addition to its other colors" (e.g. Rise from the Grave)
- * @param grantSubtype         when non-null, permanently grants this subtype to the returned creature
- *                             "in addition to its other types" (e.g. Rise from the Grave)
  * @param enterTapped          {@code true} if the returned permanent enters the battlefield tapped
  *                             (e.g. Reassembling Skeleton)
  * @param underOwnersControl   {@code true} to put each returned card onto the battlefield under
@@ -97,18 +60,6 @@ import lombok.Builder;
  * @param randomCount          when {@link #returnAtRandom} is {@code true}, the number of random
  *                             cards to return (defaults to {@code 1}); capped at the number of
  *                             matching cards available (e.g. Make a Wish returns 2 at random)
- * @param enterAttacking       {@code true} if the returned permanent enters the battlefield attacking
- *                             (e.g. Warcry Phoenix); typically combined with {@link #enterTapped}
- * @param exileIfLeavesBattlefield {@code true} to set the permanent's exile-if-leaves-battlefield
- *                             replacement (e.g. Dreams of the Dead — "If the creature would leave the
- *                             battlefield, exile it instead of putting it anywhere else"; also Unearth's
- *                             CR 702.84a rider, where it pairs with {@link #exileAtEndStep}). The replacement
- *                             comes from this effect, not from an ability of the permanent, so it survives the
- *                             permanent losing its abilities. When the permanent instead <em>gains</em> the
- *                             ability ("It gains 'If this creature would leave the battlefield, exile it
- *                             instead …'", Geth, Thane of Contracts), grant
- *                             {@code ExileIfLeavesBattlefieldEffect.grantedToReturned()} through
- *                             {@link #battlefieldEffectGrants}
  * @param plusOneCounterCount  number of +1/+1 counters the returned permanent enters with ("returns ... with an
  *                             additional +1/+1 counter on it", "with X additional +1/+1 counters on it"), counted before
  *                             it enters, part of its one entry event (CR 122.6); {@code null} for none
@@ -120,19 +71,8 @@ import lombok.Builder;
  *                             Recovery)
  * @param enterWithCounterCount number of {@link #enterWithCounter} counters to place; ignored when
  *                             {@code enterWithCounter} is null (defaults to {@code 0})
- * @param battlefieldEffectGrants static effects continuously granted to each returned battlefield permanent: what it
- *                             "is" or "has" (color, types, base power and toughness, a keyword without a duration) as
- *                             it enters (CR 611.2e), the others once it is on the battlefield. A keyword it "gains"
- *                             indefinitely is {@link #grantKeywords}
- * @param eventCardIdsOnly       when {@code true}, restricts a resolution-time graveyard choice to cards whose
- *                               ids were recorded by a preceding event on the current stack entry
- * @param battlefieldEffectGrantDuration duration of the floating effects in
- *                                      {@link #battlefieldEffectGrants}; defaults to {@link Duration#PERMANENT}
  * @param targetGroup          positional graveyard-card target group resolved by this effect, or
  *                             {@code -1} when the effect uses the ordinary target path
- * @param hasteUntilEndOfTurn  {@code true} when {@link #grantHaste} lasts only until end of turn ("It gains
- *                             haste until end of turn", Shallow Grave) rather than indefinitely ("It gains
- *                             haste", Postmortem Lunge)
  * @param cards                with {@link #returnAll}, the cards to return instead of every matching card of the
  *                             searched graveyards: "return each card put into a graveyard this way" is
  *                             {@code Subjects.cardsThisWay(StepKind.DESTROY)} after the destroy step (each of those
@@ -148,30 +88,14 @@ public record ReturnCardFromGraveyardEffect(
         boolean mandatory,
         boolean upTo,
         boolean returnAll,
-        PermanentPredicate attachmentTarget,
-        boolean gainLifeEqualToManaValue,
-        PermanentSubject attachTo,
-        boolean grantHaste,
-        Set<Keyword> grantKeywords,
-        boolean exileAtEndStep,
-        boolean exileAtYourNextEndStep,
-        boolean sacrificeAtEndStep,
-        CardColor grantColor,
-        CardSubtype grantSubtype,
         boolean enterTapped,
         boolean underOwnersControl,
         boolean returnAtRandom,
         int randomCount,
-        boolean enterAttacking,
-        boolean exileIfLeavesBattlefield,
         DynamicAmount plusOneCounterCount,
         CounterType enterWithCounter,
         int enterWithCounterCount,
-        List<CardEffect> battlefieldEffectGrants,
-        boolean eventCardIdsOnly,
-        Duration battlefieldEffectGrantDuration,
         int targetGroup,
-        boolean hasteUntilEndOfTurn,
         CardSubject cards) implements TargetCardGroupEffect {
 
     public ReturnCardFromGraveyardEffect {
@@ -188,9 +112,6 @@ public record ReturnCardFromGraveyardEffect(
 
         private GraveyardSearchScope source = GraveyardSearchScope.CONTROLLERS_GRAVEYARD;
         private int randomCount = 1;
-        private Set<Keyword> grantKeywords = Set.of();
-        private List<CardEffect> battlefieldEffectGrants = List.of();
-        private Duration battlefieldEffectGrantDuration = Duration.PERMANENT;
         private int targetGroup = -1;
 
         /** The returned permanent enters with this fixed number of +1/+1 counters. */

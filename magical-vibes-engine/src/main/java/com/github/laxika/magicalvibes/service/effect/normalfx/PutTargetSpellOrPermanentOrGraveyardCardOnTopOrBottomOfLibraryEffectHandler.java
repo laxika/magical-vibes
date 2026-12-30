@@ -118,7 +118,7 @@ public class PutTargetSpellOrPermanentOrGraveyardCardOnTopOrBottomOfLibraryEffec
                 ? GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY
                 : GraveyardChoiceDestination.BOTTOM_OF_OWNERS_LIBRARY;
         graveyardReturnSupport.moveCardToDestination(gameData, ownerId, targetCard, graveyardDestination,
-                null, null, false);
+                false);
     }
 
     private void putSpellOrPermanentOnBottom(GameData gameData, UUID targetId) {

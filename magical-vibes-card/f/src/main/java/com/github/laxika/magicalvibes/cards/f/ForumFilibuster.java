@@ -4,11 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenThenEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsAuraPredicate;
@@ -29,14 +29,12 @@ public class ForumFilibuster extends Card {
                         1, "Inkling", 2, 1, CardColor.WHITE,
                         Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.INKLING),
                         Set.of(Keyword.FLYING), Set.of()),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardAnyOfPredicate(List.of(
+                new PutCardsOntoBattlefieldEffect(Subjects.upToOneTargetCard(
+                        new CardAnyOfPredicate(List.of(
                                 new CardIsAuraPredicate(),
-                                new CardSubtypePredicate(CardSubtype.EQUIPMENT))))
-                        .targetGraveyard(true)
-                        .upTo(true)
-                        .attachTo(Subjects.triggering())
-                        .build()));
+                                new CardSubtypePredicate(CardSubtype.EQUIPMENT))),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                        .underControlOf(Subjects.you())
+                        .attachedTo(Subjects.triggering())));
     }
 }

@@ -4,13 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.CardDiscardedThisTurn;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -27,19 +27,20 @@ import java.util.List;
 public class CarnageCrimsonChaos extends Card {
 
     public CarnageCrimsonChaos() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAllOfPredicate(List.of(
+        addTrigger(Triggers.enters(ObjectRelation.THIS),
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardMaxManaValuePredicate(3))))
-                .targetGraveyard(true)
-                .battlefieldEffectGrants(List.of(
-                        new GrantEffectEffect(new MustAttackEffect(), Subjects.target()),
-                        new GrantEffectEffect(
-                                new GrantTriggeredAbilityEffect(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                                        new SacrificeSelfEffect()), Subjects.target()),
-                                Subjects.target())))
-                .build());
+                        new CardMaxManaValuePredicate(3)))),
+                new GrantEffectToTargetEffect(
+                        StaticAbility.of(new MustAttackEffect()),
+                        Duration.PERMANENT,
+                        false,
+                        Subjects.returned()),
+                new GrantEffectToTargetEffect(
+                        new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), new SacrificeSelfEffect()),
+                        Duration.PERMANENT,
+                        false,
+                        Subjects.returned()));
         addCastingOption(new GraveyardCast(null, "{B}{R}", List.of(), new CardDiscardedThisTurn()));
     }
 }

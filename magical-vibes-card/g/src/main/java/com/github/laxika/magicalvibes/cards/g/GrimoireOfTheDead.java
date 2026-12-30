@@ -7,14 +7,15 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -42,15 +43,13 @@ public class GrimoireOfTheDead extends Card {
                 List.of(
                         new RemoveCounterFromSourceCost(3, CounterType.STUDY),
                         new SacrificeSelfCost(),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardTypePredicate(CardType.CREATURE))
-                                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                                .returnAll(true)
-                                .grantColor(CardColor.BLACK)
-                                .grantSubtype(CardSubtype.ZOMBIE)
-                                .build()
-                ),
+                        new PutCardsOntoBattlefieldEffect(Subjects.cardsInGraveyards(
+                                Subjects.eachPlayer(),
+                                new CardTypePredicate(CardType.CREATURE)))
+                                .underControlOf(Subjects.you())
+                                .enteringWith(
+                                        new GrantColorEffect(CardColor.BLACK, Subjects.target()),
+                                        new GrantSubtypeEffect(CardSubtype.ZOMBIE, Subjects.target()))),
                 "{T}, Remove three study counters from Grimoire of the Dead and sacrifice it: Put all creature cards from all graveyards onto the battlefield under your control. They're black Zombies in addition to their other colors and types."
         ));
     }

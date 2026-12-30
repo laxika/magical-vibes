@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.r.RecklessFireweaver;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
@@ -60,10 +59,8 @@ class PathOfTheSchemerTest extends BaseCardTest {
         assertThat(gameData.playerGraveyards.get(player2.getId()))
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(
-                        creature.getId(), opponentMilledCard.getId(), opponentSecondMilledCard.getId());
-        assertThat(gameData.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+                        opponentMilledCard.getId(), opponentSecondMilledCard.getId());
 
-        harness.handleGraveyardCardChosen(player1, 0);
         var reanimated = findPermanent(player1, "Grizzly Bears");
         assertThat(gqs.isArtifact(gd, reanimated)).isTrue();
 
@@ -81,7 +78,6 @@ class PathOfTheSchemerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
 
         cast();
-        harness.handleGraveyardCardChosen(player1, 0);
         harness.handleListChoice(player1, PathOfTheSchemer.PLANESWALK);
         harness.handleListChoice(player2, PathOfTheSchemer.CHAOS);
         harness.passBothPriorities();
@@ -92,15 +88,16 @@ class PathOfTheSchemerTest extends BaseCardTest {
 
     @Test
     void cannotDeclineReanimationWhenACreatureIsAvailable() {
+        Card creature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
-        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        harness.setGraveyard(player1, List.of(creature, new GrizzlyBears()));
 
         cast();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.handleListChoice(player1, PathOfTheSchemer.CHAOS);
         harness.handleListChoice(player2, PathOfTheSchemer.CHAOS);
         harness.passBothPriorities();
@@ -116,7 +113,6 @@ class PathOfTheSchemerTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(creature, new Forest(), new Forest()));
 
         cast();
-        harness.handleGraveyardCardChosen(player1, 0);
         var returned = findPermanent(player1, "Grizzly Bears");
         assertThat(returned.getCard().getId()).isEqualTo(creature.getId());
         assertThat(gqs.isArtifact(gd, returned)).isTrue();
@@ -159,7 +155,6 @@ class PathOfTheSchemerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
         cast();
-        harness.handleGraveyardCardChosen(player1, 0);
         harness.handleListChoice(player1, PathOfTheSchemer.CHAOS);
         harness.handleListChoice(player2, PathOfTheSchemer.CHAOS);
         harness.passBothPriorities();

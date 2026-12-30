@@ -1026,8 +1026,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      */
     record GraveyardChoice(UUID playerId, java.util.List<Integer> validIndices,
                            GraveyardChoiceDestination destination, java.util.List<Card> cardPool,
-                           boolean gainLifeEqualToManaValue, UUID attachToSourcePermanentId,
-                           CardColor grantColor, CardSubtype grantSubtype, int exileRemainingCount,
+                           int exileRemainingCount,
                            UUID trackWithSourcePermanentId, Card mayAbilitySourceCard,
                            UUID mayAbilityControllerId, java.util.List<CardEffect> mayAbilityEffects,
                            UUID mayAbilitySourcePermanentId,
@@ -1064,10 +1063,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             private final GraveyardChoiceDestination destination;
             private final String prompt;
             private java.util.List<Card> cardPool;
-            private boolean gainLifeEqualToManaValue;
-            private UUID attachToSourcePermanentId;
-            private CardColor grantColor;
-            private CardSubtype grantSubtype;
             private int exileRemainingCount;
             private UUID trackWithSourcePermanentId;
             private Card mayAbilitySourceCard;
@@ -1113,26 +1108,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return this;
             }
 
-            public Builder gainLifeEqualToManaValue(boolean value) {
-                this.gainLifeEqualToManaValue = value;
-                return this;
-            }
-
-            public Builder attachToSourcePermanentId(UUID permanentId) {
-                this.attachToSourcePermanentId = permanentId;
-                return this;
-            }
-
-            public Builder grantColor(CardColor grantColor) {
-                this.grantColor = grantColor;
-                return this;
-            }
-
-            public Builder grantSubtype(CardSubtype grantSubtype) {
-                this.grantSubtype = grantSubtype;
-                return this;
-            }
-
             public Builder exileRemainingCount(int count) {
                 this.exileRemainingCount = count;
                 return this;
@@ -1175,7 +1150,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
             public GraveyardChoice build() {
                 return new GraveyardChoice(playerId, validIndices, destination, cardPool,
-                        gainLifeEqualToManaValue, attachToSourcePermanentId, grantColor, grantSubtype,
                         exileRemainingCount, trackWithSourcePermanentId, mayAbilitySourceCard, mayAbilityControllerId,
                         mayAbilityEffects, mayAbilitySourcePermanentId,
                         enterTapped, enterWithCounter, enterWithCounterCount,

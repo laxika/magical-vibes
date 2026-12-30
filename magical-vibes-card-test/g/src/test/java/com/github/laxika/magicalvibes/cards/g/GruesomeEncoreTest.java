@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,8 +44,7 @@ class GruesomeEncoreTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         StackEntry entry = gd.stack.getFirst();
         assertThat(entry.getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
-        assertThat(entry.getTargetId()).isEqualTo(target.getId());
-        assertThat(entry.getTargetZone()).isEqualTo(Zone.GRAVEYARD);
+        assertThat(entry.getTargetCardIds()).containsExactly(target.getId());
     }
 
     @Test
@@ -214,7 +212,7 @@ class GruesomeEncoreTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, enchantment.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("creature card");
+                .hasMessageContaining("Not enough matching cards in an opponent's graveyard");
     }
 
     @Test

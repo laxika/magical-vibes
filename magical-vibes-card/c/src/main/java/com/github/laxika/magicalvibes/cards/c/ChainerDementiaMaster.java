@@ -6,12 +6,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -37,14 +36,10 @@ public class ChainerDementiaMaster extends Card {
         // other creature types.
         addActivatedAbility(new ActivatedAbility(false, "{B}{B}{B}", List.of(
                 new PayLifeCost(3),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                        .targetGraveyard(true)
-                        .battlefieldEffectGrants(List.of(new GrantColorEffect(CardColor.BLACK, Subjects.target(), true)))
-                        .grantSubtype(CardSubtype.NIGHTMARE)
-                        .build()),
+                PutCardsOntoBattlefieldEffect.targetFromAGraveyard(new CardTypePredicate(CardType.CREATURE))
+                        .enteringWith(
+                                new GrantColorEffect(CardColor.BLACK, Subjects.target(), true),
+                                new GrantSubtypeEffect(CardSubtype.NIGHTMARE, Subjects.target()))),
                 "{B}{B}{B}, Pay 3 life: Put target creature card from a graveyard onto the battlefield under your control. "
                         + "That creature is black and is a Nightmare in addition to its other creature types."));
 
