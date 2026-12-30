@@ -11516,8 +11516,9 @@ public class GameQueryService {
 
     /**
      * Whether a permanent is modified: it has a counter, is equipped, or is enchanted by an Aura controlled by its
-     * controller, {@code controllerFallbackId} for a removed permanent. Last-known permanents in a simultaneous death
-     * batch are included, so death conditions can inspect the state immediately before the batch moved.
+     * controller, {@code controllerFallbackId} for a removed permanent. One leaving in the event being performed is
+     * judged with what leaves together with it, so death conditions can inspect the state immediately before the event;
+     * one that stays is no longer modified by an attachment that left.
      */
     public boolean isModified(GameData gameData, Permanent permanent, UUID controllerFallbackId) {
         if (permanent == null) {
@@ -11551,22 +11552,32 @@ public class GameQueryService {
     }
 
     /**
-     * Whether a permanent that has {@code subtype} after continuous effects, or had it as it last existed when it left
-     * in the current simultaneous death batch, is attached to {@code host}.
+     * Whether a permanent that has {@code subtype} after continuous effects is attached to {@code host}, or one that
+     * had it as it last existed left together with {@code host}. The departed one's subtypes come from its snapshot:
+     * it is on no layered board, so asking for its effective ones while the layers are applied would start another
+     * pass that asks this again, without end.
      */
     private boolean hasAttachedPermanent(GameData gameData, Permanent host, CardSubtype subtype) {
-        Predicate<Permanent> matches = attached -> attached.isAttached()
+        return gameData.anyPermanentMatches(attached -> attached.isAttached()
                 && host.getId().equals(attached.getAttachedTo())
-                && hasEffectiveSubtype(gameData, attached, subtype);
-        return gameData.anyPermanentMatches(matches)
-                || gameData.leavingTogether.values().stream().map(DepartureSnapshot::permanent).anyMatch(matches);
+                && hasEffectiveSubtype(gameData, attached, subtype))
+                || leftAttachedTo(gameData, host).anyMatch(attached -> permanentHasSubtype(attached, subtype));
+    }
+
+    /** What was attached to {@code host} and leaves together with it, as it last existed; nothing if the host stays. */
+    private static Stream<Permanent> leftAttachedTo(GameData gameData, Permanent host) {
+        if (!gameData.leavingTogether.containsKey(host.getId())) {
+            return Stream.empty();
+        }
+        return gameData.leavingTogether.values().stream()
+                .map(DepartureSnapshot::permanent)
+                .filter(attached -> attached.isAttached() && host.getId().equals(attached.getAttachedTo()));
     }
 
     private boolean hasAttachedAuraControlledBy(GameData gameData, Permanent host, UUID controllerId) {
         return gameData.anyPermanentMatches(permanent ->
                 attachedAuraControlledBy(permanent, host, controllerId, gameData))
-                || gameData.leavingTogether.values().stream()
-                .map(DepartureSnapshot::permanent)
+                || leftAttachedTo(gameData, host)
                 .anyMatch(permanent -> attachedAuraControlledBy(permanent, host, controllerId, gameData));
     }
 

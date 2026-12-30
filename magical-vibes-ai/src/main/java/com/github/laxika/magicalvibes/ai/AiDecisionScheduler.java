@@ -132,7 +132,9 @@ public class AiDecisionScheduler {
             engine.handleEvent(kind);
             handledDecisions.incrementAndGet();
             lastHandledDecisionKind = kind;
-        } catch (Exception e) {
+        } catch (Throwable e) {
+            // An Error too (a StackOverflowError, say): the executor would swallow it unlogged, and a game-state task
+            // it ended would stay marked as scheduled, so the AI would never act again.
             log.error("AI decision error for decision kind {}", kind, e);
         } finally {
             activeDecisionKind = null;

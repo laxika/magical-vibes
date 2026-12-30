@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.a.AkromasVengeance;
+import com.github.laxika.magicalvibes.cards.b.BlazingTorch;
 import com.github.laxika.magicalvibes.cards.d.DivineFavor;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.w.WebShooters;
@@ -19,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SkywardSpider.class, GiantGrowth.class, Shock.class, DivineFavor.class,
-        WebShooters.class, WebUp.class})
+        WebShooters.class, WebUp.class, BlazingTorch.class, AkromasVengeance.class})
 class SkywardSpiderTest extends BaseCardTest {
 
     @Test
@@ -170,5 +172,36 @@ class SkywardSpiderTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
+    }
+
+    @Test
+    @DisplayName("Can sacrifice the Equipment that makes it modified to pay for the ability that Equipment grants")
+    void sacrificesTheEquipmentThatModifiesIt() {
+        Permanent spider = addCreatureReady(player1, new SkywardSpider());
+        Permanent torch = harness.addToBattlefieldAndReturn(player1, new BlazingTorch());
+        torch.setAttachedTo(spider.getId());
+        harness.setLife(player2, 20);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+        harness.assertInGraveyard(player1, "Blazing Torch");
+        assertThat(gqs.hasKeyword(gd, spider, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Is destroyed together with the Equipment that makes it modified")
+    void destroyedTogetherWithItsEquipment() {
+        Permanent spider = addCreatureReady(player1, new SkywardSpider());
+        Permanent torch = harness.addToBattlefieldAndReturn(player1, new BlazingTorch());
+        torch.setAttachedTo(spider.getId());
+        harness.setHand(player1, List.of(new AkromasVengeance()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        harness.assertInGraveyard(player1, "Skyward Spider");
+        harness.assertInGraveyard(player1, "Blazing Torch");
     }
 }

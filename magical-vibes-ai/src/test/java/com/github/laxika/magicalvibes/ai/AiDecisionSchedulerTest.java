@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -76,6 +77,29 @@ class AiDecisionSchedulerTest {
                 .contains("received=101")
                 .contains("handled=2")
                 .contains("coalescedGameStates=100");
+        scheduler.close();
+    }
+
+    @Test
+    @DisplayName("Keeps deciding after a decision fails with an Error")
+    void keepsDecidingAfterAnError() throws Exception {
+        AiDecisionEngine engine = mock(AiDecisionEngine.class);
+        AtomicInteger calls = new AtomicInteger();
+        doAnswer(invocation -> {
+            if (calls.incrementAndGet() == 1) {
+                throw new StackOverflowError();
+            }
+            return null;
+        }).when(engine).handleEvent(AiDecisionKind.GAME_STATE);
+
+        AiDecisionScheduler scheduler = new AiDecisionScheduler("test", engine, 0);
+        scheduler.scheduleDecision(AiDecisionKind.GAME_STATE);
+        verify(engine, timeout(1_000)).handleEvent(AiDecisionKind.GAME_STATE);
+        Thread.sleep(50);
+        assertThat(scheduler.hasPendingWork()).isFalse();
+
+        scheduler.scheduleDecision(AiDecisionKind.GAME_STATE);
+        verify(engine, timeout(1_000).times(2)).handleEvent(AiDecisionKind.GAME_STATE);
         scheduler.close();
     }
 
