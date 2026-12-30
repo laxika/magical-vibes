@@ -2052,7 +2052,7 @@ public class LayerSystemService {
         }
         Map<EffectInstance, Trial> baseTrials = new IdentityHashMap<>();
         for (EffectInstance instance : instances) {
-            baseTrials.put(instance, trial(gameData, pass, instance, null, slots, slotsById, board, applier));
+            baseTrials.put(instance, trial(gameData, pass, List.of(instance), List.of(), slots, slotsById, board, applier));
         }
         Map<EffectInstance, Set<EffectInstance>> dependsOn = dependencyRelation(gameData, pass, instances,
                 baseTrials, slots, slotsById, board, applier);
@@ -2152,7 +2152,7 @@ public class LayerSystemService {
                         && !bTrial.footprint().mayChangeWhatIsReadBy(aTrial.footprint());
                 if (pruned && !(DEPENDENCY_PRUNING_VERIFIED && verified.contains(i, j))) continue;
                 Map<UUID, List<String>> withB =
-                        trial(gameData, pass, a, b, slots, slotsById, board, applier).fingerprint();
+                        trial(gameData, pass, List.of(a), List.of(b), slots, slotsById, board, applier).fingerprint();
                 if (withB.equals(aTrial.fingerprint())) continue;
                 if (pruned) {
                     throw new IllegalStateException("CR 613.8 dependency pruning missed a dependency: "
@@ -2161,7 +2161,69 @@ public class LayerSystemService {
                 dependsOn.computeIfAbsent(a, key -> Collections.newSetFromMap(new IdentityHashMap<>())).add(b);
             }
         }
+        for (List<EffectInstance> parts : partsBySource(instances)) {
+            addDependenciesOnParts(gameData, pass, instances, parts, baseTrials, dependsOn, slots, slotsById, board,
+                    applier);
+        }
         return dependsOn;
+    }
+
+    /** The instances of each permanent whose static abilities have several in the layer. */
+    private static List<List<EffectInstance>> partsBySource(List<EffectInstance> instances) {
+        Map<Permanent, List<EffectInstance>> bySource = new IdentityHashMap<>();
+        List<List<EffectInstance>> several = new ArrayList<>();
+        for (EffectInstance instance : instances) {
+            if (instance.floating() == null && instance.source() != null) {
+                List<EffectInstance> parts = bySource.computeIfAbsent(instance.source().permanent(),
+                        key -> new ArrayList<>());
+                parts.add(instance);
+                if (parts.size() == 2) {
+                    several.add(parts);
+                }
+            }
+        }
+        return several;
+    }
+
+    /**
+     * Adds the dependencies on what the {@code parts} of one permanent's abilities do together: "enchanted permanent is
+     * a Forest land" is two instances, and only both of them take the abilities of a nonland permanent (CR 305.7), so
+     * an effect of that permanent depends on the pair and on neither alone (CR 613.8a). It then waits for all of them.
+     *
+     * <p>Tried only where the parts can add up to more than each alone: one of them reads what another writes, or the
+     * other instance reads what several of them write.
+     */
+    private void addDependenciesOnParts(GameData gameData, Pass pass, List<EffectInstance> instances,
+                                        List<EffectInstance> parts, Map<EffectInstance, Trial> baseTrials,
+                                        Map<EffectInstance, Set<EffectInstance>> dependsOn,
+                                        List<PermanentSlot> slots, Map<UUID, PermanentSlot> slotsById,
+                                        LayeredBoardState board, InstanceApplier applier) {
+        boolean interacting = parts.stream().anyMatch(part -> parts.stream().anyMatch(other -> other != part
+                && baseTrials.get(other).footprint().mayChangeWhatIsReadBy(baseTrials.get(part).footprint())));
+        DependencyFootprint together = interacting
+                ? trial(gameData, pass, parts, List.of(), slots, slotsById, board, applier).footprint() : null;
+        for (EffectInstance instance : instances) {
+            if (parts.stream().anyMatch(part -> part == instance)
+                    || dependsOn.getOrDefault(instance, Set.of()).containsAll(parts)) {
+                continue;
+            }
+            Trial alone = baseTrials.get(instance);
+            boolean affected = interacting ? together.mayChangeWhatIsReadBy(alone.footprint())
+                    : parts.stream().filter(part -> baseTrials.get(part).footprint()
+                            .mayChangeWhatIsReadBy(alone.footprint())).count() > 1;
+            if (!affected) {
+                continue;
+            }
+            List<EffectInstance> known = parts.stream()
+                    .filter(dependsOn.getOrDefault(instance, Set.of())::contains).toList();
+            Trial before = known.isEmpty() ? alone
+                    : trial(gameData, pass, List.of(instance), known, slots, slotsById, board, applier);
+            if (!trial(gameData, pass, List.of(instance), parts, slots, slotsById, board, applier)
+                    .fingerprint().equals(before.fingerprint())) {
+                dependsOn.computeIfAbsent(instance, key -> Collections.newSetFromMap(new IdentityHashMap<>()))
+                        .addAll(parts);
+            }
+        }
     }
 
     private static String describe(GameData gameData, EffectInstance instance) {
@@ -2177,7 +2239,7 @@ public class LayerSystemService {
     }
 
     /**
-     * Trial-applies {@code first} (when non-null) and then {@code instance} onto recording
+     * Trial-applies {@code first} and then {@code tried} onto recording
      * copies of the board's states and side tables. A state is copied when the trial first reads
      * it ({@link TrialStates}). The trial board copies the layer-4 filter verdicts (CR 613.6 —
      * later-layer parts keep the layer-4-determined sets during trials too), the land-type
@@ -2185,17 +2247,17 @@ public class LayerSystemService {
      * removed) and the other side tables, while the managed-effect bookkeeping starts empty; all of it is discarded afterwards. The active pass's board is
      * swapped for the duration so handlers and nested queries read the trial states.
      *
-     * <p>An instance's own trial records its {@link DependencyFootprint}: the states record
+     * <p>A trial with nothing {@code first} records its {@link DependencyFootprint}: the states record
      * their reads and writes, the side tables record the keys read through
      * {@link ReadTrackingSet} and {@link ReadTrackingMap}, and the keys written are found by
-     * comparing each side table with its starting content once the instance is applied. The
+     * comparing each side table with its starting content at the end. The
      * provenance tables are display output nothing reads during the pass, so they are not
      * tracked.</p>
      */
-    private Trial trial(GameData gameData, Pass pass, EffectInstance instance, EffectInstance first,
+    private Trial trial(GameData gameData, Pass pass, List<EffectInstance> tried, List<EffectInstance> first,
                         List<PermanentSlot> slots, Map<UUID, PermanentSlot> slotsById,
                         LayeredBoardState board, InstanceApplier applier) {
-        DependencyFootprint footprint = first == null ? new DependencyFootprint() : null;
+        DependencyFootprint footprint = first.isEmpty() ? new DependencyFootprint() : null;
         TrialStates trialStates = new TrialStates(board.states(), footprint);
         Map<PermanentPredicate, Map<UUID, Boolean>> trialVerdicts = new IdentityHashMap<>();
         board.l4FilterVerdicts().forEach((filter, verdicts) -> trialVerdicts.put(filter, new HashMap<>(verdicts)));
@@ -2210,11 +2272,13 @@ public class LayerSystemService {
         LayeredBoardState saved = pass.board;
         pass.board = trialBoard;
         try {
-            if (first != null) {
-                applier.apply(gameData, first, slots, slotsById, trialBoard);
+            for (EffectInstance instance : first) {
+                applier.apply(gameData, instance, slots, slotsById, trialBoard);
             }
             trialStates.startRecording();
-            applier.apply(gameData, instance, slots, slotsById, trialBoard);
+            for (EffectInstance instance : tried) {
+                applier.apply(gameData, instance, slots, slotsById, trialBoard);
+            }
         } finally {
             pass.board = saved;
         }

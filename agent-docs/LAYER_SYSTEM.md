@@ -822,6 +822,8 @@ the dependency relation), `orderByDependency`:
    `-DdisableLayerDependencyPruning=true` turns the pruning off. `LayerDependencyPruningTest` makes that comparison
    on random boards of real cards, and `RecordingCharacteristicStateTest` checks that every value a mutator changes is
    recorded as written under what a reader of it records.
+   The parts of one permanent's abilities are also tried together (`addDependenciesOnParts`): Song of the Dryads makes a
+   permanent a land and a Forest with two instances, and only both take a nonland permanent's abilities (CR 305.7).
 3. Topologically sorts (Kahn) preferring the collected (timestamp, position) order; when no
    remaining instance is dependency-free, a loop exists — per CR 613.8b the whole loop applies
    next in timestamp order (`firstClosedLoop`: the loop that waits for nothing outside itself,

@@ -9,7 +9,10 @@ import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
+import com.github.laxika.magicalvibes.cards.n.NaturesRevolt;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.cards.s.StarfieldOfNyx;
 import com.github.laxika.magicalvibes.cards.x.Xenograft;
 import com.github.laxika.magicalvibes.model.Card;
@@ -53,7 +56,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * ability-granting land).
  */
 @CardUsed({AccordersShield.class, BloodMoon.class, Forest.class, GrizzlyBears.class, MarchOfTheMachines.class,
-        Xenograft.class})
+        NaturesRevolt.class, Ornithopter.class, SongOfTheDryads.class, Xenograft.class})
 class LayerDependencyTest extends BaseCardTest {
 
     private Permanent addPermanent(Player player, Card card) {
@@ -445,5 +448,30 @@ class LayerDependencyTest extends BaseCardTest {
             assertThat(gqs.effectiveBasicLandTypes(gd, blanket)).as("entry order %s", order)
                     .containsExactlyInAnyOrder(CardSubtype.FOREST, CardSubtype.SWAMP);
         }
+    }
+
+    @Test
+    @DisplayName("An earlier effect on all lands is lost with its permanent becoming a Forest land: no land is a creature")
+    void becomingABasicLandTakesTheAbilityBeforeItApplies() {
+        Permanent revolt = addPermanent(player1, new NaturesRevolt());
+        Permanent forest = addPermanent(player1, new Forest());
+        addPermanent(player1, new SongOfTheDryads()).setAttachedTo(revolt.getId());
+
+        assertThat(gqs.getEffectiveSubtypes(gd, revolt)).contains(CardSubtype.FOREST);
+        assertThat(gqs.isCreature(gd, forest)).isFalse();
+        assertThat(gqs.isCreature(gd, revolt)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Another permanent becoming a Forest land leaves an earlier effect on all lands alone, which animates it too")
+    void becomingABasicLandLeavesOtherAbilitiesAlone() {
+        addPermanent(player1, new NaturesRevolt());
+        Permanent forest = addPermanent(player1, new Forest());
+        Permanent ornithopter = addPermanent(player1, new Ornithopter());
+        addPermanent(player1, new SongOfTheDryads()).setAttachedTo(ornithopter.getId());
+
+        assertThat(gqs.isCreature(gd, forest)).isTrue();
+        assertThat(gqs.isCreature(gd, ornithopter)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, ornithopter)).isEqualTo(2);
     }
 }
