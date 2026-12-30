@@ -933,7 +933,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 
 - `AddOnePlusOneCountersEffect` (every static counter-placement replacement; a placement naming no placer is put by the affected
   controller; CR 614.12; `CounterCause` says whether an effect, a cost, combat damage or a turn-based action puts them, for
-  `.byAnEffect()`, CR 614.16) judged by `CounterReplacements.placementReplacementApplies` / `placementAffects`; `GameQueryService.entersWithCardType`
+  `.byAnEffect()`, CR 614.16) judged by `CounterReplacements.placementReplacementApplies` / `placementAffects`
+  (`GameQueryService.counterReplacements()`); `GameQueryService.entersWithCardType`
   (CR 614.12); `ControlledPermanentsEnterWithAdditionalCountersByAmountEffect.ofEnteringPermanent`.
 - Moves and removals among several: `MoveCounterFromSourceToTargetCreatureEffect` (`move`, `all`, `anyNumber`; CR 122.5 per kind;
   `PermanentCounterSupport.moveCounters`), `RemoveUpToCountersFromAllPermanentsEffect` (`anyNumber`, `exactly`, `matchingTarget`,
