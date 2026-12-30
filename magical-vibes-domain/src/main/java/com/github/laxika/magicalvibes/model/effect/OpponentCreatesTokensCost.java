@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * Cost effect paid by having an opponent create {@code count} tokens (Varchild's War-Riders'
  * cumulative upkeep — "Have an opponent create a 1/1 red Survivor creature token"). The tokens
@@ -19,5 +21,10 @@ public record OpponentCreatesTokensCost(int count, CreateTokenEffect tokenTempla
         if (tokenTemplate == null) {
             throw new IllegalArgumentException("tokenTemplate must not be null");
         }
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

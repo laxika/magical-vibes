@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -58,5 +60,11 @@ public record PutCounterOnControlledCreatureCost(CounterType counterType, Dynami
     @Override
     public PermanentPredicate consumedPermanentFilter() {
         return CREATURE_FILTER;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.permanent(CostAction.PUT_COUNTERS, "Put counters on a creature you control")
+                .includingX(amount instanceof XValue);
     }
 }

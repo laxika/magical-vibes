@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * "Has you draw {@code count} card(s)" as a cost another player pays as an effect resolves ("create a 3/1 red Elemental
  * creature token unless any opponent has you draw a card": Development). The payer chooses it; the controller of the
@@ -19,5 +21,10 @@ public record SourceControllerDrawsCost(int count) implements CostEffect {
         if (count < 1) {
             throw new IllegalArgumentException("A draw cost draws at least one card");
         }
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

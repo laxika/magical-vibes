@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
 
 /**
  * Additional cast cost to behold a number of distinct matching permanents and/or cards in hand.
@@ -26,5 +29,10 @@ public record BeholdCost(CardSubtype subtype, int count, boolean optional, boole
 
     public static BeholdCost optionalChosenCreatureType(int count) {
         return new BeholdCost(null, count, true, true);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.permanentsOrHandCards(CostAction.BEHOLD, "Behold", PaidWith.OPEN, Takes.ANY);
     }
 }

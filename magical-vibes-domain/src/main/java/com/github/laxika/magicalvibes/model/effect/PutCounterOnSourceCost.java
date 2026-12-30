@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PaidWith;
 
 /**
  * Cost: put {@code count} counters of {@code counterType} on the source permanent ("Put a -1/-1 counter on this
@@ -18,5 +19,10 @@ public record PutCounterOnSourceCost(CounterType counterType, int count) impleme
     /** "Put a [counterType] counter on this [permanent]". */
     public PutCounterOnSourceCost(CounterType counterType) {
         this(counterType, 1);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

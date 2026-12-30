@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * "Put N cards from your graveyard on the bottom of your library": a cost of {@code count} cards from the payer's own
  * graveyard, unpayable when it holds fewer. "Put two cards from a single graveyard on the bottom of their owner's
@@ -37,5 +39,10 @@ public record PutCardsFromGraveyardOnBottomOfLibraryCost(int count, int payments
      */
     public static PutCardsFromGraveyardOnBottomOfLibraryCost fromSingleGraveyard(int count, int payments) {
         return new PutCardsFromGraveyardOnBottomOfLibraryCost(count, payments, true);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 import java.util.Collection;
 import java.util.List;
 import java.util.function.ToIntFunction;
@@ -148,5 +150,10 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
             }
         }
         return total;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

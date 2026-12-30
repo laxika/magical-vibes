@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /**
@@ -15,5 +16,10 @@ public record GainControlOfPermanentsCost(int count, PermanentPredicate filter) 
         if (filter == null) {
             throw new IllegalArgumentException("filter must not be null");
         }
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

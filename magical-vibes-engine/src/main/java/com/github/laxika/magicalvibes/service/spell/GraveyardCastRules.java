@@ -121,7 +121,7 @@ public class GraveyardCastRules implements CastSourceRules<CastSource.Graveyard,
 
         @Override
         public boolean costsIncludeX() {
-            return costs.stream().anyMatch(chosen -> CastCosts.costIncludesX(chosen.cost()));
+            return costs.stream().anyMatch(chosen -> chosen.cost().paidWith().includesX());
         }
 
         @Override

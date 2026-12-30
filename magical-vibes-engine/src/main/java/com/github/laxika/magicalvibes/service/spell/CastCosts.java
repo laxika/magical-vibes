@@ -14,44 +14,24 @@ import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
-import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
-import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
-import com.github.laxika.magicalvibes.model.effect.DelveCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
-import com.github.laxika.magicalvibes.model.effect.EscalateCost;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
-import com.github.laxika.magicalvibes.model.effect.ForageCost;
-import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
-import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
-import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
-import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
-import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermission;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
-import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost;
-import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromControlledPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -209,13 +189,13 @@ public class CastCosts {
      * <p>Each part takes the kind of objects, and how many of each, the cost's validator and payer read
      * ({@link AdditionalSlot}).
      */
-    public static List<PayableCost> additionalCostParts(List<CardEffect> costs, Card face) {
+    public static List<PayableCost> additionalCostParts(List<CostEffect> costs, Card face) {
         List<PayableCost> parts = new ArrayList<>();
         for (int position = 0; position < costs.size(); position++) {
-            CardEffect cost = costs.get(position);
+            CostEffect cost = costs.get(position);
             if (cost instanceof AnyOfCost anyOf) {
                 for (int side = 0; side < anyOf.alternatives().size(); side++) {
-                    PayableCost part = additionalPart(CostKey.alternative(CostKey.Group.ADDITIONAL, position, side),
+                    PayableCost part = part(CostKey.alternative(CostKey.Group.ADDITIONAL, position, side),
                             anyOf.alternatives().get(side), AdditionalSpellCostService.alternativeLabel(
                                     anyOf.alternatives().get(side)));
                     if (part != null) {
@@ -224,7 +204,7 @@ public class CastCosts {
                 }
                 continue;
             }
-            PayableCost part = additionalPart(CostKey.additional(position), cost, null);
+            PayableCost part = part(CostKey.additional(position), cost, null);
             if (part != null) {
                 parts.add(part);
             }
@@ -245,8 +225,8 @@ public class CastCosts {
             }
             for (ChooseOneEffect.ChooseOneOption mode : modal.options()) {
                 for (CardEffect modeEffect : mode.effectsForSelection()) {
-                    if (modeEffect instanceof CostEffect) {
-                        PayableCost part = additionalPart(CostKey.additional(position++), modeEffect, null);
+                    if (modeEffect instanceof CostEffect cost) {
+                        PayableCost part = part(CostKey.additional(position++), cost, null);
                         if (part != null) {
                             parts.add(part);
                         }
@@ -257,90 +237,20 @@ public class CastCosts {
         return List.copyOf(parts);
     }
 
-    private static PayableCost additionalPart(CostKey key, CardEffect cost, String sideLabel) {
-        return switch (cost) {
-            case SacrificePermanentCost sacrifice when sacrifice.allForm() -> null;
-            case SacrificePermanentCost sacrifice when !sacrifice.multiple() -> permanentsPart(key,
-                    label(sideLabel, "Sacrifice " + sacrifice.description()), cost, CostAction.SACRIFICE, 1,
-                    Takes.ONE);
-            case SacrificePermanentCost sacrifice -> permanentsPart(key, label(sideLabel, "Sacrifice "
-                            + (sacrifice.description() == null ? "permanents" : sacrifice.description())), cost,
-                    CostAction.SACRIFICE,
-                    sacrifice.exactCount() ? sacrifice.count() : 0, Takes.ANY);
-            case CasualtyCost ignored -> permanentsPart(key, "Sacrifice a creature for casualty", cost,
-                    CostAction.SACRIFICE, 1, Takes.ONE);
-            case ExilePermanentCost exile -> permanentsPart(key, "Exile " + exile.description(), cost,
-                    CostAction.EXILE_PERMANENT, 1, Takes.ONE);
-            case ReturnPermanentToHandCost returned -> permanentsPart(key, "Return " + returned.description(), cost,
-                    CostAction.RETURN_TO_HAND, returned.anyNumber() ? 0 : returned.count(),
-                    returned.multiple() ? Takes.ANY : Takes.ONE);
-            case PutCounterOnControlledCreatureCost ignored -> permanentsPart(key,
-                    label(sideLabel, "Put counters on a creature you control"), cost, CostAction.PUT_COUNTERS, 1,
-                    Takes.ONE);
-            case EscalateCost escalate when escalate.sacrifices() -> permanentsPart(key,
-                    "Sacrifice for each mode beyond the first", cost, CostAction.SACRIFICE, 0, Takes.ANY);
-            case EscalateCost escalate when escalate.taps() -> permanentsPart(key,
-                    "Tap for each mode beyond the first", cost, CostAction.TAP, 0, Takes.ANY);
-            case EscalateCost escalate when escalate.discards() -> new PayableCost(key,
-                    "Discard for each mode beyond the first", cost, CostAction.DISCARD, 0, Takes.NONE, Takes.ANY,
-                    Takes.NONE);
-            case TapMultiplePermanentsCost tap -> permanentsPart(key, label(sideLabel, "Tap untapped permanents"),
-                    cost, CostAction.TAP, tap.fixedCount(), Takes.ANY);
-            case TapAnyNumberOfPermanentsCost ignored -> permanentsPart(key, "Tap any number of untapped permanents",
-                    cost, CostAction.TAP, 0, Takes.ANY);
-            case TapCreaturesForManaCost ignored -> permanentsPart(key, "Tap untapped creatures", cost,
-                    CostAction.TAP, 0, Takes.ANY);
-            case TeamworkCost ignored -> permanentsPart(key, "Tap untapped creatures for teamwork", cost,
-                    CostAction.TAP, 0, Takes.ANY);
-            case WaterbendCost ignored -> permanentsPart(key, "Tap artifacts and creatures to waterbend", cost,
-                    CostAction.TAP, 0, Takes.ANY);
-            case ExileCardFromHandCost exile when exile.anyNumberForm() -> new PayableCost(key,
-                    "Exile cards from your hand", cost, CostAction.EXILE_FROM_HAND, 0, Takes.NONE, Takes.ANY,
-                    Takes.NONE);
-            case ExileCardFromHandCost exile -> new PayableCost(key, "Exile " + exile.cardPhrase() + " from your hand",
-                    cost, CostAction.EXILE_FROM_HAND, exile.count(), Takes.NONE,
-                    exile.count() == 1 ? Takes.ONE : Takes.ANY, Takes.NONE);
-            case ExileCardsFromGraveyardCost exile when exile.exactFromYourGraveyard() -> graveyardCards(key,
-                    label(sideLabel, "Exile " + (exile.count() == 1 ? "a card" : exile.count() + " cards")
-                            + " from your graveyard"), cost, exile.count());
-            case ExileCardsFromGraveyardCost ignored -> graveyardCards(key,
-                    label(sideLabel, "Exile cards from your graveyard"), cost, 0);
-            case CollectEvidenceCost evidence -> graveyardCards(key,
-                    "Collect evidence " + evidence.minimumManaValue(), cost, 0);
-            case DelveCost ignored -> graveyardCards(key, "Exile cards from your graveyard for delve", cost, 0);
-            case DiscardCardTypeCost discard -> new PayableCost(key, label(sideLabel,
-                    "Discard " + discard.cardPhrase()), cost,
-                    CostAction.DISCARD, discard.count(), Takes.NONE, discard.count() == 1 ? Takes.ONE : Takes.ANY,
-                    Takes.NONE);
-            case DiscardXCardsCost ignored -> new PayableCost(key, "Discard X cards", cost, CostAction.DISCARD, 0,
-                    Takes.NONE, Takes.ANY, Takes.NONE);
-            case RevealCardFromHandCost ignored -> new PayableCost(key,
-                    label(sideLabel, "Reveal a card from your hand"), cost,
-                    CostAction.REVEAL, 1, Takes.NONE, Takes.ONE, Takes.NONE);
-            case BeholdAndExileCost behold -> new PayableCost(key,
-                    "Behold a " + behold.subtype().name().toLowerCase(java.util.Locale.ROOT), cost,
-                    CostAction.BEHOLD, 1, Takes.ONE, Takes.ONE, Takes.NONE);
-            case ChooseCreatureOrRevealCreatureCardCost ignored -> new PayableCost(key,
-                    "Choose a creature you control or reveal a creature card", cost, CostAction.BEHOLD, 1, Takes.ONE,
-                    Takes.ONE, Takes.NONE);
-            case BeholdCost ignored -> new PayableCost(key, "Behold", cost, CostAction.BEHOLD, 0, Takes.ANY, Takes.ANY,
-                    Takes.NONE);
-            case RemoveCounterFromControlledPermanentCost ignored -> permanentsPart(key, "Remove counters", cost,
-                    CostAction.REMOVE_COUNTERS, 0, Takes.ANY);
-            case RemoveOneOrMoreCountersFromControlledPermanentsCost ignored -> permanentsPart(key,
-                    "Remove counters", cost, CostAction.REMOVE_COUNTERS, 0, Takes.ANY);
-            case ForageCost ignored -> new PayableCost(key, label(sideLabel, "Forage"), cost, CostAction.FORAGE, 0,
-                    Takes.ONE, Takes.NONE, Takes.ANY);
-            case PayLifeCost ignored when key.choosesAlternative() -> new PayableCost(key, sideLabel, cost,
-                    CostAction.PAY_LIFE, 0, Takes.NONE, Takes.NONE, Takes.NONE);
-            case PayManaCost ignored when key.choosesAlternative() -> new PayableCost(key, sideLabel, cost,
-                    CostAction.PAY_MANA, 0, Takes.NONE, Takes.NONE, Takes.NONE);
-            default -> null;
-        };
-    }
-
-    private static String label(String sideLabel, String label) {
-        return sideLabel != null ? sideLabel : label;
+    /**
+     * The part {@code cost} pays under {@code key}, or {@code null} when a payment names nothing for it: a side of an
+     * "[A] or [B]" cost paid with life or mana has one too, as its payment announces it.
+     */
+    private static PayableCost part(CostKey key, CostEffect cost, String sideLabel) {
+        PaidWith paidWith = cost.paidWith();
+        if (paidWith == PaidWith.NOT_FOR_SPELLS) {
+            throw new IllegalStateException("No spell can be cast for " + cost);
+        }
+        if (!paidWith.takesObjects() && (paidWith.action() == null || !key.choosesAlternative())) {
+            return null;
+        }
+        return new PayableCost(key, sideLabel != null ? sideLabel : paidWith.label(), cost, paidWith.action(),
+                paidWith.count(), paidWith.permanents(), paidWith.handCards(), paidWith.graveyardCards());
     }
 
     private static PayableCost permanentsPart(CostKey key, String label, Object cost, CostAction action, int count,
@@ -715,7 +625,7 @@ public class CastCosts {
         List<PayableCost> parts = new ArrayList<>();
         for (SpliceEffect splice : spliced) {
             for (CostEffect cost : splice.costs()) {
-                PayableCost part = additionalPart(CostKey.of(CostKey.Group.SPLICE, parts.size() + 1), cost, null);
+                PayableCost part = part(CostKey.of(CostKey.Group.SPLICE, parts.size() + 1), cost, null);
                 if (part != null) {
                     parts.add(part);
                 }
@@ -798,7 +708,7 @@ public class CastCosts {
     public static List<PayableCost> alternativeCostParts(HandAlternativeCost alternative) {
         List<PayableCost> parts = new ArrayList<>();
         for (CostEffect cost : alternative.cast().costs()) {
-            PayableCost part = additionalPart(CostKey.alternativeCost(parts.size()), cost, null);
+            PayableCost part = part(CostKey.alternativeCost(parts.size()), cost, null);
             if (part != null) {
                 parts.add(part);
             }
@@ -1075,7 +985,7 @@ public class CastCosts {
     static List<PayableCost> parts(List<CostEffect> costs) {
         List<PayableCost> parts = new ArrayList<>();
         for (CostEffect cost : costs) {
-            PayableCost part = additionalPart(CostKey.permission(parts.size()), cost, null);
+            PayableCost part = part(CostKey.permission(parts.size()), cost, null);
             if (part != null) {
                 parts.add(part);
             }
@@ -1106,20 +1016,5 @@ public class CastCosts {
     boolean paysWaterbend(GameData gameData, UUID playerId, Card face, CastRequest request) {
         return paysWaterbend(request, additionalObjects(additionalCosts(gameData, playerId, face),
                 request.costPayments()));
-    }
-
-    /**
-     * Whether {@code cost}, one a casting option or a permission lists, includes X (CR 107.3b): X sacrifices, discards,
-     * exiled graveyard cards or removed counters, or an exiled hand card of mana value X.
-     */
-    static boolean costIncludesX(CostEffect cost) {
-        return switch (cost) {
-            case SacrificePermanentCost sacrifice -> sacrifice.xForm();
-            case ExileCardFromHandCost exile -> exile.manaValueEqualsX();
-            case DiscardXCardsCost ignored -> true;
-            case RemoveOneOrMoreCountersFromControlledPermanentsCost ignored -> true;
-            case ExileCardsFromGraveyardCost exile -> exile.xForm();
-            default -> false;
-        };
     }
 }

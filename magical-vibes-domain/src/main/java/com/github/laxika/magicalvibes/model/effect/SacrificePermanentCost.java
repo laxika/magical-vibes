@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
@@ -373,5 +376,15 @@ public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel 
     @Override
     public boolean tracksSacrificedCard() {
         return !multiple();
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        if (allForm()) {
+            return PaidWith.NOTHING;
+        }
+        return PaidWith.permanents(CostAction.SACRIFICE,
+                "Sacrifice " + (description == null ? multiple() ? "permanents" : "a permanent" : description),
+                exactCount() ? count : PaidWith.OPEN, multiple() ? Takes.ANY : Takes.ONE).includingX(xForm());
     }
 }

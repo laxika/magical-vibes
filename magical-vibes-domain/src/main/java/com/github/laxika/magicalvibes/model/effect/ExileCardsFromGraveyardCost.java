@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -307,4 +308,10 @@ public record ExileCardsFromGraveyardCost(int count, CardType requiredType, Card
         return trackExiledCards;
     }
 
+    @Override
+    public PaidWith paidWith() {
+        boolean exact = exactFromYourGraveyard();
+        return PaidWith.graveyardCards("Exile " + (!exact ? "cards" : count == 1 ? "a card" : count + " cards")
+                + " from your graveyard", exact ? count : PaidWith.OPEN).includingX(xForm() || manaValueEqualsX());
+    }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /**
@@ -18,5 +19,10 @@ public record ExileArtifactsWithTotalManaValueCost(int minimumCount,
 
     public ExileArtifactsWithTotalManaValueCost() {
         this(1, true, null, false);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

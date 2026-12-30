@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
@@ -118,5 +121,18 @@ public record EscalateCost(CostEffect perModeCost, Kind kind) implements CostEff
     @Override
     public PermanentPredicate consumedPermanentFilter() {
         return perModeCost.consumedPermanentFilter();
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        if (sacrifices()) {
+            return PaidWith.permanents(CostAction.SACRIFICE, "Sacrifice for each mode beyond the first", PaidWith.OPEN,
+                    Takes.ANY);
+        }
+        if (taps()) {
+            return PaidWith.permanents(CostAction.TAP, "Tap for each mode beyond the first", PaidWith.OPEN, Takes.ANY);
+        }
+        return discards() ? PaidWith.handCards(CostAction.DISCARD, "Discard for each mode beyond the first",
+                PaidWith.OPEN) : PaidWith.NOTHING;
     }
 }

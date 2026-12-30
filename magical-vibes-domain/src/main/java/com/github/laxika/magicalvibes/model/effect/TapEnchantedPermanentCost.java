@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * Cost effect for an Aura's activated ability whose cost is tapping the permanent it enchants
  * ("Tap enchanted land: ..." — Earthlore). The Aura itself is not tapped; the permanent named by
@@ -10,4 +12,8 @@ package com.github.laxika.magicalvibes.model.effect;
  * any other way of tapping that permanent.
  */
 public record TapEnchantedPermanentCost() implements CostEffect {
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
+    }
 }

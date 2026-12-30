@@ -1482,7 +1482,7 @@ public class CastCostQuestions {
         Card face = cast.face();
         CastRequest request = cast.request();
         int x = CastAnnouncer.announcedX(cast.physicalCard(), face, request);
-        List<CardEffect> costs = additionalSpellCostService.peek(gameData, playerId, face).extractedCosts();
+        List<CostEffect> costs = additionalSpellCostService.peek(gameData, playerId, face).extractedCosts();
         Map<Integer, Integer> sides = costs.stream().noneMatch(AnyOfCost.class::isInstance) ? Map.of()
                 : CastCosts.additionalObjects(castCosts.additionalCosts(gameData, playerId, face),
                 request.costPayments()).sides();

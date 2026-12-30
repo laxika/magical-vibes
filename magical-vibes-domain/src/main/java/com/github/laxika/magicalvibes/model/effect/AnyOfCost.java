@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -92,5 +93,10 @@ public record AnyOfCost(List<CostEffect> alternatives) implements CostEffect {
     public DynamicAmount tappedPermanentCount() {
         return alternatives.stream().map(CostEffect::tappedPermanentCount).filter(Objects::nonNull)
                 .findFirst().orElse(null);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

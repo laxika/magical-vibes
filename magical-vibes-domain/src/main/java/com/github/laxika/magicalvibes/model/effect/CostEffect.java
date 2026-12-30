@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
@@ -19,6 +20,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * allocation-free on the hot path, so they are safe inside MCTS rollouts.
  */
 public interface CostEffect extends CardEffect {
+
+    /**
+     * How this cost is paid as a cost of a spell: the objects its payment names, and whether it includes X. Every cost
+     * says so itself, those paid with nothing a payment names ({@link PaidWith#NOTHING}) and those no spell is cast for
+     * ({@link PaidWith#NOT_FOR_SPELLS}) too.
+     */
+    PaidWith paidWith();
 
     /**
      * True when paying this cost derives the ability's X value from the selected permanent.

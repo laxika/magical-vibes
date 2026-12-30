@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * Cost effect that exiles the top N cards of the controller's library as part of an activated
  * ability's cost. Unlike {@link ExileTopCardOfOwnLibraryEffect}, this is paid during activation
@@ -16,5 +18,10 @@ public record ExileTopCardOfLibraryCost(int count, boolean imprintOnSource) impl
     /** Plain exile cost that does not remember the exiled card. */
     public ExileTopCardOfLibraryCost(int count) {
         this(count, false);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

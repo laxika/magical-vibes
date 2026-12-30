@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
@@ -20,5 +23,10 @@ public record ForageCost() implements CostEffect {
     @Override
     public PermanentPredicate consumedPermanentFilter() {
         return FOOD_FILTER;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return new PaidWith(CostAction.FORAGE, "Forage", PaidWith.OPEN, Takes.ONE, Takes.NONE, Takes.ANY, false);
     }
 }

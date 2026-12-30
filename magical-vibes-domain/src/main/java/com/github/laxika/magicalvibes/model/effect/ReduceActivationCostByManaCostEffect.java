@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 
 /**
@@ -28,5 +29,10 @@ public record ReduceActivationCostByManaCostEffect(DynamicAmount amount, ManaCos
     @Override
     public ManaCost manaCostReduction(int amount) {
         return amount > 0 ? reduction : null;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

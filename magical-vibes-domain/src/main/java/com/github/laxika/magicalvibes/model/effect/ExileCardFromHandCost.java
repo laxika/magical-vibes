@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -105,5 +107,13 @@ public record ExileCardFromHandCost(CardPredicate predicate, @RulesTextLabel Str
     @Override
     public boolean exilesPaidCards() {
         return true;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return anyNumberForm()
+                ? PaidWith.handCards(CostAction.EXILE_FROM_HAND, "Exile cards from your hand", PaidWith.OPEN)
+                : PaidWith.handCards(CostAction.EXILE_FROM_HAND, "Exile " + cardPhrase() + " from your hand", count)
+                .includingX(manaValueEqualsX());
     }
 }

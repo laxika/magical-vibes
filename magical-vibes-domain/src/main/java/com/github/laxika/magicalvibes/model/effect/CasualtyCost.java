@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastPredicate;
@@ -34,5 +36,11 @@ public record CasualtyCost(int minimumPower, boolean powerAtLeastChosenX) implem
     @Override
     public boolean tracksSacrificedCard() {
         return true;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.permanent(CostAction.SACRIFICE, "Sacrifice a creature for casualty")
+                .includingX(powerAtLeastChosenX);
     }
 }

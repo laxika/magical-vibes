@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * Sacrifice this permanent as a cost.
  *
@@ -43,4 +45,8 @@ public record SacrificeSelfCost(boolean trackPower, boolean recordSacrificedPerm
         return true;
     }
 
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
+    }
 }

@@ -655,7 +655,7 @@ public class SpellCastingService {
         if (altCast.mana() != null && new ManaCost(altCast.mana().manaCost()).hasX()) {
             return true;
         }
-        return altCast.costs().stream().anyMatch(CastCosts::costIncludesX);
+        return altCast.costs().stream().anyMatch(cost -> cost.paidWith().includesX());
     }
 
     /**

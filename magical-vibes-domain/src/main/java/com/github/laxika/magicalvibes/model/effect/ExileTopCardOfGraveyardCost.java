@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -38,5 +39,10 @@ public record ExileTopCardOfGraveyardCost(CardType requiredType, CardPredicate p
     @Override
     public CardType graveyardOrderType() {
         return requiredType;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

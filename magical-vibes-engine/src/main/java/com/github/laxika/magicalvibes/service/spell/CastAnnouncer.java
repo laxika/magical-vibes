@@ -2100,7 +2100,7 @@ public class CastAnnouncer {
      */
     private CastRequest announceCostWays(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                                          CastRequest request) {
-        List<CardEffect> costs = additionalSpellCostService.peek(gameData, playerId, face).extractedCosts();
+        List<CostEffect> costs = additionalSpellCostService.peek(gameData, playerId, face).extractedCosts();
         for (int position = 0; position < costs.size(); position++) {
             if (!(costs.get(position) instanceof AnyOfCost anyOf) || announcesSide(request, position)) {
                 continue;

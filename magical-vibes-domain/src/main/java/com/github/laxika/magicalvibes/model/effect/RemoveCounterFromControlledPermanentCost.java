@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
@@ -63,5 +66,10 @@ public record RemoveCounterFromControlledPermanentCost(List<CounterType> allowed
 
     public PermanentPredicate permanentFilter() {
         return permanentPredicate;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.permanents(CostAction.REMOVE_COUNTERS, "Remove counters", PaidWith.OPEN, Takes.ANY);
     }
 }

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
@@ -86,5 +87,10 @@ public record CraftMaterialCost(int minimumCount, CardType requiredType, CardSub
     public static CraftMaterialCost twoSharingCardType() {
         return new CraftMaterialCost(2, null, null, List.of(), false, false, false,
                 null, false, true);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

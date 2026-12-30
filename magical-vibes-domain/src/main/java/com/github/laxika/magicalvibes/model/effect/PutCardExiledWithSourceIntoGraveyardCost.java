@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -10,5 +11,10 @@ public record PutCardExiledWithSourceIntoGraveyardCost(CardPredicate filter) imp
 
     public PutCardExiledWithSourceIntoGraveyardCost() {
         this(null);
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

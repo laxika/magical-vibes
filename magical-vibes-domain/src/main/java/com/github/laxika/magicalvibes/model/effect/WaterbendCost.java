@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
+
 /**
  * Waterbend cost with either a fixed generic mana amount or an amount that scales with X. Each
  * untapped artifact or creature tapped while paying this cost pays for one generic mana. Optional
@@ -32,5 +36,11 @@ public record WaterbendCost(int amount, boolean scalesWithX, boolean optional) i
     /** The generic mana this cost adds to the cost it is part of (CR 701.67b): {@code {N}}, or {@code {X}}. */
     public String manaCost() {
         return scalesWithX ? "{X}" : "{" + amount + "}";
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.permanents(CostAction.TAP, "Tap artifacts and creatures to waterbend", PaidWith.OPEN, Takes.ANY)
+                .includingX(scalesWithX);
     }
 }

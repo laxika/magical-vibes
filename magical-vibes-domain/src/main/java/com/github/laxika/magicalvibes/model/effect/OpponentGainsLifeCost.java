@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+
 /**
  * Cost effect paid by having an opponent of the source controller gain life (Wall of Shards'
  * cumulative upkeep). The cost is always paid by an opponent gaining the life, while the
@@ -27,5 +29,10 @@ public record OpponentGainsLifeCost(int amount, int payments) implements CostEff
     /** The life one payment gives. */
     public int amountPerPayment() {
         return amount / payments;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

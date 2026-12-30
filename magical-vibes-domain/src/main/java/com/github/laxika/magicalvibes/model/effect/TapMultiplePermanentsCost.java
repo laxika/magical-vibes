@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.Takes;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -98,5 +101,12 @@ public record TapMultiplePermanentsCost(DynamicAmount count, PermanentPredicate 
     @Override
     public boolean excludesSourceFromConsumedPermanents() {
         return excludeSource;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.permanents(CostAction.TAP, "Tap untapped permanents",
+                count instanceof Fixed fixed ? fixed.value() : PaidWith.OPEN, Takes.ANY)
+                .includingX(count instanceof XValue);
     }
 }

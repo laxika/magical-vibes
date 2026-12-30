@@ -327,7 +327,7 @@ public class AdditionalSpellCostService {
             AnyOfCost anyOfCost,
             PayManaCost additionalManaCost,
             AnyOfCost chosenFrom,
-            List<CardEffect> extractedCosts
+            List<CostEffect> extractedCosts
     ) {
         public ExtractedCosts {
             extractedCosts = List.copyOf(extractedCosts);
@@ -536,8 +536,9 @@ public class AdditionalSpellCostService {
         PayManaCost additionalManaCost = removeFirst(effects, PayManaCost.class);
         Set<CardEffect> remaining = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         remaining.addAll(effects);
-        List<CardEffect> extracted = before.stream().filter(effect -> !remaining.contains(effect)).toList();
-        List<CardEffect> positions = chosenFrom == null ? extracted : before;
+        List<CostEffect> extracted = before.stream().filter(effect -> !remaining.contains(effect))
+                .map(CostEffect.class::cast).toList();
+        List<? extends CardEffect> positions = chosenFrom == null ? extracted : before;
         LifeOrManaCost lifeOrManaCost = lifeOrManaUnits.isEmpty() ? null
                 : new LifeOrManaCost(lifeOrManaUnits, lifeOrManaUnits.stream()
                         .map(unit -> positionOf(positions, unit)).toList());
@@ -563,7 +564,7 @@ public class AdditionalSpellCostService {
      * The position of {@code cost} itself among {@code costs}, or -1 when it isn't one: an equal cost elsewhere, as a
      * second Defiler's life-or-mana cost is, is another cost.
      */
-    private static int positionOf(List<CardEffect> costs, CardEffect cost) {
+    private static int positionOf(List<? extends CardEffect> costs, CardEffect cost) {
         for (int position = 0; position < costs.size(); position++) {
             if (costs.get(position) == cost) {
                 return position;
@@ -731,7 +732,7 @@ public class AdditionalSpellCostService {
         CostEffect chosen = chosenAlternative(costs.anyOfCost(), selection.announcedSides()
                 .get(positionOf(costs.extractedCosts(), costs.anyOfCost())), card);
         List<CardEffect> chosenCosts = new ArrayList<>(costs.extractedCosts().size());
-        for (CardEffect cost : costs.extractedCosts()) {
+        for (CostEffect cost : costs.extractedCosts()) {
             chosenCosts.add(cost == costs.anyOfCost() ? chosen : cost);
         }
         return extractAndRemove(chosenCosts, costs.anyOfCost());

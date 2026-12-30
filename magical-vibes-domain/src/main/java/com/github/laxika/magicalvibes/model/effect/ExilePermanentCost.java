@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /**
@@ -52,5 +54,10 @@ public record ExilePermanentCost(PermanentPredicate filter, @RulesTextLabel Stri
     @Override
     public boolean tracksChosenPermanents() {
         return true;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.permanent(CostAction.EXILE_PERMANENT, "Exile " + description);
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -25,5 +26,10 @@ public record PutCardFromHandOnTopOfLibraryCost() implements HandCardCost {
     @Override
     public boolean putsPaidCardsOnTopOfLibrary() {
         return true;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOT_FOR_SPELLS;
     }
 }

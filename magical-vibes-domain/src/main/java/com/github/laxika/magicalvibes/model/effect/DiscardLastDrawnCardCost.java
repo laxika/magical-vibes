@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
@@ -34,5 +35,10 @@ public record DiscardLastDrawnCardCost() implements HandCardCost {
         List<UUID> drawnCardIds = LibraryHistory.drawnCardIds(gameData.turnHistory(), playerId);
         return !drawnCardIds.isEmpty()
                 && drawnCardIds.get(drawnCardIds.size() - 1).equals(card.getId());
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

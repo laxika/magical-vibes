@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PaidWith;
 
 /**
  * Cost that removes counters from the permanent that granted the activated ability rather than
@@ -12,5 +13,10 @@ public record RemoveCounterFromGrantingPermanentCost(int count, CounterType coun
     @Override
     public int sourceCountersRemoved() {
         return count;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.NOTHING;
     }
 }

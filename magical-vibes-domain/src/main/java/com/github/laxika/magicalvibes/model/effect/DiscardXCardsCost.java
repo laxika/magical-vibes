@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.PaidWith;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -47,5 +49,10 @@ public record DiscardXCardsCost(CardPredicate predicate, @RulesTextLabel String 
     @Override
     public int requiredCount(int xValue) {
         return xValue;
+    }
+
+    @Override
+    public PaidWith paidWith() {
+        return PaidWith.handCards(CostAction.DISCARD, "Discard X cards", PaidWith.OPEN).includingX(true);
     }
 }

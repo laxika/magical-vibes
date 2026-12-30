@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
+import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
+import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -930,5 +932,21 @@ class CastCostsTest {
         Card spliceCard = new Card();
         spliceCard.addStaticEffect(new SpliceEffect(CardSubtype.ARCANE, List.of(cost)));
         return spliceCard;
+    }
+
+    @Test
+    @DisplayName("A cost only an ability pays is refused as a spell's cost instead of being left unpaid")
+    void refusesACostNoSpellPays() {
+        assertThatThrownBy(() -> CastCosts.parts(List.of(new CrewCost(2)))).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("X is part of a cost that takes X objects, not of one with a fixed number")
+    void saysWhichCostsIncludeX() {
+        assertThat(SacrificePermanentCost.x(null).paidWith().includesX()).isTrue();
+        assertThat(new DiscardXCardsCost().paidWith().includesX()).isTrue();
+        assertThat(ExileCardsFromGraveyardCost.x().paidWith().includesX()).isTrue();
+        assertThat(SacrificePermanentCost.of(2, null, "creatures").paidWith().includesX()).isFalse();
+        assertThat(ExileCardsFromGraveyardCost.anyNumberWithCardTypes(4).paidWith().includesX()).isFalse();
     }
 }
