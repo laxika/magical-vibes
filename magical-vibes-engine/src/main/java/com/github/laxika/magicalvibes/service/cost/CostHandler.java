@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cost;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 
 import java.util.List;
@@ -55,14 +56,21 @@ public interface CostHandler<C extends CostEffect> {
     CostObjects candidates(CostContext context, C cost, int xValue);
 
     /**
-     * What a cast asks its caster to choose for {@code cost}, paid with the X {@code xValue}: its {@link #candidates},
-     * how many of them, and what for. What only the cast knows, the mana left to pay or the objects its other costs
-     * take, the caller narrows. A cost a cast pays without naming an object, or names one at a time, has no question.
-     *
-     * @throws IllegalStateException when the cost has none
+     * What a cast or an activation asks its player to choose for {@code cost}, paid with the X {@code xValue}: its
+     * {@link #candidates}, how many of them, and what for; empty for a cost paid without choosing an object, or only
+     * by choosing permanents one at a time. What only the cast or the activation knows, the mana left to pay or the
+     * objects its other costs take, the caller narrows.
      */
-    default CostQuestion question(CostContext context, C cost, int xValue) {
-        throw new IllegalStateException("A cast doesn't ask for the objects of " + cost.getClass().getSimpleName());
+    default Optional<CostQuestion> question(CostContext context, C cost, int xValue) {
+        return Optional.empty();
+    }
+
+    /**
+     * The cards that show the permanents and cards among the {@link #candidates} of a cost that takes either (craft
+     * materials), in the order a prompt lists them: a permanent's card for the permanent. Empty for any other cost.
+     */
+    default List<Card> mixedCandidates(CostContext context, C cost) {
+        return List.of();
     }
 
     /**
@@ -71,6 +79,24 @@ public interface CostHandler<C extends CostEffect> {
      */
     default Optional<XBounds> xBounds(CostContext context, C cost, CostObjects free) {
         return Optional.empty();
+    }
+
+    /**
+     * Why an activation can't pay {@code cost} with the X {@code xValue}, whatever objects would be chosen for it,
+     * asked before any of them is (CR 118.3); empty when it can.
+     */
+    default Optional<GameText> cannotPay(CostContext context, C cost, int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : check(context, cost, xValue, ownObjects(context, cost))
+                .or(() -> Optional.of(GameText.plain("That activation cost can't be paid")));
+    }
+
+    /**
+     * The objects an ability names for {@code cost} itself, which nobody chooses: the permanent that granted it, for a
+     * cost on that permanent. Its source needs no naming, as {@code context} has it.
+     */
+    default CostObjects ownObjects(CostContext context, C cost) {
+        return CostObjects.NONE;
     }
 
     /**
@@ -89,11 +115,19 @@ public interface CostHandler<C extends CostEffect> {
     }
 
     /**
-     * The permanents paying {@code cost} with {@code objects} sacrifices, so a cast can ask what replaces their going
-     * to a graveyard before it pays anything (CR 616.1).
+     * The permanents paying {@code cost} with {@code objects} sacrifices, so a cast or an activation can ask what
+     * replaces their going to a graveyard before it pays anything (CR 616.1).
      */
     default List<UUID> sacrificed(CostContext context, C cost, CostObjects objects) {
         return List.of();
+    }
+
+    /**
+     * Whether {@code cost} involves a random element or moves cards from a library to a public zone, so it is paid
+     * after the costs that do neither (CR 601.2h).
+     */
+    default boolean paidLast(C cost) {
+        return false;
     }
 
     /** The life paying {@code cost} takes from the payer; 0 for a cost that takes none. */

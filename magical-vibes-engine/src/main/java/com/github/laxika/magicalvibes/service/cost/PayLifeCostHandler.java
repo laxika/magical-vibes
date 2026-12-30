@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -64,7 +65,7 @@ public class PayLifeCostHandler implements CostHandler<PayLifeCost> {
 
     @Override
     public boolean canPay(CostContext context, PayLifeCost cost, int xValue) {
-        return canPay(context, cost, xValue, false);
+        return canPay(context, cost, xValue, forManaAbility(context));
     }
 
     /**
@@ -82,7 +83,13 @@ public class PayLifeCostHandler implements CostHandler<PayLifeCost> {
 
     @Override
     public Optional<GameText> check(CostContext context, PayLifeCost cost, int xValue, CostObjects objects) {
-        return check(context, cost, xValue, false);
+        return check(context, cost, xValue, forManaAbility(context));
+    }
+
+    /** Whether the cost is a mana ability's, or a special action's that is written as an ability (CR 605.1a, 116.2). */
+    private static boolean forManaAbility(CostContext context) {
+        return context.ability() != null && (AbilityActivationService.isManaAbility(context.ability())
+                || context.ability().isSpecialAction());
     }
 
     /** {@link #check(CostContext, PayLifeCost, int, CostObjects)} for a mana ability's cost when {@code manaAbility}. */

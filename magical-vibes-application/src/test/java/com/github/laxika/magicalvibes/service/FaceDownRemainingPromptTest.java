@@ -161,11 +161,14 @@ class FaceDownRemainingPromptTest extends BaseCardTest {
             assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                     .playerId()).isEqualTo(player1.getId());
             assertThat(harness.promptText(player1))
-                    .isEqualTo("Choose 2 cards to reveal from your hand for Exalted Angel.");
+                    .isEqualTo("Choose two cards that share a color to reveal from your hand "
+                            + "as an activation cost of Exalted Angel.");
             assertThat(harness.promptText(player2))
-                    .isEqualTo("Choose 2 cards to reveal from your hand for " + MASKED_PERMANENT + ".");
+                    .isEqualTo("Choose two cards that share a color to reveal from your hand "
+                            + "as an activation cost of " + MASKED_PERMANENT + ".");
             assertThat(harness.getConn1().getMessagesContaining(
-                    "Choose 2 cards to reveal from your hand for Exalted Angel.")).isNotEmpty();
+                    "Choose two cards that share a color to reveal from your hand "
+                            + "as an activation cost of Exalted Angel.")).isNotEmpty();
             assertHiddenFrom(player2, angel.getCard(), survivalist.getCard());
         }
     }

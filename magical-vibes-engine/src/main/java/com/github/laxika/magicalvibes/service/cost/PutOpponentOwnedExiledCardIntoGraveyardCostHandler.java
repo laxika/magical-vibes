@@ -50,9 +50,18 @@ public class PutOpponentOwnedExiledCardIntoGraveyardCostHandler
     }
 
     @Override
-    public CostQuestion question(CostContext context, PutOpponentOwnedExiledCardIntoGraveyardCost cost, int xValue) {
-        return CostQuestion.exactly(1, candidates(context, cost, xValue), "a card an opponent owns in exile",
-                "to put into its owner's graveyard");
+    public Optional<CostQuestion> question(CostContext context, PutOpponentOwnedExiledCardIntoGraveyardCost cost,
+                                           int xValue) {
+        return Optional.of(CostQuestion.exactly(1, candidates(context, cost, xValue),
+                "a card an opponent owns in exile",
+                "to put into its owner's graveyard"));
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, PutOpponentOwnedExiledCardIntoGraveyardCost cost,
+                                        int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain("No card an opponent owns is in exile"));
     }
 
     @Override

@@ -67,18 +67,26 @@ public class ForageCostHandler implements CostHandler<ForageCost> {
     }
 
     @Override
-    public CostQuestion question(CostContext context, ForageCost cost, int xValue) {
+    public Optional<GameText> cannotPay(CostContext context, ForageCost cost, int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain("Cannot forage without a Food or three graveyard cards"));
+    }
+
+    @Override
+    public Optional<CostQuestion> question(CostContext context, ForageCost cost, int xValue) {
         CostObjects candidates = candidates(context, cost, xValue);
-        CostQuestion food = sacrificeHandler.question(context, foodSacrifice(cost), 0);
-        CostQuestion cards = graveyardHandler.question(context, graveyardExile(), 0);
+        Optional<CostQuestion> food = sacrificeHandler.question(context, foodSacrifice(cost), 0);
+        Optional<CostQuestion> cards = graveyardHandler.question(context, graveyardExile(), 0);
         if (candidates.permanentIds().isEmpty()) {
             return cards;
         }
         if (candidates.graveyardCards().size() < ForageCost.GRAVEYARD_CARD_COUNT) {
             return food;
         }
-        return new CostQuestion(candidates, 1, ForageCost.GRAVEYARD_CARD_COUNT, 0, null, 0,
-                food.objects() + " " + food.use() + " or " + cards.objects(), cards.use());
+        CostQuestion exile = cards.orElseThrow();
+        CostQuestion sacrifice = food.orElseThrow();
+        return Optional.of(new CostQuestion(candidates, 1, ForageCost.GRAVEYARD_CARD_COUNT, 0, null, 0,
+                sacrifice.objects() + " " + sacrifice.use() + " or " + exile.objects(), exile.use()));
     }
 
     @Override

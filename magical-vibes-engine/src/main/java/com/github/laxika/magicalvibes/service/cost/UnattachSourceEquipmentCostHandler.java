@@ -56,6 +56,20 @@ public class UnattachSourceEquipmentCostHandler implements CostHandler<UnattachS
         return CostObjects.permanents(attached);
     }
 
+    /** The permanent that granted the ability, or the source for an Equipment's own ability. */
+    @Override
+    public CostObjects ownObjects(CostContext context, UnattachSourceEquipmentCost cost) {
+        CostObjects granter = context.granter();
+        return !granter.isEmpty() || context.sourcePermanentId() == null ? granter
+                : CostObjects.permanents(List.of(context.sourcePermanentId()));
+    }
+
+    /** The granting permanent alone is judged, not every candidate. */
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, UnattachSourceEquipmentCost cost, int xValue) {
+        return check(context, cost, xValue, ownObjects(context, cost));
+    }
+
     /** Checks that the one permanent named, the Equipment to unattach, is on the battlefield and attached. */
     @Override
     public Optional<GameText> check(CostContext context, UnattachSourceEquipmentCost cost, int xValue, CostObjects objects) {

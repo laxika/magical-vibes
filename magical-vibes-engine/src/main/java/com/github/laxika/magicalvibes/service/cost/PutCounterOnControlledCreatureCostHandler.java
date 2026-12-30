@@ -86,9 +86,9 @@ public class PutCounterOnControlledCreatureCostHandler
     }
 
     @Override
-    public CostQuestion question(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue) {
-        return CostQuestion.between(cost.optional() ? 0 : 1, 1, candidates(context, cost, xValue),
-                "a creature you control", "to put the counters on");
+    public Optional<CostQuestion> question(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue) {
+        return Optional.of(CostQuestion.between(cost.optional() ? 0 : 1, 1, candidates(context, cost, xValue),
+                "a creature you control", "to put the counters on"));
     }
 
     /** "Blight X" bounds no X itself: the spell does ({@code Card.getXValueCap}). */

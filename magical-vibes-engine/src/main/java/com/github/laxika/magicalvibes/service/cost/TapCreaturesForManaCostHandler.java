@@ -57,9 +57,9 @@ public class TapCreaturesForManaCostHandler implements CostHandler<TapCreaturesF
     }
 
     @Override
-    public CostQuestion question(CostContext context, TapCreaturesForManaCost cost, int xValue) {
-        return CostQuestion.anyNumber(candidates(context, cost, xValue), "untapped creatures",
-                "to tap, each paying for {1},");
+    public Optional<CostQuestion> question(CostContext context, TapCreaturesForManaCost cost, int xValue) {
+        return Optional.of(CostQuestion.anyNumber(candidates(context, cost, xValue), "untapped creatures",
+                "to tap, each paying for {1},"));
     }
 
     @Override
@@ -70,8 +70,7 @@ public class TapCreaturesForManaCostHandler implements CostHandler<TapCreaturesF
 
     @Override
     public PaidCost pay(CostContext context, TapCreaturesForManaCost cost, int xValue, CostObjects objects) {
-        PaidCost paid = support.tap(context, support.permanents(context.gameData(), objects.permanentIds()),
+        return support.tap(context, support.permanents(context.gameData(), objects.permanentIds()),
                 REDUCES_COST);
-        return paid.withXValue(paid.permanentIds().size());
     }
 }

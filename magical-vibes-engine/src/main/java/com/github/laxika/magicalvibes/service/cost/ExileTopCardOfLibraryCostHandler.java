@@ -56,6 +56,11 @@ public class ExileTopCardOfLibraryCostHandler implements CostHandler<ExileTopCar
     }
 
     @Override
+    public boolean paidLast(ExileTopCardOfLibraryCost cost) {
+        return true;
+    }
+
+    @Override
     public PaidCost pay(CostContext context, ExileTopCardOfLibraryCost cost, int xValue, CostObjects objects) {
         GameActionException.throwIfPresent(check(context, cost, xValue, objects));
         GameData gameData = context.gameData();

@@ -199,7 +199,7 @@ public class CastCostQuestions {
                 request.targetId(), request.targetIds())
                 : CastAnnouncer.announcedX(cast.physicalCard(), cast.face(), request);
         CostQuestion question = costHandlerRegistry.handlerFor(cost).question(
-                costContext(gameData, playerId, cast), cost, x);
+                costContext(gameData, playerId, cast), cost, x).orElseThrow();
         question = question.offering(free(gameData, playerId, cast, part.key(), cost, question.candidates()));
         int available = question.candidates().size();
         CardCostReduction reduction = null;
@@ -520,7 +520,8 @@ public class CastCostQuestions {
     public <C extends CostEffect> CostCandidates chosenObject(GameData gameData, UUID playerId, Card face, CostKey key,
                                                              C cost) {
         CostQuestion question = costHandlerRegistry.handlerFor(cost)
-                .question(CostContext.spellCast(gameData, player(gameData, playerId), face), cost, 0);
+                .question(CostContext.spellCast(gameData, player(gameData, playerId), face), cost, 0)
+                .orElseThrow();
         return new CostCandidates(key, cost instanceof ChooseCreatureOrWarpedCardCost ? CostAction.BEHOLD
                 : CostAction.EXILE_FROM_GRAVEYARD, question.candidates().permanentIds(), List.of(), null,
                 question.candidates().exiledCards().stream().map(Card::getId).toList(), List.of(), question.minimum(),

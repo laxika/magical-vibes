@@ -55,6 +55,17 @@ public class ExileSourceEquipmentCostHandler implements CostHandler<ExileSourceE
         return CostObjects.permanents(attached);
     }
 
+    @Override
+    public CostObjects ownObjects(CostContext context, ExileSourceEquipmentCost cost) {
+        return context.granter();
+    }
+
+    /** The granting permanent alone is judged, not every candidate. */
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, ExileSourceEquipmentCost cost, int xValue) {
+        return check(context, cost, xValue, ownObjects(context, cost));
+    }
+
     /** Checks that the one permanent named, the granting Equipment, is on the battlefield. */
     @Override
     public Optional<GameText> check(CostContext context, ExileSourceEquipmentCost cost, int xValue, CostObjects objects) {

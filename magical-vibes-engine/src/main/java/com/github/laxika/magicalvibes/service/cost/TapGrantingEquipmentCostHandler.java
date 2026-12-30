@@ -55,6 +55,17 @@ public class TapGrantingEquipmentCostHandler implements CostHandler<TapGrantingE
         return CostObjects.permanents(attached);
     }
 
+    @Override
+    public CostObjects ownObjects(CostContext context, TapGrantingEquipmentCost cost) {
+        return context.granter();
+    }
+
+    /** The granting permanent alone is judged, not every candidate. */
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, TapGrantingEquipmentCost cost, int xValue) {
+        return check(context, cost, xValue, ownObjects(context, cost));
+    }
+
     /**
      * Checks that the one permanent named is the granting Equipment, on the battlefield and untapped.
      *

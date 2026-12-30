@@ -26,7 +26,8 @@ class MartyrOfSandsTest extends BaseCardTest {
         Card firstWhiteCard = new AdarkarValkyrie();
         Card secondWhiteCard = new FieldMarshal();
         Card nonWhiteCard = new RimewindCryomancer();
-        harness.setHand(player1, List.of(firstWhiteCard, secondWhiteCard, nonWhiteCard));
+        Card spareCard = new FieldMarshal();
+        harness.setHand(player1, List.of(firstWhiteCard, secondWhiteCard, spareCard, nonWhiteCard));
         Permanent martyr = addCreatureReady(player1, new MartyrOfSands());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.setLife(player1, 20);
@@ -36,14 +37,16 @@ class MartyrOfSandsTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(firstWhiteCard.getId(), secondWhiteCard.getId());
+        assertThat(choice.validCardIds())
+                .containsExactly(firstWhiteCard.getId(), secondWhiteCard.getId(), spareCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstWhiteCard.getId(), secondWhiteCard.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(26);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(martyr);
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstWhiteCard, secondWhiteCard, nonWhiteCard);
+        assertThat(gd.playerHands.get(player1.getId()))
+                .containsExactly(firstWhiteCard, secondWhiteCard, spareCard, nonWhiteCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(martyr.getCard());
     }
 
@@ -52,7 +55,8 @@ class MartyrOfSandsTest extends BaseCardTest {
     void rejectsNonWhiteCardInRevealSelection() {
         Card whiteCard = new AdarkarValkyrie();
         Card nonWhiteCard = new RimewindCryomancer();
-        harness.setHand(player1, List.of(whiteCard, nonWhiteCard));
+        Card spareCard = new FieldMarshal();
+        harness.setHand(player1, List.of(whiteCard, spareCard, nonWhiteCard));
         Permanent martyr = addCreatureReady(player1, new MartyrOfSands());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -69,7 +73,7 @@ class MartyrOfSandsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(martyr);
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(whiteCard, nonWhiteCard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(whiteCard, spareCard, nonWhiteCard);
     }
 
     @Test
@@ -140,7 +144,8 @@ class MartyrOfSandsTest extends BaseCardTest {
     void rejectsDuplicateAndIncorrectRevealCounts() {
         Card firstWhiteCard = new AdarkarValkyrie();
         Card secondWhiteCard = new FieldMarshal();
-        harness.setHand(player1, List.of(firstWhiteCard, secondWhiteCard));
+        Card spareCard = new FieldMarshal();
+        harness.setHand(player1, List.of(firstWhiteCard, secondWhiteCard, spareCard));
         Permanent martyr = addCreatureReady(player1, new MartyrOfSands());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.setLife(player1, 20);

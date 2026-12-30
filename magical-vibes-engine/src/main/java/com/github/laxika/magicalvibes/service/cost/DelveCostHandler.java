@@ -40,9 +40,9 @@ public class DelveCostHandler implements CostHandler<DelveCost> {
     }
 
     @Override
-    public CostQuestion question(CostContext context, DelveCost cost, int xValue) {
-        return CostQuestion.anyNumber(candidates(context, cost, xValue), "cards",
-                "to exile from your graveyard for delve");
+    public Optional<CostQuestion> question(CostContext context, DelveCost cost, int xValue) {
+        return Optional.of(CostQuestion.anyNumber(candidates(context, cost, xValue), "cards",
+                "to exile from your graveyard for delve"));
     }
 
     @Override

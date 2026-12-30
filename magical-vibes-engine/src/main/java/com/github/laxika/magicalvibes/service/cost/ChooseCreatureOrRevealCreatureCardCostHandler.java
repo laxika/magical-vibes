@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link ChooseCreatureOrRevealCreatureCardCost}: a creature the payer controls is chosen, or a creature card of
@@ -62,9 +63,10 @@ public class ChooseCreatureOrRevealCreatureCardCostHandler
     }
 
     @Override
-    public CostQuestion question(CostContext context, ChooseCreatureOrRevealCreatureCardCost cost, int xValue) {
-        return CostQuestion.exactly(1, candidates(context, cost, xValue), "a creature you control",
-                "or a creature card in your hand to reveal");
+    public Optional<CostQuestion> question(CostContext context, ChooseCreatureOrRevealCreatureCardCost cost,
+                                           int xValue) {
+        return Optional.of(CostQuestion.exactly(1, candidates(context, cost, xValue), "a creature you control",
+                "or a creature card in your hand to reveal"));
     }
 
     @Override

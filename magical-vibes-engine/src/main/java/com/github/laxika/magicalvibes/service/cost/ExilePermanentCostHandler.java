@@ -60,8 +60,8 @@ public class ExilePermanentCostHandler implements ChosenPermanentsCostHandler<Ex
     }
 
     @Override
-    public CostQuestion question(CostContext context, ExilePermanentCost cost, int xValue) {
-        return CostQuestion.exactly(1, candidates(context, cost, xValue), cost.description(), "to exile");
+    public Optional<CostQuestion> question(CostContext context, ExilePermanentCost cost, int xValue) {
+        return Optional.of(CostQuestion.exactly(1, candidates(context, cost, xValue), cost.description(), "to exile"));
     }
 
     @Override

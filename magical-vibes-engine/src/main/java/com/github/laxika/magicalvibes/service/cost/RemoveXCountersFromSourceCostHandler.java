@@ -39,4 +39,14 @@ public class RemoveXCountersFromSourceCostHandler extends SourceCountersCostHand
     protected boolean allowsZero(RemoveXCountersFromSourceCost cost) {
         return true;
     }
+
+    @Override
+    protected boolean givesX(RemoveXCountersFromSourceCost cost) {
+        return true;
+    }
+
+    @Override
+    public CostObjects ownObjects(CostContext context, RemoveXCountersFromSourceCost cost) {
+        return cost.fromGrantingEquipment() ? context.granter() : CostObjects.NONE;
+    }
 }

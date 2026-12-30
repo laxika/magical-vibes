@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
@@ -63,11 +64,21 @@ public class CollectEvidenceCostHandler implements CostHandler<CollectEvidenceCo
     }
 
     @Override
-    public CostQuestion question(CostContext context, CollectEvidenceCost cost, int xValue) {
+    public Optional<CostQuestion> question(CostContext context, CollectEvidenceCost cost, int xValue) {
         int minimum = minimum(cost, xValue);
-        return new CostQuestion(candidates(context, cost, xValue), cost.optional() || minimum == 0 ? 0 : 1,
-                Integer.MAX_VALUE, 0, minimum, 0, "cards with total mana value " + minimum + " or greater",
-                "to exile from your graveyard to collect evidence");
+        return Optional.of(new CostQuestion(candidates(context, cost, xValue), cost.optional() || minimum == 0 ? 0 : 1,
+                Integer.MAX_VALUE, 0, minimum, 0, cost.manaSymbolColor() == null
+                ? "cards with total mana value " + minimum + " or greater"
+                : "cards with " + CountWords.of(minimum) + " or more " + cost.manaSymbolColor().name().toLowerCase()
+                + " mana symbols among them",
+                "to exile from your graveyard" + (cost.triggersCollectEvidence() ? " to collect evidence" : "")));
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, CollectEvidenceCost cost, int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain("Not enough value in graveyard to pay the evidence cost (need "
+                + minimum(cost, xValue) + ")"));
     }
 
     @Override

@@ -41,8 +41,8 @@ public class TapAnyNumberOfPermanentsCostHandler implements CostHandler<TapAnyNu
     }
 
     @Override
-    public CostQuestion question(CostContext context, TapAnyNumberOfPermanentsCost cost, int xValue) {
-        return CostQuestion.anyNumber(candidates(context, cost, xValue), "untapped permanents", "to tap");
+    public Optional<CostQuestion> question(CostContext context, TapAnyNumberOfPermanentsCost cost, int xValue) {
+        return Optional.of(CostQuestion.anyNumber(candidates(context, cost, xValue), "untapped permanents", "to tap"));
     }
 
     @Override

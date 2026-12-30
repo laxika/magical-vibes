@@ -48,4 +48,9 @@ public class RemoveOneOrMoreCountersFromSourceCostHandler
     protected Predicate<CounterType> allows(RemoveOneOrMoreCountersFromSourceCost cost) {
         return kind -> kind == cost.counterType();
     }
+
+    @Override
+    protected boolean givesX(RemoveOneOrMoreCountersFromSourceCost cost) {
+        return true;
+    }
 }

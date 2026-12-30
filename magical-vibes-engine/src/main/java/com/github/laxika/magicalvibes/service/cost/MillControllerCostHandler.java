@@ -49,6 +49,11 @@ public class MillControllerCostHandler implements CostHandler<MillControllerCost
     }
 
     @Override
+    public boolean paidLast(MillControllerCost cost) {
+        return true;
+    }
+
+    @Override
     public PaidCost pay(CostContext context, MillControllerCost cost, int xValue, CostObjects objects) {
         List<Card> milled = graveyardService.resolveMillPlayerAndReturnAllMilledCards(context.gameData(),
                 context.payerId(), cost.count());

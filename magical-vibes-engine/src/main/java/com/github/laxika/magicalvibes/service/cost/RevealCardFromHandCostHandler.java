@@ -53,10 +53,10 @@ public class RevealCardFromHandCostHandler implements CostHandler<RevealCardFrom
     }
 
     @Override
-    public CostQuestion question(CostContext context, RevealCardFromHandCost cost, int xValue) {
-        return CostQuestion.between(cost.optional() ? 0 : 1, 1, candidates(context, cost, xValue),
+    public Optional<CostQuestion> question(CostContext context, RevealCardFromHandCost cost, int xValue) {
+        return Optional.of(CostQuestion.between(cost.optional() ? 0 : 1, 1, candidates(context, cost, xValue),
                 cost.label() == null ? "a card" : CountWords.withArticle(cost.label() + " card"),
-                "to reveal from your hand");
+                "to reveal from your hand"));
     }
 
     @Override

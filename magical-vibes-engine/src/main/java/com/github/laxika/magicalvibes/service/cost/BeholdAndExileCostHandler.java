@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cost;
 
+import java.util.Optional;
 import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -41,8 +42,9 @@ public class BeholdAndExileCostHandler extends PermanentOrHandCardCostHandler<Be
     }
 
     @Override
-    public CostQuestion question(CostContext context, BeholdAndExileCost cost, int xValue) {
-        return CostQuestion.exactly(1, candidates(context, cost, xValue), cost.phrase(), "to behold and exile");
+    public Optional<CostQuestion> question(CostContext context, BeholdAndExileCost cost, int xValue) {
+        return Optional.of(CostQuestion.exactly(1, candidates(context, cost, xValue), cost.phrase(),
+                "to behold and exile"));
     }
 
     @Override

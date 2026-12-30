@@ -26,7 +26,8 @@ class MartyrOfSporesTest extends BaseCardTest {
     void revealsGreenCardsAndBoostsTargetCreature() {
         Card firstGreenCard = new BorealDruid();
         Card secondGreenCard = new PanglacialWurm();
-        harness.setHand(player1, List.of(firstGreenCard, secondGreenCard));
+        Card spareCard = new BorealDruid();
+        harness.setHand(player1, List.of(firstGreenCard, secondGreenCard, spareCard));
         Permanent martyr = addCreatureReady(player1, new MartyrOfSpores());
         Permanent target = addCreatureReady(player1, new BorealDruid());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -36,7 +37,8 @@ class MartyrOfSporesTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(firstGreenCard.getId(), secondGreenCard.getId());
+        assertThat(choice.validCardIds())
+                .containsExactly(firstGreenCard.getId(), secondGreenCard.getId(), spareCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstGreenCard.getId(), secondGreenCard.getId()));
         harness.passBothPriorities();
@@ -45,7 +47,7 @@ class MartyrOfSporesTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(martyr);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(martyr.getCard());
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstGreenCard, secondGreenCard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstGreenCard, secondGreenCard, spareCard);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -97,7 +99,8 @@ class MartyrOfSporesTest extends BaseCardTest {
     void onlyGreenCardsCanBeSelectedForRevealCost() {
         Card greenCard = new BorealDruid();
         Card nonGreenCard = new BorealGriffin();
-        harness.setHand(player1, List.of(greenCard, nonGreenCard));
+        Card spareCard = new BorealDruid();
+        harness.setHand(player1, List.of(greenCard, spareCard, nonGreenCard));
         Permanent martyr = addCreatureReady(player1, new MartyrOfSpores());
         Permanent target = addCreatureReady(player1, new BorealDruid());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -107,7 +110,7 @@ class MartyrOfSporesTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(greenCard.getId());
+        assertThat(choice.validCardIds()).containsExactly(greenCard.getId(), spareCard.getId());
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(nonGreenCard.getId())))
                 .isInstanceOf(IllegalStateException.class)
@@ -121,7 +124,7 @@ class MartyrOfSporesTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(martyr);
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(greenCard, nonGreenCard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(greenCard, spareCard, nonGreenCard);
     }
 
     @Test
@@ -159,7 +162,6 @@ class MartyrOfSporesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 1, target.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(greenCard.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
@@ -172,7 +174,8 @@ class MartyrOfSporesTest extends BaseCardTest {
     void rejectsWrongCountAndDuplicateRevealSelections() {
         Card firstGreenCard = new BorealDruid();
         Card secondGreenCard = new PanglacialWurm();
-        harness.setHand(player1, List.of(firstGreenCard, secondGreenCard));
+        Card spareCard = new BorealDruid();
+        harness.setHand(player1, List.of(firstGreenCard, secondGreenCard, spareCard));
         Permanent martyr = addCreatureReady(player1, new MartyrOfSpores());
         Permanent target = addCreatureReady(player1, new BorealDruid());
         harness.addMana(player1, ManaColor.COLORLESS, 1);

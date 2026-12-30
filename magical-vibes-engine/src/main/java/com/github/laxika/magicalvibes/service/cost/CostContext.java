@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -103,6 +104,12 @@ public record CostContext(GameData gameData, Player payer, Card source, UUID sou
     /** The paying player's id. */
     public UUID payerId() {
         return payer.getId();
+    }
+
+    /** The permanent that granted {@link #ability}, none when it is its source's own. */
+    public CostObjects granter() {
+        UUID granterId = ability == null ? null : ability.getGrantSourcePermanentId();
+        return granterId == null ? CostObjects.NONE : CostObjects.permanents(List.of(granterId));
     }
 
     /** Whether the cost's filter is read from {@link #sourcePermanentId}: an ability's or a face-down permanent's own cost. */

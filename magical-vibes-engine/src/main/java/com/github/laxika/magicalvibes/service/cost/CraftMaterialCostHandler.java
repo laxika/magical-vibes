@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureCause;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
@@ -98,8 +99,9 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
         return new CostObjects(permanents, List.of(), graveyardCards);
     }
 
-    /** The cards of every material that may be chosen, as few as pay the cost before the others. */
-    public List<Card> candidateCards(CostContext context, CraftMaterialCost cost) {
+    /** Every material that may be chosen, as few as pay the cost before the others. */
+    @Override
+    public List<Card> mixedCandidates(CostContext context, CraftMaterialCost cost) {
         List<Card> cards = materialCards(context, cost);
         Set<Card> ordered = new LinkedHashSet<>(payingMaterials(context, cards, cost));
         ordered.addAll(cards);
@@ -117,32 +119,20 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
         return cards;
     }
 
-    /**
-     * The materials {@code cardIds} names by card: a permanent the payer controls by its card's id, else a card in
-     * their graveyard.
-     *
-     * @throws IllegalStateException when a card is neither
-     */
-    public CostObjects materialsNamed(CostContext context, List<UUID> cardIds) {
-        GameData gameData = context.gameData();
-        List<UUID> permanents = new ArrayList<>();
-        List<Card> graveyardCards = new ArrayList<>();
-        for (UUID cardId : cardIds) {
-            Permanent permanent = gameData.playerBattlefields.getOrDefault(context.payerId(), List.of()).stream()
-                    .filter(candidate -> candidate.getCard().getId().equals(cardId))
-                    .findFirst()
-                    .orElse(null);
-            if (permanent != null) {
-                permanents.add(permanent.getId());
-                continue;
-            }
-            Card card = gameData.playerGraveyards.getOrDefault(context.payerId(), List.of()).stream()
-                    .filter(candidate -> candidate.getId().equals(cardId))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException("Selected card is not a legal craft material"));
-            graveyardCards.add(card);
-        }
-        return new CostObjects(permanents, List.of(), graveyardCards);
+    @Override
+    public Optional<CostQuestion> question(CostContext context, CraftMaterialCost cost, int xValue) {
+        int least = cost.minimumCount();
+        String use = "to exile from " + (cost.graveyardOnly() ? "" : "the battlefield or ") + "your graveyard";
+        CostObjects candidates = candidates(context, cost, xValue);
+        return Optional.of(cost.allowsAdditionalMaterials()
+                ? CostQuestion.between(least, Integer.MAX_VALUE, candidates, label(cost), use)
+                : CostQuestion.exactly(least, candidates, materials(cost), use));
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, CraftMaterialCost cost, int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain(cannotPayMessage(cost)));
     }
 
     @Override
@@ -219,19 +209,8 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
         return PaidCost.ofCards(exiled);
     }
 
-    /** What the payer is asked to choose for {@code cost}. */
-    public String prompt(CraftMaterialCost cost) {
-        if (cost.requiresSharedCardType()) {
-            return "two craft materials that share a card type to exile as craft materials";
-        }
-        if (!cost.requiredSubtypes().isEmpty()) {
-            return "one of each required creature type to exile as craft materials";
-        }
-        return cost.minimumCount() + " " + label(cost) + " to exile as craft materials";
-    }
-
     /** Why {@code cost} can't be paid. */
-    public String cannotPayMessage(CraftMaterialCost cost) {
+    private static String cannotPayMessage(CraftMaterialCost cost) {
         if (cost.requiresSharedCardType()) {
             return "Must have two craft materials that share a card type";
         }
@@ -243,6 +222,22 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
             return "Must exile another artifact you control or an artifact card from your graveyard";
         }
         return "Must have at least " + cost.minimumCount() + " " + label(cost) + " to exile as craft materials";
+    }
+
+    /** The materials {@code cost} takes, by their number: "two artifacts", "a dinosaur, a pirate". */
+    private static String materials(CraftMaterialCost cost) {
+        if (cost.requiresSharedCardType()) {
+            return "two cards that share a card type";
+        }
+        if (!cost.requiredSubtypes().isEmpty()) {
+            return label(cost);
+        }
+        if (cost.minimumCount() > 1) {
+            return CountWords.of(cost.minimumCount()) + " " + label(cost);
+        }
+        return cost.requiredType() != null ? CountWords.withArticle(cost.requiredType().name().toLowerCase())
+                : cost.requiredSubtype() != null ? CountWords.withArticle(cost.requiredSubtype().getDisplayName())
+                : "a craft material";
     }
 
     private static String label(CraftMaterialCost cost) {

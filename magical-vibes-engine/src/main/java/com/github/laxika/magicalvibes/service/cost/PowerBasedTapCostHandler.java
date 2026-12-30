@@ -46,6 +46,11 @@ public abstract class PowerBasedTapCostHandler<C extends PowerBasedTapCost> impl
     }
 
     @Override
+    public boolean mayTakeMore(C cost) {
+        return true;
+    }
+
+    @Override
     public int count(CostContext context, C cost, int xValue) {
         return cost.requiredPower();
     }

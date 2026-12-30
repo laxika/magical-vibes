@@ -34,6 +34,11 @@ public class RemoveCounterFromGrantingPermanentCostHandler
     }
 
     @Override
+    public CostObjects ownObjects(CostContext context, RemoveCounterFromGrantingPermanentCost cost) {
+        return context.granter();
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, RemoveCounterFromGrantingPermanentCost cost, int xValue,
                                     CostObjects objects) {
         if (objects.permanentIds().isEmpty()) {

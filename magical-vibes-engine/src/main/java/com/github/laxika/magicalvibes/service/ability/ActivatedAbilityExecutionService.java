@@ -130,6 +130,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -213,10 +214,10 @@ public class ActivatedAbilityExecutionService {
 
     /**
      * The permanents an activation of {@code ability} of {@code permanent} would sacrifice once its costs are paid,
-     * whose death replacement questions (CR 616.1) it asks before it pays anything (CR 601.2h via 602.2b): its source
-     * for a sacrifice-self cost, {@code chosenSacrificeIds} (the permanents chosen for its other sacrifice costs), its
-     * granting Equipment, the source a mana ability sacrifices as it resolves, and the Lich's Duel Mastery its life
-     * payments or a mana ability's life loss would sacrifice instead ({@link #lifeLossSacrifices}). The completion
+     * whose death replacement questions (CR 616.1) it asks before it pays anything (CR 601.2h via 602.2b):
+     * {@code costSacrificeIds}, those its costs sacrifice, the source a mana ability sacrifices as it resolves, and the
+     * Lich's Duel Mastery its life payments or a mana ability's life loss would sacrifice instead
+     * ({@link #lifeLossSacrifices}). The completion
      * ({@link #completeActivation}) sacrifices them, consuming the answers.
      *
      * @param xValue            the ability's X once its costs are chosen
@@ -225,30 +226,14 @@ public class ActivatedAbilityExecutionService {
      */
     public List<DepartureIntent> costDepartures(GameData gameData, Player player, Permanent permanent,
                                                 ActivatedAbility ability, List<CardEffect> abilityEffects, int xValue,
-                                                List<UUID> chosenSacrificeIds, int otherLifePayments) {
-        boolean sacrificeSource = abilityEffects.stream().anyMatch(SacrificeSelfCost.class::isInstance);
-        List<UUID> sacrificedIds = new ArrayList<>();
-        if (sacrificeSource) {
-            sacrificedIds.add(permanent.getId());
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(player.getId(), List.of());
-        for (UUID chosenId : chosenSacrificeIds) {
-            if (!sacrificedIds.contains(chosenId)
-                    && battlefield.stream().anyMatch(candidate -> candidate.getId().equals(chosenId))) {
-                sacrificedIds.add(chosenId);
-            }
-        }
-        if (!sacrificeSource && AbilityActivationService.isManaAbility(ability, abilityEffects)
+                                                List<UUID> costSacrificeIds, int otherLifePayments) {
+        List<UUID> sacrificedIds = new ArrayList<>(new LinkedHashSet<>(costSacrificeIds));
+        if (!sacrificedIds.contains(permanent.getId())
+                && AbilityActivationService.isManaAbility(ability, abilityEffects)
                 && abilityEffects.stream().anyMatch(effect -> effect instanceof SacrificeSelfEffect sacrifice
                         && sacrifice.sacrificesSource())
                 && !gameQueryService.cantBeSacrificed(gameData, permanent)) {
             sacrificedIds.add(permanent.getId());
-        }
-        if (abilityEffects.stream().anyMatch(SacrificeSourceEquipmentCost.class::isInstance)
-                && ability.getGrantSourcePermanentId() != null
-                && gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId()) != null
-                && !sacrificedIds.contains(ability.getGrantSourcePermanentId())) {
-            sacrificedIds.add(ability.getGrantSourcePermanentId());
         }
         for (DepartureIntent sacrifice : lifeLossSacrifices(gameData, player.getId(), permanent, ability,
                 abilityEffects, xValue, otherLifePayments)) {
@@ -415,7 +400,7 @@ public class ActivatedAbilityExecutionService {
                 untapsFirst.add(part);
             }
         }
-        List<PaidCost> untapPayments = untapsFirst.isEmpty() ? List.of() : activationCosts.pay(costContext, ability,
+        List<PaidCost> untapPayments = untapsFirst.isEmpty() ? List.of() : activationCosts.pay(costContext,
                 untapsFirst.stream().map(paid.costs()::get).toList(), effectiveXValue,
                 untapsFirst.stream().map(paid.costObjects()::get).toList()).paid();
         List<StackEntry> deferredTapTriggers = List.of();
@@ -481,7 +466,7 @@ public class ActivatedAbilityExecutionService {
                 paidNow.add(part);
             }
         }
-        ActivationCosts.Payment payment = activationCosts.pay(costContext, ability,
+        ActivationCosts.Payment payment = activationCosts.pay(costContext,
                 paidNow.stream().map(paid.costs()::get).toList(), effectiveXValue,
                 paidNow.stream().map(paid.costObjects()::get).toList());
         effectiveXValue = payment.xValue();

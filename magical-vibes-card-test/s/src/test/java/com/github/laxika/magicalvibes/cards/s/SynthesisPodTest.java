@@ -71,7 +71,6 @@ class SynthesisPodTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.castCreature(player1, 0);
         harness.activateAbility(player1, 0, null, player2.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(sourceSpell.getId()));
         return sourceSpell;
     }
 }

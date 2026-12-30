@@ -56,7 +56,7 @@ class CostQuestionTest extends BaseCardTest {
     }
 
     private <C extends CostEffect> CostQuestion question(C cost, int xValue) {
-        return registry.handlerFor(cost).question(cast(), cost, xValue);
+        return registry.handlerFor(cost).question(cast(), cost, xValue).orElseThrow();
     }
 
     private <C extends CostEffect> XBounds xBounds(C cost, CostObjects free) {

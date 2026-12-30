@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.effect.RevealXCardsFromHandCost;
@@ -55,10 +56,17 @@ public class RevealXCardsFromHandCostHandler implements CostHandler<RevealXCards
                 .toList());
     }
 
-    /** Why the payer can't reveal X matching cards. */
-    public String cannotPayMessage(CostContext context, RevealXCardsFromHandCost cost, int xValue) {
-        return "Not enough matching cards in hand to reveal (need " + xValue + ", have "
-                + candidates(context, cost, xValue).handCards().size() + ")";
+    @Override
+    public Optional<CostQuestion> question(CostContext context, RevealXCardsFromHandCost cost, int xValue) {
+        return Optional.of(CostQuestion.exactly(xValue, candidates(context, cost, xValue),
+                xValue == 1 ? "a card" : CountWords.of(xValue) + " cards", "to reveal from your hand"));
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, RevealXCardsFromHandCost cost, int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain("Not enough matching cards in hand to reveal (need " + xValue + ", have "
+                + candidates(context, cost, xValue).handCards().size() + ")"));
     }
 
     @Override

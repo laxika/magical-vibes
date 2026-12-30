@@ -23,7 +23,8 @@ import java.util.function.Predicate;
  * for each counter (a permanent named twice gives two), or, {@link #fromOnePermanent}, all of them from the one
  * permanent chosen. The payer may choose the kind of each counter ({@link CostObjects#counterKinds}); a kind left
  * unchosen is a -1/-1 counter, then a +1/+1 counter, then any other the cost allows. Every counter of the payment comes
- * off together through {@link CounterPaymentSupport#remove}. The payment's X is the number of counters removed.
+ * off together through {@link CounterPaymentSupport#remove}. The payment of an X cost gives the
+ * number of counters removed as the X.
  *
  * @param <C> the cost record
  */
@@ -290,7 +291,8 @@ public abstract class ChosenCountersCostHandler<C extends CostEffect> implements
             support.remove(context, List.of(new CounterPaymentSupport.Removal(permanent, chosen)));
             removed = counters;
         }
-        return new PaidCost(List.of(), ids.stream().filter(Objects::nonNull).distinct().toList(), removed);
+        return new PaidCost(List.of(), ids.stream().filter(Objects::nonNull).distinct().toList(),
+                cost.paidWith().includesX() ? removed : null);
     }
 
     @Override

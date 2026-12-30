@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.b.BorealDruid;
 import com.github.laxika.magicalvibes.cards.r.RimewindCryomancer;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -24,7 +25,8 @@ class MartyrOfFrostTest extends BaseCardTest {
         RimewindCryomancer firstBlueCard = new RimewindCryomancer();
         RimewindCryomancer secondBlueCard = new RimewindCryomancer();
         BorealDruid nonBlueCard = new BorealDruid();
-        harness.setHand(player1, List.of(firstBlueCard, secondBlueCard, nonBlueCard));
+        Card spareCard = new RimewindCryomancer();
+        harness.setHand(player1, List.of(firstBlueCard, secondBlueCard, spareCard, nonBlueCard));
         Permanent martyr = addCreatureReady(player1, new MartyrOfFrost());
 
         harness.forceActivePlayer(player2);
@@ -40,7 +42,8 @@ class MartyrOfFrostTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(firstBlueCard.getId(), secondBlueCard.getId());
+        assertThat(choice.validCardIds())
+                .containsExactly(firstBlueCard.getId(), secondBlueCard.getId(), spareCard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstBlueCard.getId(), secondBlueCard.getId()));
         harness.passBothPriorities();
@@ -48,7 +51,8 @@ class MartyrOfFrostTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Boreal Druid");
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(martyr);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(martyr.getCard());
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstBlueCard, secondBlueCard, nonBlueCard);
+        assertThat(gd.playerHands.get(player1.getId()))
+                .containsExactly(firstBlueCard, secondBlueCard, spareCard, nonBlueCard);
     }
 
     @Test
@@ -67,7 +71,6 @@ class MartyrOfFrostTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, 1, druid.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(blueCard.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -138,7 +141,6 @@ class MartyrOfFrostTest extends BaseCardTest {
         harness.passPriority(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, 1, druid.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(blueCard.getId()));
         harness.assertInGraveyard(player1, "Martyr of Frost");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);

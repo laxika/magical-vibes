@@ -95,7 +95,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DelveCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
-import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
@@ -4310,7 +4309,7 @@ public class SpellCastingService {
         imposedSacrifice.ifPresent(imposed -> payCost(context, imposed, 0, imposedSacrifices));
         payTargetingLifeCost(gameData, player, card, targetingLifeTax);
         paySourcePermissionCosts(gameData, player, card, sourceUse, resolvedXValue);
-        payRandomCosts(context, owedCosts, optionalCosts.buyback());
+        payLastCosts(context, owedCosts, optionalCosts.buyback());
         resolvedXValue = recordManaSpent(gameData, playerId, card, convergeSnapshot, colorsSpentSnapshot,
                 resolvedXValue);
         deferSpellCastCostTriggers(gameData, stackBeforeCastingCosts);
@@ -5124,30 +5123,28 @@ public class SpellCastingService {
     }
 
     /**
-     * Pays the costs that involve random elements, after every other cost of the cast (CR 601.2h): cards discarded at
-     * random for an additional cost or for one of the {@code buyback} costs the cast pays. The other costs that come
-     * last, those that move cards from a library to a public zone, are costs of activated abilities alone.
+     * Pays the costs that involve random elements or move cards from a library to a public zone, after every other cost
+     * of the cast (CR 601.2h): those of the {@code buyback} costs the cast pays, then its additional ones.
      */
-    private void payRandomCosts(CostContext context, List<AdditionalCosts.Owed> owedCosts, List<ChosenCost> buyback) {
+    private void payLastCosts(CostContext context, List<AdditionalCosts.Owed> owedCosts, List<ChosenCost> buyback) {
         for (ChosenCost chosen : buyback) {
-            if (paidAtRandom(chosen.cost())) {
+            if (paidLast(chosen.cost())) {
                 payCost(context, chosen.cost(), 0, chosen.objects());
             }
         }
         for (AdditionalCosts.Owed owed : owedCosts) {
-            if (paidAtRandom(owed.chosen().cost())) {
+            if (paidLast(owed.chosen().cost())) {
                 payCost(context, owed.chosen().cost(), owed.xValue(), owed.chosen().objects());
             }
         }
     }
 
-    private static boolean paidAtRandom(CostEffect cost) {
-        return cost instanceof DiscardRandomCardCost
-                || cost instanceof DiscardXCardsCost discard && discard.randomSelection();
+    private boolean paidLast(CostEffect cost) {
+        return costHandlerRegistry.handlerFor(cost).paidLast(cost);
     }
 
     /**
-     * Pays the additional costs {@code owedCosts} of the spell but those paid at random ({@link #payRandomCosts}),
+     * Pays the additional costs {@code owedCosts} of the spell but those paid last ({@link #payLastCosts}),
      * which were all checked before any cost of the cast was paid: first those that tap permanents, as one tapped for a
      * cost may leave for another, then the rest in the order of its text. Its sacrifices are one sacrifice: the
      * permanents leave as one event (CR 603.10a). {@code announcedX} is the spell's X unless a cost gives it another.
@@ -5156,7 +5153,7 @@ public class SpellCastingService {
                                                      int announcedX) {
         AdditionalCostPayment payment = new AdditionalCostPayment(announcedX);
         List<AdditionalCosts.Owed> chosen = owedCosts.stream()
-                .filter(owed -> !paidAtRandom(owed.chosen().cost())).toList();
+                .filter(owed -> !paidLast(owed.chosen().cost())).toList();
         Predicate<AdditionalCosts.Owed> taps = owed -> optionCosts.tapsPermanents(owed.chosen().cost());
         Predicate<AdditionalCosts.Owed> sacrifices = owed -> owed.chosen().cost() instanceof SacrificePermanentCost
                 || owed.chosen().cost() instanceof CasualtyCost;
@@ -5185,7 +5182,7 @@ public class SpellCastingService {
         CostEffect cost = owed.chosen().cost();
         PaidCost paid = payCost(context, cost, owed.xValue(), owed.chosen().objects());
         UUID spellId = context.source().getId();
-        if (paid.xValue() != null && !(cost instanceof TapCreaturesForManaCost)) {
+        if (paid.xValue() != null) {
             // CR 107.1b: a negative power can't make X negative.
             payment.resolvedXValue = Math.max(0, paid.xValue());
         }

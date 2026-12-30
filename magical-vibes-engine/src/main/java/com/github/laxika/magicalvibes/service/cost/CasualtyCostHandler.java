@@ -50,9 +50,9 @@ public class CasualtyCostHandler implements CostHandler<CasualtyCost> {
     }
 
     @Override
-    public CostQuestion question(CostContext context, CasualtyCost cost, int xValue) {
-        return CostQuestion.between(0, 1, candidates(context, cost, xValue), description(cost, xValue),
-                "to sacrifice for casualty");
+    public Optional<CostQuestion> question(CostContext context, CasualtyCost cost, int xValue) {
+        return Optional.of(CostQuestion.between(0, 1, candidates(context, cost, xValue), description(cost, xValue),
+                "to sacrifice for casualty"));
     }
 
     /**

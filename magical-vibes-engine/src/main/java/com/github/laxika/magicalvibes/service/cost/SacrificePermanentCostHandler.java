@@ -80,15 +80,16 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
     }
 
     @Override
-    public CostQuestion question(CostContext context, SacrificePermanentCost cost, int xValue) {
+    public Optional<CostQuestion> question(CostContext context, SacrificePermanentCost cost, int xValue) {
         CostObjects candidates = candidates(context, cost, xValue);
         String use = "to sacrifice";
         if (cost.anyNumberForm()) {
-            return CostQuestion.between(0, cost.count(), candidates,
-                    cost.description() == null ? "permanents" : cost.description(), use);
+            return Optional.of(CostQuestion.between(0, cost.count(), candidates,
+                    cost.description() == null ? "permanents" : cost.description(), use));
         }
         int count = count(context, cost, xValue);
-        return CostQuestion.between(cost.optional() ? 0 : count, count, candidates, cost.phrase(count), use);
+        return Optional.of(CostQuestion.between(cost.optional() ? 0 : count, count, candidates,
+                cost.phrase(count), use));
     }
 
     /** An X as large as the permanents that could be sacrificed. */
@@ -139,7 +140,10 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
                 .filter(Objects::nonNull)
                 .toList();
         Integer x = xValueOf(context, cost, permanents);
-        return support.sacrifice(context, permanents).withXValue(x);
+        // An activation reads the X of any number of permanents before it pays, to check its targets with, and adds the
+        // power of its source when that is sacrificed with them.
+        return support.sacrifice(context, permanents).withXValue(
+                cost.anyNumberForm() && context.purpose() == CostPurpose.ACTIVATION ? null : x);
     }
 
     /**
@@ -221,6 +225,23 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
     public boolean forced(CostContext context, SacrificePermanentCost cost, int xValue, List<UUID> chosenSoFar,
                           int remaining) {
         return cost.allForm() || SacrificeCostHandler.super.forced(context, cost, xValue, chosenSoFar, remaining);
+    }
+
+    @Override
+    public boolean oneByOne(SacrificePermanentCost cost) {
+        return !cost.anyNumberForm();
+    }
+
+    @Override
+    public Optional<GameText> cannotPay(CostContext context, SacrificePermanentCost cost, int xValue) {
+        if (cost.halfForm()) {
+            return Optional.of(GameText.plain(
+                    "Sacrificing half the matching permanents is a spell's additional cost only"));
+        }
+        if (cost.sacrificesChosenCreature() && !gameQueryService.canSacrificeCreaturesForCosts(context.gameData())) {
+            return Optional.of(GameText.plain("Players can't sacrifice creatures to activate abilities"));
+        }
+        return SacrificeCostHandler.super.cannotPay(context, cost, xValue);
     }
 
     @Override

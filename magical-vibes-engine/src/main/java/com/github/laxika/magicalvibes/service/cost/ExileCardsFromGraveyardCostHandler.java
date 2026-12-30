@@ -4,6 +4,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.stereotype.Component;
@@ -15,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Pays {@link ExileCardsFromGraveyardCost} in every form: exactly N matching cards of the payer's graveyard (or of any
@@ -101,22 +106,50 @@ public class ExileCardsFromGraveyardCostHandler implements CostHandler<ExileCard
                 .toList();
     }
 
+    /** Whether the number of cards exiled for {@code cost} is what gives the X: that of an activated ability. */
+    private static boolean givesX(CostContext context, ExileCardsFromGraveyardCost cost) {
+        return cost.xForm() && context.purpose() == CostPurpose.ACTIVATION;
+    }
+
     @Override
-    public CostQuestion question(CostContext context, ExileCardsFromGraveyardCost cost, int xValue) {
+    public Optional<GameText> cannotPay(CostContext context, ExileCardsFromGraveyardCost cost, int xValue) {
+        if (cost.anyNumberForm() || cost.allForm()) {
+            return Optional.of(GameText.plain(
+                    "Exiling any number of graveyard cards or a whole graveyard is not an activation cost"));
+        }
+        if (canPay(context, cost, xValue)) {
+            return Optional.empty();
+        }
+        String kind = kindOf(cost);
+        return Optional.of(GameText.plain(cost.oneFromYourGraveyard() ? "No " + kind + "card in graveyard to exile"
+                : cost.fromSingleGraveyard() ? "Not enough matching cards in a single graveyard to exile"
+                : "Not enough matching " + kind + "cards in graveyard to exile (need " + cardsTaken(cost, xValue)
+                + ")"));
+    }
+
+    @Override
+    public Optional<CostQuestion> question(CostContext context, ExileCardsFromGraveyardCost cost, int xValue) {
         CostObjects candidates = candidates(context, cost, xValue);
         String use = "to exile from your graveyard";
         if (cost.anyNumberForm()) {
             if (cost.minCardTypes() > 0) {
-                return new CostQuestion(candidates, 1, cost.maxCards(), 0, null, cost.minCardTypes(),
-                        "cards with " + CountWords.of(cost.minCardTypes()) + " or more card types among them", use);
+                return Optional.of(new CostQuestion(candidates, 1, cost.maxCards(), 0, null, cost.minCardTypes(),
+                        "cards with " + CountWords.of(cost.minCardTypes()) + " or more card types among them", use));
             }
-            return CostQuestion.between(0, cost.maxCards(), candidates, cost.maxCards() == 1 ? "a card" : "cards",
+            return Optional.of(CostQuestion.between(0, cost.maxCards(), candidates,
+                    cost.maxCards() == 1 ? "a card" : "cards",
                     cost.genericReductionPerCard() == 0 ? use
                             : use + ", " + (cost.maxCards() == 1 ? "reducing" : "each reducing") + " the cost by {"
-                            + cost.genericReductionPerCard() + "},");
+                            + cost.genericReductionPerCard() + "},"));
+        }
+        if (givesX(context, cost)) {
+            return Optional.of(CostQuestion.between(cost.requireAtLeastOne() ? 1 : 0, Integer.MAX_VALUE, candidates,
+                    "cards", use));
         }
         int count = cost.xForm() ? xValue : cost.count();
-        return CostQuestion.exactly(count, candidates, count == 1 ? "a card" : CountWords.of(count) + " cards", use);
+        return Optional.of(CostQuestion.exactly(count, candidates,
+                count == 1 ? "a card" : CountWords.of(count) + " cards",
+                cost.fromSingleGraveyard() ? "to exile from a single graveyard" : use));
     }
 
     /** An X as large as the graveyard cards that could be exiled. */
@@ -143,9 +176,10 @@ public class ExileCardsFromGraveyardCostHandler implements CostHandler<ExileCard
                 }
             }
             case X -> {
-                if (cards.size() != xValue || (cost.requireAtLeastOne() && cards.isEmpty())) {
+                int required = givesX(context, cost) ? cards.size() : xValue;
+                if (cards.size() != required || (cost.requireAtLeastOne() && cards.isEmpty())) {
                     return Optional.of(GameText.plain(mustExile(context, cost,
-                            cost.requireAtLeastOne() && xValue < 1 ? "one or more" : "exactly " + xValue)));
+                            cost.requireAtLeastOne() && required < 1 ? "one or more" : "exactly " + required)));
                 }
             }
             case ANY_NUMBER -> {
@@ -191,6 +225,24 @@ public class ExileCardsFromGraveyardCostHandler implements CostHandler<ExileCard
         return new PaidCost(exiled, List.of(), x);
     }
 
+
+    /**
+     * The words naming the cards {@code cost} takes, with a trailing space ("creature ", "Elf ", "instant or
+     * sorcery "), or nothing for any card: a subtype or an any-of-types predicate names itself, otherwise the type.
+     */
+    public static String kindOf(ExileCardsFromGraveyardCost cost) {
+        CardPredicate predicate = cost.predicate();
+        if (predicate instanceof CardSubtypePredicate subtype) {
+            return subtype.subtype().getDisplayName() + " ";
+        }
+        if (predicate instanceof CardAnyOfPredicate anyOf && !anyOf.predicates().isEmpty()
+                && anyOf.predicates().stream().allMatch(CardTypePredicate.class::isInstance)) {
+            return anyOf.predicates().stream()
+                    .map(type -> ((CardTypePredicate) type).cardType().name().toLowerCase())
+                    .collect(Collectors.joining(" or ")) + " ";
+        }
+        return cost.requiredType() == null ? "" : cost.requiredType().name().toLowerCase() + " ";
+    }
 
     private static Set<Card> identitySet(List<Card> cards) {
         Set<Card> set = Collections.newSetFromMap(new IdentityHashMap<>());

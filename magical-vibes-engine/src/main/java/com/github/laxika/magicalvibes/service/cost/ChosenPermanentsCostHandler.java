@@ -34,6 +34,21 @@ public interface ChosenPermanentsCostHandler<C extends CostEffect> extends CostH
     /** What paying this cost does to the permanents chosen for it. */
     PermanentUse permanentUse();
 
+    /** Whether an activation chooses the permanents of {@code cost} one at a time rather than all at once. */
+    default boolean oneByOne(C cost) {
+        return true;
+    }
+
+    /** Whether {@code cost} takes permanents whoever controls them. */
+    default boolean anyController(C cost) {
+        return false;
+    }
+
+    /** Whether more permanents may be chosen once enough are to pay {@code cost} (CR 702.122a). */
+    default boolean mayTakeMore(C cost) {
+        return false;
+    }
+
     /** How much paying {@code cost} with the X {@code xValue} takes, the amount its choice counts down. */
     int count(CostContext context, C cost, int xValue);
 
@@ -77,6 +92,12 @@ public interface ChosenPermanentsCostHandler<C extends CostEffect> extends CostH
     /** Whether {@code remaining} can still be paid once {@code chosenSoFar} are chosen. */
     default boolean canFinish(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, int remaining) {
         return choosableNext(context, cost, xValue, chosenSoFar).size() >= remaining;
+    }
+
+    @Override
+    default Optional<GameText> cannotPay(CostContext context, C cost, int xValue) {
+        return canPay(context, cost, xValue) ? Optional.empty()
+                : Optional.of(GameText.plain(cannotPayMessage(context, cost, xValue)));
     }
 
     /** Why {@code cost} can't be paid, for a player who tries to anyway. */

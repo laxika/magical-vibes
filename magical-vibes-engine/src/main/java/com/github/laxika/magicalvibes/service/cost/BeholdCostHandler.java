@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link BeholdCost}: the permanents named are chosen and the hand cards named are revealed (CR 701.4a); none of
@@ -80,10 +81,10 @@ public class BeholdCostHandler extends PermanentOrHandCardCostHandler<BeholdCost
     }
 
     @Override
-    public CostQuestion question(CostContext context, BeholdCost cost, int xValue) {
+    public Optional<CostQuestion> question(CostContext context, BeholdCost cost, int xValue) {
         String orPay = cost.alternativeManaCost() == null ? "" : ", or pay " + cost.alternativeManaCost() + ",";
-        return CostQuestion.between(mayDecline(cost) ? 0 : cost.count(), cost.count(),
-                candidates(context, cost, xValue), cost.phrase(), "to behold" + orPay);
+        return Optional.of(CostQuestion.between(mayDecline(cost) ? 0 : cost.count(), cost.count(),
+                candidates(context, cost, xValue), cost.phrase(), "to behold" + orPay));
     }
 
     @Override

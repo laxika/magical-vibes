@@ -61,9 +61,9 @@ public class ChooseCreatureOrWarpedCardCostHandler implements CostHandler<Choose
     }
 
     @Override
-    public CostQuestion question(CostContext context, ChooseCreatureOrWarpedCardCost cost, int xValue) {
-        return CostQuestion.exactly(1, candidates(context, cost, xValue), "a creature you control",
-                "or a warped creature card you own in exile");
+    public Optional<CostQuestion> question(CostContext context, ChooseCreatureOrWarpedCardCost cost, int xValue) {
+        return Optional.of(CostQuestion.exactly(1, candidates(context, cost, xValue), "a creature you control",
+                "or a warped creature card you own in exile"));
     }
 
     @Override

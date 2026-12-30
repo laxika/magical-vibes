@@ -1601,7 +1601,7 @@ class AbilityActivationServiceTest {
             Permanent source = invocation.getArgument(2);
             PaidActivation paid = invocation.getArgument(5);
             activationCosts.pay(com.github.laxika.magicalvibes.service.cost.CostContext.activation(gameData, player,
-                            source.getCard(), source.getId()), invocation.getArgument(3), paid.costs(),
+                            source.getCard(), source.getId()).withAbility(invocation.getArgument(3)), paid.costs(),
                     paid.xValue(), paid.costObjects());
             return null;
         }).when(activatedAbilityExecutionService).completeActivation(any(), any(), any(), any(), any(), any());

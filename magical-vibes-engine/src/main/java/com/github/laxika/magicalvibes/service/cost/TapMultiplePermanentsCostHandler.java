@@ -61,9 +61,10 @@ public class TapMultiplePermanentsCostHandler implements ChosenPermanentsCostHan
     }
 
     @Override
-    public CostQuestion question(CostContext context, TapMultiplePermanentsCost cost, int xValue) {
+    public Optional<CostQuestion> question(CostContext context, TapMultiplePermanentsCost cost, int xValue) {
         int count = count(context, cost, xValue);
-        return CostQuestion.exactly(count, candidates(context, cost, xValue), cost.phrase(count), "to tap");
+        return Optional.of(CostQuestion.exactly(count, candidates(context, cost, xValue), cost.phrase(count),
+                "to tap"));
     }
 
     @Override

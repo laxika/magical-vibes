@@ -54,19 +54,12 @@ class ActivationCostContinuationTest {
     }
 
     @Test
-    @DisplayName("Hand cards to reveal are named by their place in the hand, in the order chosen")
-    void namesHandCardsByIndex() {
-        assertThat(paidWith(new RevealTwoCardsSharingColorCost()))
-                .isEqualTo(CostPayment.handCards(KEY, List.of(2, 0)));
-        assertThat(paidWith(new RevealXCardsFromHandCost(null)))
-                .isEqualTo(CostPayment.handCards(KEY, List.of(2, 0)));
-    }
-
-    @Test
-    @DisplayName("Cards of any other zone are named by id, in the order chosen")
-    void namesOtherCardsById() {
-        assertThat(paidWith(new CollectEvidenceCost(4)))
-                .isEqualTo(CostPayment.cardIds(KEY, List.of(second.getId(), first.getId())));
+    @DisplayName("The cards chosen are named by id, in the order chosen, whatever zone they are in")
+    void namesCardsById() {
+        for (CostEffect cost : List.of(new CollectEvidenceCost(4), new RevealTwoCardsSharingColorCost(),
+                new RevealXCardsFromHandCost(null))) {
+            assertThat(paidWith(cost)).isEqualTo(CostPayment.cardIds(KEY, List.of(second.getId(), first.getId())));
+        }
     }
 
     @Test

@@ -52,6 +52,11 @@ public class DiscardXCardsCostHandler extends HandCardCostHandler<DiscardXCardsC
     }
 
     @Override
+    public boolean paidLast(DiscardXCardsCost cost) {
+        return cost.randomSelection();
+    }
+
+    @Override
     public PaidCost pay(CostContext context, DiscardXCardsCost cost, int xValue, CostObjects objects) {
         if (!cost.randomSelection()) {
             return super.pay(context, cost, xValue, objects);
