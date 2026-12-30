@@ -3,10 +3,11 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -25,11 +26,9 @@ public class UnforgivingOne extends Card {
                         new PermanentIsModifiedPredicate())),
                 CountScope.CONTROLLER);
 
-        addTrigger(Triggers.attacks(), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .targetGraveyard(true)
-                .dynamicMaxManaValue(modifiedCreatures)
-                .build());
+        addTrigger(Triggers.attacks(), PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(
+                new CardAllOfPredicate(List.of(
+                        new CardTypePredicate(CardType.CREATURE),
+                        CardStatAmountPredicate.manaValueAtMost(modifiedCreatures)))));
     }
 }

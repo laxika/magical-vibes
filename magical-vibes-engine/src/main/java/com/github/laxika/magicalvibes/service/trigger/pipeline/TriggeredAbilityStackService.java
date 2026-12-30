@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.EntryFactCondition;
@@ -29,6 +30,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EntryFacts;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
@@ -1000,7 +1002,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                 || choosesGraveyardCards(card, choosing) || choosesTarget(gameData, card, entry, choosing)) {
             entry.setParkedAtStackDoor(true);
             entry.replaceEffectsToResolve(effects);
-            keepDepartedManaValueLimit(gameData, entry, choosing);
+            determineTargetAmountsAsLastExisted(gameData, entry, choosing);
             gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
         } else {
             enqueue(gameData, entry);
@@ -1253,21 +1255,20 @@ public class TriggeredAbilityStackService extends StackDoor {
     }
 
     /**
-     * Fixes the most mana value the graveyard cards {@code effects} target may have on {@code entry} when the permanent
-     * its event was about has left the battlefield: evaluated with that permanent as it last existed as the amount's
-     * source, so it looks back at the others that left with it (CR 603.10a; Soulshift X counts the Kodama, "with lesser
-     * mana value" is the dying object's).
+     * Determines the amounts that the graveyard cards {@code effects} target are compared with and that are determined
+     * once, when the permanent {@code entry}'s event was about has left the battlefield: with that permanent as it last
+     * existed as their source, looking back at the others that left with it (CR 603.10a; soulshift X counts the Kodama).
      */
-    private void keepDepartedManaValueLimit(GameData gameData, StackEntry entry, List<CardEffect> effects) {
+    private void determineTargetAmountsAsLastExisted(GameData gameData, StackEntry entry, List<CardEffect> effects) {
         Permanent departed = entry.getTriggeringPermanentSnapshot();
         if (departed == null || gameQueryService.findPermanentById(gameData, departed.getId()) != null) {
             return;
         }
-        var target = GraveyardTargetingSupport.findTarget(effects);
-        if (target != null && target.maximumManaValue() != null) {
-            entry.setGraveyardTargetMaxManaValue(amountEvaluationService.evaluateAtDeath(gameData,
-                    target.maximumManaValue(), entry.getControllerId(), departed, entry));
-        }
+        EffectResolution.graveyardTargets(effects).stream()
+                .flatMap(group -> CardPredicateUtils.amountsOf(group.filter()))
+                .filter(DeterminedOnce.class::isInstance).map(DeterminedOnce.class::cast)
+                .forEach(once -> entry.getAmountsDeterminedOnce().put(once, amountEvaluationService.evaluateAtDeath(
+                        gameData, once.amount(), entry.getControllerId(), departed, entry)));
     }
 
     /**

@@ -187,8 +187,8 @@ public class MayCastHandlerService {
      */
     private boolean resolutionCastProhibited(GameData gameData, UUID playerId, Card card) {
         return !castingPermissionService.mayBeginCastDuringResolution(gameData, playerId, card)
-                || graveyardTargetGroups.refusal(gameData, GraveyardTargets.of(card, playerId,
-                card.getCastingCostsAndSpellEffects(), 0, null)).isPresent();
+                || graveyardTargetGroups.refusal(gameData, GraveyardTargets.asCastBegins(gameData, card, playerId,
+                card.getCastingCostsAndSpellEffects())).isPresent();
     }
 
     /**

@@ -224,7 +224,10 @@ public class StackEntry {
     private boolean divisionAnnounced;
     @Getter(AccessLevel.NONE)
     private final Map<UUID, Card> lastKnownPermanentCards = new HashMap<>();
-    /** Results of {@code DeterminedOnce} amounts already evaluated during this resolution (CR 608.2h). */
+    /**
+     * Results of the {@code DeterminedOnce} amounts already evaluated for this entry: during its resolution (CR 608.2h),
+     * or as it triggered on a permanent leaving, in what it may target (CR 603.10a).
+     */
     private final Map<com.github.laxika.magicalvibes.model.amount.DynamicAmount, Integer> amountsDeterminedOnce =
             new HashMap<>();
     /** Effective power just before a permanent leaves during this resolution. */
@@ -681,14 +684,6 @@ public class StackEntry {
      */
     @Setter private String gainLink;
     @Setter private Integer dyingPermanentManaValue;
-    /**
-     * The mana value limit of the graveyard cards this triggered ability targets, fixed from the trigger event as its
-     * targets were chosen while it was put on the stack (CR 603.3d): a death trigger's
-     * {@code ReturnCardFromGraveyardEffect.dynamicMaxManaValue()} evaluated against the object that died as it last
-     * existed (CR 603.10a), so "with lesser mana value" and Soulshift X keep the value the event gave them. {@code null}
-     * when the limit, if any, is evaluated as the ability resolves.
-     */
-    @Setter private Integer graveyardTargetMaxManaValue;
     /**
      * The card the source's linked exiling ability exiled (CR 607.2a), as it was when this ability triggered: Hoarding
      * Dragon's "the exiled card". Set by the collector that puts the ability on the stack, so the source returning and
@@ -1697,8 +1692,8 @@ public class StackEntry {
     /**
      * Copies what {@code source}'s trigger event was about onto this entry: the triggering permanent (with its
      * last-known snapshot and attachments), card, cards, spell, activated ability, player and vote, the permanent that
-     * dealt the event's damage, the event's value, player and card payloads, the attack it was about, and the facts
-     * the collector fixed from the event as the
+     * dealt the event's damage, the event's value, player and card payloads, the attack it was about, the amounts
+     * determined once so far, and the facts the collector fixed from the event as the
      * ability triggered (the granting permanent, the linked exiled card, the source's graveyard incarnation and power).
      * {@link #StackEntry(StackEntry)} copies every field; a copy of an ability ({@code CopySupport}) copies
      * just these: a copy of a triggered ability is another instance of the same ability, so its "that creature", "its
@@ -1724,7 +1719,8 @@ public class StackEntry {
         this.resolutionCountKey = source.resolutionCountKey;
         this.gainLink = source.gainLink;
         this.dyingPermanentManaValue = source.dyingPermanentManaValue;
-        this.graveyardTargetMaxManaValue = source.graveyardTargetMaxManaValue;
+        this.amountsDeterminedOnce.clear();
+        this.amountsDeterminedOnce.putAll(source.amountsDeterminedOnce);
         this.linkedExiledCardId = source.linkedExiledCardId;
         this.triggeringPermanentLastKnownCard = source.triggeringPermanentLastKnownCard;
         this.eventCardIds = source.eventCardIds.isEmpty() ? List.of() : new ArrayList<>(source.eventCardIds);

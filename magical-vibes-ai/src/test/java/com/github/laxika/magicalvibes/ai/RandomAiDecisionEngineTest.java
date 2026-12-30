@@ -3967,7 +3967,7 @@ class RandomAiDecisionEngineTest {
         }
 
         assertThat(gameData.stack).hasSize(1);
-        assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(target.getId());
+        assertThat(gameData.stack.getFirst().getTargetCardIds()).containsExactly(target.getId());
         assertThat(gameData.stack.getFirst().getXValue()).isEqualTo(2);
     }
 

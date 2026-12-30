@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentManaValue;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
@@ -34,8 +32,7 @@ public class NextOfKin extends Card {
         // "With lesser mana value" than the creature that died, as it last existed: at most its mana value minus one.
         CardPredicate lesserCreature = new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE),
-                CardStatAmountPredicate.manaValueAtMost(
-                        new Sum(new TriggeringPermanentManaValue(), new Fixed(-1)))));
+                CardStatAmountPredicate.manaValueLessThan(new TriggeringPermanentManaValue())));
         addTrigger(Triggers.creatureDies(ObjectRelation.ENCHANTED),
                 ChooseCardEffect.upTo(Subjects.allOf(Subjects.cardsInYourHand(lesserCreature),
                                 Subjects.cardsInYourCommandZone(lesserCreature)), 1,

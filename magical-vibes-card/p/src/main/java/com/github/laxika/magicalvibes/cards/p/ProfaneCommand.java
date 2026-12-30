@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -11,8 +10,10 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMaxManaValueXPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -35,7 +36,7 @@ public class ProfaneCommand extends Card {
     public ProfaneCommand() {
         setAllowSharedTargets(true);
         // Choose two — X is paid once and applies to every chosen mode. Modes 0/2 declare a
-        // single target slot; mode 1 uses intrinsic graveyard targeting (targetId); mode 3 is
+        // single target slot; mode 1 takes its card from the graveyard targets; mode 3 is
         // an X-scaled "up to X" creature group (must stay last in card-text order so flat
         // targetIds slicing stays unambiguous).
         addSpellEffect(new ChooseOneEffect(List.of(
@@ -47,12 +48,9 @@ public class ProfaneCommand extends Card {
                                 "Target must be a player.")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target creature card with mana value X or less from your graveyard to the battlefield",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .targetGraveyard(true)
-                                .filter(new CardTypePredicate(CardType.CREATURE))
-                                .requiresManaValueAtMostX(true)
-                                .build()),
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                                new CardTypePredicate(CardType.CREATURE),
+                                new CardMaxManaValueXPredicate())))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target creature gets -X/-X until end of turn",
                         BoostEffect.target(

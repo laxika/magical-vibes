@@ -24,11 +24,13 @@ public record CardStatAmountPredicate(Stat stat, Comparison comparison, DynamicA
         Objects.requireNonNull(amount, "amount");
     }
 
-    /**
-     * "With mana value [amount] or less"; "less than the number of Mountains you control" is that count plus
-     * {@code Fixed(-1)} (Solstice Revelations).
-     */
+    /** "With mana value [amount] or less". */
     public static CardStatAmountPredicate manaValueAtMost(DynamicAmount amount) {
         return new CardStatAmountPredicate(Stat.MANA_VALUE, Comparison.AT_MOST, amount);
+    }
+
+    /** "With mana value less than [amount]", "with lesser mana value". */
+    public static CardStatAmountPredicate manaValueLessThan(DynamicAmount amount) {
+        return new CardStatAmountPredicate(Stat.MANA_VALUE, Comparison.LESS_THAN, amount);
     }
 }

@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.model.filter;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import java.util.ArrayList;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 
 public final class CardPredicateUtils {
 
@@ -337,6 +338,18 @@ public final class CardPredicateUtils {
                     : oneOf(parts);
         }
         return "card";
+    }
+
+    /** The amounts {@code filter} compares a card with ("with mana value less than or equal to [amount]"). */
+    public static Stream<DynamicAmount> amountsOf(CardPredicate filter) {
+        return switch (filter) {
+            case CardStatAmountPredicate compared -> Stream.of(compared.amount());
+            case CardColorCountEqualsAmountPredicate equal -> Stream.of(equal.amount());
+            case CardAllOfPredicate all -> all.predicates().stream().flatMap(CardPredicateUtils::amountsOf);
+            case CardAnyOfPredicate any -> any.predicates().stream().flatMap(CardPredicateUtils::amountsOf);
+            case CardNotPredicate not -> amountsOf(not.predicate());
+            case null, default -> Stream.empty();
+        };
     }
 
     /** Whether {@code description} is words before "card" alone: "black creature card", not "card with that card's name". */

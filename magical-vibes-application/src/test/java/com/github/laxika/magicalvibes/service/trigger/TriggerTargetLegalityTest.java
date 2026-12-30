@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.effect.CardSubject.TargetGraveyardCards.Together;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
@@ -399,15 +400,13 @@ class TriggerTargetLegalityTest extends BaseCardTest {
         Card otherBears = new GrizzlyBears();
         Card giant = new HillGiant();
         harness.setGraveyard(player1, List.of(bears, otherBears, giant));
-        StackEntry returning = trigger(List.of(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
-                null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3))));
+        StackEntry returning = returningWithinTotalManaValue(3);
 
-        returning.setGraveyardTargetMaxManaValue(3);
         assertThat(ids(returning)).containsExactly(bears.getId(), otherBears.getId());
         assertThat(legality.refusal(gd, returning, List.of(bears.getId()))).isEmpty();
         assertThat(legality.refusal(gd, returning, List.of(bears.getId(), otherBears.getId()))).isPresent();
 
-        returning.setGraveyardTargetMaxManaValue(4);
+        returning = returningWithinTotalManaValue(4);
         assertThat(legality.refusal(gd, returning, List.of(bears.getId(), otherBears.getId()))).isEmpty();
         assertThat(ids(returning)).contains(giant.getId());
     }
@@ -448,14 +447,14 @@ class TriggerTargetLegalityTest extends BaseCardTest {
     @DisplayName("A limit on total mana value below zero leaves no card to target")
     void negativeManaValueLimitLeavesNoCard() {
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new Ornithopter()));
-        StackEntry returning = trigger(List.of(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
-                null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3))));
+        assertThat(ids(returningWithinTotalManaValue(-1))).isEmpty();
+        assertThat(ids(returningWithinTotalManaValue(0))).hasSize(1);
+    }
 
-        returning.setGraveyardTargetMaxManaValue(-1);
-        assertThat(ids(returning)).isEmpty();
-
-        returning.setGraveyardTargetMaxManaValue(null);
-        assertThat(ids(returning)).hasSize(2);
+    private StackEntry returningWithinTotalManaValue(int most) {
+        return trigger(List.of(new PutCardsIntoHandEffect(Subjects.targetGraveyardCards(
+                null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 3)
+                .choosing(new Together.TotalManaValueAtMost(new Fixed(most))))));
     }
 
     @Test

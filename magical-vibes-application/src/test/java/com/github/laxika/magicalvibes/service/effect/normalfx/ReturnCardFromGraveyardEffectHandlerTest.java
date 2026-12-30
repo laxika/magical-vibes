@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
-import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -96,18 +95,14 @@ class ReturnCardFromGraveyardEffectHandlerTest {
     }
 
     @Test
-    @DisplayName("All-graveyard battlefield-origin returns use the spell controller's battlefield")
-    void allGraveyardsBattlefieldOriginReturnsUnderControllerControl() {
+    @DisplayName("A return of all cards in all graveyards puts each onto the battlefield under the spell controller's control")
+    void allGraveyardsReturnUnderControllerControl() {
         Card player1Card = createCard("Player 1 creature");
         player1Card.setOwnerId(player1Id);
         Card player2Card = createCard("Player 2 creature");
         player2Card.setOwnerId(player2Id);
-        Card oldPlayer2Card = createCard("Old player 2 creature");
-        oldPlayer2Card.setOwnerId(player2Id);
         gd.playerGraveyards.get(player1Id).add(player1Card);
-        gd.playerGraveyards.get(player2Id).addAll(List.of(player2Card, oldPlayer2Card));
-        TurnHistoryFixtures.departed(gd, player1Card, player1Id, Zone.GRAVEYARD);
-        TurnHistoryFixtures.departed(gd, player2Card, player2Id, Zone.GRAVEYARD);
+        gd.playerGraveyards.get(player2Id).add(player2Card);
 
         CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
         ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
@@ -115,7 +110,6 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                 .source(GraveyardSearchScope.ALL_GRAVEYARDS)
                 .filter(filter)
                 .returnAll(true)
-                .fromBattlefieldThisTurn(true)
                 .build();
         Card source = createCard("Return spell");
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, source,
@@ -167,38 +161,6 @@ class ReturnCardFromGraveyardEffectHandlerTest {
             assertThat(entering.returnRiders()).isEqualTo(GraveyardReturnRiders.of(effect));
         }).extracting(BattlefieldEntryCard::card).containsExactly(first, second);
         assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(first, second);
-        verifyNoInteractions(battlefieldEntryService);
-    }
-
-    @Test
-    @DisplayName("A return of cards put into your graveyard this turn enters as one batch")
-    void thisTurnReturnFromYourGraveyardEntersAsOneBatch() {
-        Card first = createCard("First creature");
-        first.setOwnerId(player1Id);
-        Card second = createCard("Second creature");
-        second.setOwnerId(player1Id);
-        Card old = createCard("Old creature");
-        old.setOwnerId(player1Id);
-        gd.playerGraveyards.get(player1Id).addAll(List.of(old, first, second));
-        TurnHistoryFixtures.departed(gd, first, player1Id, Zone.GRAVEYARD);
-        TurnHistoryFixtures.departed(gd, second, player1Id, Zone.GRAVEYARD);
-        CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(filter)
-                .returnAll(true)
-                .fromBattlefieldThisTurn(true)
-                .build();
-        Card source = createCard("Return spell");
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, source,
-                player1Id, "Return spell", new ArrayList<>(List.of(effect)));
-        when(predicateEvaluationService.matchesCardPredicate(
-                any(Card.class), eq(filter), eq(source.getId()), eq(gd), any(UUID.class),
-                isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
-
-        support.resolveReturnAll(gd, entry, effect, player1Id, source.getId());
-
-        assertThat(enteringBatch()).extracting(BattlefieldEntryCard::card).containsExactly(first, second);
         verifyNoInteractions(battlefieldEntryService);
     }
 
@@ -726,38 +688,6 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                 verify(interactionHandlerRegistry, never()).begin(any(), any());
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
                         logEntry.plainText().contains("no ") && logEntry.plainText().contains("in any graveyard")));
-            }
-
-            @Test
-            @DisplayName("Filters resolution-time choices by mana value at most X")
-            void filtersResolutionTimeChoicesByManaValueAtMostX() {
-                Card expensive = createCard("Colossal Dreadmaw");
-                expensive.setManaCost("{6}{G}");
-                Card eligible = createCard("Grizzly Bears");
-                eligible.setManaCost("{1}{G}");
-                gd.playerGraveyards.get(player1Id).add(expensive);
-                gd.playerGraveyards.get(player1Id).add(eligible);
-
-                CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
-                ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(filter)
-                        .requiresManaValueAtMostX(true)
-                        .enterTapped(true)
-                        .build();
-                StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, createCard("Black Sun's Twilight"),
-                        player1Id, "Black Sun's Twilight", new ArrayList<>(List.of(effect)), 5);
-
-                when(predicateEvaluationService.matchesCardPredicate(
-                        any(Card.class), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any(), isNull()))
-                        .thenReturn(true);
-
-                returnCardFromGraveyardHandler.resolve(gd, entry, effect);
-
-                verify(interactionHandlerRegistry).begin(eq(gd), argThat(i ->
-                        i instanceof PendingInteraction.GraveyardChoice gc
-                                && gc.validIndices().equals(List.of(1))));
             }
 
     @Test

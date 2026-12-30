@@ -1717,17 +1717,6 @@ class AiTargetSelector {
      * Examines the card's SPELL effects to determine the correct graveyard scope and filter.
      */
     List<Card> findValidGraveyardTargets(GameData gameData, Card card, UUID aiPlayerId) {
-        return findValidGraveyardTargets(gameData, card, aiPlayerId, Integer.MAX_VALUE);
-    }
-
-    /**
-     * Returns all valid graveyard cards that the given spell can target,
-     * filtering by mana value for requiresManaValueEqualsX effects.
-     *
-     * @param maxAffordableX the maximum affordable X value — candidates with mana value
-     *                       exceeding this are excluded for requiresManaValueEqualsX effects
-     */
-    List<Card> findValidGraveyardTargets(GameData gameData, Card card, UUID aiPlayerId, int maxAffordableX) {
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayerId);
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (!effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)) continue;
@@ -1738,16 +1727,6 @@ class AiTargetSelector {
                 if (rge.filter() != null) {
                     candidates = candidates.stream()
                             .filter(c -> predicateEvaluationService.matchesCardPredicate(c, rge.filter(), card.getId(), gameData))
-                            .toList();
-                }
-                if (rge.requiresManaValueEqualsX() && maxAffordableX < Integer.MAX_VALUE) {
-                    candidates = candidates.stream()
-                            .filter(c -> gameData.manaValueOf(c) >= 1 && gameData.manaValueOf(c) <= maxAffordableX)
-                            .toList();
-                }
-                if (rge.requiresManaValueAtMostX() && maxAffordableX < Integer.MAX_VALUE) {
-                    candidates = candidates.stream()
-                            .filter(c -> gameData.manaValueOf(c) <= maxAffordableX)
                             .toList();
                 }
             } else {

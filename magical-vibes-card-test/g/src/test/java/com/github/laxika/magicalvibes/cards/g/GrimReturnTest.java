@@ -54,7 +54,7 @@ class GrimReturnTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("from the battlefield this turn");
+                .hasMessageContaining("Not enough matching cards in graveyard");
     }
 
     @Test
@@ -120,7 +120,7 @@ class GrimReturnTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("from the battlefield this turn");
+                .hasMessageContaining("Not enough matching cards in graveyard");
     }
 
     @Test
@@ -136,7 +136,7 @@ class GrimReturnTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, creature.getCard().getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("from the battlefield this turn");
+                .hasMessageContaining("Not enough matching cards in graveyard");
     }
 
     @Test

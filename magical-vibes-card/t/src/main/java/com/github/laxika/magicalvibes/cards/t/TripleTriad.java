@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -28,8 +26,7 @@ public class TripleTriad extends Card {
                         Subjects.ownedBy(Subjects.cardsThisWay(StepKind.EXILE), Subjects.you()))
                         .withoutPayingManaCost(),
                 AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE,
-                                CardStatAmountPredicate.manaValueAtMost(
-                                        new Sum(AmountThisWay.manaValueExiledByYou(), new Fixed(-1)))))
+                                CardStatAmountPredicate.manaValueLessThan(AmountThisWay.manaValueExiledByYou())))
                         .withoutPayingManaCost()));
     }
 }

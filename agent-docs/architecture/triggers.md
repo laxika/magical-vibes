@@ -675,10 +675,10 @@ Which factory an Oracle wording is: [TRIGGERS_REFERENCE.md](../TRIGGERS_REFERENC
   `CardOwnedByTriggeringPlayerPredicate` (`PredicateEvaluationService.bindTriggeringPlayerOwner`), a reflexive ability's
   "target card exiled this way" (Espers to Magicite) `CardThisWayPredicate(EXILE)`, bound with the record's carried step
   results (`bindCardsThisWay`, `TargetValidationContext.withStepResults`). A mana value limit from the event
-  (`dynamicMaxManaValue(new EventValue())`, `TriggeringCardManaValue`, `CardManaValueEqualsEventValuePredicate`) is
-  evaluated with the record as the amount's entry, and on resolution with the entry. A death trigger's is evaluated as
-  it triggers with the dying object as source (`AmountEvaluationService.evaluateAtDeath`, CR 603.10a; Soulshift) into
-  `StackEntry.graveyardTargetMaxManaValue`. A matcher gives the record its X, never the damage or a mana value: "that
+  (`CardStatAmountPredicate` with `EventValue` or `TriggeringPermanentManaValue`, `CardManaValueEqualsEventValuePredicate`)
+  is evaluated with the record as the amount's entry, and on resolution with the entry. A `DeterminedOnce` one of a death
+  trigger is evaluated as it triggers with the dying object as source (`AmountEvaluationService.evaluateAtDeath`, CR
+  603.10a; soulshift X) into `StackEntry.amountsDeterminedOnce`. A matcher gives the record its X, never the damage or a mana value: "that
   much" is `EventValue`.
 - **Up to.** One required target is a permanent choice; "up to one" and any other number is a multi-permanent choice
   (`MultiPermanentChoiceContext.TriggerTargets`), answered with none to decline, so choosing yourself is a target. An
@@ -838,7 +838,7 @@ Matchers record the event whatever the effects are; effects read it as they reso
   trigger, else the mana value as a fallback); cascade, Kellan, Living Breakthrough, Lady Loki, Ancient Cellarspawn, The
   Ruinous Powers, Baral and Kari Zev use it. A target restricted by it (`PermanentManaValueEqualsXPredicate`,
   `PermanentManaValueAtMostXPredicate`: Skyfire Kirin, Hammerhead Tyrant;
-  `ReturnCardFromGraveyardEffect.requiresManaValueEqualsX` / `AtMostX`) is chosen with it as X. An effect's own filter
+  `CardManaValueEqualsXPredicate`, `CardMaxManaValueXPredicate`) is chosen with it as X. An effect's own filter
   by it (`PermanentManaValueEqualsTriggeringSpellPredicate`, `CardManaValueEqualsTriggeringSpellPredicate`: the Kirins)
   is bound on resolution by `AmountEvaluationService.bindTriggeringSpellManaValue`. A cast trigger's X is the spell's.
 - `ManaSpentToCast`, `Conditions.manaSpentOnThatSpellAtLeast`, `SpellCreatureManaSpentAtLeast`, `SpellManaSpentGreaterThanSourcePower`

@@ -40,6 +40,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -89,6 +90,18 @@ public class GraveyardTargetGroups {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Whether {@code spell} can choose as many cards as its groups need at least, with an X of at most {@code greatestX}
+     * when its X is still to be announced (CR 601.2b, 601.2c).
+     */
+    public boolean enoughCards(GameData gameData, GraveyardTargets spell, int greatestX) {
+        if (refusal(gameData, spell).isPresent()) {
+            return false;
+        }
+        return spell.groups().isEmpty() || spell.xValue() != null || IntStream.rangeClosed(0, greatestX)
+                .anyMatch(x -> refusal(gameData, spell.withX(x)).isEmpty());
     }
 
     /**
@@ -546,9 +559,11 @@ public class GraveyardTargetGroups {
                     null, spell.xValue(), null, null, source.gainLink());
         }
         // "Target card with the same name as that spell" (Harness the Storm) is judged by the triggering spell, the live
-        // one or as it last existed on the stack (CR 608.2h).
-        return predicateEvaluationService.matchesCardPredicate(card,
-                AmountEvaluationService.bindTriggeringSpellName(gameData, filter, entry), source.cardId(), gameData,
+        // one or as it last existed on the stack (CR 608.2h); "another" beside "that creature" (Puca's Covenant) by the card
+        // the event was about.
+        return predicateEvaluationService.matchesCardPredicate(card, AmountEvaluationService.bindTriggeringCard(
+                        AmountEvaluationService.bindTriggeringSpellName(gameData, filter, entry),
+                        entry.getTriggeringCardId()), source.cardId(), gameData,
                 ownerId, entry.getSourcePermanentId(), entry.getTriggeringPermanentPowerAtTrigger(), spell.xValue(),
                 entry.getSourcePermanentSnapshot(),
                 entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,

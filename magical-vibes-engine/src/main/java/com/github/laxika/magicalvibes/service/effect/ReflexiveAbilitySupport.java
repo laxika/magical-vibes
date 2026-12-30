@@ -65,8 +65,8 @@ public final class ReflexiveAbilitySupport {
         record.copyTriggerEventFrom(resolving);
         // It isn't the ability that made it, whose resolutions that ability counts.
         record.setResolutionCountKey(null);
-        // The limit a graveyard target of the resolving entry was chosen against is that target's.
-        record.setGraveyardTargetMaxManaValue(null);
+        // What the resolving entry determined once, it determined for itself.
+        record.getAmountsDeterminedOnce().clear();
         Permanent sourceSnapshot = resolving.getSourcePermanentSnapshot();
         if (sourceSnapshot != null
                 && Objects.equals(record.getSourcePermanentId(), resolving.getSourcePermanentId())) {

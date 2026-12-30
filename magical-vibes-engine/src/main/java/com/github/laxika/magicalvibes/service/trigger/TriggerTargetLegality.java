@@ -569,13 +569,8 @@ public class TriggerTargetLegality {
     /** The most mana value the targets of {@code instruction} may have together, or {@code null} for no limit. */
     private Integer manaValueLimit(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
         if (instruction.graveyardCards() != null) {
-            // The limit fixed as the ability triggered, that of an object as it last existed (Soulshift X), or the one
-            // its maker set; else the one its effects say, as it goes on the stack.
             DynamicAmount limit = instruction.graveyardCards().maxTotalManaValue();
-            if (trigger.getGraveyardTargetMaxManaValue() != null || limit == null) {
-                return trigger.getGraveyardTargetMaxManaValue();
-            }
-            return amountOf(gameData, trigger, limit);
+            return limit == null ? null : (Integer) amountOf(gameData, trigger, limit);
         }
         return instruction.effects().stream()
                 .filter(AggregateManaValueTargetEffect.class::isInstance)

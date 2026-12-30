@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.RevealUntilCardPredicateRestO
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -42,8 +40,7 @@ public class KethekCrucibleGoliath extends Card {
                         new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardNotPredicate(new CardSupertypePredicate(CardSupertype.LEGENDARY)),
-                                CardStatAmountPredicate.manaValueAtMost(
-                                        new Sum(AmountThisWay.sacrificedManaValue(), new Fixed(-1))))),
+                                CardStatAmountPredicate.manaValueLessThan(AmountThisWay.sacrificedManaValue()))),
                         LibrarySearchDestination.BATTLEFIELD))),
                 "Sacrifice another creature to reveal a nonlegendary creature with lesser mana value?"));
     }

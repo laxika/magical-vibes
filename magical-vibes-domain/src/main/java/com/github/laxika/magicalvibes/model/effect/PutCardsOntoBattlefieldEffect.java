@@ -421,6 +421,12 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
                 ChooseCardEffect.exactly(Subjects.cardsInYourGraveyard(filter), count, fromGraveyard(what)));
     }
 
+    /** {@link #fromYourGraveyard(DynamicAmount, CardPredicate, String)}, the cards entering as {@code how} says. */
+    public static SequenceEffect fromYourGraveyard(DynamicAmount count, CardPredicate filter, String what,
+                                                   UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        return chosen(ChooseCardEffect.exactly(Subjects.cardsInYourGraveyard(filter), count, fromGraveyard(what)), how);
+    }
+
     /** The cards of your graveyard {@code choice} chooses, put onto the battlefield together. */
     public static SequenceEffect chosenFromYourGraveyard(ChooseCardEffect choice) {
         return chosen(choice, UnaryOperator.identity());

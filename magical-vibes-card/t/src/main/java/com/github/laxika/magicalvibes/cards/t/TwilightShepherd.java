@@ -2,8 +2,9 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate.Way;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -18,10 +19,7 @@ public class TwilightShepherd extends Card {
 
         // When this creature enters, return to your hand all cards in your graveyard that were put
         // there from the battlefield this turn.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .returnAll(true)
-                .fromBattlefieldThisTurn(true)
-                .build());
+        addTrigger(Triggers.enters(ObjectRelation.THIS), PutCardsIntoHandEffect.allFromYourGraveyard(
+                CardPutIntoGraveyardPredicate.thisTurn(Way.FROM_BATTLEFIELD)));
     }
 }

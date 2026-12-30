@@ -576,8 +576,9 @@ public class CastLegality {
         }
 
         // MTG rule 601.2c: "two target creature cards in your graveyard" can't be cast without two there to target.
-        return graveyardTargetGroups.refusal(gameData,
-                GraveyardTargets.of(card, playerId, targetingSpellEffects, 0, null)).isEmpty();
+        return graveyardTargetGroups.enoughCards(gameData,
+                GraveyardTargets.asCastBegins(gameData, card, playerId, targetingSpellEffects),
+                maxXValue == null ? 0 : maxXValue);
     }
 
     /**

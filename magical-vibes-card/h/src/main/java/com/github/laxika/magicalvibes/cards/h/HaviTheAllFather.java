@@ -4,16 +4,16 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.amount.SourceManaValueMinusOne;
+import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentManaValue;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsHistoricPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
@@ -30,15 +30,12 @@ public class HaviTheAllFather extends Card {
                 Conditions.cardsInGraveyardAtLeast(4, new CardIsHistoricPredicate()),
                 new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source())));
 
-        ReturnCardFromGraveyardEffect returnLegendaryCreature = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAllOfPredicate(List.of(
+        PutCardsOntoBattlefieldEffect returnLegendaryCreature = PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(
+                new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardSupertypePredicate(CardSupertype.LEGENDARY))))
-                .targetGraveyard(true)
-                .dynamicMaxManaValue(new SourceManaValueMinusOne())
-                .enterTapped(true)
-                .build();
+                        new CardSupertypePredicate(CardSupertype.LEGENDARY),
+                        CardStatAmountPredicate.manaValueLessThan(new TriggeringPermanentManaValue()))))
+                .enteringTapped();
 
         addTrigger(Triggers.creatureDies(
                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY),

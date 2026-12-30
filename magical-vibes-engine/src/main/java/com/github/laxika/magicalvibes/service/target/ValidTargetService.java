@@ -1900,17 +1900,6 @@ public class ValidTargetService {
                                 gainLink)) {
                             continue;
                         }
-                        if (rge.requiresManaValueEqualsX() && gameData.manaValueOf(c) != effectiveXValue) {
-                            continue;
-                        }
-                        if (rge.requiresManaValueAtMostX() && gameData.manaValueOf(c) > effectiveXValue) {
-                            continue;
-                        }
-                        if (rge.targetPutIntoGraveyardFromBattlefieldThisTurn()
-                                && !com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
-                                        .contains(c.getId())) {
-                            continue;
-                        }
                         validIds.add(c.getId());
                     }
                 }
@@ -1979,16 +1968,6 @@ public class ValidTargetService {
                                 && !gameQueryService.isLandCardTargetRestricted(gameData, c, controllerId)
                                 && matchesGraveyardEffectTypeFilter(gameData, effect, c, sourceCardId,
                                 controllerId, effectiveXValue, xValue, ability.getGainLink())) {
-                            if (effect instanceof ReturnCardFromGraveyardEffect returnEffect
-                                    && returnEffect.requiresManaValueEqualsX()
-                                    && gameData.manaValueOf(c) != effectiveXValue) {
-                                continue;
-                            }
-                            if (effect instanceof ReturnCardFromGraveyardEffect returnEffect
-                                    && returnEffect.requiresManaValueAtMostX()
-                                    && gameData.manaValueOf(c) > effectiveXValue) {
-                                continue;
-                            }
                             validIds.add(c.getId());
                         }
                     }
@@ -2009,7 +1988,7 @@ public class ValidTargetService {
                                                      Integer xValue, String gainLink) {
         if (!effect.graveyardTargets().isEmpty()) {
             return graveyardTargetGroups.takes(gameData, GraveyardTargets.ofAbility(sourceCardId, controllerId,
-                    List.of(effect), xValue == null ? 0 : xValue, gainLink), c.getId());
+                    List.of(effect), xValue, gainLink), c.getId());
         }
         var declaredFilter = effect.targetSpec().graveyardCardPredicate().orElse(null);
         UUID cardGraveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, c.getId());

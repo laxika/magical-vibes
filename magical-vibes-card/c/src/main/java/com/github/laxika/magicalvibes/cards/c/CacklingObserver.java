@@ -7,9 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.GreatestManaValueAmongCardsExiledWithSource;
-import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -43,8 +41,8 @@ public class CacklingObserver extends Card {
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 new SeekLibraryEffect(1, new CardAllOfPredicate(List.of(
                         new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
-                        CardStatAmountPredicate.manaValueAtMost(new Sum(
-                                new GreatestManaValueAmongCardsExiledWithSource(), new Fixed(-1))))))
+                        CardStatAmountPredicate.manaValueLessThan(
+                                new GreatestManaValueAmongCardsExiledWithSource()))))
                         .by(Subjects.ownersOf(Subjects.exiledWithSource())));
     }
 }

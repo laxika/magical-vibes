@@ -16,8 +16,9 @@ import java.util.UUID;
  * @param controllerId   its controller
  * @param groups         its target groups of cards in graveyards ({@link EffectResolution#graveyardTargets}), read from
  *                       its effects as they are resolved so far
- * @param xValue         the X announced, 0 before one is; {@code null} for the X a cost not yet paid will set
- *                       ({@link EffectResolution#costSetsX}), so that a card one X would allow may be a target
+ * @param xValue         the X announced, 0 for a spell without one; {@code null} for the X still to be announced or that a
+ *                       cost not yet paid will set ({@link EffectResolution#costSetsX}), so that a card one X would allow
+ *                       may be a target
  * @param targetPlayerId the player it targets, whose graveyard a group may name; {@code null} while none is chosen
  * @param kicked         whether it is kicked
  * @param giftPromised   whether its gift was promised
@@ -59,14 +60,21 @@ public record GraveyardTargets(Card card, UUID controllerId, List<CardSubject.Ta
     private static final GraveyardTargets NONE =
             new GraveyardTargets(null, null, List.of(), 0, null, false, false, null, null);
 
+    /** The targets of {@code card} with {@code effects}, before anything of its cast is announced (CR 601.2b). */
+    public static GraveyardTargets asCastBegins(GameData gameData, Card card, UUID controllerId,
+                                                List<CardEffect> effects) {
+        ManaCost cost = gameData.manaCostOf(card);
+        return of(card, controllerId, effects, cost != null && cost.hasX() ? null : (Integer) 0, null);
+    }
+
     /** The targets of {@code card} with {@code effects}, before anything but X and its target player is announced. */
-    public static GraveyardTargets of(Card card, UUID controllerId, List<CardEffect> effects, int xValue,
+    public static GraveyardTargets of(Card card, UUID controllerId, List<CardEffect> effects, Integer xValue,
                                            UUID targetPlayerId) {
         return of(card, controllerId, effects, xValue, targetPlayerId, false, false, null);
     }
 
     /** The targets of {@code card} with {@code effects}, as it is cast with all of that announced. */
-    public static GraveyardTargets of(Card card, UUID controllerId, List<CardEffect> effects, int xValue,
+    public static GraveyardTargets of(Card card, UUID controllerId, List<CardEffect> effects, Integer xValue,
                                            UUID targetPlayerId, boolean kicked, boolean giftPromised,
                                            CardSubtype creatureType) {
         List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(effects, kicked, giftPromised);
@@ -99,6 +107,12 @@ public record GraveyardTargets(Card card, UUID controllerId, List<CardSubject.Ta
                 effects.stream().anyMatch(CardEffect::choosesTargetsCreatureType)
                         ? entry.getChosenSubtype() : null,
                 new Source(entry.getSourceObjectCardId(), entry.getGainLink(), entry));
+    }
+
+    /** These with {@code x} announced for X. */
+    public GraveyardTargets withX(int x) {
+        return new GraveyardTargets(card, controllerId, groups, x, targetPlayerId, kicked, giftPromised, creatureType,
+                source);
     }
 
     /** These targets as they are with {@code playerId} as the player targeted. */

@@ -3,13 +3,13 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.amount.SourceManaValueMinusOne;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentManaValue;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -21,23 +21,12 @@ import java.util.List;
 public class JackdawSavior extends Card {
 
     public JackdawSavior() {
-        ReturnCardFromGraveyardEffect returnCreature = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .targetGraveyard(true)
-                .dynamicMaxManaValue(new SourceManaValueMinusOne())
-                .build();
-
         // "Return another target creature card": its own half's filter leaves this card out, which covers both.
         addTrigger(Triggers.creatureDies(new PermanentHasKeywordPredicate(Keyword.FLYING),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
-                ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAllOfPredicate(List.of(
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardNotPredicate(new CardIsSelfPredicate()))))
-                .targetGraveyard(true)
-                .dynamicMaxManaValue(new SourceManaValueMinusOne())
-                .build());
+                        new CardNotPredicate(new CardIsSelfPredicate()),
+                        CardStatAmountPredicate.manaValueLessThan(new TriggeringPermanentManaValue())))));
     }
 }

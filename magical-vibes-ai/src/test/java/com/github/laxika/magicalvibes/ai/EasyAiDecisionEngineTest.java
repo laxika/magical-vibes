@@ -147,6 +147,8 @@ import com.github.laxika.magicalvibes.cards.m.Mindslaver;
 import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
 import com.github.laxika.magicalvibes.cards.m.MishrasCommand;
 import com.github.laxika.magicalvibes.cards.c.CharixTheRagingIsle;
+import com.github.laxika.magicalvibes.cards.c.ConfrontThePast;
+import com.github.laxika.magicalvibes.cards.k.KasminaEnigmaSage;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
@@ -161,6 +163,7 @@ import com.github.laxika.magicalvibes.cards.p.PlanarOutburst;
 import com.github.laxika.magicalvibes.cards.w.WildfireHowl;
 import com.github.laxika.magicalvibes.cards.s.SoaringStoneglider;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianPurge;
+import com.github.laxika.magicalvibes.cards.p.PostmortemLunge;
 import com.github.laxika.magicalvibes.cards.p.PrimitiveJustice;
 import com.github.laxika.magicalvibes.cards.p.Pyrokinesis;
 import com.github.laxika.magicalvibes.cards.p.PyrrhicStrike;
@@ -831,6 +834,40 @@ class EasyAiDecisionEngineTest {
             testHarness.passBothPriorities();
             assertThat(testGd.playerBattlefields.get(human.getId()))
                     .noneMatch(permanent -> permanent.getCard().getName().equals("Ornithopter"));
+        }
+
+        @Test
+        @DisplayName("Easy AI chooses the mode returning a card with mana value X or less when it can pay enough for X")
+        @CardUsed({ConfrontThePast.class, KasminaEnigmaSage.class, Swamp.class})
+        void choosesReturnModeWithPayableX() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 6);
+            KasminaEnigmaSage kasmina = new KasminaEnigmaSage();
+            testHarness.setGraveyard(aiTestPlayer, List.of(kasmina));
+            testHarness.setHand(aiTestPlayer, List.of(new ConfrontThePast()));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getXValue()).isEqualTo(5);
+                assertThat(entry.getTargetCardIds()).containsExactly(kasmina.getId());
+            });
+        }
+
+        @Test
+        @DisplayName("Easy AI doesn't choose the mode returning a card with mana value X or less when X can't be that high")
+        @CardUsed({ConfrontThePast.class, KasminaEnigmaSage.class, Swamp.class})
+        void leavesReturnModeWithTooLowX() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 3);
+            ConfrontThePast confront = new ConfrontThePast();
+            testHarness.setGraveyard(aiTestPlayer, List.of(new KasminaEnigmaSage()));
+            testHarness.setHand(aiTestPlayer, List.of(confront));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(confront);
         }
 
         @Test
@@ -2333,6 +2370,38 @@ class EasyAiDecisionEngineTest {
             easyAi.handleEvent(AiDecisionKind.GAME_STATE);
 
             assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(mastery);
+        }
+
+        @Test
+        @DisplayName("Announces the greatest payable X a graveyard has a card for when the target's mana value must equal X")
+        void announcesAnXAGraveyardCardHas() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 5);
+            GrizzlyBears bears = new GrizzlyBears();
+            testHarness.setGraveyard(aiTestPlayer, List.of(bears, new ColossalDreadmaw()));
+            testHarness.setHand(aiTestPlayer, List.of(new PostmortemLunge()));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getXValue()).isEqualTo(2);
+                assertThat(entry.getTargetCardIds()).containsExactly(bears.getId());
+            });
+        }
+
+        @Test
+        @DisplayName("Doesn't cast a spell whose target's mana value must equal X when it can't pay the X of any card")
+        void keepsASpellWhoseXNoCardHas() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 4);
+            PostmortemLunge lunge = new PostmortemLunge();
+            testHarness.setGraveyard(aiTestPlayer, List.of(new ColossalDreadmaw()));
+            testHarness.setHand(aiTestPlayer, List.of(lunge));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(lunge);
         }
 
         @Test

@@ -8,10 +8,8 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantUnearthToTargetCreatureCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetGraveyardCardCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -93,7 +91,7 @@ public final class GraveyardTargetingSupport {
         }
         if (effect instanceof ReturnCardFromGraveyardEffect returnEffect && returnEffect.targetGraveyard()) {
             return new Target(returnEffect.filter(), returnEffect.source(), returnEffect.upTo() ? 0 : 1, 1,
-                    returnEffect.dynamicMaxManaValue());
+                    null);
         }
         GraveyardSearchScope declaredScope = effect.targetSpec().graveyardScope().orElse(null);
         if (declaredScope != null) {
@@ -110,7 +108,7 @@ public final class GraveyardTargetingSupport {
      * @param maxTargets        how many it may target
      * @param dynamicMaxTargets how many it may target when that is counted as the ability goes on the stack, or
      *                          {@code null}
-     * @param maximumManaValue  the most mana value the one target, or several together, may have; {@code null} for no limit
+     * @param maximumManaValue  the most mana value they may have together; {@code null} for no limit
      * @param maximumPower      the most power they may have together; {@code null} for no limit
      * @param singleGraveyard   whether all of them come from one graveyard
      */

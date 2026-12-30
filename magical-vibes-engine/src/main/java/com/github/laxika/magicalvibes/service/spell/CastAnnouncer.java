@@ -3376,7 +3376,7 @@ public class CastAnnouncer {
             return legalTargetCount(gameData, playerId, face, 1, request.kicked());
         }
         return graveyardTargetGroups.greatestX(gameData, GraveyardTargets.of(face, playerId,
-                face.getCastingCostsAndSpellEffects(), 0, request.targetId())).orElse(Integer.MAX_VALUE);
+                face.getCastingCostsAndSpellEffects(), null, request.targetId())).orElse(Integer.MAX_VALUE);
     }
 
     /** Whether every target group {@code prepared} binds takes cards in graveyards, and it binds one. */

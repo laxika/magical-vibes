@@ -40,6 +40,7 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.TeamworkCostPaid;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -708,13 +709,11 @@ public final class EffectResolution {
             return look.lookCount() instanceof ManaSpentToCast
                     || look.chooseCount() instanceof ManaSpentToCast;
         }
-        if (e instanceof ReturnCardFromGraveyardEffect returnEffect) {
-            return returnEffect.dynamicMaxManaValue() instanceof ManaSpentToCast;
-        }
         if (e instanceof CreateTokenEffect createToken) {
             return createToken.amount() instanceof ManaSpentToCast;
         }
-        return false;
+        return e.graveyardTargets().stream().flatMap(group -> CardPredicateUtils.amountsOf(group.filter()))
+                .anyMatch(ManaSpentToCast.class::isInstance);
     }
 
     /**

@@ -76,7 +76,6 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.GraveyardReturnRiders;
-import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 
@@ -367,26 +366,6 @@ public class GraveyardReturnSupport {
         if ((card.isToken() || gameData.dynamicTokenCardIds.contains(card.getId())) && !card.isTokenCard()) {
             return false;
         }
-        if (effect.requiresManaValueEqualsX()
-                && gameData.manaValueOf(card) != entry.getXValue()) {
-            return false;
-        }
-        if (effect.requiresManaValueAtMostX()
-                && gameData.manaValueOf(card) > entry.getXValue()) {
-            return false;
-        }
-        if (entry.getGraveyardTargetMaxManaValue() != null) {
-            if (gameData.manaValueOf(card) > entry.getGraveyardTargetMaxManaValue()) {
-                return false;
-            }
-        } else if (effect.dynamicMaxManaValue() != null) {
-            Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-            int maximum = amountEvaluationService.evaluate(gameData, effect.dynamicMaxManaValue(),
-                    com.github.laxika.magicalvibes.service.effect.AmountContext.forStackEntry(entry, source));
-            if (gameData.manaValueOf(card) > maximum) {
-                return false;
-            }
-        }
         UUID cardOwnerId = card.getOwnerId() != null
                 ? card.getOwnerId()
                 : gameQueryService.findGraveyardOwnerById(gameData, card.getId());
@@ -619,73 +598,7 @@ public class GraveyardReturnSupport {
             return;
         }
 
-        if (effect.source() == GraveyardSearchScope.ALL_GRAVEYARDS
-                && effect.fromBattlefieldThisTurn()) {
-            resolveTrackedReturnAllFromAllGraveyards(gameData, entry, effect, controllerId, sourceCardId);
-            return;
-        }
-
         List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
-
-        if (effect.thisTurnOnly() || effect.fromBattlefieldThisTurn()) {
-            Set<UUID> trackedIds;
-            String sourceLabel;
-            if (effect.fromBattlefieldThisTurn()) {
-                trackedIds = com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory());
-                sourceLabel = "from the battlefield";
-            } else {
-                trackedIds = com.github.laxika.magicalvibes.model.rules.DepartureHistory.creatureCardIdsPutIntoGraveyardFromBattlefield(
-                        gameData.turnHistory());
-                sourceLabel = "from the battlefield";
-            }
-
-            if (graveyard == null || graveyard.isEmpty() || trackedIds.isEmpty()) {
-                String logEntry = entry.getDescription() + " - no cards were put into your graveyard " + sourceLabel + " this turn.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-                return;
-            }
-
-            List<Card> toReturn = new ArrayList<>();
-            for (Card card : graveyard) {
-                if (!card.isToken()
-                        && trackedIds.contains(card.getId())
-                        && matchesReturnCardFilter(gameData, entry, effect, card, sourceCardId)) {
-                    toReturn.add(card);
-                }
-            }
-
-            if (toReturn.isEmpty()) {
-                String logEntry = entry.getDescription() + " - no cards were put into your graveyard " + sourceLabel + " this turn.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-                return;
-            }
-
-            boolean toBattlefield = effect.destination() == GraveyardChoiceDestination.BATTLEFIELD;
-            String destinationLabel = toBattlefield ? " from graveyard to the battlefield." : " from graveyard to hand.";
-            String playerName = gameData.playerIdToName.get(controllerId);
-            GameLog.Builder builder = GameLog.builder().text(playerName + " returns ");
-            appendCardList(builder, toReturn);
-            builder.text(destinationLabel);
-            gameLogService.append(gameData, builder.build());
-            log.info("Game {} - {} returns {} card(s) from graveyard to {}",
-                    gameData.id, playerName, toReturn.size(), toBattlefield ? "battlefield" : "hand");
-            if (toBattlefield) {
-                returnToBattlefieldTogether(gameData, effect, controllerId, Map.of(controllerId, toReturn));
-                return;
-            }
-            graveyardService.beginGraveyardLeaveBatch(gameData);
-            try {
-                for (Card card : toReturn) {
-                    graveyard.remove(card);
-                    graveyardService.notifyCardsLeftGraveyard(gameData, controllerId, card);
-                    keepOwnAbilityBoundToMovedSource(gameData, entry, card);
-                    permanentRemovalService.addCardToHandFromGraveyard(gameData, controllerId, controllerId, card);
-                }
-            } finally {
-                graveyardService.endGraveyardLeaveBatch(gameData);
-            }
-            return;
-        }
 
         // CR 400.7: a trigger that returns its own card refers to one stay in the graveyard; once the card has
         // left and re-entered it is a new object and the return does nothing.
@@ -778,16 +691,6 @@ public class GraveyardReturnSupport {
         }
     }
 
-    private void resolveTrackedReturnAllFromAllGraveyards(
-            GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-            UUID controllerId, UUID sourceCardId) {
-        Map<UUID, Set<UUID>> trackedCardsByGraveyard = effect.fromBattlefieldThisTurn()
-                ? cardIdsPutIntoEachGraveyardFromBattlefield(gameData)
-                : ZoneMoveHistory.cardIdsInGraveyardsSinceArrival(gameData.turnHistory());
-        returnTrackedCardsFromAllGraveyards(gameData, entry, effect, controllerId, sourceCardId,
-                trackedCardsByGraveyard, entry.getDescription() + " - no cards were put into graveyards from anywhere this turn.");
-    }
-
     /**
      * Returns the cards a {@link ReturnCardFromGraveyardEffect#cards()} subject named, those still in a graveyard and
      * matching the effect's filter, all at once ("return each card put into a graveyard this way to the battlefield
@@ -796,35 +699,16 @@ public class GraveyardReturnSupport {
      */
     public void resolveReturnOfCards(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
                                      UUID controllerId, UUID sourceCardId, Map<UUID, Set<UUID>> cardIdsByGraveyard) {
-        Map<UUID, Set<UUID>> mutable = new LinkedHashMap<>();
-        cardIdsByGraveyard.forEach((ownerId, ids) -> mutable.put(ownerId, new LinkedHashSet<>(ids)));
-        returnTrackedCardsFromAllGraveyards(gameData, entry, effect, controllerId, sourceCardId, mutable, null);
-    }
-
-    /**
-     * The cards put into a graveyard from the battlefield this turn ({@link com.github.laxika.magicalvibes.model.rules.DepartureHistory}), for every graveyard: a card
-     * that qualifies is in the graveyard it was put into.
-     */
-    private static Map<UUID, Set<UUID>> cardIdsPutIntoEachGraveyardFromBattlefield(GameData gameData) {
-        Set<UUID> cardIds = com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory());
-        Map<UUID, Set<UUID>> byGraveyard = new LinkedHashMap<>();
-        gameData.playerGraveyards.keySet().forEach(ownerId -> byGraveyard.put(ownerId, cardIds));
-        return byGraveyard;
-    }
-
-    private void returnTrackedCardsFromAllGraveyards(
-            GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-            UUID controllerId, UUID sourceCardId, Map<UUID, Set<UUID>> trackedCardsByGraveyard, String noneLog) {
         Map<UUID, List<Card>> cardsByGraveyard = new LinkedHashMap<>();
         for (Map.Entry<UUID, List<Card>> graveyardEntry : gameData.playerGraveyards.entrySet()) {
-            Set<UUID> trackedIds = trackedCardsByGraveyard.get(graveyardEntry.getKey());
-            if (trackedIds == null || trackedIds.isEmpty()) {
+            Set<UUID> cardIds = cardIdsByGraveyard.get(graveyardEntry.getKey());
+            if (cardIds == null || cardIds.isEmpty()) {
                 continue;
             }
             List<Card> matchingCards = new ArrayList<>();
             for (Card card : graveyardEntry.getValue()) {
                 if (!card.isToken()
-                        && trackedIds.contains(card.getId())
+                        && cardIds.contains(card.getId())
                         && matchesReturnCardFilter(gameData, entry, effect, card, sourceCardId)) {
                     matchingCards.add(card);
                 }
@@ -835,9 +719,6 @@ public class GraveyardReturnSupport {
         }
 
         if (cardsByGraveyard.isEmpty()) {
-            if (noneLog != null) {
-                gameLogService.append(gameData, GameLog.text(noneLog));
-            }
             return;
         }
 

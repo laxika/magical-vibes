@@ -99,31 +99,6 @@ public class GraveyardTargetValidators {
                 && controllerId != null && controllerId.equals(graveyardOwnerId)) {
             return Optional.of(GameText.plain("Target must be in an opponent's graveyard"));
         }
-        if (effect.targetPutIntoGraveyardFromBattlefieldThisTurn()) {
-            boolean tracked = graveyardOwnerId != null
-                    && com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(ctx.gameData().turnHistory())
-                            .contains(ctx.targetId());
-            if (!tracked) {
-                return Optional.of(GameText.plain(
-                        "Target must be a card put into a graveyard from the battlefield this turn"));
-            }
-        }
-        if (effect.requiresManaValueEqualsX() && ctx.gameData().manaValueOf(graveyardCard) != ctx.xValue()) {
-            return Optional.of(GameText.plain("Target card's mana value must equal X (" + ctx.xValue() + ")"));
-        }
-        if (effect.requiresManaValueAtMostX() && ctx.gameData().manaValueOf(graveyardCard) > ctx.xValue()) {
-            return Optional.of(GameText.plain("Target card's mana value must be " + ctx.xValue() + " or less"));
-        }
-        if (effect.maxManaValueEqualsLifeGainedThisTurn()) {
-            UUID sourceControllerId = ctx.sourceControllerId() != null
-                    ? ctx.sourceControllerId() : tvs.findSourcePermanentController(ctx);
-            int lifeGained = sourceControllerId == null
-                    ? 0 : ctx.gameData().getLifeGainedThisTurn(sourceControllerId);
-            if (ctx.gameData().manaValueOf(graveyardCard) > lifeGained) {
-                return Optional.of(GameText.plain(
-                        "Target card's mana value must be " + lifeGained + " or less"));
-            }
-        }
         return Optional.empty();
     }
 

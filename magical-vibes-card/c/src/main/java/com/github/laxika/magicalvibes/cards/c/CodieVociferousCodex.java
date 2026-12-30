@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -32,7 +30,7 @@ public class CodieVociferousCodex extends Card {
     private static final CardPredicate LESSER_INSTANT_OR_SORCERY = new CardAllOfPredicate(List.of(
             new CardAnyOfPredicate(List.of(
                     new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY))),
-            CardStatAmountPredicate.manaValueAtMost(new Sum(new TargetSpellManaValue(), new Fixed(-1)))));
+            CardStatAmountPredicate.manaValueLessThan(new TargetSpellManaValue())));
     private static final CardSubject THAT_CARD =
             Subjects.cardsThisWay(StepKind.EXILE, LESSER_INSTANT_OR_SORCERY);
 

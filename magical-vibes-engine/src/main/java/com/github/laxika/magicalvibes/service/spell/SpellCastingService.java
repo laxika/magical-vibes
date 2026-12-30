@@ -1088,15 +1088,15 @@ public class SpellCastingService {
 
     /**
      * CR 601.2c: a mode can only be chosen when every target it requires can be announced, so a mode is refused while
-     * graveyards hold too few cards for it to target. A number of them its X sets is judged once X is announced.
+     * graveyards hold too few cards for it to target. What its X sets is judged once X is announced.
      */
     private Optional<GameText> checkModesHaveGraveyardTargets(GameData gameData, UUID controllerId, Card card,
                                                               List<ChooseOneEffect.ChooseOneOption> chosenModes) {
         if (gameData == null) {
             return Optional.empty();
         }
-        return chosenModes.stream().map(mode -> graveyardTargetGroups.refusal(gameData, GraveyardTargets.of(card,
-                controllerId, mode.effectsForSelection(), 0, null))).flatMap(Optional::stream).findFirst();
+        return chosenModes.stream().map(mode -> graveyardTargetGroups.refusal(gameData,
+                GraveyardTargets.asCastBegins(gameData, card, controllerId, mode.effectsForSelection()))).flatMap(Optional::stream).findFirst();
     }
 
     /**

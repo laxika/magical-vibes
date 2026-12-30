@@ -3,12 +3,14 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.SnowManaSpentToCast;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
@@ -28,13 +30,13 @@ public class BloodOnTheSnow extends Card {
                         "Destroy all planeswalkers",
                         DestroyTargetPermanentEffect.all(new PermanentIsPlaneswalkerPredicate()))
         )));
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAnyOfPredicate(List.of(
-                        new CardTypePredicate(CardType.CREATURE),
-                        new CardTypePredicate(CardType.PLANESWALKER))))
-                .dynamicMaxManaValue(new SnowManaSpentToCast())
-                .mandatory(true)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.fromYourGraveyard(
+                new Fixed(1),
+                new CardAllOfPredicate(List.of(
+                        new CardAnyOfPredicate(List.of(
+                                new CardTypePredicate(CardType.CREATURE),
+                                new CardTypePredicate(CardType.PLANESWALKER))),
+                        CardStatAmountPredicate.manaValueAtMost(new SnowManaSpentToCast()))),
+                "a creature or planeswalker card"));
     }
 }

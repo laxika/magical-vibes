@@ -27,8 +27,7 @@ import lombok.Builder;
  *       ({@link #targetGraveyard} is {@code true} and the stack entry has a graveyard target).
  *       Supports optional aura attachment via {@link #attachmentTarget}.</li>
  *   <li><b>Return all</b> — returns every matching card without player choice
- *       ({@link #returnAll} is {@code true}). Optionally restricted to cards that entered the
- *       graveyard from the battlefield this turn via {@link #thisTurnOnly}.</li>
+ *       ({@link #returnAll} is {@code true}).</li>
  *   <li><b>Search and choose</b> — prompts the controller to pick a card at resolution time.
  *       Searches either the controller's graveyard or all graveyards based on {@link #source}.
  *       Supports optional attachment of an Equipment via {@link #attachTo}.</li>
@@ -56,19 +55,6 @@ import lombok.Builder;
  * @param mandatory            {@code true} when a resolution-time graveyard choice cannot be declined
  * @param returnAll            {@code true} to return all matching cards without player choice;
  *                             {@code false} to let the controller pick one
- * @param thisTurnOnly         {@code true} to restrict returned cards to <b>creature</b> cards put into the
- *                             graveyard from the battlefield this turn (e.g. Faith's Reward, No Rest for the
- *                             Wicked), read from the turn's history ({@code DepartureHistory}); only
- *                             meaningful when {@link #returnAll} is {@code true}
- * @param fromBattlefieldThisTurn {@code true} to restrict returned cards to <b>all</b> cards (any type) put
- *                             into the graveyard from the battlefield this turn (e.g. Twilight Shepherd);
- *                             read from the turn's history ({@code DepartureHistory}); only
- *                             meaningful when {@link #returnAll} is {@code true}
- * @param targetPutIntoGraveyardFromBattlefieldThisTurn {@code true} to restrict the <b>targeted</b>
- *                             graveyard card to one that was put into that graveyard from the battlefield
- *                             this turn (e.g. Grim Return, Salvager of Ruin), read from the turn's
- *                             history ({@code DepartureHistory}); only meaningful when
- *                             {@link #targetGraveyard} is {@code true}
  * @param attachmentTarget     when non-null, the returned card (typically an Aura) is attached to a
  *                             permanent matching this predicate after entering the battlefield; for a
  *                             single return, the controller chooses the permanent (e.g. Nomad Mythmaker),
@@ -97,10 +83,6 @@ import lombok.Builder;
  *                             its controller's next end step (e.g. Coalstoke Gearhulk)
  * @param sacrificeAtEndStep   {@code true} to schedule the permanent for sacrifice at the beginning of the
  *                             next end step (Apprentice Necromancer)
- * @param requiresManaValueEqualsX {@code true} to restrict targeting to cards whose mana value equals
- *                             the spell's X value (e.g. Postmortem Lunge)
- * @param requiresManaValueAtMostX {@code true} to restrict targeting to cards whose mana value is
- *                             less than or equal to the spell's X value (e.g. Profane Command)
  * @param grantColor           when non-null, permanently grants this color to the returned creature
  *                             "in addition to its other colors" (e.g. Rise from the Grave)
  * @param grantSubtype         when non-null, permanently grants this subtype to the returned creature
@@ -117,10 +99,6 @@ import lombok.Builder;
  *                             matching cards available (e.g. Make a Wish returns 2 at random)
  * @param enterAttacking       {@code true} if the returned permanent enters the battlefield attacking
  *                             (e.g. Warcry Phoenix); typically combined with {@link #enterTapped}
- * @param maxManaValueEqualsLifeGainedThisTurn {@code true} to restrict targeting to graveyard cards
- *                             whose mana value is less than or equal to the amount of life the
- *                             controller gained this turn (e.g. Moseo, Vein's New Dean); the cap is
- *                             read from {@code GameData.getLifeGainedThisTurn} at target-selection time
  * @param exileIfLeavesBattlefield {@code true} to set the permanent's exile-if-leaves-battlefield
  *                             replacement (e.g. Dreams of the Dead — "If the creature would leave the
  *                             battlefield, exile it instead of putting it anywhere else"; also Unearth's
@@ -142,11 +120,6 @@ import lombok.Builder;
  *                             Recovery)
  * @param enterWithCounterCount number of {@link #enterWithCounter} counters to place; ignored when
  *                             {@code enterWithCounter} is null (defaults to {@code 0})
- * @param dynamicMaxManaValue dynamic mana-value limit of the target. A death trigger's is evaluated as its
- *                             target is chosen, against the object that died as it last existed (Kodama of the
- *                             Center Tree's soulshift X), and the stack entry keeps it
- *                             ({@code StackEntry.graveyardTargetMaxManaValue}); otherwise it is evaluated as
- *                             the target is chosen and again as the ability resolves
  * @param battlefieldEffectGrants static effects continuously granted to each returned battlefield permanent: what it
  *                             "is" or "has" (color, types, base power and toughness, a keyword without a duration) as
  *                             it enters (CR 611.2e), the others once it is on the battlefield. A keyword it "gains"
@@ -175,9 +148,6 @@ public record ReturnCardFromGraveyardEffect(
         boolean mandatory,
         boolean upTo,
         boolean returnAll,
-        boolean thisTurnOnly,
-        boolean fromBattlefieldThisTurn,
-        boolean targetPutIntoGraveyardFromBattlefieldThisTurn,
         PermanentPredicate attachmentTarget,
         boolean gainLifeEqualToManaValue,
         PermanentSubject attachTo,
@@ -186,8 +156,6 @@ public record ReturnCardFromGraveyardEffect(
         boolean exileAtEndStep,
         boolean exileAtYourNextEndStep,
         boolean sacrificeAtEndStep,
-        boolean requiresManaValueEqualsX,
-        boolean requiresManaValueAtMostX,
         CardColor grantColor,
         CardSubtype grantSubtype,
         boolean enterTapped,
@@ -195,12 +163,10 @@ public record ReturnCardFromGraveyardEffect(
         boolean returnAtRandom,
         int randomCount,
         boolean enterAttacking,
-        boolean maxManaValueEqualsLifeGainedThisTurn,
         boolean exileIfLeavesBattlefield,
         DynamicAmount plusOneCounterCount,
         CounterType enterWithCounter,
         int enterWithCounterCount,
-        DynamicAmount dynamicMaxManaValue,
         List<CardEffect> battlefieldEffectGrants,
         boolean eventCardIdsOnly,
         Duration battlefieldEffectGrantDuration,

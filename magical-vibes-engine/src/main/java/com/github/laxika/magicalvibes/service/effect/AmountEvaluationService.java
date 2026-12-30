@@ -2173,10 +2173,15 @@ public class AmountEvaluationService {
      * permanent snapshot, or the card the entry remembered for it or recorded as it entered.
      */
     private int triggeringPermanentManaValue(GameData gameData, StackEntry entry) {
-        if (entry == null || entry.getTriggeringPermanentId() == null) {
+        if (entry == null) {
             return 0;
         }
         UUID triggeringId = entry.getTriggeringPermanentId();
+        if (triggeringId == null) {
+            // The record of an ability about its own source's leaving keeps that permanent as its snapshot alone.
+            Permanent own = entry.getTriggeringPermanentSnapshot();
+            return own == null ? 0 : gameQueryService.getPermanentManaValue(gameData, own);
+        }
         Permanent triggering = gameQueryService.findPermanentById(gameData, triggeringId);
         if (triggering != null) {
             return gameQueryService.getPermanentManaValue(gameData, triggering);
