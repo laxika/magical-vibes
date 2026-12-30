@@ -131,6 +131,8 @@ class CastingCostServiceTest {
         org.mockito.Mockito.lenient().when(gameQueryService.asTextChanged(org.mockito.ArgumentMatchers.any(),
                         org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.<List<CardEffect>>any()))
                 .thenAnswer(invocation -> invocation.getArgument(2));
+        lenient().when(gameQueryService.alternativeCostReaches(any(), any(), any(), any(), any()))
+                .thenCallRealMethod();
         com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlerRegistry =
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
                         predicateEvaluationService, gameQueryService);
@@ -1877,6 +1879,28 @@ class CastingCostServiceTest {
         assertThat(handSelection.castsWithWarp()).isTrue();
         assertThat(svc.findAffordableAlternativeCostSelection(
                 gd, player1Id, spell, pool, 0, Zone.EXILE)).isNull();
+    }
+
+    @Test
+    @DisplayName("Warp given to cards in your hand isn't offered for a card cast from another player's hand")
+    void warpAlternativeSelectionIsForTheCastersOwnHand() {
+        Card source = new Card();
+        source.addStaticEffect(AlternativeCostForSpellsEffect.warp("{2}{R}", new CardTruePredicate()));
+        gd.playerBattlefields.get(player1Id).add(new Permanent(source));
+        ManaPool pool = new ManaPool();
+        pool.add(ManaColor.RED);
+        pool.add(ManaColor.COLORLESS, 2);
+        lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), eq(gd), eq(player1Id)))
+                .thenReturn(true);
+        Card own = new Card();
+        own.setManaCost("{6}");
+        Card opponents = new Card();
+        opponents.setManaCost("{6}");
+        gd.playerHands.put(player1Id, new ArrayList<>(List.of(own)));
+        gd.playerHands.put(player2Id, new ArrayList<>(List.of(opponents)));
+
+        assertThat(svc.findAffordableAlternativeCostSelection(gd, player1Id, own, pool, 0, Zone.HAND)).isNotNull();
+        assertThat(svc.findAffordableAlternativeCostSelection(gd, player1Id, opponents, pool, 0, Zone.HAND)).isNull();
     }
 
     @Nested

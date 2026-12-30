@@ -285,6 +285,34 @@ class SpellCastingServiceTest {
     }
 
     @Test
+    @DisplayName("A split card's half an effect casts from exile is free only if that effect says so, not by another permission")
+    void resolutionCastOfAHalfIsFreeOnlyByItsOwnEffect() {
+        var harness = new com.github.laxika.magicalvibes.testutil.GameTestHarness();
+        var player = harness.getPlayer1();
+        var game = harness.getGameData();
+        harness.skipMulligan();
+        harness.addToBattlefield(harness.getPlayer2(), new com.github.laxika.magicalvibes.cards.f.FountainOfYouth());
+        UUID artifact = harness.getPermanentId(harness.getPlayer2(), "Fountain of Youth");
+        Card split = new com.github.laxika.magicalvibes.cards.w.WearTear();
+        game.addToExile(player.getId(), split);
+        game.setExilePlayWithoutPayingManaCost(split.getId(), true);
+        var forItsManaCost = new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false,
+                com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST);
+        var casting = harness.getSpellCastingService();
+        CastRequest wear = CastRequest.forCard(split.getId()).xValue(0).targetId(artifact).build();
+
+        assertThatThrownBy(() -> harness.inMutationScope(() -> casting.castDuringResolution(game, player, wear,
+                casting.resolutionSource(game, player.getId(), split.getId(), forItsManaCost))))
+                .isInstanceOf(NotEnoughManaException.class);
+        assertThat(game.findExiledCard(split.getId())).isNotNull();
+
+        harness.inMutationScope(() -> casting.castDuringResolution(game, player, wear,
+                casting.resolutionSource(game, player.getId(), split.getId(), forItsManaCost.forGeneric(0))));
+        assertThat(game.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Wear"));
+    }
+
+    @Test
     @DisplayName("A paid cast during a resolution of a spell that targets an opponent commits a crime")
     void resolutionCastTargetingAnOpponentCommitsACrime() {
         var harness = new com.github.laxika.magicalvibes.testutil.GameTestHarness();

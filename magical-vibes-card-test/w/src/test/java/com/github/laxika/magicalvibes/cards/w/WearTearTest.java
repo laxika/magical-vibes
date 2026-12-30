@@ -211,13 +211,13 @@ class WearTearTest extends BaseCardTest {
         harness.addToBattlefield(player2, new FountainOfYouth());
         WearTear spell = new WearTear();
         harness.setExile(player1, List.of(spell));
-        gd.setExilePlayWithoutPayingManaCost(spell.getId(), true);
         UUID targetId = harness.getPermanentId(player2, "Fountain of Youth");
 
         harness.inMutationScope(() -> harness.getSpellCastingService()
                 .castDuringResolution(gd, player1, CastRequest.forCard(spell.getId()).xValue(WEAR).targetId(targetId).build(),
                 harness.getSpellCastingService().resolutionSource(gd, player1.getId(), spell.getId(),
-                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST))));
+                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)
+                                .forGeneric(0))));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Fountain of Youth");
@@ -325,21 +325,22 @@ class WearTearTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AngelicChorus());
         WearTear spell = new WearTear();
         harness.setExile(player1, List.of(spell));
-        gd.setExilePlayWithoutPayingManaCost(spell.getId(), true);
         UUID artifact = harness.getPermanentId(player2, "Fountain of Youth");
         UUID enchantment = harness.getPermanentId(player2, "Angelic Chorus");
 
         assertThatThrownBy(() -> harness.inMutationScope(() -> harness.getSpellCastingService()
                 .castDuringResolution(gd, player1, CastRequest.forCard(spell.getId()).xValue(TEAR).targetId(enchantment).build(),
                 harness.getSpellCastingService().resolutionSource(gd, player1.getId(), spell.getId(),
-                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)))))
+                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)
+                                .forGeneric(0)))))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
 
         harness.inMutationScope(() -> harness.getSpellCastingService()
                 .castDuringResolution(gd, player1, CastRequest.forCard(spell.getId()).xValue(WEAR).targetId(artifact).build(),
                 harness.getSpellCastingService().resolutionSource(gd, player1.getId(), spell.getId(),
-                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST))));
+                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)
+                                .forGeneric(0))));
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Wear");
     }

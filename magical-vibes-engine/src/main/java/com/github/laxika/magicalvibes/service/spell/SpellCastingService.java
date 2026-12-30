@@ -7291,9 +7291,9 @@ public class SpellCastingService {
     }
 
     /**
-     * Pays what the permission a spell is cast through ({@code use}) costs beside mana, with X {@code xValue}: the life a
-     * resolution cast's price includes, the permission's own costs and what it taps (CR 601.2h). The triggers they make
-     * wait for the spell to become cast.
+     * Pays what the permission a spell is cast through ({@code use}) costs beside mana, with X {@code xValue}: the
+     * life a resolution cast's price includes, the permission's own costs and what it taps (CR 601.2h). The triggers
+     * they make wait for the spell to become cast.
      */
     private void paySourcePermissionCosts(GameData gameData, Player player, Card card, SourceCastUse use,
                                           int xValue) {
