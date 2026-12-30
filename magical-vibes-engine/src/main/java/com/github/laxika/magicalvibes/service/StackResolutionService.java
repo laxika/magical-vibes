@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.ControlledCardPlay;
 import com.github.laxika.magicalvibes.model.EyeForAnEyeShield;
 import com.github.laxika.magicalvibes.model.NextDamageDoublingShield;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
@@ -184,16 +185,12 @@ public class StackResolutionService {
                 ? gameData.stack.getFirst()
                 : gameData.stack.getLast();
         if (mandatoryLoopService.endsInDraw(gameData, entry)) return;
-        if (gameData.wordOfCommandAwaitingCardResolution && entry.getCard() != null
-                && gameData.wordOfCommandCardId != null
-                && gameData.wordOfCommandCardId.equals(entry.getCard().getId())
-                && gameData.mindControllerPlayerId() == null
-                && gameData.wordOfCommandControllerPlayerId != null
-                && gameData.wordOfCommandControlledPlayerId != null) {
+        ControlledCardPlay play = gameData.controlledCardPlay;
+        if (play != null && play.isCastAs(entry.getCard()) && gameData.mindControllerPlayerId() == null) {
             // Word of Command: "If the chosen card is cast as a spell, you control the player while
             // that spell is resolving."
-            gameData.controlPlayer("Word of Command", null, gameData.wordOfCommandControllerPlayerId,
-                    gameData.wordOfCommandControlledPlayerId, Duration.PERMANENT, false);
+            gameData.controlPlayer("Word of Command", null, play.controllerId(), play.controlledId(),
+                    Duration.PERMANENT, false);
         }
         // CR 616.1f: Lich's "as this enters, you lose life" asks a Lich's Duel Mastery sacrifice's questions before
         // the permanent enters; the spell stays on the stack and resolves once they are answered.

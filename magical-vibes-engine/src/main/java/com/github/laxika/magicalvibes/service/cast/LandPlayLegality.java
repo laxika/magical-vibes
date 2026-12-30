@@ -230,9 +230,7 @@ public class LandPlayLegality {
      * CR 305.2a, 305.3).
      */
     private static boolean isPlayedDuringWordOfCommand(GameData gameData, UUID playerId, Card land) {
-        return gameData.wordOfCommandCastingCard
-                && playerId.equals(gameData.wordOfCommandControlledPlayerId)
-                && land.getId().equals(gameData.wordOfCommandCardId);
+        return gameData.isPlayingWordOfCommandCard(playerId, land);
     }
 
     /**

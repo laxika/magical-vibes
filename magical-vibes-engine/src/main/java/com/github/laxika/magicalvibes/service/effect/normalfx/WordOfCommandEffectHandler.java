@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.ControlledCardPlay;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -40,8 +41,7 @@ public class WordOfCommandEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        gameData.wordOfCommandControllerPlayerId = controllerId;
-        gameData.wordOfCommandControlledPlayerId = targetId;
+        gameData.controlledCardPlay = ControlledCardPlay.choosing(controllerId, targetId);
         // Word of Command controls the player until its window closes (CR 724.2), where it is ended.
         gameData.controlPlayer(entry.getCard().getName(), entry.getSourcePermanentId(), controllerId, targetId,
                 Duration.PERMANENT, false);

@@ -99,13 +99,10 @@ public class HandCardChoiceContinuation implements CardChoiceContinuation<CardCh
 
     /** The resolution that asked is set aside until the play and what it leads to are done. */
     private void beginControlledPlay(GameData gameData, Player player, UUID controlledPlayerId, Card chosen) {
-        gameData.wordOfCommandPendingResolutionEntry = gameData.pendingEffectResolutionEntry;
-        gameData.wordOfCommandPendingResolutionIndex = gameData.pendingEffectResolutionIndex;
+        gameData.controlledCardPlay = gameData.controlledCardPlay.playing(chosen, gameData.pendingEffectResolutionEntry,
+                gameData.pendingEffectResolutionIndex);
         gameData.pendingEffectResolutionEntry = null;
         gameData.pendingEffectResolutionIndex = 0;
-        gameData.wordOfCommandCardId = chosen.getId();
-        gameData.wordOfCommandCastingCard = true;
-        gameData.wordOfCommandAwaitingCardResolution = false;
 
         gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses ", chosen, " from "
                 + gameData.playerIdToName.getOrDefault(controlledPlayerId, "that player") + "'s hand."));

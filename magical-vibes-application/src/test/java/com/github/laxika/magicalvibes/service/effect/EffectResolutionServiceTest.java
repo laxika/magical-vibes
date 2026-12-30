@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.ControlledCardPlay;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -1736,9 +1737,8 @@ class EffectResolutionServiceTest {
         StackEntry wordOfCommand = createEntry(createCard("Word of Command"), player1Id, List.of(rest));
         StackEntry chosen = createEntry(createCard("Chosen spell"), player2Id, List.of());
         EffectHandler handler = stubHandler(rest);
-        gd.wordOfCommandPendingResolutionEntry = wordOfCommand;
-        gd.wordOfCommandAwaitingCardResolution = true;
-        gd.wordOfCommandCardId = chosen.getCard().getId();
+        gd.controlledCardPlay = ControlledCardPlay.choosing(player1Id, player2Id)
+                .playing(chosen.getCard(), wordOfCommand, 0).in(ControlledCardPlay.Phase.CAST);
         gd.stack.add(chosen);
 
         assertThat(effectResolutionService.resumeWordOfCommandIfReady(gd)).isFalse();
@@ -1748,7 +1748,7 @@ class EffectResolutionServiceTest {
 
         assertThat(effectResolutionService.resumeWordOfCommandIfReady(gd)).isTrue();
         verify(handler).resolve(gd, wordOfCommand, rest);
-        assertThat(gd.wordOfCommandPendingResolutionEntry).isNull();
+        assertThat(gd.controlledCardPlay).isNull();
         assertThat(effectResolutionService.resumeWordOfCommandIfReady(gd)).isFalse();
     }
 }

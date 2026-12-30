@@ -493,7 +493,7 @@ public class GameService {
             throw new IllegalStateException("Only mana abilities of lands you control may be activated");
         }
         Card chosen = gameData.playerHands.getOrDefault(player.getId(), List.of()).stream()
-                .filter(card -> card.getId().equals(gameData.wordOfCommandCardId))
+                .filter(card -> gameData.controlledCardPlay.isOf(card))
                 .findFirst().orElse(null);
         ManaPool pool = gameData.playerManaPools.get(player.getId());
         com.github.laxika.magicalvibes.model.ManaCost cost = chosen == null ? null

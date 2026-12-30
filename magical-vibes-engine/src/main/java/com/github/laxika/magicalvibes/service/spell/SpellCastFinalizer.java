@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.ControlledCardPlay;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -135,16 +136,12 @@ public class SpellCastFinalizer {
         }
         gameData.recordSpellCast(playerId, castCharacteristics);
         gameData.priorityPassedBy.clear();
-        if (castEntry != null && gameData.wordOfCommandCardId != null
-                && gameData.wordOfCommandCardId.equals(card.getId())) {
-            gameData.wordOfCommandCastingCard = false;
-            gameData.wordOfCommandAwaitingCardResolution = true;
+        ControlledCardPlay play = gameData.controlledCardPlay;
+        if (castEntry != null && play != null && play.isOf(card)) {
+            gameData.controlledCardPlay = play.in(ControlledCardPlay.Phase.CAST);
             // Word of Command finishes resolving once the card is cast, which ends the control; the
             // controller regains it while the cast spell itself resolves (StackResolutionService).
-            if (gameData.wordOfCommandControllerPlayerId != null && gameData.wordOfCommandControlledPlayerId != null) {
-                gameData.endPlayerControl(gameData.wordOfCommandControllerPlayerId,
-                        gameData.wordOfCommandControlledPlayerId);
-            }
+            gameData.endPlayerControl(play.controllerId(), play.controlledId());
         }
 
         String playerName = gameData.playerIdToName.get(playerId);

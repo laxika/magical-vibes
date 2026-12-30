@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.ControlledCardPlay;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -162,9 +163,7 @@ class LandPlayLegalityTest {
         void wordOfCommandLandIgnoresTiming() {
             gd.currentStep = TurnStep.DECLARE_ATTACKERS;
             putSpellOnStack();
-            gd.wordOfCommandCastingCard = true;
-            gd.wordOfCommandControlledPlayerId = playerId;
-            gd.wordOfCommandCardId = land.getId();
+            gd.controlledCardPlay = ControlledCardPlay.choosing(UUID.randomUUID(), playerId).playing(land, null, 0);
 
             assertThat(refusal(land, Zone.HAND)).isNull();
         }

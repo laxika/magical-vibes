@@ -142,7 +142,7 @@ public class CastLegality {
     public boolean timingAllows(GameData gameData, CastCandidate candidate, int xValue) {
         UUID playerId = candidate.playerId();
         Card face = candidate.face();
-        if (candidate.duringResolution() || castByWordOfCommand(gameData, playerId, face)
+        if (candidate.duringResolution() || gameData.isPlayingWordOfCommandCard(playerId, face)
                 || candidate.source() instanceof CastSource.Graveyard graveyard
                 && graveyard.permissionKind() == GraveyardCastPermission.Kind.FILTERED_PERMISSION
                 && graveyard.grant() instanceof CastSpellsFromGraveyardPermission permission && permission.sneak()) {
@@ -156,15 +156,6 @@ public class CastLegality {
                 mainPhase, gameData.stack.isEmpty(), xValue)
                 : castingPermissionService.canCastWithTiming(gameData, playerId, face, activePlayer, mainPhase,
                 gameData.stack.isEmpty(), xValue);
-    }
-
-    /**
-     * Whether {@code card} is the card Word of Command has {@code playerId} cast while it resolves, ignoring its timing
-     * (CR 608.2g).
-     */
-    private static boolean castByWordOfCommand(GameData gameData, UUID playerId, Card card) {
-        return gameData.wordOfCommandCastingCard && playerId.equals(gameData.wordOfCommandControlledPlayerId)
-                && card.getId().equals(gameData.wordOfCommandCardId);
     }
 
     /**
@@ -367,7 +358,7 @@ public class CastLegality {
 
     private SpellPlayabilityContext buildSpellPlayabilityContext(GameData gameData, UUID playerId,
                                                                  boolean namedCosts) {
-        if (gameData.wordOfCommandCastingCard && playerId.equals(gameData.wordOfCommandControlledPlayerId)) {
+        if (gameData.isPlayingWordOfCommandCard(playerId)) {
             // The chosen card is played during Word of Command's resolution, ignoring timing (CR 608.2g).
             return new SpellPlayabilityContext(
                     true, true, true,

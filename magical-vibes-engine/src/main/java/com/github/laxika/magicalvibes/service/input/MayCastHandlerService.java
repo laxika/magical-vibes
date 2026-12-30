@@ -139,7 +139,7 @@ public class MayCastHandlerService {
         if (cardIndex < 0 || card.isCastOnlyFromGraveyard()) {
             gameLogService.append(gameData, GameLog.cardThen(card,
                     cardIndex < 0 ? " is no longer in hand." : " can't be played from hand."));
-            gameData.wordOfCommandCastingCard = false;
+            gameData.endWordOfCommandPlay();
             inputCompletionService.finish(gameData);
             return;
         }
@@ -154,7 +154,7 @@ public class MayCastHandlerService {
                 log.info("Game {} - Word of Command could not play {}: {}", gameData.id,
                         card.getName(), failure.getMessage());
             }
-            gameData.wordOfCommandCastingCard = false;
+            gameData.endWordOfCommandPlay();
             if (!gameData.interaction.isAwaitingInput()) {
                 inputCompletionService.finish(gameData);
             }
@@ -162,7 +162,7 @@ public class MayCastHandlerService {
         }
         if (everyFaceProhibited(gameData, playerId, card)) {
             gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast right now and stays in hand."));
-            gameData.wordOfCommandCastingCard = false;
+            gameData.endWordOfCommandPlay();
             inputCompletionService.finish(gameData);
             return;
         }

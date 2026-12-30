@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.ControlledCardPlay;
 import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
@@ -174,30 +175,17 @@ public class EffectResolutionService {
      * whether it did.
      */
     public boolean resumeWordOfCommandIfReady(GameData gameData) {
-        StackEntry pendingEntry = gameData.wordOfCommandPendingResolutionEntry;
-        if (pendingEntry == null || gameData.wordOfCommandCastingCard) {
-            return false;
-        }
-        if (gameData.wordOfCommandAwaitingCardResolution
-                && gameData.stack.stream().anyMatch(entry -> entry.getCard() != null
-                && gameData.wordOfCommandCardId != null
-                && gameData.wordOfCommandCardId.equals(entry.getCard().getId()))) {
+        ControlledCardPlay play = gameData.controlledCardPlay;
+        if (play == null || play.waiting() == null || play.phase() == ControlledCardPlay.Phase.PLAYING
+                || gameData.stack.stream().anyMatch(entry -> play.isCastAs(entry.getCard()))) {
             return false;
         }
 
-        gameData.wordOfCommandAwaitingCardResolution = false;
-        gameData.wordOfCommandPendingResolutionEntry = null;
-        gameData.wordOfCommandCardId = null;
-        if (gameData.wordOfCommandControllerPlayerId != null && gameData.wordOfCommandControlledPlayerId != null) {
-            gameData.endPlayerControl(gameData.wordOfCommandControllerPlayerId,
-                    gameData.wordOfCommandControlledPlayerId);
-        }
-        gameData.wordOfCommandControllerPlayerId = null;
-        gameData.wordOfCommandControlledPlayerId = null;
-        gameData.pendingEffectResolutionEntry = pendingEntry;
-        gameData.pendingEffectResolutionIndex = gameData.wordOfCommandPendingResolutionIndex;
-        gameData.wordOfCommandPendingResolutionIndex = 0;
-        resolveEffectsFrom(gameData, pendingEntry, gameData.pendingEffectResolutionIndex);
+        gameData.controlledCardPlay = null;
+        gameData.endPlayerControl(play.controllerId(), play.controlledId());
+        gameData.pendingEffectResolutionEntry = play.waiting();
+        gameData.pendingEffectResolutionIndex = play.waitingIndex();
+        resolveEffectsFrom(gameData, play.waiting(), play.waitingIndex());
         return true;
     }
 

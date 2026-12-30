@@ -2312,24 +2312,31 @@ public class GameData {
      */
     public final Set<UUID> lostPrintedAbilityWatcherIdsBeforeLeave = ConcurrentHashMap.newKeySet();
 
-
-
-
-    /** Word of Command's short-lived player-control window and its parked resolution. */
-    public UUID wordOfCommandControllerPlayerId;
-    public UUID wordOfCommandControlledPlayerId;
-    public UUID wordOfCommandCardId;
-    public StackEntry wordOfCommandPendingResolutionEntry;
-    public int wordOfCommandPendingResolutionIndex;
-    public boolean wordOfCommandCastingCard;
-    public boolean wordOfCommandAwaitingCardResolution;
+    /** The card Word of Command makes a player play, or {@code null} while it makes none. */
+    public ControlledCardPlay controlledCardPlay;
 
     /**
      * Whether {@code playerId} is playing the card Word of Command chose, whose mana may then come only from lands they
      * control.
      */
     public boolean isPlayingWordOfCommandCard(UUID playerId) {
-        return wordOfCommandCastingCard && playerId != null && playerId.equals(wordOfCommandControlledPlayerId);
+        return controlledCardPlay != null && controlledCardPlay.phase() == ControlledCardPlay.Phase.PLAYING
+                && controlledCardPlay.controlledId().equals(playerId);
+    }
+
+    /**
+     * Whether {@code card} is the card Word of Command has {@code playerId} play while it resolves, ignoring its timing
+     * (CR 608.2g).
+     */
+    public boolean isPlayingWordOfCommandCard(UUID playerId, Card card) {
+        return isPlayingWordOfCommandCard(playerId) && controlledCardPlay.isOf(card);
+    }
+
+    /** The play of the card Word of Command chose is over without a spell: it goes on as this resolution does. */
+    public void endWordOfCommandPlay() {
+        if (controlledCardPlay != null && controlledCardPlay.phase() == ControlledCardPlay.Phase.PLAYING) {
+            controlledCardPlay = controlledCardPlay.in(ControlledCardPlay.Phase.ENDED);
+        }
     }
 
     // Oracle en-Vec — "the chosen creatures attack if able, and other creatures can't attack"

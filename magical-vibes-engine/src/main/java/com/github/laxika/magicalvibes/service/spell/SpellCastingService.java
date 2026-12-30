@@ -400,17 +400,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Word of Command makes the controlled player cast the chosen card during its resolution, which
-     * ignores the usual timing restrictions of that card (CR 608.2g).
-     */
-    private boolean isCastDuringWordOfCommandResolution(GameData gameData, UUID playerId, Card card) {
-        return gameData.wordOfCommandCastingCard
-                && playerId.equals(gameData.wordOfCommandControlledPlayerId)
-                && gameData.wordOfCommandCardId != null
-                && gameData.wordOfCommandCardId.equals(card.getId());
-    }
-
-    /**
      * Casts the card of the face-down spellmorph permanent {@code permanent} from the battlefield for its mana cost,
      * with X {@code xValue} and {@code targetId} or {@code targetIds}, through the hand's cast pipeline from the
      * battlefield ({@link CastSource.Battlefield}). The permanent leaves the battlefield as the cast completes; a cast
@@ -1750,7 +1739,7 @@ public class SpellCastingService {
         validateXValueCap(gameData, card, playerId, effectiveXValue, !xOnlyInUnpaidKicker);
         // A split card's chosen half decides the timing (e.g. an instant half of a sorcery // instant card).
         Card timingCharacteristics = CastModes.selectedModeTimingCharacteristics(card, effectiveXValue);
-        if (!castingFaceDown && !isCastDuringWordOfCommandResolution(gameData, playerId, card)
+        if (!castingFaceDown && !gameData.isPlayingWordOfCommandCard(playerId, card)
                 && !timingAllows(gameData, playerId, timingCharacteristics, effectiveXValue)) {
             throw new IllegalStateException("Card is not playable");
         }
@@ -1948,7 +1937,7 @@ public class SpellCastingService {
                 && !castingPermissionService.isSpellCastingAllowed(gameData, playerId, card)) {
             throw new IllegalStateException("Card is not playable");
         }
-        if (!castingFaceDown && !isCastDuringWordOfCommandResolution(gameData, playerId, card)
+        if (!castingFaceDown && !gameData.isPlayingWordOfCommandCard(playerId, card)
                 && !timingAllows(gameData, playerId, card, effectiveXValue)) {
             throw new IllegalStateException("Card is not playable");
         }

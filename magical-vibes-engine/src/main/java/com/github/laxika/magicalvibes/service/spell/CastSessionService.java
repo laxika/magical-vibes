@@ -881,8 +881,8 @@ public class CastSessionService {
     private void castFailed(GameData gameData, Player player, UUID cardId, CastSource.ResolutionCast resolution,
                             boolean resume) {
         log.info("Game {} - {} could not cast a card during a resolution", gameData.id, player.getUsername());
-        if (cardId.equals(gameData.wordOfCommandCardId)) {
-            gameData.wordOfCommandCastingCard = false;
+        if (gameData.controlledCardPlay != null && cardId.equals(gameData.controlledCardPlay.cardId())) {
+            gameData.endWordOfCommandPlay();
         }
         // The offer it was accepted from is no longer proposed: its round stays as it was.
         CastOfferRounds.forget(gameData, cardId);
