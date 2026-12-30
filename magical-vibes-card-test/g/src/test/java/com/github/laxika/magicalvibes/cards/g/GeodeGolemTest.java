@@ -175,4 +175,22 @@ class GeodeGolemTest extends BaseCardTest {
                 .containsExactly(commander.getId());
         assertThat(gd.commanderTaxByCardId).containsEntry(commander.getId(), 0);
     }
+
+    @Test
+    @CardUsed({GeodeGolem.class, YargleGluttonOfUrborg.class, HaakonStromgaldScourge.class})
+    @DisplayName("A commander that isn't the first card in the command zone can be cast")
+    void castsACommanderBesideAnother() {
+        addAttackingGeodeGolem();
+        Card other = new HaakonStromgaldScourge();
+        Card commander = new YargleGluttonOfUrborg();
+        gd.playerCommanders.put(player1.getId(), List.of(other, commander));
+        gd.playerCommandZones.put(player1.getId(), new ArrayList<>(List.of(other, commander)));
+        resolveCombatAndTrigger();
+
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(commander.getId()));
+        assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(other);
+    }
 }

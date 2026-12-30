@@ -7778,31 +7778,13 @@ public class SpellCastingService {
                 gameData.announcedAlternativeCostId = paysLifeForResolutionCast(source)
                         ? HandAlternativeCost.Source.PERMISSION_LIFE.id()
                         : entry == null ? null : forcedExileAlternativeCostId(gameData, player.getId(), entry, announced);
-                cast[0] = castFromSourceSlot(gameData, player, atCommandZoneIndex(gameData, player.getId(), source,
-                        exileHandRequest(gameData, player.getId(), card, announced)));
+                cast[0] = castFromSourceSlot(gameData, player, exileHandRequest(gameData, player.getId(), card,
+                        announced));
             });
         } finally {
             gameData.announcedAlternativeCostId = previousAnnouncement;
         }
         return cast[0];
-    }
-
-    /**
-     * {@code request} for a commander cast from {@code source}, a command zone, at the card's position there, which the
-     * cast reads as its owner's own commander cast does; {@code request} as it is for any other source.
-     */
-    private static CastRequest atCommandZoneIndex(GameData gameData, UUID playerId, CastSource source,
-                                                  CastRequest request) {
-        if (!(source instanceof CastSource.Command command)) {
-            return request;
-        }
-        List<Card> commandZone = gameData.playerCommandZones.getOrDefault(playerId, List.of());
-        for (int i = 0; i < commandZone.size(); i++) {
-            if (commandZone.get(i).getId().equals(command.cardId())) {
-                return request.toBuilder().cardIndex(i).build();
-            }
-        }
-        throw new IllegalStateException("Commander not found in the command zone");
     }
 
     /**
