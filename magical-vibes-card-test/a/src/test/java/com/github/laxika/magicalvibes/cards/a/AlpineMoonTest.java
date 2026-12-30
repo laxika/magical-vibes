@@ -65,7 +65,7 @@ class AlpineMoonTest extends BaseCardTest {
 
         var opponentBonus = gqs.computeStaticBonus(gd, opponentLand);
         assertThat(opponentBonus.losesAllAbilities()).isTrue();
-        assertThat(opponentBonus.landSubtypeOverriding()).isTrue();
+        assertThat(opponentBonus.removedSubtypes()).isNotEmpty();
         assertThat(opponentBonus.grantedSubtypes()).isEmpty();
         assertThat(gqs.effectiveBasicLandTypes(gd, opponentLand)).isEmpty();
         assertThat(opponentBonus.grantedActivatedAbilities()).isNotEmpty();

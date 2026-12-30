@@ -199,10 +199,9 @@ A whole-battlefield, layer-by-layer pass replacing the per-permanent
 
 **Implementation status (step 5):** `LayerSystemService` (engine, `service/effect/`) runs the
 whole-battlefield pass for **layers 4, 5, and 6** (`LayeredBoardState`: per-permanent
-`CharacteristicState`s, the resolved per-land type override, the permanents each multi-layer static animation
-(March of the Machines, Opalescence, Starfield of Nyx, Spark Rupture) animated in layer 4, kept per effect instance so its
-layer 6 and 7b parts apply to that set (CR 613.6),
-the managed-L4 replay records, the per-filter-instance layer-4 verdicts consumed per CR 613.6,
+`CharacteristicState`s, the resolved per-land type override, the permanents each layer 3 or 4 effect
+applied to (`earlyTargets`), kept per effect instance so the later-layer parts of its ability apply to that set (CR 613.6),
+the per-filter-instance layer-4 verdicts consumed per CR 613.6,
 the managed-L5/L6 effect instances, and the set of permanents whose color/ability state the
 pass touched). Layer 4 is applied with hand-written semantics as in step 4. **Layers 5 and 6**
 apply their classified instances (static abilities + floating effects) in CDA-first, then
@@ -349,7 +348,7 @@ An unchanged effect
 comes back as the SAME instance — the pass's managed/filter-verdict maps are identity-keyed.
 Wiring: (a) `LayerSystemService.collectInstances` transforms every static-ability effect with its
 source's replacements before any layer applies it; `EffectInstance` carries the transformed
-effect plus the `original`, which keys `managedL4Effects`/`l4Contributions`/`managedL56Effects`
+effect plus the `original`, which keys `earlyTargets`/`managedL56Effects`
 (the assembly looks effects up by the instance it iterates off the card's static abilities);
 (b) `seedLegacyColorAndAbilityState` seeds the object's own printed protection with its
 replacements applied, plus protection tied to that object's chosen-as-enters color; (c)
@@ -847,7 +846,7 @@ or a grant and a layer-3 or layer-4 effect are one ability with `partOfSameAbili
 its `AnimatePermanentsEffect.spacecraft` (CR 722.2b), those over other permanents too: the Spacecraft has the ability.
 The argument is the exact instance passed to `addStaticEffect`, e.g. the `ConditionalEffect` wrapper
 for Goddric (Graaz's "are Juggernauts ... base 5/3"). The 6 or 7b step then keeps it, per target,
-only where `board.hasL4Contribution(earlierPart, target)` — ungrouped effects are unchanged. A
+only where `board.earlyTargets(earlierPart)` has the target — ungrouped effects are unchanged. A
 grouped `ConditionalEffect(SetBasePowerToughnessEffect)` is admitted in 7b by `admitsConditionalWrapper`
 so its entry takes part in the layered pass. A mana-value animation (`AnimateNoncreatureArtifactsEffect`, bare or
 inside a `ConditionalEffect`) is its own layer-4 part, and so is an `EnchantedPermanentBecomesCreatureEffect` and an
@@ -925,6 +924,10 @@ where the code stands. Open limitations:
   blind to applicability conditions living outside `CharacteristicState`; 7b/7d and layers 1-3
   are not dependency-ordered; the assembly's `sourceAbilitiesGone` skip can over-remove a
   hypothetical conditional-wrapper contribution of a stripped source.
+- **Names and types** come from the finished state alone: `GameQueryService.typeChange` turns it into the `StaticBonus`
+  (subtypes gained and `removedSubtypes`, all card types when they changed, supertypes gained, the name). A type-changing
+  effect has no static handler; only `applyL4Effect` applies it. A conditional one needs a condition
+  `ConditionBoardStability` knows, else the pass leaves it out, and test JVMs throw.
 - **Unmanaged L5 sources** (conditional wrappers with a condition the pass can't read) still apply additively,
   outside timestamp order; the L6 ones are ordered against removals at the merge (§5).
 - **L1 gaps**: tokens copying permanents (face-down ones: `PermanentCopierService.faceDownCopiableCard`), enters-as-copy replacement

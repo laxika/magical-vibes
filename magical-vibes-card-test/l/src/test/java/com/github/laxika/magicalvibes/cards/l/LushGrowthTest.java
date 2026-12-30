@@ -47,8 +47,7 @@ class LushGrowthTest extends BaseCardTest {
 
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, island);
 
-        assertThat(bonus.subtypeOverriding()).isTrue();
-        assertThat(bonus.landSubtypeOverriding()).isTrue();
+        assertThat(bonus.removedSubtypes()).containsExactly(CardSubtype.ISLAND);
         assertThat(bonus.grantedSubtypes()).containsExactly(
                 CardSubtype.MOUNTAIN, CardSubtype.FOREST, CardSubtype.PLAINS);
         assertThat(gqs.effectiveBasicLandTypes(gd, island))

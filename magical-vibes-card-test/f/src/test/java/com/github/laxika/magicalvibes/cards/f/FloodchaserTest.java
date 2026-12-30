@@ -46,7 +46,7 @@ class FloodchaserTest extends BaseCardTest {
         assertThat(floodchaser.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
 
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, land);
-        assertThat(bonus.landSubtypeOverriding()).isTrue();
+        assertThat(bonus.removedSubtypes()).isNotEmpty();
         assertThat(bonus.grantedSubtypes()).containsExactly(CardSubtype.ISLAND);
         assertThat(gqs.effectiveBasicLandTypes(gd, land)).containsExactly(CardSubtype.ISLAND);
     }

@@ -495,7 +495,7 @@ class TurnCleanupServiceTest {
             gd.playerBattlefields.get(player1Id).add(permanent);
             GameQueryService.StaticBonus bonus = new GameQueryService.StaticBonus(
                     0, 0, Set.of(), Set.of(), false, List.of(), List.of(new NoMaximumHandSizeEffect()),
-                    Set.of(), List.of(), Set.of(), Set.of(), false, false, false, false,
+                    Set.of(), List.of(), Set.of(), Set.of(), false, false,
                     Set.of(), false, null, null, false, false);
             when(gameQueryService.computeStaticBonus(gd, permanent)).thenReturn(bonus);
 

@@ -39,7 +39,7 @@ class WitnessProtectionTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, angel, Keyword.FLYING)).isFalse();
         assertThat(gqs.isCreature(gd, angel)).isTrue();
         assertThat(bonus.grantedSubtypes()).contains(CardSubtype.CITIZEN);
-        assertThat(bonus.subtypeOverriding()).isTrue();
+        assertThat(bonus.removedSubtypes()).isNotEmpty();
         assertThat(bonus.cardTypeOverriding()).isTrue();
     }
 

@@ -25,7 +25,7 @@ class SlimyKavuTest extends BaseCardTest {
 
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, forest);
         assertThat(findPermanent(player1, "Slimy Kavu").isTapped()).isTrue();
-        assertThat(bonus.landSubtypeOverriding()).isTrue();
+        assertThat(bonus.removedSubtypes()).isNotEmpty();
         assertThat(bonus.grantedSubtypes()).containsExactly(CardSubtype.SWAMP);
         assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactly(CardSubtype.SWAMP);
         assertThat(gqs.getOverriddenLandManaColors(gd, forest)).containsExactly(ManaColor.BLACK);

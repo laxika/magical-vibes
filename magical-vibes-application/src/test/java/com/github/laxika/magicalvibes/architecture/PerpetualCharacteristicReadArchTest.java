@@ -53,7 +53,6 @@ class PerpetualCharacteristicReadArchTest {
             "PredicateEvaluationService#cardManaCost", // printed fallback with no game
             "CardPredicateEvaluator#cardManaValue", // printed fallback with no game
             "PredicateEvaluationService#cardSupertypes", // printed fallback with no game
-            "NonbasicLandsBecomeTypeEffectHandler#apply", // printed supertypes plus the physical card's perpetual ones
             "StackEntryPredicateEvaluator#ownSupertypes", // a face-down spell's own values
             "UnlessPaysEffectHandler#manaCostString", // keeps the printed cost string when no perpetual change applies
             "SpellManaPayment#printedManaCostOf",

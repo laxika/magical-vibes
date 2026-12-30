@@ -62,9 +62,9 @@ class DependencyFootprintTest {
     @DisplayName("A side table read as a whole conflicts with any write to it")
     void wholeTableReadConflictsWithAnyWrite() {
         DependencyFootprint writer = new DependencyFootprint();
-        writer.write(BoardTable.STATIC_ANIMATIONS, creature);
+        writer.write(BoardTable.EARLY_TARGETS, creature);
         DependencyFootprint reader = new DependencyFootprint();
-        reader.readWholeTable(BoardTable.STATIC_ANIMATIONS);
+        reader.readWholeTable(BoardTable.EARLY_TARGETS);
 
         assertThat(writer.mayChangeWhatIsReadBy(reader)).isTrue();
     }

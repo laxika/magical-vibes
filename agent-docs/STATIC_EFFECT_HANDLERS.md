@@ -4,6 +4,10 @@ Static/continuous effects (P/T bonuses, keyword grants, conditionals) are resolv
 
 Handlers own the per-effect scope/filter/amount logic; **ordering and precedence across effects is decided by the CR 613 layered pass** (`LayerSystemService` — see `agent-docs/LAYER_SYSTEM.md`, the canonical reference). `GameQueryService.computeStaticBonus()` runs the whole-battlefield pass (layers 4–7d over `CharacteristicState`s, timestamp + dependency ordered), invoking each handler into a `StaticBonusAccumulator` — for pass-managed layers the handler's raw output is harvested/replayed at the effect's own timestamp rather than taken as-is — and assembles the finished `StaticBonus` that views and queries consume. A new handler therefore only says WHAT its effect does to WHICH permanents; it must also be classified in `LayerClassifier` (step 3 below) so the pass knows WHEN to apply it.
 
+A **name- or type-changing** effect has no handler here: `LayerSystemService.applyL4Effect` applies it (step 3 of the pass
+for a name) and the static bonus reads the finished state. A multi-layer effect (an animation) keeps a handler for its
+color, abilities and P/T only.
+
 ## Pattern
 
 1. **Package is `staticfx`, not `static`.** `static` is a reserved word and cannot be a package segment.

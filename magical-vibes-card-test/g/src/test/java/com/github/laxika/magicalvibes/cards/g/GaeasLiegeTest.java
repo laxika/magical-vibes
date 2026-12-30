@@ -57,7 +57,7 @@ class GaeasLiegeTest extends BaseCardTest {
         Permanent plains = forestTargetPlains(player1);
 
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, plains);
-        assertThat(bonus.landSubtypeOverriding()).isTrue();
+        assertThat(bonus.removedSubtypes()).isNotEmpty();
         assertThat(bonus.grantedSubtypes()).containsExactly(CardSubtype.FOREST);
         assertThat(gqs.effectiveBasicLandTypes(gd, plains)).containsExactly(CardSubtype.FOREST);
         assertThat(gqs.getOverriddenLandManaColors(gd, plains)).containsExactly(ManaColor.GREEN);
@@ -94,12 +94,12 @@ class GaeasLiegeTest extends BaseCardTest {
     @DisplayName("The Forest reverts when Gaea's Liege leaves the battlefield")
     void forestRevertsWhenSourceLeaves() {
         Permanent plains = forestTargetPlains(player1);
-        assertThat(gqs.computeStaticBonus(gd, plains).landSubtypeOverriding()).isTrue();
+        assertThat(gqs.computeStaticBonus(gd, plains).removedSubtypes()).isNotEmpty();
 
         harness.departures().toGraveyard(gd, findPermanent(player1, "Gaea's Liege"));
 
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, plains);
-        assertThat(bonus.landSubtypeOverriding()).isFalse();
+        assertThat(bonus.removedSubtypes()).isEmpty();
         assertThat(bonus.grantedSubtypes()).doesNotContain(CardSubtype.FOREST);
         assertThat(gqs.effectiveBasicLandTypes(gd, plains)).containsExactly(CardSubtype.PLAINS);
     }

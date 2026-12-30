@@ -806,7 +806,7 @@ class SevenLayerTest extends BaseCardTest {
             attach(player1, new Dub(), bears);
 
             assertThat(bonus(bears).grantedSubtypes()).contains(CardSubtype.KNIGHT);
-            assertThat(bonus(bears).subtypeOverriding()).isFalse();
+            assertThat(bonus(bears).removedSubtypes()).isEmpty();
         }
 
         @Test

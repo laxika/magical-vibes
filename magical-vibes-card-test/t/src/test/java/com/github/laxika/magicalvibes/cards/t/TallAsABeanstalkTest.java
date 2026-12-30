@@ -31,7 +31,7 @@ class TallAsABeanstalkTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, bears, Keyword.REACH)).isTrue();
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, bears);
         assertThat(bonus.grantedSubtypes()).contains(CardSubtype.GIANT);
-        assertThat(bonus.subtypeOverriding()).isFalse();
+        assertThat(bonus.removedSubtypes()).isEmpty();
     }
 
     @Test

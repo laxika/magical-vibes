@@ -71,6 +71,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostCreaturesOfChosenColorEf
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LethalDamageModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.RequireFlagbearerTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.PlaneswalkersWithLoyaltyBecomeCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.PowerToughnessBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
@@ -422,10 +423,10 @@ public class GameQueryService {
      * @param grantedActivatedAbilities activated abilities granted by static effects
      * @param grantedEffects            card effects granted by static effects
      * @param grantedColors             colors granted by static effects
-     * @param grantedSubtypes           subtypes granted by static effects
+     * @param grantedSubtypes           subtypes effects gave the permanent
+     * @param removedSubtypes           the permanent's own subtypes effects took away
      * @param grantedCardTypes          card types granted by static effects
      * @param colorOverriding           whether granted colors replace the permanent's natural color
-     * @param subtypeOverriding         whether granted subtypes replace the permanent's natural subtypes
      * @param cardTypeOverriding        whether granted card types replace the permanent's natural card types
      */
     public record StaticBonus(int power, int toughness, Set<Keyword> keywords, Set<CardColor> protectionColors,
@@ -433,14 +434,14 @@ public class GameQueryService {
                               boolean animatedCreature,
                               List<ActivatedAbility> grantedActivatedAbilities, List<CardEffect> grantedEffects,
                               Set<CardColor> grantedColors, List<CardSubtype> grantedSubtypes,
-                              Set<CardType> grantedCardTypes, Set<CardSupertype> grantedSupertypes,
-                              boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding,
-                              boolean cardTypeOverriding, Set<Keyword> removedKeywords, boolean basePTOverridden,
+                              Set<CardSubtype> removedSubtypes, Set<CardType> grantedCardTypes,
+                              Set<CardSupertype> grantedSupertypes, boolean colorOverriding, boolean cardTypeOverriding,
+                              Set<Keyword> removedKeywords, boolean basePTOverridden,
                               int basePowerOverride, int baseToughnessOverride, boolean losesAllAbilities,
                               boolean losesAllNonManaAbilities, boolean ptSwitched, String name,
                               boolean turnFaceUpPrevented, boolean tokenized) {
         public static final StaticBonus NONE = new StaticBonus(0, 0, Set.of(), Set.of(), Set.of(), false, false,
-                List.of(), List.of(), Set.of(), List.of(), Set.of(), Set.of(), false, false, false, false,
+                List.of(), List.of(), Set.of(), List.of(), Set.of(), Set.of(), Set.of(), false, false,
                 Set.of(), false, 0, 0, false, false, false, null, false, false);
 
         public StaticBonus(int power, int toughness, Set<Keyword> keywords,
@@ -449,14 +450,12 @@ public class GameQueryService {
                            List<CardEffect> grantedEffects, Set<CardColor> grantedColors,
                            List<CardSubtype> grantedSubtypes, Set<CardType> grantedCardTypes,
                            Set<CardSupertype> grantedSupertypes, boolean colorOverriding,
-                           boolean subtypeOverriding, boolean landSubtypeOverriding,
                            boolean cardTypeOverriding, Set<Keyword> removedKeywords,
                            boolean basePTOverridden, Integer basePowerOverride, Integer baseToughnessOverride,
                            boolean losesAllAbilities, boolean ptSwitched) {
             this(power, toughness, keywords, protectionColors, Set.of(), false, animatedCreature,
-                    grantedActivatedAbilities, grantedEffects, grantedColors, grantedSubtypes,
-                    grantedCardTypes, grantedSupertypes, colorOverriding, subtypeOverriding,
-                    landSubtypeOverriding, cardTypeOverriding, removedKeywords,
+                    grantedActivatedAbilities, grantedEffects, grantedColors, grantedSubtypes, Set.of(),
+                    grantedCardTypes, grantedSupertypes, colorOverriding, cardTypeOverriding, removedKeywords,
                     basePTOverridden, basePowerOverride != null ? basePowerOverride : 0,
                     baseToughnessOverride != null ? baseToughnessOverride : 0,
                     losesAllAbilities, false, ptSwitched, null, false, false);
@@ -1494,15 +1493,9 @@ public class GameQueryService {
                 return result;
             }
         }
-        StaticBonus bonus = computeStaticBonus(gameData, permanent);
-        if (!bonus.landSubtypeOverriding()) {
-            if (permanent.isFaceDown()) {
-                addLandTypes(result, permanent.getFaceDownSubtypes());
-            } else {
-                addLandTypes(result, permanent.getCard().getSubtypes());
-            }
-        }
-        addLandTypes(result, bonus.grantedSubtypes());
+        addLandTypes(result, permanent.isFaceDown() ? List.copyOf(permanent.getFaceDownSubtypes())
+                : permanent.getCard().getSubtypes());
+        addLandTypes(result, computeStaticBonus(gameData, permanent).grantedSubtypes());
         return result;
     }
 
@@ -4572,16 +4565,8 @@ public class GameQueryService {
     }
 
     private boolean hasMountOrVehicleSubtype(GameData gameData, Permanent permanent) {
-        if (effectiveCreatureSubtypes(gameData, permanent).contains(CardSubtype.MOUNT)) {
-            return true;
-        }
-        StaticBonus bonus = computeStaticBonus(gameData, permanent);
-        Set<CardSubtype> subtypes = new HashSet<>();
-        if (!bonus.subtypeOverriding()) {
-            subtypes.addAll(permanent.getCard().getSubtypes());
-        }
-        subtypes.addAll(bonus.grantedSubtypes());
-        return subtypes.contains(CardSubtype.VEHICLE);
+        return hasEffectiveSubtype(gameData, permanent, CardSubtype.MOUNT)
+                || hasEffectiveSubtype(gameData, permanent, CardSubtype.VEHICLE);
     }
 
     /**
@@ -5515,21 +5500,12 @@ public class GameQueryService {
                         || sourceSlot.fromStack() != (effect instanceof WrappedStackStaticEffect)) {
                     continue;
                 }
-                // Purely type-changing effects were applied by the layer-4 pass (with filters
-                // evaluated as of each effect's own application); replay its recorded decision
-                // instead of re-running the handler against the finished states, which would
-                // let self-referencing filters negate their own output (Bludgeon Brawl).
-                if (board.isManagedL4(effect)) {
-                    board.replayL4Contribution(effect, target.getId(), accumulator);
-                    continue;
-                }
-                if (effect instanceof AllLandsAreCreaturesEffect && board.states().containsKey(target.getId())) {
-                    // The pass applied all of it.
+                if (appliedWhollyByThePass(effect) && board.states().containsKey(target.getId())) {
                     continue;
                 }
                 if (effect instanceof EnchantedPermanentBecomesCreatureEffect becomes
                         && becomes.powerToughnessEqualsManaValue()
-                        && !board.hasL4Contribution(effect, target.getId())) {
+                        && !board.earlyTargets(effect).contains(target.getId())) {
                     continue;
                 }
                 if (sourceAbilitiesGone) {
@@ -5669,11 +5645,6 @@ public class GameQueryService {
         synchronized (gameData.floatingEffects) {
             for (FloatingContinuousEffect floating : departedEffects == null ? gameData.floatingEffects
                     : concat(gameData.floatingEffects, departedEffects)) {
-                // One payload may float on several permanents: each replays its own.
-                if (board.isManagedL4(floating.effect()) && (!(floating.effect() instanceof TypeChangingEffect change)
-                        || !change.changesItsPermanent() || target.getId().equals(floating.affectedPermanentId()))) {
-                    board.replayL4Contribution(floating.effect(), target.getId(), accumulator);
-                }
                 if (floating.effect() instanceof PowerToughnessBoostEffect buff
                         && target.getId().equals(floating.affectedPermanentId())) {
                     AccumulatorSnapshot beforeBuff = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
@@ -5717,34 +5688,11 @@ public class GameQueryService {
 
         // Handle characteristic-defining abilities (self-referencing static effects like */* P/T)
         CharacteristicState state = board.states().get(target.getId());
-        if (state != null) {
-            Set<CardSupertype> layeredGrantedSupertypes = new HashSet<>(state.getSupertypes());
-            layeredGrantedSupertypes.removeAll(gameData.supertypesOf(target.getCard()));
-            if (target.getOriginalCard() != null) {
-                layeredGrantedSupertypes.removeAll(gameData.perpetualCardSupertypes
-                        .getOrDefault(target.getOriginalCard().getId(), Set.of()));
-            }
-            accumulator.getGrantedSupertypes().addAll(layeredGrantedSupertypes);
-            if (!Objects.equals(state.getName(), target.getCard().getName())) {
-                accumulator.setName(state.getName());
-            }
-            if (state.isCardTypesOverridden()) {
-                accumulator.getGrantedCardTypes().addAll(state.getCardTypes());
-                accumulator.setCardTypeOverriding(true);
-            }
-        }
         AccumulatorSnapshot beforeSelf = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
         accumulator.setGrantTimestamp(target.getTimestamp());
         for (CardEffect effect : target.getCard().getStaticEffects()) {
             if (target.isFaceDown()) continue;
             if (effect instanceof GraveyardStaticEffect || effect instanceof WrappedStackStaticEffect) {
-                continue;
-            }
-            // A self-including scope (ALL_LANDS_INCLUDING_SELF, ALL_CREATURES_INCLUDING_SELF)
-            // records a layer-4 contribution on its own source; the source-loop above skips
-            // source == target, so the replay for those has to happen here.
-            if (board.isManagedL4(effect)) {
-                board.replayL4Contribution(effect, target.getId(), accumulator);
                 continue;
             }
             // An ability borrower's only output is the layer-6 abilities the layered pass gives it at its place in
@@ -5879,19 +5827,9 @@ public class GameQueryService {
             }
         }
 
-        if (state != null && (state.isCardTypesOverridden()
-                || !state.getCardTypes().equals(baseCardTypes(target))
-                || gameData.floatingEffectsOnPermanent(target.getId(), GrantCardTypeEffect.class).stream()
-                        .anyMatch(fe -> !state.getCardTypes()
-                                .contains(((GrantCardTypeEffect) fe.effect()).cardType())))) {
-            accumulator.getGrantedCardTypes().clear();
-            accumulator.getGrantedCardTypes().addAll(state.getCardTypes());
-            accumulator.setCardTypeOverriding(true);
-        }
-        if (state != null) {
-            accumulator.getGrantedSubtypes()
-                    .removeIf(subtype -> LayerSystemService.lacksCardTypeFor(state, subtype));
-        }
+        TypeChange types = state != null ? typeChange(gameData, target, state)
+                : new TypeChange(accumulator.getGrantedSubtypes(), Set.of(), accumulator.getGrantedCardTypes(),
+                        accumulator.isCardTypeOverriding(), Set.of(), accumulator.getName());
 
         // Sublayer 7d: the parity of the active floating switch effects, resolved by the
         // layered pass; the effective-P/T queries swap the finished 7a-7c values when set.
@@ -5912,16 +5850,10 @@ public class GameQueryService {
                 && accumulator.getGrantedEffects().isEmpty()
                 && accumulator.getProtectionColors().isEmpty()
                 && accumulator.getGrantedColors().isEmpty()
-                && accumulator.getGrantedSubtypes().isEmpty()
-                && accumulator.getGrantedCardTypes().isEmpty()
+                && types.changesNothing()
                 && accumulator.getPower() == 0
                 && accumulator.getToughness() == 0
                 && !accumulator.isBasePTOverridden()
-                && !accumulator.isSubtypeOverriding()
-                && !accumulator.isLandSubtypeOverriding()
-                && !accumulator.isCardTypeOverriding()
-                && accumulator.getGrantedSupertypes().isEmpty()
-                && accumulator.getName() == null
                 && !accumulator.isTurnFaceUpPrevented()
                 && !accumulator.isTokenized()) {
             return StaticBonus.NONE;
@@ -6074,15 +6006,68 @@ public class GameQueryService {
                 protectionColors, removedProtectionColors, state != null && state.isPrintedProtectionRemoved(),
                 animatedCreature,
                 grantedActivatedAbilities, grantedEffects, grantedColors,
-                accumulator.getGrantedSubtypes(), accumulator.getGrantedCardTypes(),
-                accumulator.getGrantedSupertypes(), colorOverriding,
-                accumulator.isSubtypeOverriding(), accumulator.isLandSubtypeOverriding(),
-                accumulator.isCardTypeOverriding(),
+                types.grantedSubtypes(), types.removedSubtypes(), types.grantedCardTypes(),
+                types.grantedSupertypes(), colorOverriding, types.cardTypeOverriding(),
                 removedKeywords, accumulator.isBasePTOverridden(),
                 accumulator.getBasePowerOverride() != null ? accumulator.getBasePowerOverride() : 0,
                 accumulator.getBaseToughnessOverride() != null ? accumulator.getBaseToughnessOverride() : 0,
-                losesAllAbilities, losesAllNonManaAbilities, ptSwitched, accumulator.getName(),
+                losesAllAbilities, losesAllNonManaAbilities, ptSwitched, types.name(),
                 accumulator.isTurnFaceUpPrevented(), accumulator.isTokenized());
+    }
+
+    /** Whether the layered pass applies all {@code effect} does, though it has a handler of its own. */
+    private static boolean appliedWhollyByThePass(CardEffect effect) {
+        return effect instanceof AllLandsAreCreaturesEffect
+                || effect instanceof PlaneswalkersWithLoyaltyBecomeCreaturesEffect;
+    }
+
+    /**
+     * What the effects of layers 3 and 4 made of a permanent, as the difference from its card (or from what it is face
+     * down): the subtypes it gained and lost, all its card types if they changed, its new supertypes and its new name.
+     */
+    private record TypeChange(List<CardSubtype> grantedSubtypes, Set<CardSubtype> removedSubtypes,
+                              Set<CardType> grantedCardTypes, boolean cardTypeOverriding,
+                              Set<CardSupertype> grantedSupertypes, String name) {
+
+        boolean changesNothing() {
+            return grantedSubtypes.isEmpty() && removedSubtypes.isEmpty() && grantedCardTypes.isEmpty()
+                    && !cardTypeOverriding && grantedSupertypes.isEmpty() && name == null;
+        }
+    }
+
+    private TypeChange typeChange(GameData gameData, Permanent permanent, CharacteristicState state) {
+        Collection<CardSubtype> ownSubtypes = permanent.isFaceDown() ? permanent.getFaceDownSubtypes()
+                : permanent.getCard().getSubtypes();
+        // The keyword stands for every creature type of a changeling (CR 702.73a).
+        boolean changeling = state.hasKeyword(Keyword.CHANGELING);
+        List<CardSubtype> grantedSubtypes = new ArrayList<>();
+        for (CardSubtype subtype : state.getSubtypes()) {
+            if (!(changeling && subtype.isCreatureType()) && !ownSubtypes.contains(subtype)) {
+                grantedSubtypes.add(subtype);
+            }
+        }
+        Set<CardSubtype> removedSubtypes = EnumSet.noneOf(CardSubtype.class);
+        for (CardSubtype subtype : ownSubtypes) {
+            if (!state.hasSubtype(subtype)) {
+                removedSubtypes.add(subtype);
+            }
+        }
+        boolean cardTypeOverriding = state.isCardTypesOverridden()
+                || !state.getCardTypes().equals(baseCardTypes(permanent));
+        Set<CardSupertype> grantedSupertypes = EnumSet.noneOf(CardSupertype.class);
+        grantedSupertypes.addAll(state.getSupertypes());
+        grantedSupertypes.removeAll(gameData.supertypesOf(permanent.getCard()));
+        if (permanent.getOriginalCard() != null) {
+            grantedSupertypes.removeAll(gameData.perpetualCardSupertypes
+                    .getOrDefault(permanent.getOriginalCard().getId(), Set.of()));
+        }
+        // In the order of the enum: the view shows the first as the main type when the printed one is gone.
+        Set<CardType> cardTypes = EnumSet.noneOf(CardType.class);
+        if (cardTypeOverriding) {
+            cardTypes.addAll(state.getCardTypes());
+        }
+        return new TypeChange(grantedSubtypes, removedSubtypes, cardTypes, cardTypeOverriding, grantedSupertypes,
+                Objects.equals(state.getName(), permanent.getCard().getName()) ? null : state.getName());
     }
 
     /**

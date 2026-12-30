@@ -101,7 +101,7 @@ class GameActionAvailabilityServiceTest {
 
     private static final GameQueryService.StaticBonus NO_BONUS = new GameQueryService.StaticBonus(
             0, 0, Set.of(), Set.of(), false, List.of(), List.of(), Set.of(), List.of(), Set.of(), Set.of(),
-            false, false, false, false, Set.of(), false, 0, 0, false, false);
+            false, false, Set.of(), false, 0, 0, false, false);
 
     @Mock private CardViewFactory cardViewFactory;
     @Mock private PermanentViewFactory permanentViewFactory;
@@ -1636,11 +1636,11 @@ class GameActionAvailabilityServiceTest {
 
             GameQueryService.StaticBonus noBonus = new GameQueryService.StaticBonus(
                     0, 0, Set.of(), Set.of(), false, List.of(), List.of(), Set.of(), List.of(), Set.of(),
-                    Set.of(), false, false, false, false, Set.of(), false, 0, 0, false, false);
+                    Set.of(), false, false, Set.of(), false, 0, 0, false, false);
             when(gameQueryService.explainStaticBonus(gd, sourcePermanent))
                     .thenReturn(new GameQueryService.ExplainedBonus(noBonus, List.of(), List.of()));
             when(permanentViewFactory.create(same(sourcePermanent), anyInt(), anyInt(), any(), anyBoolean(),
-                    anyList(), any(), anyList(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), any(),
+                    anyList(), any(), anyList(), any(), anyBoolean(), anyBoolean(), any(),
                     anyBoolean(), anyBoolean(), any(), anyList(), anyList(), eq(1), any(), any(), anyInt(), any(), any()))
                     .thenReturn(permanentView(sourcePermanent.getId(), 1));
 
@@ -1652,7 +1652,7 @@ class GameActionAvailabilityServiceTest {
             @SuppressWarnings("unchecked")
             ArgumentCaptor<List<CardView>> faceUpCaptor = ArgumentCaptor.forClass(List.class);
             verify(permanentViewFactory).create(same(sourcePermanent), anyInt(), anyInt(), any(), anyBoolean(),
-                    anyList(), any(), anyList(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), any(),
+                    anyList(), any(), anyList(), any(), anyBoolean(), anyBoolean(), any(),
                     anyBoolean(), anyBoolean(), any(), anyList(), faceUpCaptor.capture(), eq(1), any(), any(), anyInt(), any(),
                     any());
             assertThat(faceUpCaptor.getValue()).containsExactly(faceUpView);

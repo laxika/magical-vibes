@@ -54,7 +54,7 @@ class HonestWorkTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, elemental)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isFalse();
         assertThat(bonus.grantedSubtypes()).containsExactly(CardSubtype.CITIZEN);
-        assertThat(bonus.subtypeOverriding()).isTrue();
+        assertThat(bonus.removedSubtypes()).isNotEmpty();
     }
 
     @Test

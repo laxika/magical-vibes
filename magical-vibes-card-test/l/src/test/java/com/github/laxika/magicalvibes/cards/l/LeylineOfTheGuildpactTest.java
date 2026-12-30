@@ -62,9 +62,8 @@ class LeylineOfTheGuildpactTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LeylineOfTheGuildpact());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        assertThat(gqs.computeStaticBonus(gd, forest).grantedSubtypes())
-                .contains(CardSubtype.PLAINS, CardSubtype.ISLAND, CardSubtype.SWAMP,
-                        CardSubtype.MOUNTAIN, CardSubtype.FOREST);
+        assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactlyInAnyOrder(CardSubtype.PLAINS,
+                CardSubtype.ISLAND, CardSubtype.SWAMP, CardSubtype.MOUNTAIN, CardSubtype.FOREST);
         assertThat(gqs.getEffectiveColors(gd, forest)).isEmpty();
 
         harness.tapPermanent(player1, 1);

@@ -63,7 +63,7 @@ class UnstableFrontierTest extends BaseCardTest {
         Permanent forest = becomeIsland();
 
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, forest);
-        assertThat(bonus.landSubtypeOverriding()).isTrue();
+        assertThat(bonus.removedSubtypes()).isNotEmpty();
         assertThat(bonus.grantedSubtypes()).containsExactly(CardSubtype.ISLAND);
 
         int forestIndex = gd.playerBattlefields.get(player1.getId()).indexOf(forest);
@@ -77,12 +77,12 @@ class UnstableFrontierTest extends BaseCardTest {
     @DisplayName("Override is cleared at end of turn")
     void overrideClearedAtEndOfTurn() {
         Permanent forest = becomeIsland();
-        assertThat(gqs.computeStaticBonus(gd, forest).landSubtypeOverriding()).isTrue();
+        assertThat(gqs.computeStaticBonus(gd, forest).removedSubtypes()).isNotEmpty();
 
-        assertThat(gqs.computeStaticBonus(gd, forest).landSubtypeOverriding()).isTrue();
+        assertThat(gqs.computeStaticBonus(gd, forest).removedSubtypes()).isNotEmpty();
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
-        assertThat(gqs.computeStaticBonus(gd, forest).landSubtypeOverriding()).isFalse();
+        assertThat(gqs.computeStaticBonus(gd, forest).removedSubtypes()).isEmpty();
         harness.forceActivePlayer(player1);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(forest));
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);

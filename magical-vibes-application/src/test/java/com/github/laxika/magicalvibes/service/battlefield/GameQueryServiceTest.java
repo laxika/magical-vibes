@@ -1231,8 +1231,9 @@ class GameQueryServiceTest {
         @Test
         @DisplayName("returns true when artifact type granted by static effect from another permanent")
         void returnsTrueWhenArtifactTypeGrantedByStaticEffect() {
-            addLordWithHandler(player1Id,
-                    (ctx, eff, acc) -> acc.addGrantedCardType(CardType.ARTIFACT));
+            Card lord = createCreatureWithSubtypes("Lord", 2, 2, CardColor.BLUE, List.of());
+            lord.addStaticEffect(new GrantCardTypeEffect(CardType.ARTIFACT, Subjects.otherPermanents()));
+            addPermanent(player1Id, lord);
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
             assertThat(gqs.isArtifact(gd, perm)).isTrue();

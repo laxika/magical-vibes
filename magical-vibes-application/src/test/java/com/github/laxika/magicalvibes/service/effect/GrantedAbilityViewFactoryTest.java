@@ -232,7 +232,7 @@ class GrantedAbilityViewFactoryTest {
         return new GameQueryService.StaticBonus(
                 0, 0, Set.of(), protectionColors, false, List.of(), grantedEffects,
                 Set.of(), List.of(), Set.of(), Set.of(),
-                false, false, false, false, Set.of(),
+                false, false, Set.of(),
                 false, 0, 0, false, false);
     }
 }

@@ -240,86 +240,10 @@ public class LayerSystemService {
     private final SubjectResolutionService.StaticReads typeLayerReads = new TypeLayerReads();
 
     /**
-     * The type-changing decision one layer-4 effect made for one permanent, expressed as the
-     * legacy accumulator operations to replay during static-bonus assembly. Membership was
-     * decided against the characteristic states <em>as of the effect's own application</em>
-     * (CR 613.7 ordering) — re-evaluating the effect's filter against the finished states would
-     * let self-referencing filters negate their own output (e.g. Bludgeon Brawl's
-     * "each non-Equipment artifact is an Equipment").
-     */
-    public record L4Contribution(List<CardSubtype> grantedSubtypes, boolean subtypeOverriding,
-                                 boolean landSubtypeOverriding, CardType grantedCardType,
-                                 CardSupertype grantedSupertype, boolean cardTypeOverriding,
-                                 List<CardType> overriddenCardTypes) {
-
-        public L4Contribution {
-            grantedSubtypes = grantedSubtypes == null ? List.of() : List.copyOf(grantedSubtypes);
-            overriddenCardTypes = overriddenCardTypes == null ? List.of() : List.copyOf(overriddenCardTypes);
-        }
-
-        public L4Contribution(List<CardSubtype> grantedSubtypes, boolean subtypeOverriding,
-                              boolean landSubtypeOverriding, CardType grantedCardType,
-                              CardSupertype grantedSupertype, boolean cardTypeOverriding) {
-            this(grantedSubtypes, subtypeOverriding, landSubtypeOverriding, grantedCardType,
-                    grantedSupertype, cardTypeOverriding, List.of());
-        }
-
-        /** Single-subtype contribution. */
-        public L4Contribution(CardSubtype grantedSubtype, boolean subtypeOverriding,
-                              boolean landSubtypeOverriding, CardType grantedCardType,
-                              CardSupertype grantedSupertype, boolean cardTypeOverriding) {
-            this(grantedSubtype == null ? List.of() : List.of(grantedSubtype), subtypeOverriding,
-                    landSubtypeOverriding, grantedCardType, grantedSupertype, cardTypeOverriding);
-        }
-
-        /** Additive / subtype-only contribution (no card-type override). */
-        public L4Contribution(CardSubtype grantedSubtype, boolean subtypeOverriding,
-                              boolean landSubtypeOverriding, CardType grantedCardType,
-                              CardSupertype grantedSupertype) {
-            this(grantedSubtype, subtypeOverriding, landSubtypeOverriding, grantedCardType,
-                    grantedSupertype, false);
-        }
-
-        /** Multi-subtype land-type setter (Lush Growth). */
-        public L4Contribution(List<CardSubtype> grantedSubtypes, boolean subtypeOverriding,
-                              boolean landSubtypeOverriding) {
-            this(grantedSubtypes, subtypeOverriding, landSubtypeOverriding, null, null, false);
-        }
-
-        /** @param keepsSupertype whether no later effect took the granted supertype away again (CR 613.7) */
-        void replay(StaticBonusAccumulator accumulator, boolean keepsSupertype) {
-            for (CardSubtype grantedSubtype : grantedSubtypes) {
-                accumulator.addGrantedSubtype(grantedSubtype);
-            }
-            if (subtypeOverriding) {
-                accumulator.setSubtypeOverriding(true);
-            }
-            if (landSubtypeOverriding) {
-                accumulator.setLandSubtypeOverriding(true);
-            }
-            if (grantedCardType != null) {
-                accumulator.addGrantedCardType(grantedCardType);
-            }
-            if (grantedSupertype != null && keepsSupertype) {
-                accumulator.addGrantedSupertype(grantedSupertype);
-            }
-            if (cardTypeOverriding) {
-                accumulator.setCardTypeOverriding(true);
-            }
-            if (!overriddenCardTypes.isEmpty()) {
-                accumulator.setGrantedCardTypes(overriddenCardTypes);
-            }
-        }
-    }
-
-    /**
      * The finished layered board computation: per-permanent characteristic states, the resolved
      * land-type override per permanent (drives the land's intrinsic mana ability per CR 305.7),
-     * the permanents each multi-layer static animation ({@link AnimateNoncreatureArtifactsEffect},
-     * {@link PlaneswalkersWithLoyaltyBecomeCreaturesEffect}) turned into creatures in layer 4, per effect
-     * instance ({@code staticAnimations}: its layer 6 and 7b parts apply to that same set, CR 613.6), the recorded
-     * per-target decisions of the purely-type-changing effects the pass took over from the
-     * legacy handlers (identity-keyed by effect instance), the layer 5/6 effect instances whose
+     * the permanents each layer 3 or 4 effect applied to, per effect instance ({@code earlyTargets}: the later-layer
+     * parts of its ability apply to that same set, CR 613.6), the layer 5/6 effect instances whose
      * color/ability outputs the pass applied in timestamp order ({@code managedL56Effects} —
      * their legacy handlers run with layered outputs suppressed during assembly), the ids of
      * permanents whose layer 5/6 characteristics were modified ({@code l56Touched} — vetoes the
@@ -340,9 +264,7 @@ public class LayerSystemService {
 
     public record LayeredBoardState(Map<UUID, CharacteristicState> states,
                                     Map<UUID, List<CardSubtype>> landTypeOverrides,
-                                    Map<CardEffect, Set<UUID>> staticAnimations,
-                                    Set<CardEffect> managedL4Effects,
-                                    Map<CardEffect, Map<UUID, L4Contribution>> l4Contributions,
+                                    Map<CardEffect, Set<UUID>> earlyTargets,
                                     Map<PermanentPredicate, Map<UUID, Boolean>> l4FilterVerdicts,
                                     Set<CardEffect> managedL56Effects,
                                     Set<UUID> l56Touched,
@@ -376,51 +298,22 @@ public class LayerSystemService {
             grantedEffectProvenance.remove(targetId);
         }
 
-        /** The permanents the given multi-layer static animation instance turned into creatures in
-         *  layer 4 (CR 613.6: its later-layer parts apply to exactly these). A {@link ConditionalEffect}
-         *  around the animation and the animation it wraps name the same instance, so the static-bonus
-         *  assembly, which hands the wrapped effect to its handler, finds the set too. */
-        public Set<UUID> animatedBy(CardEffect effect) {
-            return staticAnimations.getOrDefault(staticAnimationKey(effect), Set.of());
+        /** The permanents the given effect applied to in layer 3 or 4 (CR 613.6: the later-layer parts of its ability
+         *  apply to exactly these). A {@link ConditionalEffect} and the effect it wraps name the same instance, so a
+         *  handler that is handed the wrapped effect finds the set too. */
+        public Set<UUID> earlyTargets(CardEffect effect) {
+            return earlyTargets.getOrDefault(withoutCondition(effect), Set.of());
         }
 
-        /** Records that the given multi-layer static animation instance animated the permanent in layer 4. */
-        public void recordStaticAnimation(CardEffect effect, UUID permanentId) {
-            staticAnimations.computeIfAbsent(staticAnimationKey(effect), key -> new HashSet<>()).add(permanentId);
-        }
-
-        private static CardEffect staticAnimationKey(CardEffect effect) {
-            return effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
-        }
-
-        /** True if the layer-4 pass owns this effect's application — the legacy static handler
-         *  must be skipped and {@link #replayL4Contribution} used instead. */
-        public boolean isManagedL4(CardEffect effect) {
-            return managedL4Effects.contains(effect);
+        /** Records that the given effect applied to the permanent in layer 3 or 4. */
+        void recordEarlyTarget(CardEffect effect, UUID permanentId) {
+            earlyTargets.computeIfAbsent(withoutCondition(effect), key -> new HashSet<>()).add(permanentId);
         }
 
         /** True if the layer 5/6 pass applied this effect's color/ability contribution — the
          *  legacy handler must run with layered accumulator outputs suppressed. */
         public boolean isManagedL56(CardEffect effect) {
             return managedL56Effects.contains(effect);
-        }
-
-        public boolean hasL4Contribution(CardEffect effect, UUID targetId) {
-            Map<UUID, L4Contribution> perTarget = l4Contributions.get(effect);
-            return perTarget != null && perTarget.containsKey(targetId);
-        }
-
-        /** Replays the layer-4 pass's decision of the given effect for the given permanent
-         *  (no-op when the effect did not apply to it). */
-        public void replayL4Contribution(CardEffect effect, UUID targetId, StaticBonusAccumulator accumulator) {
-            Map<UUID, L4Contribution> perTarget = l4Contributions.get(effect);
-            if (perTarget == null) return;
-            L4Contribution contribution = perTarget.get(targetId);
-            if (contribution != null) {
-                CharacteristicState state = states.get(targetId);
-                contribution.replay(accumulator, state == null || contribution.grantedSupertype() == null
-                        || state.hasSupertype(contribution.grantedSupertype()));
-            }
         }
     }
 
@@ -1460,8 +1353,8 @@ public class LayerSystemService {
      * STATIC slot. {@code effect} is the layer-3 view of the ability — the source's text
      * replacements already applied by {@link TextChangeTransformer} — while {@code original}
      * is the untransformed instance from the card's slot, which keys the identity-based
-     * managed/contribution maps the static-bonus assembly looks effects up by. A plane, phenomenon
-     * or emblem has no permanent: {@code planarSource} or {@code emblem} is set instead.
+     * maps the static-bonus assembly looks effects up by. A plane, phenomenon or emblem has no permanent:
+     * {@code planarSource} or {@code emblem} is set instead.
      */
     private record EffectInstance(PermanentSlot source, CardEffect effect, CardEffect original,
                                   FloatingContinuousEffect floating,
@@ -1485,7 +1378,6 @@ public class LayerSystemService {
         Map<UUID, CharacteristicState> states = new HashMap<>();
         Map<UUID, PermanentSlot> slotsById = new HashMap<>();
         LayeredBoardState board = new LayeredBoardState(states, new HashMap<>(), new IdentityHashMap<>(),
-                Collections.newSetFromMap(new IdentityHashMap<>()), new IdentityHashMap<>(),
                 new IdentityHashMap<>(), Collections.newSetFromMap(new IdentityHashMap<>()),
                 new HashSet<>(), new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashMap<>(),
                 new HashMap<>(), new HashSet<>());
@@ -1631,8 +1523,9 @@ public class LayerSystemService {
                     continue;
                 }
                 if (isConditionalWrapper(effect) && !admitsConditionalWrapper(effect, layer)) {
-                    if (CONDITIONS_VERIFIED && layer == Layer.L4_TYPE && isSelfAnimation(withoutCondition(effect))) {
-                        throw new IllegalStateException("Only the pass can make a permanent a creature: make the condition of "
+                    if (CONDITIONS_VERIFIED && (layer == Layer.L3_TEXT || layer == Layer.L4_TYPE)
+                            && appliesIn(effect, layer)) {
+                        throw new IllegalStateException("Only the pass changes names and types: make the condition of "
                                 + slot.permanent().getCard().getName() + " one that ConditionBoardStability knows");
                     }
                     continue;
@@ -1859,16 +1752,17 @@ public class LayerSystemService {
      * applied so far. Any other conditional static ability is applied by the static-bonus assembly, after the pass, its
      * condition judged on every query.
      *
-     * <p>The filter of an {@code EnchantedPermanentConditionalEffect} is its condition. In layer 4 it is admitted when
-     * its branches are purely type-changing (Aerial Modification's "as long as enchanted permanent is a Vehicle, it's a
-     * creature"), since the assembly replays a layer 4 effect of the pass instead of running it. In layer 6 one that may
+     * <p>The filter of an {@code EnchantedPermanentConditionalEffect} is its condition. In layer 6 one that may
      * take all abilities is admitted whatever its filter reads: an ability granted before it would survive it otherwise.
+     *
+     * <p>Nothing but the pass changes names and types, so a condition of such an effect must be admitted. Test JVMs
+     * throw when it isn't.
      */
     private static boolean admitsConditionalWrapper(CardEffect effect, Layer layer) {
         if (effect instanceof EnchantedPermanentConditionalEffect enchanted) {
             return switch (layer) {
-                case L4_TYPE -> changesOnlyTypes(enchanted);
-                case L5_COLOR, L7B_SET_PT -> ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter());
+                case L4_TYPE, L5_COLOR, L7B_SET_PT ->
+                        ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter());
                 case L6_ABILITIES -> losesEveryAbility(enchanted.ifMatch()) || losesEveryAbility(enchanted.ifNotMatch())
                         || ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter());
                 default -> false;
@@ -1900,15 +1794,6 @@ public class LayerSystemService {
     }
 
     /**
-     * Whether every branch of the wrapper applies in layer 4 and in no other layer. The pass then applies the whole
-     * ability, which the static-bonus assembly replays instead of evaluating the wrapper again.
-     */
-    private static boolean changesOnlyTypes(EnchantedPermanentConditionalEffect conditional) {
-        LayerClassifier.LayerClassification classification = classifyOrNull(conditional);
-        return classification != null && classification.layers().equals(Set.of(Layer.L4_TYPE));
-    }
-
-    /**
      * The layer 3 or 4 effect that the given static effect (or the effect a {@link ConditionalEffect}
      * wraps) is the layer 6 or 7b companion of, or {@code null} when the effect is not grouped with one.
      */
@@ -1927,6 +1812,11 @@ public class LayerSystemService {
             return effect;
         }
         return inner instanceof SameAbilityPart part ? part.sameAbilityEarlierPart() : null;
+    }
+
+    private static boolean appliesIn(CardEffect effect, Layer layer) {
+        LayerClassifier.LayerClassification classification = classifyOrNull(effect);
+        return classification != null && classification.layers().contains(layer);
     }
 
     private static CardEffect withoutCondition(CardEffect effect) {
@@ -2243,7 +2133,7 @@ public class LayerSystemService {
      * copies of the board's states and side tables. A state is copied when the trial first reads
      * it ({@link TrialStates}). The trial board copies the layer-4 filter verdicts (CR 613.6 —
      * later-layer parts keep the layer-4-determined sets during trials too), the land-type
-     * overrides, the layer-4 contributions (what keeps a layer-6 part applying after its ability is
+     * overrides, the targets of layers 3 and 4 (what keeps a layer-6 part applying after its ability is
      * removed) and the other side tables, while the managed-effect bookkeeping starts empty; all of it is discarded afterwards. The active pass's board is
      * swapped for the duration so handlers and nested queries read the trial states.
      *
@@ -2262,8 +2152,7 @@ public class LayerSystemService {
         Map<PermanentPredicate, Map<UUID, Boolean>> trialVerdicts = new IdentityHashMap<>();
         board.l4FilterVerdicts().forEach((filter, verdicts) -> trialVerdicts.put(filter, new HashMap<>(verdicts)));
         LayeredBoardState trialTables = new LayeredBoardState(trialStates,
-                new HashMap<>(board.landTypeOverrides()), copyStaticAnimations(board.staticAnimations()),
-                Collections.newSetFromMap(new IdentityHashMap<>()), copyL4Contributions(board.l4Contributions()),
+                new HashMap<>(board.landTypeOverrides()), copyEarlyTargets(board.earlyTargets()),
                 trialVerdicts, Collections.newSetFromMap(new IdentityHashMap<>()),
                 new HashSet<>(board.l56Touched()), new HashMap<>(board.basePt7b()),
                 new HashSet<>(board.switchedPt7d()), new HashMap<>(), new HashMap<>(),
@@ -2292,9 +2181,7 @@ public class LayerSystemService {
     private static LayeredBoardState readTracking(LayeredBoardState tables, DependencyFootprint footprint) {
         return new LayeredBoardState(tables.states(),
                 new ReadTrackingMap<>(tables.landTypeOverrides(), BoardTable.LAND_TYPE_OVERRIDES, footprint),
-                new ReadTrackingMap<>(tables.staticAnimations(), BoardTable.STATIC_ANIMATIONS, footprint),
-                new ReadTrackingSet<>(tables.managedL4Effects(), BoardTable.MANAGED_L4_EFFECTS, footprint),
-                new ReadTrackingMap<>(tables.l4Contributions(), BoardTable.L4_CONTRIBUTIONS, footprint),
+                new ReadTrackingMap<>(tables.earlyTargets(), BoardTable.EARLY_TARGETS, footprint),
                 new ReadTrackingMap<>(tables.l4FilterVerdicts(), BoardTable.L4_FILTER_VERDICTS, footprint),
                 new ReadTrackingSet<>(tables.managedL56Effects(), BoardTable.MANAGED_L56_EFFECTS, footprint),
                 new ReadTrackingSet<>(tables.l56Touched(), BoardTable.L56_TOUCHED, footprint),
@@ -2314,9 +2201,7 @@ public class LayerSystemService {
     private static void recordSideTableWrites(DependencyFootprint footprint, LayeredBoardState board,
                                               LayeredBoardState trial) {
         recordWrites(footprint, BoardTable.LAND_TYPE_OVERRIDES, board.landTypeOverrides(), trial.landTypeOverrides());
-        recordWrites(footprint, BoardTable.STATIC_ANIMATIONS, board.staticAnimations(), trial.staticAnimations());
-        recordWrites(footprint, BoardTable.MANAGED_L4_EFFECTS, Collections.emptySet(), trial.managedL4Effects());
-        recordWrites(footprint, BoardTable.L4_CONTRIBUTIONS, board.l4Contributions(), trial.l4Contributions());
+        recordWrites(footprint, BoardTable.EARLY_TARGETS, board.earlyTargets(), trial.earlyTargets());
         recordWrites(footprint, BoardTable.L4_FILTER_VERDICTS, board.l4FilterVerdicts(), trial.l4FilterVerdicts());
         recordWrites(footprint, BoardTable.MANAGED_L56_EFFECTS, Collections.emptySet(), trial.managedL56Effects());
         recordWrites(footprint, BoardTable.L56_TOUCHED, board.l56Touched(), trial.l56Touched());
@@ -2327,17 +2212,10 @@ public class LayerSystemService {
                 trial.selfInflictedLoseAll());
     }
 
-    /** A trial's own copy of the per-instance animation sets, so its writes never reach the board's. */
-    private static Map<CardEffect, Set<UUID>> copyStaticAnimations(Map<CardEffect, Set<UUID>> animations) {
+    /** A trial's own copy of the per-instance target sets, so its writes never reach the board's. */
+    private static Map<CardEffect, Set<UUID>> copyEarlyTargets(Map<CardEffect, Set<UUID>> targets) {
         Map<CardEffect, Set<UUID>> copy = new IdentityHashMap<>();
-        animations.forEach((effect, ids) -> copy.put(effect, new HashSet<>(ids)));
-        return copy;
-    }
-
-    private static Map<CardEffect, Map<UUID, L4Contribution>> copyL4Contributions(
-            Map<CardEffect, Map<UUID, L4Contribution>> contributions) {
-        Map<CardEffect, Map<UUID, L4Contribution>> copy = new IdentityHashMap<>();
-        contributions.forEach((effect, perTarget) -> copy.put(effect, new HashMap<>(perTarget)));
+        targets.forEach((effect, ids) -> copy.put(effect, new HashSet<>(ids)));
         return copy;
     }
 
@@ -2406,7 +2284,6 @@ public class LayerSystemService {
                                  Map<UUID, PermanentSlot> slotsById, LayeredBoardState board) {
         if (instance.effect() instanceof ConditionalEffect conditional
                 && conditional.wrapped() instanceof SetNameEffect setName) {
-            manage(board, instance);
             PermanentSlot source = instance.source();
             if (source == null || !conditionEvaluationService.isMet(gameData, conditional.condition(),
                     ConditionContext.forStaticEffect(source.permanent(), source.controllerId()))) {
@@ -2415,7 +2292,7 @@ public class LayerSystemService {
             for (PermanentSlot target : scopeTargets(gameData, instance, setName.subject(), null,
                     slots, slotsById, board)) {
                 board.states().get(target.permanent().getId()).setName(setName.name());
-                record(board, instance, target, new L4Contribution(List.of(), false, false));
+                board.recordEarlyTarget(instance.original(), target.permanent().getId());
             }
         } else if (instance.effect() instanceof SetNameEffect setName) {
             for (PermanentSlot target : scopeTargets(gameData, instance, setName.subject(), null,
@@ -2465,7 +2342,6 @@ public class LayerSystemService {
         // earlier-applied layer-4 land-type setter — this instance no longer exists.
         // (A layer-6 lose-all does NOT suppress layer-4 contributions; see the helper.)
         if (staticSourceAbilitiesGone(instance, board, false)) {
-            manage(board, instance);
             return;
         }
         applyL4Effect(gameData, instance, instance.effect(), slots, slotsById, board);
@@ -2484,11 +2360,9 @@ public class LayerSystemService {
         Map<UUID, List<CardSubtype>> landTypeOverrides = board.landTypeOverrides();
         switch (effect) {
             case ErrataCreatureTypeForMatchEffect errata -> {
-                manage(board, instance);
                 gameData.matchCreatureTypeErrata.put(errata.from(), errata.to());
             }
             case GrantSubtypeEffect grant -> {
-                manage(board, instance);
                 CardSubtype subtype = grant.subtypeFor(instance.source() == null ? null : instance.source().permanent());
                 if (subtype == null) return;
                 for (PermanentSlot target : scopeTargets(gameData, instance, grant.subject(), grant.filter(), slots, slotsById, board)) {
@@ -2505,22 +2379,17 @@ public class LayerSystemService {
                     }
                     boolean landSubtypeOverride = grant.overriding()
                             && BASIC_LAND_SUBTYPES.contains(subtype);
-                    record(board, instance, target, new L4Contribution(
-                            subtype, grant.overriding() && !landSubtypeOverride,
-                            landSubtypeOverride, null, null));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case GrantSubtypesToSelfEffect grant -> {
-                manage(board, instance);
                 PermanentSlot source = instance.source();
                 if (source == null) return;
                 CharacteristicState state = states.get(source.permanent().getId());
                 grant.grantedSubtypes().forEach(state::addSubtype);
-                record(board, instance, source,
-                        new L4Contribution(grant.grantedSubtypes(), false, false));
+                board.recordEarlyTarget(instance.original(), source.permanent().getId());
             }
             case GrantAllCreatureTypesToOwnCreaturesEffect grant -> {
-                manage(board, instance);
                 List<CardSubtype> allCreatureTypes = new ArrayList<>();
                 for (CardSubtype subtype : CardSubtype.values()) {
                     if (subtype.isCreatureType()) {
@@ -2531,11 +2400,10 @@ public class LayerSystemService {
                         slots, slotsById, board)) {
                     CharacteristicState state = states.get(target.permanent().getId());
                     allCreatureTypes.forEach(state::addSubtype);
-                    record(board, instance, target, new L4Contribution(allCreatureTypes, false, false));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case SetCreatureTypesToImprintedCreatureEffect setTypes -> {
-                manage(board, instance);
                 PermanentSlot source = instance.source();
                 if (source == null) return;
                 Card imprinted = gameData.getImprintedCard(source.permanent().getCard());
@@ -2554,18 +2422,15 @@ public class LayerSystemService {
                         .filter(CardSubtype::isCreatureType)
                         .forEach(subtypes::add);
                 setCreatureTypes(state, subtypes);
-                record(board, instance, source, new L4Contribution(subtypes, true, false));
+                board.recordEarlyTarget(instance.original(), source.permanent().getId());
             }
             case GrantCardTypeEffect grant -> {
-                manage(board, instance);
                 for (PermanentSlot target : scopeTargets(gameData, instance, grant.subject(), grant.filter(), slots, slotsById, board)) {
                     states.get(target.permanent().getId()).addCardType(grant.cardType());
-                    record(board, instance, target, new L4Contribution(
-                        null, false, false, grant.cardType(), null));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case SetCardTypesEffect set -> {
-                manage(board, instance);
                 if (set.subject() instanceof PermanentSubject.Source
                         && Duration.WHILE_ATTACHED.equals(set.duration())
                         && (instance.source() == null || !instance.source().permanent().isAttached())) {
@@ -2575,13 +2440,10 @@ public class LayerSystemService {
                     CharacteristicState state = states.get(target.permanent().getId());
                     state.overrideCardTypes(set.cardTypes());
                     removeSubtypesOfLostCardTypes(state);
-                    record(board, instance, target, new L4Contribution(
-                            List.of(), false, false, null, null, true,
-                            List.copyOf(set.cardTypes())));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case RemoveCardTypeFromAttachedPermanentEffect remove -> {
-                manage(board, instance);
                 if (Duration.WHILE_ATTACHED.equals(remove.duration())
                         && (instance.source() == null || !instance.source().permanent().isAttached())) {
                     return;
@@ -2593,13 +2455,10 @@ public class LayerSystemService {
                     removeSubtypesOfLostCardTypes(state);
                     List<CardType> retainedTypes = List.copyOf(state.getCardTypes());
                     state.overrideCardTypes(retainedTypes);
-                    record(board, instance, target, new L4Contribution(
-                            List.of(), false, false, null, null, true,
-                            retainedTypes));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case PlaneswalkersWithLoyaltyBecomeCreaturesEffect ignored -> {
-                manage(board, instance);
                 for (PermanentSlot target : slots) {
                     CharacteristicState state = states.get(target.permanent().getId());
                     if (isSource(instance, target)
@@ -2610,18 +2469,13 @@ public class LayerSystemService {
                     }
                     state.overrideCardTypes(Set.of(CardType.CREATURE));
                     removeSubtypesOfLostCardTypes(state);
-                    board.recordStaticAnimation(instance.original(), target.permanent().getId());
-                    record(board, instance, target, new L4Contribution(
-                            List.of(), false, false, null, null, true,
-                            List.of(CardType.CREATURE)));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case GrantSupertypeEffect grant -> {
-                manage(board, instance);
                 for (PermanentSlot target : scopeTargets(gameData, instance, grant.subject(), grant.filter(), slots, slotsById, board)) {
                     states.get(target.permanent().getId()).addSupertype(grant.supertype());
-                    record(board, instance, target, new L4Contribution(
-                            null, false, false, null, grant.supertype()));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case LoseSupertypeEffect lose -> {
@@ -2630,7 +2484,6 @@ public class LayerSystemService {
                 }
             }
             case GrantChosenSubtypeToOwnCreaturesEffect grant -> {
-                manage(board, instance);
                 if (instance.source() == null) return;
                 CardSubtype chosen = instance.source().permanent().getChosenSubtype();
                 if (chosen == null) return;
@@ -2640,12 +2493,10 @@ public class LayerSystemService {
                     } else {
                         states.get(target.permanent().getId()).addSubtype(chosen);
                     }
-                    record(board, instance, target, new L4Contribution(
-                            chosen, grant.overriding(), false, null, null));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case SetChosenNameAndCreatureTypeEffect set -> {
-                manage(board, instance);
                 if (instance.source() == null) return;
                 CardSubtype chosen = instance.source().permanent().getChosenSubtype();
                 if (chosen == null) return;
@@ -2653,23 +2504,20 @@ public class LayerSystemService {
                         slots, slotsById, board)) {
                     CharacteristicState state = states.get(target.permanent().getId());
                     setCreatureType(state, chosen);
-                    record(board, instance, target, new L4Contribution(chosen, true, false, null, null));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case GrantChosenBasicLandTypeToOwnLandsEffect ignored -> {
-                manage(board, instance);
                 if (instance.source() == null) return;
                 CardSubtype chosen = instance.source().permanent().getChosenSubtype();
                 if (chosen == null) return;
                 for (PermanentSlot target : scopeTargets(gameData, instance, LANDS_YOU_CONTROL, null,
                         slots, slotsById, board)) {
                     states.get(target.permanent().getId()).addSubtype(chosen);
-                    record(board, instance, target, new L4Contribution(
-                            chosen, false, false, null, null));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case EnchantedPermanentBecomesTypeEffect becomes -> {
-                manage(board, instance);
                 for (PermanentSlot target : scopeTargets(gameData, instance, ATTACHED, null, slots, slotsById, board)) {
                     CharacteristicState state = states.get(target.permanent().getId());
                     if (becomes.isBasicLandSubtype()) {
@@ -2677,15 +2525,11 @@ public class LayerSystemService {
                     } else {
                         setCreatureTypes(state, becomes.subtypes());
                     }
-                    record(board, instance, target, new L4Contribution(
-                            becomes.subtypes(), true, becomes.isBasicLandSubtype()));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case EnchantedPermanentBecomesCreatureEffect becomes -> {
-                // NOT managed: the colour and base P/T are contributed by the effect's static
-                // handler in the accumulator pass, so its handler must keep running during
-                // assembly. Here we only add the creature type + subtypes to the state so the
-                // enchanted permanent reads as a creature for other layer-4+ effects (lords).
+                // Its colour and base P/T are applied in layers 5 and 7b.
                 for (PermanentSlot target : scopeTargets(gameData, instance, ATTACHED, null, slots, slotsById, board)) {
                     CharacteristicState state = states.get(target.permanent().getId());
                     if (becomes.powerToughnessEqualsManaValue()
@@ -2696,24 +2540,20 @@ public class LayerSystemService {
                     for (CardSubtype subtype : becomes.subtypes()) {
                         state.addSubtype(subtype);
                     }
-                    record(board, instance, target, new L4Contribution(
-                            becomes.subtypes(), false, false, CardType.CREATURE, null, false));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case NonbasicLandsBecomeTypeEffect becomes -> {
-                manage(board, instance);
                 for (PermanentSlot target : slots) {
                     CharacteristicState state = states.get(target.permanent().getId());
                     if (state.hasCardType(CardType.LAND)
                             && !state.getSupertypes().contains(CardSupertype.BASIC)) {
                         setLandType(state, target.permanent().getId(), becomes.subtype(), landTypeOverrides);
-                        record(board, instance, target, new L4Contribution(
-                                becomes.subtype(), true, true, null, null));
+                        board.recordEarlyTarget(instance.original(), target.permanent().getId());
                     }
                 }
             }
             case LoseAllLandTypesEffect lose when lose.supertype() != null -> {
-                manage(board, instance);
                 for (PermanentSlot target : scopeTargets(gameData, instance, lose.subject(), lose.filter(),
                         slots, slotsById, board)) {
                     states.get(target.permanent().getId()).removeSupertype(lose.supertype());
@@ -2726,34 +2566,29 @@ public class LayerSystemService {
                 }
             }
             case LoseAllLandTypesEffect lose -> {
-                manage(board, instance);
                 for (PermanentSlot target : scopeTargets(gameData, instance, lose.subject(), lose.filter(),
                         slots, slotsById, board)) {
                     CharacteristicState state = states.get(target.permanent().getId());
                     if (!state.hasCardType(CardType.LAND)) continue;
                     state.removeSubtypesIf(LAND_SUBTYPES::contains);
                     landTypeOverrides.put(target.permanent().getId(), List.of());
-                    record(board, instance, target, new L4Contribution(List.of(), true, true));
+                    board.recordEarlyTarget(instance.original(), target.permanent().getId());
                 }
             }
             case AnimateNoncreatureArtifactsEffect animation -> {
-                // NOT managed: the effect also contributes to 7b (and 6), so its handler keeps running during
-                // assembly (setting the animated flag). The permanents it animates here are kept per instance:
-                // its layer 6 and 7b parts apply to exactly them (CR 613.6), whatever they are by then. The
+                // Its layer 6 and 7b parts apply to exactly the permanents it animates here (CR 613.6). The
                 // filter is judged against the states as of the layer-4 effects applied so far (CR 613.1d), so
                 // "noncreature" skips what an earlier effect already made a creature.
                 for (PermanentSlot target : staticAnimationTargets(gameData, instance, animation, slots, slotsById,
                         board)) {
                     Permanent permanent = target.permanent();
                     states.get(permanent.getId()).addCardType(CardType.CREATURE);
-                    board.recordStaticAnimation(instance.original(), permanent.getId());
-                    record(board, instance, target, new L4Contribution(
-                            null, false, false, CardType.CREATURE, null));
+                    board.recordEarlyTarget(instance.original(), permanent.getId());
                 }
             }
             case AllLandsAreCreaturesEffect animateLands -> {
                 // The lands it names now are the ones its colour and base P/T apply to (CR 613.6), those that
-                // were creatures already included. The assembly has nothing to add.
+                // were creatures already included.
                 for (PermanentSlot target : slots) {
                     if (isSource(instance, target)) continue;
                     Permanent permanent = target.permanent();
@@ -2765,7 +2600,7 @@ public class LayerSystemService {
                             && (animateLands.requiredSubtype() == null
                                     || state.hasSubtype(animateLands.requiredSubtype()))) {
                         state.addCardType(CardType.CREATURE);
-                        board.recordStaticAnimation(instance.original(), permanent.getId());
+                        board.recordEarlyTarget(instance.original(), permanent.getId());
                     }
                 }
             }
@@ -2776,15 +2611,11 @@ public class LayerSystemService {
                         state.removeSubtypesIf(CardSubtype::isCreatureType);
                     }
                 } else {
-                    applyStaticInstanceViaHandlers(gameData, instance, slots, board, true,
-                            (target, harvested) -> {
-                                if (!harvested.isSubtypeOverriding()) {
-                                    return;
-                                }
-                                CharacteristicState state = states.get(target.permanent().getId());
-                                state.removeSubtypesIf(CardSubtype::isCreatureType);
-                                record(board, instance, target, new L4Contribution(List.of(), true, false));
-                            });
+                    for (PermanentSlot target : scopeTargets(gameData, instance, lose.subject(), lose.filter(),
+                            slots, slotsById, board)) {
+                        states.get(target.permanent().getId()).removeSubtypesIf(CardSubtype::isCreatureType);
+                        board.recordEarlyTarget(instance.original(), target.permanent().getId());
+                    }
                 }
             }
             case RemoveCardTypeFromTargetPermanentEffect remove -> {
@@ -2817,8 +2648,7 @@ public class LayerSystemService {
                 // condition is evaluated against the states as of the layer-4 instances applied
                 // so far, so Silverskin Armor's "equipped creature is an artifact" (CR 613.1d)
                 // already counts toward Rusted Relic's metalcraft once CR 613.8 dependency
-                // ordering has put the Armor first. Every other wrapper stays uncollected and
-                // keeps being evaluated per query by the static-bonus assembly.
+                // ordering has put the Armor first.
                 PermanentSlot conditionSource = instance.source();
                 if (conditionSource == null) return;
                 if (conditionEvaluationService.isMet(gameData, conditional.condition(),
@@ -2828,9 +2658,8 @@ public class LayerSystemService {
                 }
             }
             case EnchantedPermanentConditionalEffect conditional -> {
-                // Admitted only when both branches change nothing but types. The enchanted permanent is
-                // judged as of the layer-4 instances applied so far, as for a ConditionalEffect.
-                manage(board, instance);
+                // The enchanted permanent is judged as of the layer-4 instances applied so far, as for a
+                // ConditionalEffect.
                 PermanentSlot source = instance.source();
                 PermanentSlot enchanted = source == null || !source.permanent().isAttached()
                         ? null : slotsById.get(source.permanent().getAttachedTo());
@@ -2857,16 +2686,11 @@ public class LayerSystemService {
                                 if (subtype.isCreatureType()) state.addSubtype(subtype);
                             }
                         }
-                        record(board, instance, target, new L4Contribution(List.of(), false, false));
+                        board.recordEarlyTarget(instance.original(), target.permanent().getId());
                     }
                     return;
                 }
-                // NOT managed: the base P/T, colour, subtypes and keywords are contributed by the
-                // legacy self-handler during assembly (StaticEffectSupport
-                // .applySelfOnlyConditionalStaticEffect), which must keep running. Layer 4 records
-                // only the type change, so the rest of the pass sees the animated permanent as a
-                // creature — a later layer-6 grant to "creatures you control", another layer-4
-                // effect's scope filter, and March of the Machines' noncreature test.
+                // Its base P/T, colour and keywords are applied in the later layers.
                 List<PermanentSlot> targets;
                 if (animate.subject() instanceof PermanentSubject.Source) {
                     PermanentSlot animated = instance.source();
@@ -2903,27 +2727,13 @@ public class LayerSystemService {
                         CardSubtype.creatureTypes().forEach(state::addSubtype);
                     }
                     if (isSelfAnimation(animate)) {
-                        record(board, instance, target, new L4Contribution(List.of(), false, false));
+                        board.recordEarlyTarget(instance.original(), target.permanent().getId());
                     }
                 }
             }
             default -> {
             }
         }
-    }
-
-    /** Marks a pure-L4 effect as owned by the pass so its recorded contributions can be replayed
-     *  during assembly. Keyed by
-     *  the ORIGINAL (pre-text-change) instance — the assembly iterates the card's slots. */
-    private static void manage(LayeredBoardState board, EffectInstance instance) {
-        board.managedL4Effects().add(instance.original());
-    }
-
-    private static void record(LayeredBoardState board, EffectInstance instance, PermanentSlot target,
-                               L4Contribution contribution) {
-        board.l4Contributions()
-                .computeIfAbsent(instance.original(), key -> new HashMap<>())
-                .put(target.permanent().getId(), contribution);
     }
 
     /** "Becomes a [land type]": clears the other land types, replaces the intrinsic mana
@@ -3282,19 +3092,6 @@ public class LayerSystemService {
     }
 
     /**
-     * Whether the finished layer 4 left the permanent without a card type the subtype corresponds to, so that it
-     * doesn't have the subtype whatever effect gives it one (CR 205.3d).
-     */
-    public static boolean lacksCardTypeFor(CharacteristicState state, CardSubtype subtype) {
-        for (Map.Entry<Set<CardType>, Predicate<CardSubtype>> entry : SUBTYPES_BY_CARD_TYPES.entrySet()) {
-            if (entry.getValue().test(subtype)) {
-                return entry.getKey().stream().noneMatch(state::hasCardType);
-            }
-        }
-        return false;
-    }
-
-    /**
      * Seeds the card types, subtypes and supertypes the permanent's card has perpetually gained, the colours it
      * perpetually became and the colours of the mana it perpetually incorporated, and drops its printed creature types
      * when it perpetually became a creature type. A perpetual change is made to the card, not an effect with a
@@ -3445,7 +3242,7 @@ public class LayerSystemService {
         };
         if (instance.effect() instanceof AllLandsAreCreaturesEffect animateLands) {
             if (animateLands.color() != null) {
-                for (UUID animated : board.animatedBy(instance.original())) {
+                for (UUID animated : board.earlyTargets(instance.original())) {
                     states.get(animated).overrideColors(Set.of(animateLands.color()));
                     board.l56Touched().add(animated);
                 }
@@ -3677,7 +3474,7 @@ public class LayerSystemService {
                 switch (instance.effect()) {
                     case AnimateNoncreatureArtifactsEffect animation -> {
                         if (animation.losesAllAbilities()
-                                && board.animatedBy(instance.original()).contains(target.permanent().getId())) {
+                                && board.earlyTargets(instance.original()).contains(target.permanent().getId())) {
                             state.loseAllAbilities(instance.timestamp());
                             board.clearGrantedEffects(target.permanent().getId());
                             board.recordProvenance(target.permanent().getId(),
@@ -3807,7 +3604,7 @@ public class LayerSystemService {
             return;
         }
         if (abilitiesGone && isSelfAnimation(withoutCondition(instance.original()))
-                && !board.hasL4Contribution(earlierPart, instance.source().permanent().getId())) {
+                && !board.earlyTargets(earlierPart).contains(instance.source().permanent().getId())) {
             // An animation that never started to apply stays unmanaged, so that the assembly skips it with the
             // source's other lost abilities.
             return;
@@ -3817,7 +3614,8 @@ public class LayerSystemService {
             board.managedL56Effects().add(instance.original());
             for (PermanentSlot target : slots) {
                 UUID targetId = target.permanent().getId();
-                if (!animate.grantedKeywords().isEmpty() && board.hasL4Contribution(instance.original(), targetId)) {
+                if (!animate.grantedKeywords().isEmpty()
+                        && board.earlyTargets(instance.original()).contains(targetId)) {
                     states.get(targetId).addKeywords(animate.grantedKeywords(), instance.timestamp());
                     board.recordProvenance(targetId, ModifierLine.abilities(provenanceSourceName(gameData, instance),
                             animate.grantedKeywords(), Set.of(), false));
@@ -3830,12 +3628,12 @@ public class LayerSystemService {
             if (!hasLayer6Output(harvested)) {
                 return;
             }
-            if (abilitiesGone && !board.hasL4Contribution(earlierPart, target.permanent().getId())) {
+            if (abilitiesGone && !board.earlyTargets(earlierPart).contains(target.permanent().getId())) {
                 return;
             }
             if ((instance.effect() instanceof PlaneswalkersWithLoyaltyBecomeCreaturesEffect
                     || instance.effect() instanceof AnimateNoncreatureArtifactsEffect)
-                    && !board.animatedBy(instance.original()).contains(target.permanent().getId())) {
+                    && !board.earlyTargets(instance.original()).contains(target.permanent().getId())) {
                 // Only what this animation itself turned into a creature in layer 4 loses its abilities (CR 613.6):
                 // an artifact an earlier effect (March of the Machines) already animated was a creature when
                 // Titania's Song applied, and a planeswalker an earlier effect made a non-planeswalker is not one of
@@ -4102,7 +3900,7 @@ public class LayerSystemService {
         AmountContext context = AmountContext.forStaticEffect(
                 instance.source().permanent(), instance.source().controllerId());
         for (PermanentSlot target : slots) {
-            if (!board.hasL4Contribution(instance.original(), target.permanent().getId())) {
+            if (!board.earlyTargets(instance.original()).contains(target.permanent().getId())) {
                 continue;
             }
             Card card = target.permanent().getCard();
@@ -4122,7 +3920,7 @@ public class LayerSystemService {
      */
     private void addManaValueBasePtEntries(GameData gameData, EffectInstance instance, List<PermanentSlot> slots,
                                            LayeredBoardState board, List<BasePtEntry> entries) {
-        Set<UUID> animated = board.animatedBy(instance.original());
+        Set<UUID> animated = board.earlyTargets(instance.original());
         for (PermanentSlot target : slots) {
             Permanent permanent = target.permanent();
             if (animated.contains(permanent.getId())) {
@@ -4199,8 +3997,8 @@ public class LayerSystemService {
                         }
                     } else {
                         applyStaticInstanceViaHandlers(gameData, instance, slots, board, false, (target, harvested) -> {
-                            if (abilitiesGone && !board.hasL4Contribution(
-                                    sameAbilityEarlierPart, target.permanent().getId())) {
+                            if (abilitiesGone && !board.earlyTargets(sameAbilityEarlierPart)
+                                    .contains(target.permanent().getId())) {
                                 return;
                             }
                             if (harvested.isBasePTOverridden()) {
@@ -4260,8 +4058,8 @@ public class LayerSystemService {
                 case ConditionalEffect ignored ->
                         applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
                                 (target, harvested) -> {
-                                    if (abilitiesGone && !board.hasL4Contribution(
-                                            sameAbilityEarlierPart, target.permanent().getId())) {
+                                    if (abilitiesGone && !board.earlyTargets(sameAbilityEarlierPart)
+                                    .contains(target.permanent().getId())) {
                                         return;
                                     }
                                     if (harvested.isBasePTOverridden()) {
@@ -4284,7 +4082,7 @@ public class LayerSystemService {
                                     }
                                 });
                 case AllLandsAreCreaturesEffect lands ->
-                        board.animatedBy(instance.original()).forEach(animated -> entries.add(new BasePtEntry(animated,
+                        board.earlyTargets(instance.original()).forEach(animated -> entries.add(new BasePtEntry(animated,
                                 lands.power(), lands.toughness(), instance.timestamp(), instance.position(),
                                 provenanceSourceName(gameData, instance))));
                 case EnchantedPermanentBecomesCreatureEffect ignored ->
@@ -4292,8 +4090,7 @@ public class LayerSystemService {
                                 (target, harvested) -> {
                                     // Animate Artifact's "isn't a creature" was decided when the type change
                                     // applied, and the base P/T follows that decision (CR 613.6).
-                                    if (!board.hasL4Contribution(
-                                            instance.original(), target.permanent().getId())) {
+                                    if (!board.earlyTargets(instance.original()).contains(target.permanent().getId())) {
                                         return;
                                     }
                                     if (harvested.isBasePTOverridden()) {
@@ -4343,7 +4140,7 @@ public class LayerSystemService {
                     // equal to its loyalty counters; one an earlier effect already made a non-planeswalker is not.
                     for (PermanentSlot target : slots) {
                         Permanent permanent = target.permanent();
-                        if (board.animatedBy(instance.original()).contains(permanent.getId())) {
+                        if (board.earlyTargets(instance.original()).contains(permanent.getId())) {
                             int loyalty = permanent.getCounterCount(CounterType.LOYALTY);
                             entries.add(new BasePtEntry(permanent.getId(), loyalty, loyalty,
                                     instance.timestamp(), instance.position(),

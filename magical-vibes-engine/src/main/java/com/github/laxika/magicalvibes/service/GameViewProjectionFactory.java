@@ -376,9 +376,7 @@ public class GameViewProjectionFactory {
                             faceUpExiledWith.add(inGameCardView(data, exiledWith.card()));
                         }
                     }
-                    Set<CardSubtype> removedSubtypes = new HashSet<>(p.getCard().getSubtypes());
-                    removedSubtypes.removeAll(gameQueryService.getEffectiveSubtypes(data, p));
-                    PermanentView view = permanentViewFactory.create(p, adjustedBonusPower, adjustedBonusToughness, bonus.keywords(), bonus.animatedCreature(), allGrantedAbilities, bonus.grantedColors(), bonus.grantedSubtypes(), bonus.grantedCardTypes(), bonus.colorOverriding(), bonus.subtypeOverriding(), bonus.landSubtypeOverriding(), bonus.cardTypeOverriding(), bonus.removedKeywords(), bonus.losesAllAbilities(), bonus.losesAllNonManaAbilities(), bonus.grantedSupertypes(), explained.lines(), faceUpExiledWith, faceDownExiledCount, bonus.name(), removedSubtypes, data.regenerationShieldCount(p.getId()), data.lostActivatedAbilities(p.getId()), data.textReplacements(p.getId()));
+                    PermanentView view = permanentViewFactory.create(p, adjustedBonusPower, adjustedBonusToughness, bonus.keywords(), bonus.animatedCreature(), allGrantedAbilities, bonus.grantedColors(), bonus.grantedSubtypes(), bonus.grantedCardTypes(), bonus.colorOverriding(), bonus.cardTypeOverriding(), bonus.removedKeywords(), bonus.losesAllAbilities(), bonus.losesAllNonManaAbilities(), bonus.grantedSupertypes(), explained.lines(), faceUpExiledWith, faceDownExiledCount, bonus.name(), bonus.removedSubtypes(), data.regenerationShieldCount(p.getId()), data.lostActivatedAbilities(p.getId()), data.textReplacements(p.getId()));
                     if (p.isBlocking()) {
                         view = view.withBlockingTargets(blockedAttackerPositions(data, p));
                     }

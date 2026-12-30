@@ -57,8 +57,7 @@ class PermanentViewFactoryTest {
         private Set<CardColor> colors = Set.of();
         private boolean colorOverriding;
         private List<CardSubtype> subtypes = List.of();
-        private boolean subtypeOverriding;
-        private boolean landSubtypeOverriding;
+        private Set<CardSubtype> removedSubtypes = Set.of();
         private Set<CardType> cardTypes = Set.of();
         private boolean cardTypeOverriding;
         private Set<CardSupertype> supertypes = Set.of();
@@ -109,13 +108,8 @@ class PermanentViewFactoryTest {
             return this;
         }
 
-        Projection overridingSubtypes() {
-            this.subtypeOverriding = true;
-            return this;
-        }
-
-        Projection overridingLandSubtypes() {
-            this.landSubtypeOverriding = true;
+        Projection removedSubtypes(CardSubtype... subtypes) {
+            this.removedSubtypes = Set.of(subtypes);
             return this;
         }
 
@@ -157,9 +151,9 @@ class PermanentViewFactoryTest {
 
         PermanentView of(Permanent p) {
             return factory.create(p, power, toughness, keywords, false, grantedAbilities, colors, subtypes, cardTypes,
-                    colorOverriding, subtypeOverriding, landSubtypeOverriding, cardTypeOverriding, removedKeywords,
+                    colorOverriding, cardTypeOverriding, removedKeywords,
                     losesAllAbilities, false, supertypes, modifierLines, faceUpExiled, faceDownExiledCount, null,
-                    Set.of(), 0, lostAbilities, textReplacements);
+                    removedSubtypes, 0, lostAbilities, textReplacements);
         }
     }
 
@@ -390,25 +384,25 @@ class PermanentViewFactoryTest {
     }
 
     @Test
-    @DisplayName("Creature-subtype override drops the printed creature types but keeps non-creature ones")
-    void subtypeOverrideKeepsNonCreatureSubtypes() {
+    @DisplayName("The view shows gained creature types instead of the ones lost, and keeps the others")
+    void replacedCreatureTypes() {
         Card printed = card("Enchanted Bear", CardType.CREATURE);
         printed.setSubtypes(List.of(CardSubtype.HUMAN, CardSubtype.AURA));
         Permanent creature = new Permanent(printed);
 
-        PermanentView view = new Projection().subtypes(CardSubtype.BARD).overridingSubtypes().of(creature);
+        PermanentView view = new Projection().subtypes(CardSubtype.BARD).removedSubtypes(CardSubtype.HUMAN).of(creature);
 
         assertThat(view.card().subtypes()).containsExactly(CardSubtype.AURA, CardSubtype.BARD);
     }
 
     @Test
-    @DisplayName("Land-subtype override drops only the basic land types")
-    void landSubtypeOverrideDropsBasicLandTypes() {
+    @DisplayName("The view shows gained land types instead of the ones lost, and keeps the others")
+    void replacedLandTypes() {
         Card printed = card("Enchanted Forest", CardType.LAND);
         printed.setSubtypes(List.of(CardSubtype.FOREST, CardSubtype.AURA));
         Permanent land = new Permanent(printed);
 
-        PermanentView view = new Projection().subtypes(CardSubtype.SWAMP).overridingLandSubtypes().of(land);
+        PermanentView view = new Projection().subtypes(CardSubtype.SWAMP).removedSubtypes(CardSubtype.FOREST).of(land);
 
         assertThat(view.card().subtypes()).containsExactly(CardSubtype.AURA, CardSubtype.SWAMP);
     }
@@ -425,6 +419,18 @@ class PermanentViewFactoryTest {
 
         assertThat(view.card().type()).isEqualTo(CardType.CREATURE);
         assertThat(view.card().additionalTypes()).containsExactly(CardType.ARTIFACT);
+    }
+
+    @Test
+    @DisplayName("A permanent that gained a card type keeps its printed type as the main one")
+    void gainedCardTypeIsAnAdditionalType() {
+        Permanent relic = new Permanent(card("Rusted Relic", CardType.ARTIFACT));
+
+        PermanentView view = new Projection()
+                .cardTypes(EnumSet.of(CardType.CREATURE, CardType.ARTIFACT)).overridingCardTypes().of(relic);
+
+        assertThat(view.card().type()).isEqualTo(CardType.ARTIFACT);
+        assertThat(view.card().additionalTypes()).containsExactly(CardType.CREATURE);
     }
 
     @Test

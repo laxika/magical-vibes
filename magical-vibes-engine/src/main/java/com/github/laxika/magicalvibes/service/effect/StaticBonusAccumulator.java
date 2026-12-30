@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
@@ -44,11 +43,8 @@ public class StaticBonusAccumulator {
     private final Set<CardColor> grantedColors = EnumSet.noneOf(CardColor.class);
     private final List<CardSubtype> grantedSubtypes = new ArrayList<>();
     private final Set<CardType> grantedCardTypes = EnumSet.noneOf(CardType.class);
-    private final Set<CardSupertype> grantedSupertypes = EnumSet.noneOf(CardSupertype.class);
     private final Set<Keyword> removedKeywords = new HashSet<>();
     private boolean colorOverriding;
-    private boolean subtypeOverriding;
-    private boolean landSubtypeOverriding;
     private boolean cardTypeOverriding;
     private boolean basePTOverridden;
     private Integer basePowerOverride;
@@ -266,14 +262,6 @@ public class StaticBonusAccumulator {
         grantedCardTypes.addAll(cardTypes);
     }
 
-    public void addGrantedSupertype(CardSupertype supertype) {
-        grantedSupertypes.add(supertype);
-    }
-
-    public Set<CardSupertype> getGrantedSupertypes() {
-        return grantedSupertypes;
-    }
-
     public void removeKeyword(Keyword keyword) {
         if (layeredOutputsSuppressed) return;
         removedKeywords.add(keyword);
@@ -291,22 +279,6 @@ public class StaticBonusAccumulator {
     public void setColorOverriding(boolean colorOverriding) {
         if (layeredOutputsSuppressed) return;
         this.colorOverriding = colorOverriding;
-    }
-
-    public boolean isSubtypeOverriding() {
-        return subtypeOverriding;
-    }
-
-    public void setSubtypeOverriding(boolean subtypeOverriding) {
-        this.subtypeOverriding = subtypeOverriding;
-    }
-
-    public boolean isLandSubtypeOverriding() {
-        return landSubtypeOverriding;
-    }
-
-    public void setLandSubtypeOverriding(boolean landSubtypeOverriding) {
-        this.landSubtypeOverriding = landSubtypeOverriding;
     }
 
     public boolean isCardTypeOverriding() {

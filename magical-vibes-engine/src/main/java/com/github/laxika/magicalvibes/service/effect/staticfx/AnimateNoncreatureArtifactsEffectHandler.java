@@ -31,7 +31,7 @@ public class AnimateNoncreatureArtifactsEffectHandler implements StaticEffectHan
         AnimateNoncreatureArtifactsEffect animation = (AnimateNoncreatureArtifactsEffect) effect;
         var pass = LayerSystemService.activePass();
         boolean animated = pass != null && pass.board() != null
-                ? pass.board().animatedBy(effect).contains(context.target().getId())
+                ? pass.board().earlyTargets(effect).contains(context.target().getId())
                 : support.names(context, animation.subject(), animation.filter());
         if (animated) {
             accumulator.setAnimatedCreature(true);

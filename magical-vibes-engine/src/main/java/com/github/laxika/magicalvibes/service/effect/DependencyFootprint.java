@@ -40,8 +40,8 @@ final class DependencyFootprint {
      * among them: they are display output, read only after the pass.
      */
     enum BoardTable {
-        LAND_TYPE_OVERRIDES, STATIC_ANIMATIONS,
-        MANAGED_L4_EFFECTS, L4_CONTRIBUTIONS, L4_FILTER_VERDICTS, MANAGED_L56_EFFECTS, L56_TOUCHED,
+        LAND_TYPE_OVERRIDES, EARLY_TARGETS,
+        L4_FILTER_VERDICTS, MANAGED_L56_EFFECTS, L56_TOUCHED,
         BASE_PT_7B, SWITCHED_PT_7D, DEVOTION_MODIFIERS, SELF_INFLICTED_LOSE_ALL
     }
 

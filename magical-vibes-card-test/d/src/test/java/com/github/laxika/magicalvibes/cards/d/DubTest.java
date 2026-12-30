@@ -84,7 +84,7 @@ class DubTest extends BaseCardTest {
 
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, bearsPerm);
         assertThat(bonus.grantedSubtypes()).contains(CardSubtype.KNIGHT);
-        assertThat(bonus.subtypeOverriding()).isFalse();
+        assertThat(bonus.removedSubtypes()).isEmpty();
     }
 
     @Test

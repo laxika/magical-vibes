@@ -54,7 +54,7 @@ public class PermanentViewFactory {
      * {@code modifierLines} are rendered as every player reads them; the copy sent to a player who may look at a
      * face-down source they name is rendered for that player by the engine's projection.
      */
-    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, boolean losesAllNonManaAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<CardView> faceUpExiledWithCards, int faceDownExiledCount, String staticName, Set<CardSubtype> removedSubtypes, int regenerationShields, List<ActivatedAbility> lostActivatedAbilities, List<TextReplacement> textReplacements) {
+    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, boolean losesAllNonManaAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<CardView> faceUpExiledWithCards, int faceDownExiledCount, String staticName, Set<CardSubtype> removedSubtypes, int regenerationShields, List<ActivatedAbility> lostActivatedAbilities, List<TextReplacement> textReplacements) {
         Set<Keyword> allKeywords = new HashSet<>(bonusKeywords);
         Set<Keyword> allRemovedKeywords = new HashSet<>(staticRemovedKeywords);
         // When creature loses all abilities, add card's own keywords to removed set
@@ -71,7 +71,7 @@ public class PermanentViewFactory {
         }
         cardView = applyTextReplacements(cardView, textReplacements);
         cardView = hideRemovedSubtypes(cardView, removedSubtypes);
-        cardView = applyStaticGrantedSubtypes(cardView, staticGrantedSubtypes, subtypeOverriding, landSubtypeOverriding);
+        cardView = applyStaticGrantedSubtypes(cardView, staticGrantedSubtypes);
         cardView = applyStaticGrantedCardTypes(cardView, staticGrantedCardTypes, cardTypeOverriding);
         cardView = applyStaticGrantedSupertypes(cardView, staticGrantedSupertypes);
         if (!p.isFaceDown()) {
@@ -137,9 +137,12 @@ public class PermanentViewFactory {
             return cardView;
         }
         if (cardTypeOverriding) {
-            CardType primary = staticGrantedCardTypes.isEmpty()
-                    ? CardType.LAND
-                    : staticGrantedCardTypes.iterator().next();
+            CardType primary;
+            if (staticGrantedCardTypes.contains(cardView.type())) {
+                primary = cardView.type();
+            } else {
+                primary = staticGrantedCardTypes.isEmpty() ? CardType.LAND : staticGrantedCardTypes.iterator().next();
+            }
             Set<CardType> additional = EnumSet.noneOf(CardType.class);
             for (CardType type : staticGrantedCardTypes) {
                 if (type != primary) {
@@ -190,38 +193,11 @@ public class PermanentViewFactory {
         return cardView.toBuilder().cardText(modifiedText).build();
     }
 
-    private static final Set<CardSubtype> BASIC_LAND_SUBTYPES = EnumSet.of(
-            CardSubtype.FOREST,
-            CardSubtype.MOUNTAIN,
-            CardSubtype.ISLAND,
-            CardSubtype.PLAINS,
-            CardSubtype.SWAMP
-    );
-
-    private CardView applyStaticGrantedSubtypes(CardView cardView, List<CardSubtype> staticGrantedSubtypes, boolean subtypeOverriding, boolean landSubtypeOverriding) {
+    private CardView applyStaticGrantedSubtypes(CardView cardView, List<CardSubtype> staticGrantedSubtypes) {
         if (staticGrantedSubtypes.isEmpty()) {
             return cardView;
         }
-        List<CardSubtype> mergedSubtypes;
-        if (landSubtypeOverriding) {
-            // Land type override (e.g. Evil Presence): remove all basic land subtypes, then add the granted ones
-            mergedSubtypes = new ArrayList<>();
-            for (CardSubtype subtype : cardView.subtypes()) {
-                if (!BASIC_LAND_SUBTYPES.contains(subtype)) {
-                    mergedSubtypes.add(subtype);
-                }
-            }
-        } else if (subtypeOverriding) {
-            // Creature subtype override: keep only non-creature subtypes from the original, then add the granted ones
-            mergedSubtypes = new ArrayList<>();
-            for (CardSubtype subtype : cardView.subtypes()) {
-                if (!subtype.isCreatureType()) {
-                    mergedSubtypes.add(subtype);
-                }
-            }
-        } else {
-            mergedSubtypes = new ArrayList<>(cardView.subtypes());
-        }
+        List<CardSubtype> mergedSubtypes = new ArrayList<>(cardView.subtypes());
         for (CardSubtype subtype : staticGrantedSubtypes) {
             if (!mergedSubtypes.contains(subtype)) {
                 mergedSubtypes.add(subtype);

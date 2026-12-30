@@ -26,7 +26,7 @@ public class PlaneswalkersWithLoyaltyBecomeCreaturesEffectHandler implements Sta
     public void apply(StaticEffectContext context, CardEffect effect, StaticBonusAccumulator accumulator) {
         var pass = LayerSystemService.activePass();
         if (pass == null || pass.board() == null
-                || !pass.board().animatedBy(effect).contains(context.target().getId())) {
+                || !pass.board().earlyTargets(effect).contains(context.target().getId())) {
             return;
         }
         int loyalty = context.target().getCounterCount(CounterType.LOYALTY);

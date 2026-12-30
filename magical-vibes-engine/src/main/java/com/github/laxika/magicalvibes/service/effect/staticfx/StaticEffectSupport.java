@@ -13,19 +13,15 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
-import com.github.laxika.magicalvibes.model.effect.SetNameEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -168,13 +164,6 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
             if (names(context, grant.subject(), grant.filter())) {
                 accumulator.addKeywords(grant.keywords());
             }
-        } else if (wrapped instanceof GrantSubtypeEffect grant) {
-            if (names(context, grant.subject(), grant.filter()) && grant.subtypeFor(context.source()) != null) {
-                accumulator.addGrantedSubtype(grant.subtypeFor(context.source()));
-                if (grant.overriding()) {
-                    accumulator.setSubtypeOverriding(true);
-                }
-            }
         } else if (wrapped instanceof GrantActivatedAbilityEffect grant) {
             if (names(context, grant.subject(), grant.filter())) {
                 accumulator.addActivatedAbility(grant.ability().withGrantSource(context.sourceId()));
@@ -200,9 +189,6 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
         } else if (wrapped instanceof SetBasePowerToughnessEffect setPT
                 && names(context, setPT.subject(), setPT.filter())) {
             accumulator.setBasePTOverride(setPT.power(), setPT.toughness());
-        } else if (wrapped instanceof SetNameEffect setName
-                && names(context, setName.subject(), null)) {
-            accumulator.setName(setName.name());
         } else if (wrapped instanceof GrantEffectEffect grant) {
             if (names(context, grant.subject(), grant.filter())) {
                 accumulator.addGrantedEffect(grant.effect());
@@ -230,11 +216,6 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
                 accumulator.addGrantedSubtype(subtype);
             }
             accumulator.addKeywords(animate.grantedKeywords());
-        } else if (wrapped instanceof SetCardTypesEffect set
-                && names(context, set.subject(), null)
-                && (!Duration.WHILE_ATTACHED.equals(set.duration()) || context.source().isAttached())) {
-            accumulator.setCardTypeOverriding(true);
-            accumulator.setGrantedCardTypes(set.cardTypes());
         }
     }
 

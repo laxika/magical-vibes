@@ -90,7 +90,7 @@ class KukemssaSerpentTest extends BaseCardTest {
 
         Permanent forest = gqs.findPermanentById(gd, forestId);
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, forest);
-        assertThat(bonus.landSubtypeOverriding()).isTrue();
+        assertThat(bonus.removedSubtypes()).isNotEmpty();
         assertThat(bonus.grantedSubtypes()).containsExactly(CardSubtype.ISLAND);
         assertThat(gqs.computeStaticBonus(gd, forest).grantedSubtypes()).containsExactly(CardSubtype.ISLAND);
     }
@@ -137,7 +137,7 @@ class KukemssaSerpentTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(TurnStep.CLEANUP);
 
-        assertThat(gqs.computeStaticBonus(gd, forest).landSubtypeOverriding()).isFalse();
+        assertThat(gqs.computeStaticBonus(gd, forest).removedSubtypes()).isEmpty();
     }
 
     @Test
@@ -214,12 +214,12 @@ class KukemssaSerpentTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Kukemssa Serpent");
-        assertThat(gqs.computeStaticBonus(gd, gqs.findPermanentById(gd, forestId)).landSubtypeOverriding()).isFalse();
+        assertThat(gqs.computeStaticBonus(gd, gqs.findPermanentById(gd, forestId)).removedSubtypes()).isEmpty();
 
         harness.passBothPriorities();
 
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, gqs.findPermanentById(gd, forestId));
-        assertThat(bonus.landSubtypeOverriding()).isTrue();
+        assertThat(bonus.removedSubtypes()).isNotEmpty();
         assertThat(bonus.grantedSubtypes()).containsExactly(CardSubtype.ISLAND);
     }
 

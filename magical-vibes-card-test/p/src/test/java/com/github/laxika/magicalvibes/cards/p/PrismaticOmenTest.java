@@ -22,10 +22,9 @@ class PrismaticOmenTest extends BaseCardTest {
     void landYouControlGainsEveryBasicLandType() {
         harness.addToBattlefield(player1, new PrismaticOmen());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
-        StaticBonus bonus = gqs.computeStaticBonus(gd, forest);
 
-        assertThat(bonus.grantedSubtypes()).contains(CardSubtype.PLAINS, CardSubtype.ISLAND,
-                CardSubtype.SWAMP, CardSubtype.MOUNTAIN, CardSubtype.FOREST);
+        assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactlyInAnyOrder(CardSubtype.PLAINS,
+                CardSubtype.ISLAND, CardSubtype.SWAMP, CardSubtype.MOUNTAIN, CardSubtype.FOREST);
     }
 
     @Test

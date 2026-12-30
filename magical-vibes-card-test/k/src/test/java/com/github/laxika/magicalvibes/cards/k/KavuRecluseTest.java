@@ -24,7 +24,6 @@ class KavuRecluseTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameQueryService.StaticBonus bonus = gqs.computeStaticBonus(gd, land);
-        assertThat(bonus.landSubtypeOverriding()).isTrue();
         assertThat(bonus.grantedSubtypes()).containsExactly(CardSubtype.FOREST);
         assertThat(gqs.effectiveBasicLandTypes(gd, land)).containsExactly(CardSubtype.FOREST);
     }

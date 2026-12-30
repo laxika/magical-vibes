@@ -112,4 +112,25 @@ class AnimationLayersTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, swamp)).containsExactly(CardColor.BLACK);
         assertThat(powerToughness(swamp)).isEqualTo("1/1");
     }
+
+    @Test
+    @DisplayName("A creature made only a land has lost its creature types and gained the land type")
+    void changedTypesAreReported() {
+        Permanent bears = add(new GrizzlyBears());
+        attach(new ImprisonedInTheMoon(), bears);
+
+        assertThat(gqs.computeStaticBonus(gd, bears).removedSubtypes()).containsExactly(CardSubtype.BEAR);
+        assertThat(gqs.computeStaticBonus(gd, bears).grantedSubtypes()).isEmpty();
+        assertThat(gqs.getEffectiveCardTypes(gd, bears)).containsExactly(CardType.LAND);
+    }
+
+    @Test
+    @DisplayName("A creature that gained changeling has every creature type, which its view doesn't list one by one")
+    void gainedChangelingStandsForItsTypes() {
+        Permanent bears = add(new GrizzlyBears());
+        PermanentGrants.keyword(gd, bears, Keyword.CHANGELING);
+
+        assertThat(gqs.hasEffectiveSubtype(gd, bears, CardSubtype.GOBLIN)).isTrue();
+        assertThat(gqs.computeStaticBonus(gd, bears).grantedSubtypes()).isEmpty();
+    }
 }

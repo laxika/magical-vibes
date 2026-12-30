@@ -124,17 +124,18 @@ final class PermanentCharacteristicPredicateEvaluator {
                     yield gameQueryService.effectiveBasicLandTypes(gameData, permanent)
                             .contains(hasSubtypePredicate.subtype());
                 }
-                if (gameData != null && !creatureSubtype && !GameQueryService.isStaticEvaluationActive()) {
+                if (gameData != null && !creatureSubtype) {
+                    if (GameQueryService.isStaticEvaluationActive()
+                            && LayerSystemService.activeStateFor(permanent.getId()) == null) {
+                        // It is on no layered board: asking for its effective subtypes would start another pass, whose
+                        // effects ask this again.
+                        yield GameQueryService.permanentHasSubtype(permanent, hasSubtypePredicate.subtype());
+                    }
                     yield gameQueryService.hasEffectiveSubtype(gameData, permanent, hasSubtypePredicate.subtype());
                 }
-                if (gameData != null && creatureSubtype) {
+                if (gameData != null) {
                     yield gameQueryService.effectiveCreatureSubtypes(gameData, permanent)
                             .contains(hasSubtypePredicate.subtype());
-                }
-                if (gameData != null) {
-                    yield gameQueryService.computeStaticBonus(gameData, permanent).grantedSubtypes()
-                            .contains(hasSubtypePredicate.subtype())
-                            || permanent.getCard().getSubtypes().contains(hasSubtypePredicate.subtype());
                 }
                 yield permanent.getCard().getSubtypes().contains(hasSubtypePredicate.subtype())
                         || (creatureSubtype && permanent.hasKeyword(Keyword.CHANGELING));
