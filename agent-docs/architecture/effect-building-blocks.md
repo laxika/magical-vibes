@@ -602,7 +602,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   non-mana cost (`TapMultiplePermanentsCost`, `ReturnPermanentToHandCost`, `SacrificePermanentCost`) paid at declaration by `CombatCostPaymentService`,
   `.creaturesPaying(creatures, cost, Side)` for one a permanent imposes on every matching creature; `RequirePaymentToAttackEffect`
   / `RequirePaymentToBlockEffect` floated on players, `AmountsFixedWhenFloatedEffect.withAmountsFixed` (CR 608.2h), judged for the attacked
-  player or planeswalker's controller (CR 506.2a, 508.5), `.includingAttacksOnBattles()`; `CombatTaxes#getGlobalBlockManaTax`.
+  player or planeswalker's controller (CR 506.2a, 508.5), `.includingAttacksOnBattles()`; `CombatTaxes`
+  (`GameQueryService.combatTaxes()`) sums what attacking and blocking cost, for combat and the AI.
 - Other costs: `PayLifeCost(DynamicAmount)` / `PayLifeCost.x()`, `PayEnergyCost(DynamicAmount)` / `.x()`, `fixedAmount()`
   (CR 601.2f, 602.2b); `AmountEvaluationService.evaluateCost` / `isUnpayableCost` (CR 903.4f); `GameQueryService.canPayLifeForCosts`
   (CR 119.8); `PutCounterOnControlledCreatureCost.blight(n)` / `.blightX()` (CR 701.68a, 701.68b); `EscalateCost` (`escalate`, `entwine`;
