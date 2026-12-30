@@ -23,8 +23,8 @@ import java.util.UUID;
  *
  * <p>Every value is read from the request as it was when the attempt began, with two derived ones: {@code kicked} is
  * also true when a multikicker spell is announced with more than one target ({@link #kicked(GameData, UUID,
- * CastRequest)}), and {@code conspireCreatureIds} joins every conspire payment's creatures. {@code additional} holds
- * the objects the request names for the spell's own additional costs and {@code waterbendPaid} whether it pays its
+ * CastRequest)}), and {@code conspireCreatureIds} joins every conspire payment's creatures. {@code additionalParts}
+ * are the spell's own additional costs the request may name objects for and {@code waterbendPaid} whether it pays its
  * waterbend cost, both worked out by {@link SpellCastingService}. Lists are passed on as the request holds them, null
  * where it may be null; the cast normalises them itself.
  *
@@ -41,16 +41,16 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
                    List<String> repeatedAdditionalCosts, boolean buyback, boolean overloaded,
                    CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType, boolean waterbendPaid,
                    boolean adventure, boolean giftPromised, UUID chosenAdditionalCostObjectId,
-                   CastCosts.AdditionalCostObjects additional, SpellCastingService.CastAssistanceTaps assistanceTaps,
+                   List<CastCosts.PayableCost> additionalParts, SpellCastingService.CastAssistanceTaps assistanceTaps,
                    String announcedAlternativeCostId, Scope scope) {
 
     /**
-     * The context of the attempt {@code scope} began, made once the objects the request names for the spell's
-     * additional costs are known. It starts the attempt's assistance taps and snapshots the announced alternative cost
-     * last, as the attempt's final step before the cast itself.
+     * The context of the attempt {@code scope} began, made once the spell's additional costs are known. It starts the
+     * attempt's assistance taps and snapshots the announced alternative cost last, as the attempt's final step before
+     * the cast itself.
      */
     static CastContext of(GameData gameData, Player player, CastRequest request, Scope scope,
-                          CastCosts.AdditionalCostObjects additional, boolean waterbendPaid) {
+                          List<CastCosts.PayableCost> additionalParts, boolean waterbendPaid) {
         boolean kicked = kicked(gameData, player.getId(), request);
         List<UUID> conspireCreatureIds =
                 CastCosts.conspirePayments(request.costPayments()).stream().flatMap(List::stream).toList();
@@ -65,7 +65,7 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
                 request.repeatedAdditionalCosts(), request.buyback(), request.overloaded(),
                 request.beholdChosenSubtype(), request.chosenCreatureType(), waterbendPaid,
                 request.adventure(), request.giftPromised(), request.chosenAdditionalCostObjectId(),
-                additional, assistanceTaps, announcedAlternativeCostId, scope);
+                additionalParts, assistanceTaps, announcedAlternativeCostId, scope);
     }
 
     /**

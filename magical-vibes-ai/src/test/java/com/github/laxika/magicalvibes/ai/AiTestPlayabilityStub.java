@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import org.mockito.Mockito;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -91,9 +92,8 @@ final class AiTestPlayabilityStub {
                 .thenAnswer(inv -> {
                     Card card = inv.getArgument(2);
                     return CastCosts.additionalCostParts(
-                            new AdditionalSpellCostService(null, null,
-                                    (com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry) null)
-                                    .peek(card).extractedCosts(), card);
+                            AdditionalSpellCostService.takeCosts(
+                                    new ArrayList<>(card.getCastingCostsAndSpellEffects())), card);
                 });
         Mockito.lenient().when(castingCostService.costCandidates(any(GameData.class), any(UUID.class), any(UUID.class),
                         any(CastCosts.CastChoices.class), anyInt()))

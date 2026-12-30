@@ -127,7 +127,7 @@ class ChillHauntingTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstantWithMultipleGraveyardExile(
                 player1, 0, target.getId(), List.of(0, 0)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Duplicate graveyard card indices");
+                .hasMessageContaining("Duplicate graveyard cards");
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .hasSize(1)
                 .allMatch(TwistedAbomination.class::isInstance);

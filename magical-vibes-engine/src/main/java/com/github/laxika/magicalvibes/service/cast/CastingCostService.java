@@ -48,6 +48,7 @@ import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEf
 import com.github.laxika.magicalvibes.model.effect.PayLifeInsteadOfCommanderTaxEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.DelveCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
 import com.github.laxika.magicalvibes.model.effect.KeywordCost;
 import com.github.laxika.magicalvibes.model.effect.ModifyKeywordCostEffect;
@@ -2791,7 +2792,7 @@ public class CastingCostService {
      */
     public int maximumDelveReduction(GameData gameData, UUID playerId, Card card, ManaCost mana,
                                      int additionalGenericCost) {
-        if (mana == null || additionalSpellCostService.peek(card).delveCost() == null
+        if (mana == null || card.getCastingCosts().stream().noneMatch(DelveCost.class::isInstance)
                 && !gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card,
                 com.github.laxika.magicalvibes.model.Keyword.DELVE)) {
             return 0;
@@ -2809,7 +2810,7 @@ public class CastingCostService {
      */
     public List<CastCosts.PayableCost> additionalCostParts(GameData gameData, UUID playerId, Card face) {
         return face == null ? List.of() : CastCosts.additionalCostParts(
-                additionalSpellCostService.peek(gameData, playerId, face).extractedCosts(), face);
+                additionalSpellCostService.costsOf(gameData, playerId, face), face);
     }
 
     /**

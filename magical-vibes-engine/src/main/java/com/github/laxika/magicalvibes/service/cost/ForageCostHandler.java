@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Pays {@link ForageCost}: "exile three cards from your graveyard or sacrifice a Food" (CR 701.61a), the payer choosing
@@ -107,6 +108,11 @@ public class ForageCostHandler implements CostHandler<ForageCost> {
             return Optional.of(GameText.plain("Must forage" + spell));
         }
         return Optional.empty();
+    }
+
+    @Override
+    public List<UUID> sacrificed(CostContext context, ForageCost cost, CostObjects objects) {
+        return objects.permanentIds();
     }
 
     @Override

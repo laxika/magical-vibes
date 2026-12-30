@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
-import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.cost.ChosenPermanentsCostHandler.PermanentUse;
@@ -116,12 +115,25 @@ public class OptionCosts {
      */
     public Optional<GameText> check(CostContext context, List<ChosenCost> costs, int xValue) {
         for (ChosenCost chosen : costs) {
-            Optional<GameText> refusal = costHandlerRegistry.handlerFor(chosen.cost())
+            Optional<GameText> unpaid = costHandlerRegistry.handlerFor(chosen.cost())
                     .check(context, chosen.cost(), xValue, chosen.objects());
-            if (refusal.isPresent()) {
-                return refusal;
+            if (unpaid.isPresent()) {
+                return unpaid;
             }
         }
+        Optional<GameText> refusal = checkEachPaysOnce(context, costs);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        return hasLifeFor(context.gameData(), context.payerId(), lifePayments(context, costs, xValue))
+                ? Optional.empty() : Optional.of(GameText.plain("Not enough life to pay every cost"));
+    }
+
+    /**
+     * Refuses {@code costs} when one permanent or card chosen for them would be tapped, or would leave, for two of
+     * them; empty when each pays one.
+     */
+    public Optional<GameText> checkEachPaysOnce(CostContext context, List<ChosenCost> costs) {
         if (usesOneTwice(costs, PermanentUse.TAPS) || usesOneTwice(costs, PermanentUse.MOVES)) {
             return Optional.of(GameText.plain("One permanent can't pay two of the costs of "
                     + context.source().getName()));
@@ -130,8 +142,7 @@ public class OptionCosts {
             return Optional.of(GameText.plain("One card can't pay two of the costs of "
                     + context.source().getName()));
         }
-        return hasLifeFor(context.gameData(), context.payerId(), lifePayments(context, costs, xValue))
-                ? Optional.empty() : Optional.of(GameText.plain("Not enough life to pay every cost"));
+        return Optional.empty();
     }
 
     private boolean usesOneTwice(List<ChosenCost> costs, PermanentUse use) {
@@ -169,27 +180,30 @@ public class OptionCosts {
      */
     public void pay(CostContext context, List<ChosenCost> costs, int xValue) {
         for (ChosenCost chosen : costs) {
-            if (permanentsHandler(chosen.cost(), PermanentUse.TAPS) != null) {
+            if (tapsPermanents(chosen.cost())) {
                 pay(context, chosen, xValue);
             }
         }
         for (ChosenCost chosen : costs) {
-            if (permanentsHandler(chosen.cost(), PermanentUse.TAPS) == null) {
+            if (!tapsPermanents(chosen.cost())) {
                 pay(context, chosen, xValue);
             }
         }
+    }
+
+    /** Whether {@code cost} is paid by tapping permanents its payer chooses. */
+    public boolean tapsPermanents(CostEffect cost) {
+        return permanentsHandler(cost, PermanentUse.TAPS) != null;
     }
 
     private void pay(CostContext context, ChosenCost chosen, int xValue) {
         costHandlerRegistry.handlerFor(chosen.cost()).pay(context, chosen.cost(), xValue, chosen.objects());
     }
 
-    /** The permanents chosen to be sacrificed for {@code costs}. */
-    public List<UUID> sacrificed(List<ChosenCost> costs) {
-        return costs.stream()
-                .filter(chosen -> costHandlerRegistry.handlerFor(chosen.cost()) instanceof SacrificeCostHandler<?>
-                        || chosen.cost() instanceof ForageCost)
-                .flatMap(chosen -> chosen.objects().permanentIds().stream()).toList();
+    /** The permanents paying {@code costs} sacrifices. */
+    public List<UUID> sacrificed(CostContext context, List<ChosenCost> costs) {
+        return costs.stream().flatMap(chosen -> costHandlerRegistry.handlerFor(chosen.cost())
+                .sacrificed(context, chosen.cost(), chosen.objects()).stream()).toList();
     }
 
     /** The life of each separate life payment that paying {@code costs} makes, none of them 0. */

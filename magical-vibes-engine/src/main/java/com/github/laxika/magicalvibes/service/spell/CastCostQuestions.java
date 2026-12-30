@@ -1008,10 +1008,8 @@ public class CastCostQuestions {
         Card face = cast.face();
         CastRequest request = cast.request();
         int x = CastAnnouncer.announcedX(cast.physicalCard(), face, request);
-        List<CostEffect> costs = additionalSpellCostService.peek(gameData, playerId, face).extractedCosts();
-        Map<Integer, Integer> sides = costs.stream().noneMatch(AnyOfCost.class::isInstance) ? Map.of()
-                : CastCosts.additionalObjects(castCosts.additionalCosts(gameData, playerId, face),
-                request.costPayments()).sides();
+        List<CostEffect> costs = additionalSpellCostService.costsOf(gameData, playerId, face);
+        Map<Integer, Integer> sides = CastCosts.announcedSides(request.costPayments());
         int life = face.getAdditionalLifeCostPerTarget() * chosenTargets(request).size()
                 + castingCostService.getTargetingLifeTax(gameData, playerId, request.targetId(), request.targetIds());
         for (int position = 0; position < costs.size(); position++) {
@@ -1305,10 +1303,8 @@ public class CastCostQuestions {
 
     /** The mana the cast {@code request} of {@code face} owes for the mana sides it announced (CR 601.2b, 601.2f). */
     private String eitherOrMana(GameData gameData, UUID playerId, Card face, CastRequest request) {
-        AdditionalSpellCostService.ExtractedCosts costs = additionalSpellCostService.peek(gameData, playerId, face);
-        return costs.anyOfCost() == null && costs.lifeOrManaCost() == null ? ""
-                : additionalSpellCostService.announcedMana(costs, CastCosts.additionalObjects(
-                castCosts.additionalCosts(gameData, playerId, face), request.costPayments()).sides());
+        return AdditionalSpellCostService.announcedMana(additionalSpellCostService.costsOf(gameData, playerId, face),
+                CastCosts.announcedSides(request.costPayments()));
     }
 
     /** The mana of the splice costs of the cards {@code request} splices onto {@code face} (CR 702.47a). */

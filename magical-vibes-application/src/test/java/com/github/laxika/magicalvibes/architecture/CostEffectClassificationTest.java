@@ -1,7 +1,41 @@
 package com.github.laxika.magicalvibes.architecture;
 
+import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
+import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
+import com.github.laxika.magicalvibes.model.effect.BeholdCost;
+import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeCost;
+import com.github.laxika.magicalvibes.model.effect.ChooseXValueCost;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
-import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
+import com.github.laxika.magicalvibes.model.effect.DelveCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
+import com.github.laxika.magicalvibes.model.effect.EscalateCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.ForageCost;
+import com.github.laxika.magicalvibes.model.effect.LandDropCost;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
+import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
+import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
+import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
+import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -16,17 +50,15 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Guard for the additional-cast-cost system: every {@code CostEffect} implementation in the
- * domain module must be classified — either handled by
- * {@link AdditionalSpellCostService#HANDLED_SPELL_COST_TYPES} (payable as an additional cost when
- * casting a spell) or listed here as ability-only (paid by {@code AbilityActivationService}'s
- * activation flow and never placed in a card's SPELL slot).
+ * Guard for the additional-cast-cost system: every {@code CostEffect} implementation in the domain module must be
+ * classified — either listed here as payable as an additional cost when casting a spell ({@link #SPELL_COST_TYPES}) or
+ * as ability-only (paid by {@code AbilityActivationService}'s activation flow and never placed in a card's SPELL slot).
  *
- * <p>Why: a SPELL-slot cost type that is invisible to {@code AdditionalSpellCostService} is
- * silently skipped by satisfiability, validation and payment — exactly how Seize the Spoils'
+ * <p>Why: a SPELL-slot cost type a cast can't pay must not be skipped by satisfiability, validation
+ * or payment — exactly how Seize the Spoils'
  * {@code DiscardCardTypeCost} once let the engine consume mana for a cast it then rejected. A new
  * cost type fails this test until a deliberate decision puts it in one of the two sets (and, if
- * spell-handled, wires its extract/validate/pay support).
+ * spell-handled, gives it a handler that can check and pay it for a spell).
  */
 class CostEffectClassificationTest {
 
@@ -53,7 +85,7 @@ class CostEffectClassificationTest {
     /**
      * Cost types only ever used as activation costs (activated/triggered abilities, crew, etc.).
      * If one of these starts appearing in a SPELL slot, move it to
-     * {@code HANDLED_SPELL_COST_TYPES} and implement its cast-time support instead. TapMultiplePermanentsCost
+     * {@code SPELL_COST_TYPES} and implement its cast-time support instead. TapMultiplePermanentsCost
      * is intentionally spell-handled as well as activation-handled because fixed-count spell costs
      * reuse the same domain record.
      */
@@ -113,6 +145,44 @@ class CostEffectClassificationTest {
             "UnattachEquipmentFromSourceCost",
             "UntapMultiplePermanentsCost");
 
+    /** The cost types a spell can have as an additional cost. */
+    private static final List<Class<? extends CostEffect>> SPELL_COST_TYPES = List.of(
+            AnyOfCost.class,
+            CasualtyCost.class,
+            ForageCost.class,
+            SacrificePermanentCost.class,
+            ExilePermanentCost.class,
+            EscalateCost.class,
+            TapAnyNumberOfPermanentsCost.class,
+            TapCreaturesForManaCost.class,
+            TapMultiplePermanentsCost.class,
+            TeamworkCost.class,
+            ReturnPermanentToHandCost.class,
+            PutCounterOnControlledCreatureCost.class,
+            PayLifeCost.class,
+            PayManaCost.class,
+            ExileCardFromHandCost.class,
+            PutOpponentOwnedExiledCardIntoGraveyardCost.class,
+            CollectEvidenceCost.class,
+            ExileCardsFromGraveyardCost.class,
+            DiscardCardTypeCost.class,
+            DiscardRandomCardCost.class,
+            DiscardHandCost.class,
+            DiscardXCardsCost.class,
+            RepeatableAdditionalManaCost.class,
+            ChooseXValueCost.class,
+            ChooseCreatureTypeCost.class,
+            ChooseCreatureOrRevealCreatureCardCost.class,
+            ChooseCreatureOrWarpedCardCost.class,
+            BeholdAndExileCost.class,
+            BeholdCost.class,
+            DelveCost.class,
+            RevealCardFromHandCost.class,
+            TieredManaCost.class,
+            SpreeAdditionalManaCost.class,
+            WaterbendCost.class,
+            LandDropCost.class);
+
     /**
      * Spell-handled cost types that do not use the generic single-permanent payment field. These
      * either consume a non-permanent resource or have a dedicated selection route. Every other
@@ -151,7 +221,7 @@ class CostEffectClassificationTest {
     @Test
     @DisplayName("Every CostEffect type is classified as spell-handled or ability-only")
     void everyCostEffectTypeIsClassified() throws IOException {
-        Set<String> handled = AdditionalSpellCostService.HANDLED_SPELL_COST_TYPES.stream()
+        Set<String> handled = SPELL_COST_TYPES.stream()
                 .map(Class::getSimpleName)
                 .collect(java.util.stream.Collectors.toSet());
 
@@ -174,8 +244,8 @@ class CostEffectClassificationTest {
         assertThat(unclassified)
                 .withFailMessage(() -> "Unclassified CostEffect type(s): " + unclassified + ".\n"
                         + "Every additional-cost effect must be either handled by "
-                        + "AdditionalSpellCostService.HANDLED_SPELL_COST_TYPES (with extract/satisfiable/"
-                        + "validate/pay support) or declared ability-only in this test — otherwise a spell "
+                        + "SPELL_COST_TYPES (with a handler that can check "
+                        + "and pay it for a spell) or declared ability-only in this test — otherwise a spell "
                         + "carrying it would be advertised as castable and then rejected (or worse, cast "
                         + "without paying the cost).")
                 .isEmpty();
@@ -189,7 +259,7 @@ class CostEffectClassificationTest {
     @DisplayName("Every permanent-selecting spell cost declares consumedPermanentFilter")
     void permanentSelectingSpellCostsDeclareTheirFilter() {
         List<String> missingFilter = new ArrayList<>();
-        for (Class<?> type : AdditionalSpellCostService.HANDLED_SPELL_COST_TYPES) {
+        for (Class<?> type : SPELL_COST_TYPES) {
             if (NON_PERMANENT_SPELL_COST_TYPES.contains(type.getSimpleName())) {
                 continue;
             }
@@ -211,7 +281,7 @@ class CostEffectClassificationTest {
                 .isEmpty();
 
         List<String> staleNonPermanent = NON_PERMANENT_SPELL_COST_TYPES.stream()
-                .filter(name -> AdditionalSpellCostService.HANDLED_SPELL_COST_TYPES.stream()
+                .filter(name -> SPELL_COST_TYPES.stream()
                         .noneMatch(type -> type.getSimpleName().equals(name)))
                 .sorted()
                 .toList();

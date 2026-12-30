@@ -20,10 +20,12 @@ import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
+import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
@@ -33,6 +35,7 @@ import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermission;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -40,6 +43,7 @@ import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cost.ChosenCost;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.effect.cost.AdditionalCosts;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -175,24 +179,23 @@ public class CastCosts {
         if (face == null) {
             return List.of();
         }
-        return additionalCostParts(additionalSpellCostService.peek(gameData, playerId, face).extractedCosts(), face);
+        return additionalCostParts(additionalSpellCostService.costsOf(gameData, playerId, face), face);
     }
 
     /**
      * The {@link CostKey.Group#ADDITIONAL} parts of a spell whose own additional costs are {@code costs}, in the
-     * spell's order with those granted to it after its own (as {@link AdditionalSpellCostService.ExtractedCosts}
-     * lists them), for the cast of {@code face}: each cost that takes objects under the key of its position among
-     * {@code costs}, the sides of an "[A] or [B]" cost that take objects under its position with the side's
-     * {@code alternative}, and then the creatures {@code face} may sacrifice, or the permanents it may remove counters
-     * from, to reduce its cost, and last the costs inside the modes of a modal spell whose caster chooses its modes,
-     * mode by mode, whichever modes a cast chooses (a cast of other modes doesn't pay them). A side of an "[A] or [B]"
-     * cost that takes no object, its life or its mana ({@link CostAction#PAY_LIFE}, {@link CostAction#PAY_MANA}), is
-     * listed too, taking nothing, so a payment keyed to it announces it (CR 601.2b): a life-or-mana cost's two sides
-     * among them, the spell's own and those a permanent adds. Any other mana, life, choices and costs that take every
-     * object of a kind take no objects a payment names and have no part; their positions still count.
+     * spell's order with those granted to it after its own ({@link AdditionalSpellCostService#costsOf}), for the cast
+     * of {@code face}: each cost that takes objects under the key of its position among {@code costs}, the sides of an
+     * "[A] or [B]" cost that take objects under its position with the side's {@code alternative}, and then the
+     * creatures {@code face} may sacrifice, or the permanents it may remove counters from, to reduce its cost, and last
+     * the costs inside the modes of a modal spell whose caster chooses its modes, mode by mode, whichever modes a cast
+     * chooses (a cast of other modes doesn't pay them). A side of an "[A] or [B]" cost that takes no object, its life
+     * or its mana ({@link CostAction#PAY_LIFE}, {@link CostAction#PAY_MANA}), is listed too, taking nothing, so a
+     * payment keyed to it announces it (CR 601.2b): a life-or-mana cost's two sides among them, the spell's own and
+     * those a permanent adds. Any other mana, life, choices and costs that take every object of a kind take no objects
+     * a payment names and have no part; their positions still count.
      *
-     * <p>Each part takes the kind of objects, and how many of each, the cost's validator and payer read
-     * ({@link AdditionalSlot}).
+     * <p>Each part takes the kind of objects, and how many of each, its cost says ({@link CostEffect#paidWith}).
      */
     public static List<PayableCost> additionalCostParts(List<CostEffect> costs, Card face) {
         List<PayableCost> parts = new ArrayList<>();
@@ -215,31 +218,111 @@ public class CastCosts {
             }
         }
         int position = costs.size();
-        for (CardEffect effect : face == null ? List.<CardEffect>of() : face.getStaticEffects()) {
-            if (effect instanceof SacrificeCreaturesForCostReductionEffect) {
-                parts.add(permanentsPart(CostKey.additional(position++), "Sacrifice creatures to reduce the cost",
-                        effect, CostAction.SACRIFICE, 0, Takes.ANY));
-            } else if (effect instanceof RemoveCountersForCostReductionEffect) {
-                parts.add(permanentsPart(CostKey.additional(position++), "Remove counters to reduce the cost", effect,
-                        CostAction.REMOVE_COUNTERS, 0, Takes.ANY));
-            }
+        for (CardEffect effect : costReductions(face)) {
+            parts.add(effect instanceof SacrificeCreaturesForCostReductionEffect
+                    ? permanentsPart(CostKey.additional(position++), "Sacrifice creatures to reduce the cost", effect,
+                    CostAction.SACRIFICE, 0, Takes.ANY)
+                    : permanentsPart(CostKey.additional(position++), "Remove counters to reduce the cost", effect,
+                    CostAction.REMOVE_COUNTERS, 0, Takes.ANY));
         }
-        for (CardEffect effect : face == null ? List.<CardEffect>of() : face.getSpellEffects()) {
-            if (!(effect instanceof ChooseOneEffect modal) || !modal.chosenByCaster()) {
-                continue;
-            }
-            for (ChooseOneEffect.ChooseOneOption mode : modal.options()) {
-                for (CardEffect modeEffect : mode.effectsForSelection()) {
-                    if (modeEffect instanceof CostEffect cost) {
-                        PayableCost part = part(CostKey.additional(position++), cost, null);
-                        if (part != null) {
-                            parts.add(part);
-                        }
-                    }
-                }
+        for (CostEffect cost : modeCosts(face)) {
+            PayableCost part = part(CostKey.additional(position++), cost, null);
+            if (part != null) {
+                parts.add(part);
             }
         }
         return List.copyOf(parts);
+    }
+
+    /** The abilities of {@code face} that let its caster sacrifice creatures or remove counters to reduce its cost. */
+    private static List<CardEffect> costReductions(Card face) {
+        return face == null ? List.of() : face.getStaticEffects().stream()
+                .filter(effect -> effect instanceof SacrificeCreaturesForCostReductionEffect
+                        || effect instanceof RemoveCountersForCostReductionEffect).toList();
+    }
+
+    /** The costs inside the modes of {@code face} when its caster chooses them, mode by mode. */
+    private static List<CostEffect> modeCosts(Card face) {
+        return face == null ? List.of() : face.getSpellEffects().stream()
+                .filter(effect -> effect instanceof ChooseOneEffect modal && modal.chosenByCaster())
+                .flatMap(effect -> ((ChooseOneEffect) effect).options().stream())
+                .flatMap(mode -> mode.effectsForSelection().stream())
+                .filter(CostEffect.class::isInstance).map(CostEffect.class::cast).toList();
+    }
+
+    /**
+     * The position each of {@code costs}, the additional costs a cast of {@code face} pays, has among the
+     * {@link CostKey.Group#ADDITIONAL} parts of the face ({@link #additionalCostParts}), in the order of {@code costs}:
+     * its own costs and those of the modes the cast chose, then the {@code granted} last ones, which others give it.
+     */
+    private static List<Integer> positions(Card face, List<CostEffect> costs, int granted) {
+        List<CostEffect> listed = new ArrayList<>();
+        face.getCastingCostsAndSpellEffects().stream().filter(CostEffect.class::isInstance)
+                .map(CostEffect.class::cast).forEach(listed::add);
+        int own = listed.size();
+        listed.addAll(modeCosts(face));
+        int modesFirst = own + granted + costReductions(face).size();
+        List<Integer> positions = new ArrayList<>();
+        for (int i = 0; i < costs.size() - granted; i++) {
+            int at = indexOf(listed, costs.get(i));
+            if (at < 0) {
+                throw new IllegalStateException(face.getName() + " doesn't list its cost " + costs.get(i));
+            }
+            positions.add(at < own ? at : modesFirst + at - own);
+        }
+        for (int i = 0; i < granted; i++) {
+            positions.add(own + i);
+        }
+        return positions;
+    }
+
+    /** Where {@code cost} itself is in {@code costs}, as an equal one elsewhere is another cost; else an equal one. */
+    private static int indexOf(List<CostEffect> costs, CostEffect cost) {
+        for (int i = 0; i < costs.size(); i++) {
+            if (costs.get(i) == cost) {
+                return i;
+            }
+        }
+        return costs.indexOf(cost);
+    }
+
+    /**
+     * {@code costs}, the additional costs a cast of {@code face} pays, the last {@code granted} of them given to it by
+     * others, as {@code request} announces them: each with the objects the payment keyed to it names, and the side of
+     * an "[A] or [B]" cost paid. A card is kept as the card its index names in {@code hand} or {@code graveyard}, the
+     * caster's as the payments count them; {@code chosenObject} is what the cast chooses for a cost that has it choose
+     * a creature, a warped card or an exiled one, which no payment names.
+     *
+     * @throws IllegalStateException when a payment names a card that isn't there, or two sides of one cost
+     */
+    static AdditionalCosts announcedCosts(Card face, List<CostEffect> costs, int granted, CastRequest request,
+                                          CostObjects chosenObject, List<Card> hand, List<Card> graveyard) {
+        List<Integer> positions = positions(face, costs, granted);
+        List<AdditionalCosts.Part> parts = new ArrayList<>();
+        for (int i = 0; i < costs.size(); i++) {
+            CostEffect cost = costs.get(i);
+            CostKey key = CostKey.additional(positions.get(i));
+            AnyOfCost either = cost instanceof AnyOfCost anyOf ? anyOf : null;
+            if (either != null) {
+                Integer side = announcedSides(request.costPayments()).get(positions.get(i));
+                cost = AdditionalSpellCostService.chosenAlternative(either, side, face);
+                key = side == null ? key : CostKey.alternative(CostKey.Group.ADDITIONAL, positions.get(i), side);
+            }
+            if (cost instanceof BeholdCost behold && behold.chosenCreatureType()
+                    && request.beholdChosenSubtype() != null) {
+                cost = behold.ofType(request.beholdChosenSubtype());
+            }
+            boolean choosesObject = cost instanceof ChooseCreatureOrWarpedCardCost
+                    || cost instanceof PutOpponentOwnedExiledCardIntoGraveyardCost;
+            parts.add(new AdditionalCosts.Part(cost, either, choosesObject ? chosenObject
+                    : objects(CostPayment.findOrEmpty(request.costPayments(), key), hand, graveyard)));
+        }
+        return new AdditionalCosts(parts);
+    }
+
+    private static CostObjects objects(CostPayment payment, List<Card> hand, List<Card> graveyard) {
+        return new CostObjects(payment.permanentIds(), cardsAt(hand, payment.handCardIndices(), "hand"),
+                cardsAt(graveyard, payment.graveyardCardIndices(), "graveyard"));
     }
 
     /**
@@ -264,131 +347,33 @@ public class CastCosts {
     }
 
     /**
-     * Where the objects an {@link CostKey.Group#ADDITIONAL} part's payment names go in the cost selection the spell's
-     * own additional costs' validators and payers read
-     * ({@link AdditionalSpellCostService.CostSelection}): the one permanent of a single-permanent cost (a sacrifice,
-     * exile, return, blight, casualty or a forage's Food), the permanents of a cost that takes several (several
-     * sacrifices, taps or returns, escalate's, a cost reduction's), the one hand card of a single discard or reveal,
-     * the hand cards of a cost that takes several, the graveyard cards, and a behold's one object or several.
-     */
-    public enum AdditionalSlot {
-        PERMANENT, PERMANENTS, HAND_CARD, HAND_CARDS, GRAVEYARD_CARDS, BEHOLD, BEHOLD_SELECTION
-    }
-
-    /**
-     * The objects payments name for a spell's own additional costs, joined per {@link AdditionalSlot} across the
-     * parts that read each, and the sides of the spell's "[A] or [B]" additional costs they announce ({@code sides}:
-     * each such cost's position among the spell's additional costs to the side announced, a cost no payment announces
-     * a side of left out). A list no named part fills is empty, save {@code graveyardCards}, which is {@code null}
-     * when no part taking graveyard cards is named.
-     */
-    public record AdditionalCostObjects(UUID permanent, List<UUID> permanents, Integer handCard,
-                                        List<Integer> handCards, List<Integer> graveyardCards,
-                                        UUID beholdPermanent, Integer beholdHandCard, List<UUID> beholdPermanents,
-                                        List<Integer> beholdHandCards, Map<Integer, Integer> sides) {
-
-        /** No objects named and no side announced. */
-        public static final AdditionalCostObjects NONE = new AdditionalCostObjects(null, List.of(), null, List.of(),
-                null, null, null, List.of(), List.of(), Map.of());
-
-        public AdditionalCostObjects {
-            sides = Map.copyOf(sides);
-        }
-    }
-
-    /** The slot the objects of {@code part}'s payment of the kind {@code takes} describes go to. */
-    private static AdditionalSlot slotOf(PayableCost part, Takes takes, AdditionalSlot one, AdditionalSlot several) {
-        if (part.action() == CostAction.BEHOLD) {
-            return takes == Takes.ONE ? AdditionalSlot.BEHOLD : AdditionalSlot.BEHOLD_SELECTION;
-        }
-        return takes == Takes.ONE ? one : several;
-    }
-
-    /** Whether {@code part} reads objects into {@code slot}. */
-    public static boolean fills(PayableCost part, AdditionalSlot slot) {
-        return part.permanents() != Takes.NONE
-                && slotOf(part, part.permanents(), AdditionalSlot.PERMANENT, AdditionalSlot.PERMANENTS) == slot
-                || part.handCards() != Takes.NONE
-                && slotOf(part, part.handCards(), AdditionalSlot.HAND_CARD, AdditionalSlot.HAND_CARDS) == slot
-                || part.graveyardCards() != Takes.NONE && slot == AdditionalSlot.GRAVEYARD_CARDS;
-    }
-
-    /**
-     * The objects {@code payments} name for the {@link CostKey.Group#ADDITIONAL} parts among {@code parts}, joined
-     * per slot, and the "[A] or [B]" sides they announce (CR 601.2b): a payment keyed to a side announces it whether
-     * or not it names objects, so the side that takes none (life, mana) is announced by a payment naming nothing. A
-     * payment naming nothing for any other part names no object of that part, as no payment does.
+     * The sides {@code payments} announce of a spell's "[A] or [B]" additional costs (CR 601.2b), by each cost's
+     * position among the spell's additional costs; a cost they announce no side of is left out. A payment keyed to a
+     * side announces it whether or not it names objects, so one naming nothing announces a side that takes none (life,
+     * mana).
      *
-     * @throws IllegalStateException when they announce two sides of one "[A] or [B]" cost, or name objects for two
-     *                               parts that each take the one object of the same slot
+     * @throws IllegalStateException when they announce two sides of one cost
      */
-    public static AdditionalCostObjects additionalObjects(List<PayableCost> parts, List<CostPayment> payments) {
-        UUID permanent = null;
-        Integer handCard = null;
-        UUID beholdPermanent = null;
-        Integer beholdHandCard = null;
-        List<UUID> permanents = new ArrayList<>();
-        List<Integer> handCards = new ArrayList<>();
-        List<Integer> graveyardCards = null;
-        List<UUID> beholdPermanents = new ArrayList<>();
-        List<Integer> beholdHandCards = new ArrayList<>();
+    static Map<Integer, Integer> announcedSides(List<CostPayment> payments) {
         Map<Integer, Integer> sides = new LinkedHashMap<>();
-        Set<CostKey> read = new java.util.HashSet<>();
-        for (PayableCost part : parts) {
-            CostPayment payment = part.key().group() == CostKey.Group.ADDITIONAL && read.add(part.key())
-                    ? CostPayment.find(payments, part.key()) : null;
-            if (payment == null) {
+        for (CostPayment payment : payments) {
+            CostKey key = payment.key();
+            if (key.group() != CostKey.Group.ADDITIONAL || !key.choosesAlternative()) {
                 continue;
             }
-            if (part.key().choosesAlternative()) {
-                Integer announced = sides.putIfAbsent(part.key().part(), part.key().alternative());
-                if (announced != null && announced != part.key().alternative()) {
-                    throw new IllegalStateException("Choose only one additional cost payment");
-                }
-            }
-            for (UUID id : payment.permanentIds()) {
-                switch (slotOf(part, part.permanents(), AdditionalSlot.PERMANENT, AdditionalSlot.PERMANENTS)) {
-                    case PERMANENT -> permanent = single(permanent, id);
-                    case BEHOLD -> beholdPermanent = single(beholdPermanent, id);
-                    case BEHOLD_SELECTION -> beholdPermanents.add(id);
-                    default -> permanents.add(id);
-                }
-            }
-            for (Integer index : payment.handCardIndices()) {
-                switch (slotOf(part, part.handCards(), AdditionalSlot.HAND_CARD, AdditionalSlot.HAND_CARDS)) {
-                    case HAND_CARD -> handCard = single(handCard, index);
-                    case BEHOLD -> beholdHandCard = single(beholdHandCard, index);
-                    case BEHOLD_SELECTION -> beholdHandCards.add(index);
-                    default -> handCards.add(index);
-                }
-            }
-            if (!payment.graveyardCardIndices().isEmpty()) {
-                if (graveyardCards == null) {
-                    graveyardCards = new ArrayList<>();
-                }
-                graveyardCards.addAll(payment.graveyardCardIndices());
+            Integer announced = sides.putIfAbsent(key.part(), key.alternative());
+            if (announced != null && announced != key.alternative()) {
+                throw new IllegalStateException("Choose only one additional cost payment");
             }
         }
-        return new AdditionalCostObjects(permanent, List.copyOf(permanents), handCard, List.copyOf(handCards),
-                graveyardCards == null ? null : List.copyOf(graveyardCards), beholdPermanent, beholdHandCard,
-                List.copyOf(beholdPermanents), List.copyOf(beholdHandCards), sides);
+        return sides;
     }
 
-    private static <T> T single(T named, T added) {
-        if (named != null) {
-            throw new IllegalStateException("The spell's additional costs take only one such object");
-        }
-        return added;
-    }
-
-    /**
-     * The key of the first {@link CostKey.Group#ADDITIONAL} part among {@code parts} that reads objects into
-     * {@code slot}, or {@code null} when none does: how a caller holding a cost's objects by slot (the AI's cast
-     * planning) names the part they pay.
-     */
-    public static CostKey additionalKey(List<PayableCost> parts, AdditionalSlot slot) {
-        return parts.stream().filter(part -> part.key().group() == CostKey.Group.ADDITIONAL && fills(part, slot))
-                .map(PayableCost::key).findFirst().orElse(null);
+    /** The permanents {@code payments} name to sacrifice or take counters from to reduce the cost of the spell. */
+    static List<UUID> costReductionPermanents(List<PayableCost> parts, List<CostPayment> payments) {
+        return parts.stream().filter(part -> part.cost() instanceof SacrificeCreaturesForCostReductionEffect
+                        || part.cost() instanceof RemoveCountersForCostReductionEffect)
+                .flatMap(part -> CostPayment.findOrEmpty(payments, part.key()).permanentIds().stream()).toList();
     }
 
     /**
@@ -631,9 +616,7 @@ public class CastCosts {
         for (CostEffect cost : costs) {
             CostObjects objects = CostObjects.NONE;
             if (next < parts.size() && parts.get(next).cost().equals(cost)) {
-                CostPayment payment = CostPayment.findOrEmpty(payments, parts.get(next).key());
-                objects = new CostObjects(payment.permanentIds(), cardsAt(hand, payment.handCardIndices(), "hand"),
-                        cardsAt(graveyard, payment.graveyardCardIndices(), "graveyard"));
+                objects = objects(CostPayment.findOrEmpty(payments, parts.get(next).key()), hand, graveyard);
                 next++;
             }
             chosen.add(new ChosenCost(cost, objects));
@@ -801,7 +784,7 @@ public class CastCosts {
             }
         }
         requireEachCardMovedOnce(payments, payable);
-        additionalObjects(payable, payments);
+        announcedSides(payments);
     }
 
     /**
@@ -989,17 +972,16 @@ public class CastCosts {
     }
 
     /**
-     * Whether {@code request} pays its spell's optional waterbend cost: as its {@code waterbendPaid} says, or, when it
-     * says nothing, when it names permanents for the spell's multi-permanent costs ({@code additional}), which a
-     * waterbend's taps are among.
+     * Whether {@code request} pays its spell's optional waterbend cost, the spell's own additional costs being {@code
+     * parts}: as its {@code waterbendPaid} says, or, when it says nothing, when it names permanents to tap for it.
      */
-    static boolean paysWaterbend(CastRequest request, AdditionalCostObjects additional) {
-        return request.waterbendPaid() != null ? request.waterbendPaid() : !additional.permanents().isEmpty();
+    static boolean paysWaterbend(CastRequest request, List<PayableCost> parts) {
+        return request.waterbendPaid() != null ? request.waterbendPaid() : parts.stream()
+                .anyMatch(part -> part.cost() instanceof WaterbendCost && !request.payment(part.key()).isEmpty());
     }
 
-    /** {@link #paysWaterbend(CastRequest, AdditionalCostObjects)} for a cast of {@code face}. */
+    /** {@link #paysWaterbend(CastRequest, List)} for a cast of {@code face}. */
     boolean paysWaterbend(GameData gameData, UUID playerId, Card face, CastRequest request) {
-        return paysWaterbend(request, additionalObjects(additionalCosts(gameData, playerId, face),
-                request.costPayments()));
+        return paysWaterbend(request, additionalCosts(gameData, playerId, face));
     }
 }

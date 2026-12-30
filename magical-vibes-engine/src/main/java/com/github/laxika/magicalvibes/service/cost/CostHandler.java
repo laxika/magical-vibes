@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 
@@ -84,6 +85,14 @@ public interface CostHandler<C extends CostEffect> {
      */
     default List<ChoiceContext.PlannedCounters> countersPut(CostContext context, C cost, int xValue,
                                                             CostObjects objects) {
+        return List.of();
+    }
+
+    /**
+     * The permanents paying {@code cost} with {@code objects} sacrifices, so a cast can ask what replaces their going
+     * to a graveyard before it pays anything (CR 616.1).
+     */
+    default List<UUID> sacrificed(CostContext context, C cost, CostObjects objects) {
         return List.of();
     }
 

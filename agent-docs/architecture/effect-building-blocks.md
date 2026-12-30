@@ -577,16 +577,15 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `ActivationSources.handAbilityAt`, CR 605.3a).
 - Ransom cost types (`model/effect`): `AnyOfCost(List<CostEffect>)` / `AnyOfCost.of(a, b[, c])` (at least two alternatives, none nested;
   payable while any is, CR 118.3; run U7a: also an additional cast cost, `addCastingCost(AnyOfCost.of(...))` of standalone cast costs,
-  the alternative read from the request field it consumes by `AdditionalSpellCostService.chosenAlternative` (none: mana, else life;
-  two: refused) and swapped into its own `ExtractedCosts` slot by `withChosenAlternative` before validation and payment, CR 601.2b,
-  601.2h; every cast is asked among the payable ones by the cast session
+  the side the request announces (`CastCosts.announcedSides`; two: refused; none: mana, else life,
+  `AdditionalSpellCostService.chosenAlternative`) checked and paid in its place, CR 601.2b, 601.2h; every cast is asked among the payable ones by the cast session
   (`CastStep.COST_WAY`); option text is
   `alternativeLabel`; AI facets read the first alternative;
-  run U7b: a `PayManaCost` alternative is `ExtractedCosts.additionalManaCost`, paid as part of the total cost (CR 601.2f) and
-  chosen when no other alternative's field is filled; `chosenFrom` keeps the any-of; exile casts take a sacrifice through
+  run U7b: a `PayManaCost` alternative is paid as part of the total cost (`AdditionalCosts.mana`, CR 601.2f);
+  `AdditionalCosts.Part.chosenFrom` keeps the any-of; exile casts take a sacrifice through
   the payment keyed to its side; run U7c: `ForageCost()` (CR 701.61a), "forage or pay {B}" an any-of; entry 16 C101: a
   life-or-mana any-of, `AnyOfCost.lifeOrMana(life, mana)` (Redirect Lightning), is paid with the life-or-mana costs a
-  `PayLifeToReduceColoredCastCostEffect` adds (the Defilers) as `ExtractedCosts.lifeOrManaCost` units, each paying its
+  `PayLifeToReduceColoredCastCostEffect` adds (the Defilers), each paying its
   life when the request announces its life side by an empty keyed payment, else its mana); `AllOfCost(List<CostEffect> parts)` / `AllOfCost.of(...)` (all or none, CR 601.2h, 118.3; at most one
   mana part, no nesting); `ExileCardsFromGraveyardCost.all()` (always payable); `GetPoisonCountersCost(int)`; `DamageFromSourceCost(DynamicAmount)`
   (paid even if prevented, CR 118.12; every "unless [P] has [this] deal N damage to them" since U5, `new DamageFromSourceCost(new SourcePower())` for "equal to his power"; `DamageFromSourceCost.of(int)`); `ExileCardsCost(CardSubject)` (the entry's EXILE

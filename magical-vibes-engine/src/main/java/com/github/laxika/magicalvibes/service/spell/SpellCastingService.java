@@ -9,20 +9,15 @@ import com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.ChosenCost;
-import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
-import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport;
-import com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport;
-import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificedPermanent;
 import com.github.laxika.magicalvibes.service.cost.CasualtyCostHandler;
 import com.github.laxika.magicalvibes.model.PrototypeCast;
-import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
@@ -87,6 +82,8 @@ import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeXValueEffect;
 import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseXValueCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
@@ -95,6 +92,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DelveCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
@@ -104,8 +102,6 @@ import com.github.laxika.magicalvibes.model.effect.EscalateCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ForageCost;
-import com.github.laxika.magicalvibes.model.effect.LandDropCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -113,10 +109,11 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermission;
 import com.github.laxika.magicalvibes.model.effect.PayLifeInsteadOfCommanderTaxEffect;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
-import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardFromExileToHandEffect;
@@ -128,9 +125,13 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
+import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
+import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
+import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
+import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -151,12 +152,10 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.cast.CastLegality;
 import com.github.laxika.magicalvibes.service.cast.LandPlayLegality;
@@ -164,10 +163,10 @@ import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
+import com.github.laxika.magicalvibes.service.effect.cost.AdditionalCosts;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
-import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService;
@@ -235,8 +234,6 @@ import com.github.laxika.magicalvibes.service.cost.OptionCosts;
 @RequiredArgsConstructor
 public class SpellCastingService {
 
-    private final CardRevealService cardRevealService;
-
     private final LandPlayService landPlayService;
 
     private final CastSources castSources;
@@ -277,10 +274,6 @@ public class SpellCastingService {
 
     private final com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService targetGroupAssignmentService;
 
-    private final PermanentRemovalService permanentRemovalService;
-
-    private final ExileService exileService;
-
     private final com.github.laxika.magicalvibes.service.effect.AmountEvaluationService amountEvaluationService;
 
     private final com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService conditionEvaluationService;
@@ -288,9 +281,6 @@ public class SpellCastingService {
     private final AdditionalSpellCostService additionalSpellCostService;
     private final CostHandlerRegistry costHandlerRegistry;
     private final OptionCosts optionCosts;
-    private final HandCardPaymentSupport handCardPaymentSupport;
-    private final GraveyardCardPaymentSupport graveyardCardPaymentSupport;
-
     private final CastCosts castCosts;
 
     private final GameMutationCoordinator mutationCoordinator;
@@ -333,8 +323,6 @@ public class SpellCastingService {
     @Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
 
-    record BeheldCardPayment(Card card, UUID ownerId) {}
-
     record BeholdPowerSnapshot(UUID permanentId, UUID cardId, int power) {}
 
     /**
@@ -358,11 +346,11 @@ public class SpellCastingService {
 
     private void validateCasualtyPayments(GameData gameData, Player player, Card card,
                                           List<Integer> casualtyValues, List<UUID> casualtyCreatureIds,
-                                          UUID sacrificePermanentId, List<UUID> convokeCreatureIds,
+                                          List<UUID> convokeCreatureIds,
                                           List<UUID> conspireCreatureIds,
                                           List<UUID> alternateCostSacrificePermanentIds,
                                           List<UUID> imposedSacrificePermanentIds,
-                                          List<UUID> additionalCostSacrificePermanentIds) {
+                                          List<UUID> additionalCostPermanentIds) {
         if (casualtyCreatureIds.isEmpty()) return;
         if (casualtyValues.isEmpty() || casualtyCreatureIds.size() > casualtyValues.size()) {
             throw new IllegalStateException("This spell has no matching casualty cost");
@@ -372,12 +360,11 @@ public class SpellCastingService {
             throw new IllegalStateException("Casualty requires different creatures");
         }
         Set<UUID> alreadyUsed = new HashSet<>();
-        if (sacrificePermanentId != null) alreadyUsed.add(sacrificePermanentId);
         alreadyUsed.addAll(convokeCreatureIds);
         alreadyUsed.addAll(conspireCreatureIds);
         alreadyUsed.addAll(alternateCostSacrificePermanentIds);
         alreadyUsed.addAll(imposedSacrificePermanentIds);
-        alreadyUsed.addAll(additionalCostSacrificePermanentIds);
+        alreadyUsed.addAll(additionalCostPermanentIds);
         if (casualtyCreatureIds.stream().anyMatch(alreadyUsed::contains)) {
             throw new IllegalStateException("A casualty creature cannot pay another cast cost");
         }
@@ -408,22 +395,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Pays a spell's "as an additional cost to cast this spell, put a -1/-1 counter on a creature you
-     * control" cost (e.g. Scarscale Ritual) through its handler, the caster putting the counters. The creature is
-     * supplied via {@code sacrificePermanentId}; it dies later via state-based actions if its toughness reaches 0.
-     */
-    private void payPutCounterOnControlledCreatureCost(GameData gameData, Player player, Card card,
-                                                       PutCounterOnControlledCreatureCost cost, UUID creatureId,
-                                                       int announcedX) {
-        if (cost == null || (cost.optional() && creatureId == null)) return;
-        CostHandler<PutCounterOnControlledCreatureCost> handler = costHandlerRegistry.handlerFor(cost);
-        CostContext context = CostContext.spellCast(gameData, player, card);
-        CostObjects creature = CostObjects.permanents(creatureId == null ? List.of() : List.of(creatureId));
-        GameActionException.throwIfPresent(handler.check(context, cost, announcedX, creature));
-        handler.pay(context, cost, announcedX, creature);
-    }
-
-    /**
      * Once a cast's costs are validated and before any is paid, stops it to ask for the order of the replacements of the
      * counters its additional cost puts on a creature, when the order changes how many are put (CR 616.1, 601.2h); it is
      * cast again with the counters the order leaves ({@link CastRequest#costCounters()}). Not asked by a cast that has
@@ -431,37 +402,26 @@ public class SpellCastingService {
      */
     private void askCostCounterOrderFirst(GameData gameData, Player player, Card card, CastStartState castStart,
                                           CastRequest request,
-                                          AdditionalSpellCostService.ExtractedCosts extractedCosts,
-                                          AdditionalSpellCostService.CostSelection selection, int announcedX) {
-        PutCounterOnControlledCreatureCost cost =
-                additionalSpellCostService.withChosenAlternative(extractedCosts, selection, card).putCounterCost();
-        if (cost == null || selection.sacrificePermanentId() == null || request.costCounters() != null
-                || !castStart.equals(CastStartState.of(gameData, player.getId()))) {
+                                          List<AdditionalCosts.Owed> owedCosts) {
+        if (request.costCounters() != null || !castStart.equals(CastStartState.of(gameData, player.getId()))) {
             return;
         }
-        List<ChoiceContext.PlannedCounters> counters = costHandlerRegistry.handlerFor(cost).countersPut(
-                CostContext.spellCast(gameData, player, card), cost, announcedX,
-                CostObjects.permanents(List.of(selection.sacrificePermanentId())));
+        CostContext context = CostContext.spellCast(gameData, player, card);
+        List<ChoiceContext.PlannedCounters> counters = owedCosts.stream()
+                .flatMap(owed -> costHandlerRegistry.handlerFor(owed.chosen().cost()).countersPut(context,
+                        owed.chosen().cost(), owed.xValue(), owed.chosen().objects()).stream()).toList();
         if (counterPaymentSupport.orderMatters(gameData, counters)) {
             throw new CastStepStop(request, cast -> counterPaymentSupport.askOrder(gameData, counters,
                     new ChoiceContext.AfterPlannedCounters.CastCost(cast)));
         }
     }
 
-    /** Logs the mana paid with the spell's total cost for its "[A] or [B]" additional costs. */
-    private void logAdditionalCostMana(GameData gameData, Player player, Card card,
-                                       AdditionalSpellCostService.ExtractedCosts costs,
-                                       AdditionalSpellCostService.CostSelection selection) {
-        String lifeOrMana = costs.lifeOrManaCost() == null ? "" : costs.lifeOrManaCost().manaOwed(selection);
-        if (!lifeOrMana.isEmpty()) {
-            logAdditionalManaPayment(gameData, player, card, lifeOrMana);
-        }
-        // The sacrifice and tap alternatives name no payment when their mana is paid.
-        if (costs.additionalManaCost() != null && costs.chosenFrom() != null
-                && costs.chosenFrom().alternatives().stream()
-                .noneMatch(alternative -> alternative instanceof SacrificePermanentCost
-                        || alternative instanceof TapMultiplePermanentsCost)) {
-            logAdditionalManaPayment(gameData, player, card, costs.additionalManaCost().manaCost());
+    /** Logs the mana paid with the spell's total cost for each of its "[A] or [B]" additional costs. */
+    private void logAdditionalCostMana(GameData gameData, Player player, Card card, AdditionalCosts costs) {
+        for (AdditionalCosts.Part part : costs.parts()) {
+            if (part.chosenFrom() != null && part.cost() instanceof PayManaCost mana && !mana.manaCost().isEmpty()) {
+                logAdditionalManaPayment(gameData, player, card, mana.manaCost());
+            }
         }
     }
 
@@ -471,21 +431,6 @@ public class SpellCastingService {
                 .card(card)
                 .text(".")
                 .build());
-    }
-
-    /**
-     * Pays a spell's "as an additional cost to cast this spell, discard a card" cost
-     * (e.g. Seize the Spoils). {@code discardHandCardIndex} is the index into the caster's hand
-     * as it was <em>before</em> the spell left the hand (i.e. the index the caller/UI sees), so it
-     * is adjusted for the already-removed spell at {@code spellCardIndex}. The discarded card is
-     * remembered for a kicker's "the discarded card" ({@link #stampKickerDiscardedCard}).
-     */
-    private void payDiscardCost(GameData gameData, Player player, Card card, DiscardCardTypeCost cost,
-                                Integer discardHandCardIndex, int spellCardIndex) {
-        if (cost == null) return;
-        int effectiveIndex = additionalSpellCostService.validateDiscardCost(gameData, player, card, cost, discardHandCardIndex, spellCardIndex);
-        PaidCost paid = payHandCardCost(gameData, player, card, cost, 0, List.of(effectiveIndex));
-        gameData.pendingDiscardedCostCards.put(card.getId(), paid.lastCard());
     }
 
     /**
@@ -499,107 +444,6 @@ public class SpellCastingService {
         if (kicked && discarded != null && kickerEffect != null && kickerEffect.hasDiscardCost()) {
             entry.setDiscardedCardSnapshot(discarded.createCardCopy());
         }
-    }
-
-    /** Pays an additional cost that reveals a matching card from the caster's hand. */
-    private int payRevealCardFromHandCost(GameData gameData, Player player, Card card,
-                                          RevealCardFromHandCost cost, Integer handCardIndex,
-                                          int spellCardIndex, int resolvedXValue) {
-        if (cost == null) return resolvedXValue;
-        if (cost.optional() && handCardIndex == null) return resolvedXValue;
-        int effectiveIndex = additionalSpellCostService.validateRevealCardCost(
-                gameData, player, card, cost, handCardIndex, spellCardIndex);
-        if (effectiveIndex < 0) return resolvedXValue;
-        Card toReveal = gameData.playerHands.get(player.getId()).get(effectiveIndex);
-        PaidCost paid = costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost,
-                resolvedXValue, CostObjects.handCards(List.of(toReveal)));
-        if (cost.trackPower()) {
-            gameData.pendingRevealedPowerCostCards.put(card.getId(), toReveal);
-        }
-        return paid.xValue() != null ? paid.xValue() : resolvedXValue;
-    }
-
-    /** Pays a fixed-count discard additional cast cost, its cards discarded as one discard event. */
-    private void payDiscardCardsCost(GameData gameData, Player player, Card card, DiscardCardTypeCost cost,
-                                     List<Integer> discardHandCardIndices, int spellCardIndex) {
-        payHandCardCost(gameData, player, card, cost, 0, additionalSpellCostService.validateDiscardCardsCost(
-                gameData, player, card, cost, discardHandCardIndices, spellCardIndex));
-    }
-
-    /**
-     * Pays a hand-card cost of {@code card}'s cast through its {@link CostHandler} with the cards at {@code
-     * effectiveIndices} of the hand (the spell already removed), which its validator returned.
-     */
-    private <C extends CostEffect> PaidCost payHandCardCost(GameData gameData, Player player, Card card, C cost,
-                                                            int xValue, List<Integer> effectiveIndices) {
-        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
-        List<Card> cards = effectiveIndices.stream().map(hand::get).toList();
-        return costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost, xValue,
-                CostObjects.handCards(cards));
-    }
-
-    /** Pays the optional additional cost that exiles selected matching cards from hand. */
-    private void payExileAnyNumberOfCardsFromHandCost(
-            GameData gameData, Player player, Card card, ExileCardFromHandCost cost,
-            List<Integer> exileHandCardIndices, int spellCardIndex) {
-        if (cost == null) return;
-        payHandCardCost(gameData, player, card, cost, 0,
-                additionalSpellCostService.validateExileAnyNumberOfCardsFromHandCost(
-                        gameData, player, card, cost, exileHandCardIndices, spellCardIndex));
-    }
-
-    /** Pays the optional additional cost that exiles selected matching cards from graveyard. */
-    private void payExileAnyNumberOfCardsFromGraveyardCost(
-            GameData gameData, Player player, Card card, ExileCardsFromGraveyardCost cost,
-            List<Integer> exileGraveyardCardIndices) {
-        if (cost == null) return;
-        List<Integer> indices = additionalSpellCostService.validateExileAnyNumberOfCardsFromGraveyardCost(
-                gameData, player, card, cost, exileGraveyardCardIndices);
-        payGraveyardCardCost(gameData, player, card, cost, 0, indices);
-    }
-
-    /**
-     * Pays a graveyard-card cost of {@code card}'s cast through its {@link CostHandler} with the cards at {@code
-     * indices} of the caster's graveyard, which its validator accepted.
-     */
-    private <C extends CostEffect> PaidCost payGraveyardCardCost(GameData gameData, Player player, Card card, C cost,
-                                                                 int xValue, List<Integer> indices) {
-        List<Card> cards = additionalSpellCostService.graveyardCardsAt(gameData, player, indices, -1);
-        return costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost, xValue,
-                CostObjects.graveyardCards(cards));
-    }
-
-    /** Pays a spell's random-discard additional cast cost (e.g. Sonic Burst), every card of it in one discard event. */
-    private void payRandomDiscardCost(GameData gameData, Player player, Card card, DiscardRandomCardCost cost) {
-        if (cost == null) return;
-        additionalSpellCostService.validateRandomDiscardCost(gameData, player, card, cost);
-        payHandCardCost(gameData, player, card, cost, 0, List.of());
-    }
-
-    /**
-     * Pays the "discard X cards" additional cast cost (Abandon Hope) for the announced X, as one discard event, and
-     * returns the discarded cards' total mana value when the cost tracks it, else 0; legality is re-checked by
-     * {@code AdditionalSpellCostService.validateDiscardXCardsCost}, which the cast path already ran before any cost was
-     * consumed.
-     */
-    private int payDiscardXCardsCost(GameData gameData, Player player, Card card, DiscardXCardsCost cost,
-                                     int announcedX, List<Integer> discardHandCardIndices, int spellCardIndex) {
-        List<Integer> effectiveIndices = additionalSpellCostService.validateDiscardXCardsCost(
-                gameData, player, card, cost, announcedX, discardHandCardIndices, spellCardIndex);
-        PaidCost paid = payHandCardCost(gameData, player, card, cost, announcedX, effectiveIndices);
-        return paid.xValue() != null ? paid.xValue() : 0;
-    }
-
-    /** Pays escalate's discard-per-extra-mode cost, its cards discarded as one discard event. */
-    private void payEscalateDiscardCost(GameData gameData, Player player, Card card, EscalateCost cost,
-                                        int modesChosen, List<Integer> discardHandCardIndices, int spellCardIndex) {
-        if (cost == null || !cost.discards()) return;
-        List<Integer> effectiveIndices = additionalSpellCostService.validateEscalateDiscardCost(
-                gameData, player, card, cost, modesChosen, discardHandCardIndices, spellCardIndex);
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        handCardPaymentSupport.discard(CostContext.spellCast(gameData, player, card),
-                effectiveIndices.stream().map(hand::get).toList(),
-                line -> line.text(" to " + cost.verb() + " ").card(card).text("."));
     }
 
     /**
@@ -1065,18 +909,17 @@ public class SpellCastingService {
 
     private static void validateOptionalCostModalSelection(
             ChooseOneEffect modal,
-            AdditionalSpellCostService.ExtractedCosts additionalCosts,
-            AdditionalSpellCostService.CostSelection costSelection,
+            AdditionalCosts additionalCosts,
             int modeEncoding) {
         if (!modal.allModesWhenOptionalCostPaid()) {
             return;
         }
         boolean optionalCostPaid;
-        if (additionalCosts.putCounterCost() != null && additionalCosts.putCounterCost().optional()) {
-            optionalCostPaid = costSelection.sacrificePermanentId() != null;
-        } else if (additionalCosts.teamworkCost() != null) {
-            optionalCostPaid = costSelection.sacrificePermanentIds() != null
-                    && !costSelection.sacrificePermanentIds().isEmpty();
+        if (additionalCosts.find(PutCounterOnControlledCreatureCost.class)
+                .filter(PutCounterOnControlledCreatureCost::optional).isPresent()) {
+            optionalCostPaid = additionalCosts.paidWithObjects(PutCounterOnControlledCreatureCost.class);
+        } else if (additionalCosts.find(TeamworkCost.class).isPresent()) {
+            optionalCostPaid = additionalCosts.paidWithObjects(TeamworkCost.class);
         } else {
             return;
         }
@@ -2127,9 +1970,13 @@ public class SpellCastingService {
         validateKeyedCostPayments(gameData, player, request);
         // Once the cast ends, the cast's spending permissions are put back as they were.
         CastContext.Scope scope = CastContext.Scope.open(gameData, player.getId(), request);
-        CastCosts.AdditionalCostObjects additional = additionalCostObjects(gameData, player.getId(), request);
-        CastContext ctx = CastContext.of(gameData, player, request, scope, additional,
-                castCosts.paysWaterbend(request, additional));
+        List<Card> sourceCards = gameData.castingSourceCards(player.getId());
+        Card card = sourceCards != null && request.cardIndex() >= 0 && request.cardIndex() < sourceCards.size()
+                ? sourceCards.get(request.cardIndex()) : null;
+        List<CastCosts.PayableCost> additionalParts = castCosts.additionalCosts(gameData, player.getId(),
+                castFace(gameData, player.getId(), request, card));
+        CastContext ctx = CastContext.of(gameData, player, request, scope, additionalParts,
+                CastCosts.paysWaterbend(request, additionalParts));
         try {
             playCardInternalImpl(ctx);
             ctx.assistanceTaps().complete(gameData);
@@ -2139,22 +1986,6 @@ public class SpellCastingService {
         } finally {
             ctx.close();
         }
-    }
-
-    /**
-     * The objects {@code request} names for the spell's own additional costs, each keyed to its
-     * {@link CostKey.Group#ADDITIONAL} part of the face it casts ({@link CastCosts#additionalCosts}), joined per slot
-     * of the cost selection their validators and payers read, with the "[A] or [B]" side they announce.
-     */
-    private CastCosts.AdditionalCostObjects additionalCostObjects(GameData gameData, UUID playerId,
-                                                                  CastRequest request) {
-        List<Card> sourceCards = gameData.castingSourceCards(playerId);
-        int cardIndex = request.cardIndex();
-        Card card = sourceCards != null && cardIndex >= 0 && cardIndex < sourceCards.size()
-                ? sourceCards.get(cardIndex) : null;
-        Card face = castFace(gameData, playerId, request, card);
-        return CastCosts.additionalObjects(castCosts.additionalCosts(gameData, playerId, face),
-                request.costPayments());
     }
 
     /**
@@ -2316,14 +2147,11 @@ public class SpellCastingService {
         UUID targetId = ctx.targetId();
         List<UUID> targetIds = ctx.targetIds();
         List<UUID> convokeCreatureIds = ctx.convokeCreatureIds();
-        List<Integer> discardHandCardIndices = ctx.additional().handCards();
         List<Integer> spliceHandCardIndices = ctx.spliceHandCardIndices();
-        List<UUID> additionalCostSacrificePermanentIds = ctx.additional().permanents();
         List<String> repeatedAdditionalCosts = ctx.repeatedAdditionalCosts();
         boolean giftPromised = ctx.giftPromised();
         int effectiveXValue = xValue != null ? xValue : 0;
         if (repeatedAdditionalCosts == null) repeatedAdditionalCosts = List.of();
-        if (additionalCostSacrificePermanentIds == null) additionalCostSacrificePermanentIds = List.of();
         if (targetIds == null) targetIds = List.of();
         List<UUID> castTargetIds = targetId == null || targetIds.contains(targetId)
                 ? targetIds
@@ -2334,12 +2162,10 @@ public class SpellCastingService {
         }
         if (convokeCreatureIds == null) convokeCreatureIds = List.of();
         if (spliceHandCardIndices == null) spliceHandCardIndices = List.of();
-        if (discardHandCardIndices == null) discardHandCardIndices = List.of();
         CastOrigin origin = castOrigin(ctx);
         UUID playerId = player.getId();
 
-        CostReductionChoice costReduction = costReductionChoice(ctx, origin, additionalCostSacrificePermanentIds,
-                effectiveXValue);
+        CostReductionChoice costReduction = costReductionChoice(ctx, origin, effectiveXValue);
 
         AlternativeCostChoice alternative = chooseAlternativeCost(ctx, origin, effectiveXValue);
         String chosenBattlefieldAlternativeManaCost = null;
@@ -2516,7 +2342,6 @@ public class SpellCastingService {
      * and the sacrificed ones noted on {@link GameData} for the cost checks that count them.
      */
     private CostReductionChoice costReductionChoice(CastContext ctx, CastOrigin origin,
-                                                    List<UUID> additionalCostSacrificePermanentIds,
                                                     int effectiveXValue) {
         GameData gameData = ctx.gameData();
         int cardIndex = ctx.cardIndex();
@@ -2524,7 +2349,8 @@ public class SpellCastingService {
         List<Card> handEarly = origin.handEarly();
         // The creatures a spell sacrifices, or the permanents it removes counters from, to reduce its cost are the
         // optional additional cost it names under its ADDITIONAL part (Torgaar, Hierophant Bio-Titan).
-        List<UUID> costReductionSacrificeIds = additionalCostSacrificePermanentIds;
+        List<UUID> costReductionSacrificeIds = CastCosts.costReductionPermanents(ctx.additionalParts(),
+                ctx.request().costPayments());
         gameData.castInProgress.sacrificedPermanentIds.clear();
         // A modal double-faced card's sacrifice-for-cost-reduction belongs to the face being cast, so
         // the front face never accepts sacrifices that only the back face offers.
@@ -3042,9 +2868,8 @@ public class SpellCastingService {
      * The modes and additional costs of the spell (CR 601.2b): takes the spell's additional costs out of its effects,
      * checks the casualty creatures, reveals the spliced cards, prices escalate, tiered, spree, multikicker and other
      * repeated costs, and records the objects the additional costs name. Then unwraps the chosen modes, which may
-     * change X, extracts the additional costs again for the chosen alternative, picks the face cast,
-     * applies overload, works out the final X and checks the announced
-     * division of damage (CR 601.2d) and the restrictions that read X.
+     * change X, takes the additional costs again with those of the chosen modes, picks the face cast, applies overload,
+     * works out the final X and checks the announced division of damage (CR 601.2d) and the restrictions that read X.
      *
      * @param effectiveXValue         the cast's X as announced, before the modes are unwrapped
      * @param targetIds               the announced targets, which a divided-damage spell with more target groups
@@ -3066,28 +2891,13 @@ public class SpellCastingService {
         boolean overloaded = ctx.overloaded();
         boolean adventure = ctx.adventure();
         CastRequest castRequest = ctx.request();
-        UUID sacrificePermanentId = ctx.additional().permanent();
-        List<Integer> exileGraveyardCardIndices = ctx.additional().graveyardCards();
-        Integer discardHandCardIndex = ctx.additional().handCard();
-        UUID beholdPermanentId = ctx.additional().beholdPermanent();
-        Integer beholdHandCardIndex = ctx.additional().beholdHandCard();
         CardSubtype beholdChosenSubtype = ctx.beholdChosenSubtype();
-        UUID chosenAdditionalCostObjectId = ctx.chosenAdditionalCostObjectId();
-        Map<Integer, Integer> additionalCostSides = ctx.additional().sides();
         List<UUID> convokeCreatureIds = ctx.convokeCreatureIds() == null ? List.of() : ctx.convokeCreatureIds();
         List<UUID> conspireCreatureIds = ctx.conspireCreatureIds() == null ? List.of() : ctx.conspireCreatureIds();
         List<Integer> spliceHandCardIndices = ctx.spliceHandCardIndices() == null
                 ? List.of() : ctx.spliceHandCardIndices();
         List<UUID> imposedSacrificePermanentIds = ctx.imposedSacrificePermanentIds() == null
                 ? List.of() : ctx.imposedSacrificePermanentIds();
-        List<UUID> additionalCostSacrificePermanentIds = ctx.additional().permanents() == null
-                ? List.of() : ctx.additional().permanents();
-        List<Integer> discardHandCardIndices = ctx.additional().handCards() == null
-                ? List.of() : ctx.additional().handCards();
-        List<UUID> beholdPermanentIds = ctx.additional().beholdPermanents() == null
-                ? List.of() : ctx.additional().beholdPermanents();
-        List<Integer> beholdHandCardIndices = ctx.additional().beholdHandCards() == null
-                ? List.of() : ctx.additional().beholdHandCards();
         Zone castSourceZone = origin.castSourceZone();
         CastSource castSource = origin.castSource();
         int handCostIndex = origin.handCostIndex();
@@ -3118,15 +2928,14 @@ public class SpellCastingService {
         }
         boolean hasCreatureSpellAdditionalCountersCost = additionalSpellCostService
                 .hasCreatureSpellAdditionalCountersCost(gameData, playerId, card);
-        List<CardEffect> preliminarySpellEffects = new ArrayList<>(filteredSpellEffects);
         Card zeroCostFace = modalDoubleFacedCastFace(card, effectiveXValue);
         boolean includeBaseManaReduction = usingAlternateCost
                 || castFaceXValue(gameData, zeroCostFace, zeroCostFace != card, effectiveXValue) != 0
                 || !castingCostService.hasAlternativeZeroCostFromBattlefield(
                         gameData, playerId, zeroCostFace, castSourceZone);
-        AdditionalSpellCostService.ExtractedCosts additionalCosts =
-                additionalSpellCostService.extractAndRemove(gameData, playerId, card, preliminarySpellEffects,
-                        includeBaseManaReduction);
+        AdditionalCosts additionalCosts = announcedAdditionalCosts(ctx, card, new ArrayList<>(filteredSpellEffects),
+                includeBaseManaReduction);
+        RepeatableAdditionalManaCost repeatableCost = additionalCosts.repeatable();
         List<Integer> grantedCasualtyValues = castingCostService.spellCastingAbilityGrantValues(
                 gameData, playerId, card, Keyword.CASUALTY, castSourceZone);
         List<Integer> casualtyValues = new ArrayList<>();
@@ -3141,10 +2950,11 @@ public class SpellCastingService {
             casualtyValues.add(grantedCasualtyValues.get(casualty.key().part()));
             casualtyCreatureIds.add(casualty.permanentId());
         }
-        validateCasualtyPayments(gameData, player, card, casualtyValues, casualtyCreatureIds,
-                sacrificePermanentId, convokeCreatureIds, conspireCreatureIds,
+        validateCasualtyPayments(gameData, player, card, casualtyValues, casualtyCreatureIds, convokeCreatureIds,
+                conspireCreatureIds,
                 alternateCostSacrificePermanentIds, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds);
+                CastCosts.objectsWhere(ctx.additionalParts(), castRequest.costPayments(),
+                        part -> part.action() != CostAction.BEHOLD).permanents());
         List<SpliceEffect> pendingSpliceCosts = resolveAndAppendSpliceEffects(
                 gameData, playerId, gameData.playerHands.get(playerId), card, handCostIndex, spliceHandCardIndices, filteredSpellEffects);
         List<ChosenCost> spliceCosts = CastCosts.chosenCosts(
@@ -3153,26 +2963,25 @@ public class SpellCastingService {
                 gameData.playerHands.getOrDefault(playerId, List.of()),
                 gameData.playerGraveyards.getOrDefault(playerId, List.of()));
         if (card.getAdditionalCostPerExtraTarget() > 0
-                && additionalCosts.repeatableManaCost() != null
-                && additionalCosts.repeatableManaCost().multikicker()
+                && repeatableCost != null && repeatableCost.multikicker()
                 && !repeatedAdditionalCosts.isEmpty()) {
             additionalSpellCostService.repeatedAdditionalCostSuffix(
-                    card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts);
+                    card, repeatableCost, repeatedAdditionalCosts);
             if (repeatedAdditionalCosts.size() != extraTargetCount) {
                 throw new IllegalStateException("Each multikicker payment requires one additional target");
             }
             repeatedAdditionalCosts = List.of();
         }
-        int escalateModeCount = additionalCosts.hasEscalate()
+        int escalateModeCount = additionalCosts.find(EscalateCost.class).isPresent()
                 ? additionalSpellCostService.countChosenModes(card, effectiveXValue) : 0;
         String tieredManaSuffix = additionalSpellCostService.tieredManaSuffix(
-                additionalCosts.tieredManaCost(), effectiveXValue);
+                additionalCosts.find(TieredManaCost.class).orElse(null), effectiveXValue);
         String escalateManaSuffix = tieredManaSuffix
                 + additionalSpellCostService.escalateManaSuffix(
-                card, additionalCosts.escalateCost(), escalateModeCount)
+                card, additionalCosts.find(EscalateCost.class).orElse(null), escalateModeCount)
                 + additionalSpellCostService.repeatedAdditionalCostSuffix(
-                        card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts)
-                + spreeManaSuffix(additionalCosts.spreeAdditionalManaCost(),
+                        card, repeatableCost, repeatedAdditionalCosts)
+                + spreeManaSuffix(additionalCosts.find(SpreeAdditionalManaCost.class).orElse(null),
                         filteredSpellEffects, effectiveXValue);
         // "Destroy target artifact. For each additional payment, destroy another target artifact":
         // the announced X is the number of targets the payments buy, so it must match the payments
@@ -3180,32 +2989,21 @@ public class SpellCastingService {
         // exactly X is bound to the payments; an X that merely caps the targets (Strength of the
         // Tajuru) or sets an amount, and spells whose repeatable cost buys no targets (Taste of
         // Paradise), leave the announced X unconstrained.
-        if (additionalCosts.repeatableManaCost() != null
+        if (repeatableCost != null
                 && card.getTargetGroups().stream().anyMatch(spellTarget -> spellTarget.isXScaled()
                 && spellTarget.getMinTargets() == spellTarget.getMaxTargets())
                 && effectiveXValue != 1 + repeatedAdditionalCosts.size()) {
             throw new IllegalStateException("X must be " + (1 + repeatedAdditionalCosts.size())
                     + " for the additional costs paid");
         }
-        AdditionalSpellCostService.CostSelection costSelection = new AdditionalSpellCostService.CostSelection(
-                sacrificePermanentId,
-                exileGraveyardCardIndices,
-                discardHandCardIndex, discardHandCardIndices, escalateModeCount, handCostIndex,
-                additionalCostSacrificePermanentIds, beholdPermanentId, beholdHandCardIndex,
-                beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype,
-                chosenAdditionalCostObjectId, additionalCostSides);
-        boolean collectEvidenceCostPaid = isCollectEvidenceCostPaid(additionalCosts, costSelection);
-        boolean teamworkCostPaid = isTeamworkCostPaid(additionalCosts, costSelection);
-        if (usingCollectEvidenceAlternativeCost) {
-            additionalSpellCostService.validateCollectEvidenceCost(gameData, player, card,
-                    collectEvidenceAlternativeCost, alternativeObjects.graveyardExiles());
+        boolean collectEvidenceCostPaid = additionalCosts.paidWithObjects(CollectEvidenceCost.class);
+        boolean teamworkCostPaid = additionalCosts.paidWithObjects(TeamworkCost.class);
+        BeholdCost behold = additionalCosts.find(BeholdCost.class).orElse(null);
+        CostObjects beheld = additionalCosts.objectsOf(BeholdCost.class);
+        if (behold != null && behold.alternativeManaCost() != null && beheld.isEmpty()) {
+            escalateManaSuffix += behold.alternativeManaCost();
         }
-        if (additionalCosts.beholdSelectionCost() != null
-                && additionalCosts.beholdSelectionCost().alternativeManaCost() != null
-                && !isBeholdCostPaid(additionalCosts, costSelection)) {
-            escalateManaSuffix += additionalCosts.beholdSelectionCost().alternativeManaCost();
-        }
-        BeholdPowerSnapshot beholdPowerSnapshot = snapshotBeholdPower(gameData, player, additionalCosts, costSelection);
+        BeholdPowerSnapshot beholdPowerSnapshot = snapshotBeholdPower(gameData, beheld);
 
         // Read before the modes are unwrapped, while the card still has them.
         boolean modesChooseCharacteristics = CastAnnouncer.modesChooseCharacteristics(card);
@@ -3240,12 +3038,12 @@ public class SpellCastingService {
                         && modal.options().get(modal.decodeModeIndices(modeEncoding).getFirst()).spellType() == null
                         && splitHalf(card, modal.decodeModeIndices(modeEncoding).getFirst(),
                         modal.options().get(modal.decodeModeIndices(modeEncoding).getFirst())) == null);
-        AdditionalSpellCostService.ExtractedCosts modalSelectionCosts = additionalCosts;
+        AdditionalCosts modalSelectionCosts = additionalCosts;
         filteredSpellEffects.stream()
                 .filter(ChooseOneEffect::isCastersModal)
                 .map(ChooseOneEffect.class::cast)
                 .forEach(modal -> validateOptionalCostModalSelection(
-                        modal, modalSelectionCosts, costSelection, modeEncoding));
+                        modal, modalSelectionCosts, modeEncoding));
         effectiveXValue = unwrapChooseOneEffect(gameData, playerId, card, filteredSpellEffects, effectiveXValue,
                 kicked, collectEvidenceCostPaid, teamworkCostPaid);
         if (physicalSourceCard.getName().contains(" // ")
@@ -3257,8 +3055,7 @@ public class SpellCastingService {
                 && !timingAllows(gameData, playerId, card, effectiveXValue)) {
             throw new IllegalStateException("Card is not playable");
         }
-        additionalCosts = additionalSpellCostService.withChosenAlternative(additionalSpellCostService.extractAndRemove(
-                gameData, playerId, card, filteredSpellEffects, includeBaseManaReduction), costSelection, card);
+        additionalCosts = announcedAdditionalCosts(ctx, card, filteredSpellEffects, includeBaseManaReduction);
         // Alternate-cost text changes are fixed as the spell is cast. Resolve those branches before
         // announcing targets so specialized selectors (e.g. graveyard card choices) use the chosen
         // mode's actual filter.
@@ -3308,8 +3105,7 @@ public class SpellCastingService {
                 effectiveXValue = modalXValue;
             }
         }
-        effectiveXValue = additionalSpellCostService.resolveXValue(
-                additionalCosts, costSelection, effectiveXValue);
+        effectiveXValue = additionalCosts.xValue(effectiveXValue);
         // A prohibition is judged by a face-down spell's face-down characteristics (CR 708.4), and by a double-faced
         // card's face that is cast alone (CR 712.8c). A land is played and never a spell (CR 305.1).
         Card restrictedCard = castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : castFace;
@@ -3324,10 +3120,28 @@ public class SpellCastingService {
         }
         return new SpellChoices(extraTargetCount, perTargetCost, hasXCost, perTargetManaCost, filteredSpellEffects,
                 hasCreatureSpellAdditionalCountersCost, additionalCosts, casualtyValues, casualtyCreatureIds,
-                pendingSpliceCosts, spliceCosts, repeatedAdditionalCosts, escalateManaSuffix, costSelection,
+                pendingSpliceCosts, spliceCosts, repeatedAdditionalCosts, escalateModeCount, escalateManaSuffix,
                 collectEvidenceCostPaid, teamworkCostPaid, beholdPowerSnapshot, wasModal, modeEncoding, modalModeCount,
                 preservePrintedModeManaCost, targetIds, dividedDamageTargetGroupSizes, castModalBackFace, castFace,
                 effectiveXValue);
+    }
+
+    /**
+     * The additional costs of {@code card} the cast {@code ctx} pays, as its request announces them (CR 601.2b), taken
+     * out of {@code effects}: its own, those of the modes among them once those are unwrapped, and the ones granted to
+     * it. Read while the spell is still where it is cast from, as the request counts the cards of its caster's hand.
+     */
+    private AdditionalCosts announcedAdditionalCosts(CastContext ctx, Card card, List<CardEffect> effects,
+                                                     boolean includeBaseManaReduction) {
+        GameData gameData = ctx.gameData();
+        UUID playerId = ctx.player().getId();
+        long own = effects.stream().filter(CostEffect.class::isInstance).count();
+        List<CostEffect> costs = additionalSpellCostService.takeCosts(gameData, playerId, card, effects,
+                includeBaseManaReduction);
+        return CastCosts.announcedCosts(card, costs, costs.size() - (int) own, ctx.request(),
+                additionalSpellCostService.chosenObjects(gameData, ctx.chosenAdditionalCostObjectId()),
+                gameData.playerHands.getOrDefault(playerId, List.of()),
+                gameData.playerGraveyards.getOrDefault(playerId, List.of()));
     }
 
     /**
@@ -3554,8 +3368,7 @@ public class SpellCastingService {
         boolean castingFaceDown = face.castingFaceDown();
         final Card card = prepared.card();
         List<CardEffect> filteredSpellEffects = choices.filteredSpellEffects();
-        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
-        AdditionalSpellCostService.CostSelection costSelection = choices.costSelection();
+        AdditionalCosts additionalCosts = choices.additionalCosts();
         boolean wasModal = choices.wasModal();
         Card castFace = choices.castFace();
         List<String> repeatedAdditionalCosts = choices.repeatedAdditionalCosts();
@@ -3863,7 +3676,7 @@ public class SpellCastingService {
             modalTargetGroupSizes = List.copyOf(sizes);
         }
         validateBeholdConditionalTargetGroups(card, targetId, targetIds,
-                isBeholdCostPaid(additionalCosts, costSelection));
+                additionalCosts.paidWithObjects(BeholdCost.class));
         if (!variableMixedTargetGroups && kicked && targetId != null && card.getTargetGroups().size() > 1
                 && !multipleSpellTargets) {
             GameActionException.throwIfPresent(targetLegalityService.checkSpellTargetGroupsAfterPrimary(
@@ -4008,9 +3821,8 @@ public class SpellCastingService {
         int perTargetCost = choices.perTargetCost();
         boolean hasXCost = choices.hasXCost();
         String perTargetManaCost = choices.perTargetManaCost();
-        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
+        AdditionalCosts additionalCosts = choices.additionalCosts();
         String escalateManaSuffix = choices.escalateManaSuffix();
-        AdditionalSpellCostService.CostSelection costSelection = choices.costSelection();
         boolean collectEvidenceCostPaid = choices.collectEvidenceCostPaid();
         boolean castModalBackFace = choices.castModalBackFace();
         Card castFace = choices.castFace();
@@ -4028,8 +3840,8 @@ public class SpellCastingService {
                 GameActionException.throwIfPresent(optionCosts.check(
                         CostContext.spellCast(gameData, player, castFace), alternativeObjects.costs(), 0));
             } else if (usingCollectEvidenceAlternativeCost) {
-                additionalSpellCostService.validateCollectEvidenceCost(gameData, player, card,
-                        collectEvidenceAlternativeCost, alternativeObjects.graveyardExiles());
+                GameActionException.throwIfPresent(optionCosts.check(
+                        CostContext.spellCast(gameData, player, card), alternativeObjects.costs(), 0));
             } else {
             AlternateHandCast altCast = Optional.ofNullable(alternateHandCast)
                     .orElseThrow(() -> new IllegalStateException("Card does not have an alternate casting cost"));
@@ -4072,20 +3884,16 @@ public class SpellCastingService {
         if (targetingLifeTax > 0 && targetingLifeTax > gameData.getLife(playerId)) {
             throw new IllegalStateException("Not enough life to pay the targeting life cost");
         }
-        int exileFromHandCostReduction = additionalCosts.exileAnyNumberOfCardsFromHandCost() == null
-                ? 0
-                : costSelection.discardHandCardIndices().size()
-                * additionalCosts.exileAnyNumberOfCardsFromHandCost().genericReductionPerCard();
-        int exileFromGraveyardCostReduction = additionalCosts.exileAnyNumberOfCardsFromGraveyardCost() == null
-                ? 0
-                : (costSelection.exileGraveyardCardIndices() == null
-                        ? 0 : costSelection.exileGraveyardCardIndices().size())
-                * additionalCosts.exileAnyNumberOfCardsFromGraveyardCost().genericReductionPerCard();
+        int exileFromHandCostReduction = additionalCosts.objectsOf(ExileCardFromHandCost.class).handCards().size()
+                * additionalCosts.find(ExileCardFromHandCost.class)
+                .map(ExileCardFromHandCost::genericReductionPerCard).orElse(0);
+        int exileFromGraveyardCostReduction = additionalCosts.parts().stream()
+                .filter(part -> part.cost() instanceof ExileCardsFromGraveyardCost)
+                .mapToInt(part -> part.objects().graveyardCards().size()
+                        * ((ExileCardsFromGraveyardCost) part.cost()).genericReductionPerCard()).sum();
         // A creature tapped for harmonize reduces the total cost by its power as a tapped creature for a spell's own
         // "tap creatures" cost does (CR 702.180a).
-        int tapCreaturesCostReduction = (additionalCosts.tapCreaturesForManaCost() == null
-                ? 0
-                : costSelection.sacrificePermanentIds().size())
+        int tapCreaturesCostReduction = additionalCosts.objectsOf(TapCreaturesForManaCost.class).permanentIds().size()
                 + castSources.rulesOf(gameData.castSourceOf(playerId)).costReduction(gameData, sourceUse);
 
         // The face being cast is the one whose cost is checked (CR 712.8c).
@@ -4142,11 +3950,9 @@ public class SpellCastingService {
      * the one total cost whichever cost the spell is cast for (CR 601.2f, 118.9d).
      */
     private String additionalCostsMana(CastContext ctx, Card card, SpellChoices choices, KickerEffect kicker) {
-        AdditionalSpellCostService.ExtractedCosts costs = choices.additionalCosts();
         BuybackEffect buyback = ctx.buyback() ? CastCosts.buybackOf(card) : null;
         return choices.perTargetManaCost()
-                + (costs.additionalManaCost() == null ? "" : costs.additionalManaCost().manaCost())
-                + (costs.lifeOrManaCost() == null ? "" : costs.lifeOrManaCost().manaOwed(choices.costSelection()))
+                + choices.additionalCosts().mana()
                 + (kicker != null && kicker.hasManaCost() ? kicker.cost() : "")
                 + (buyback != null && buyback.hasManaCost() ? castingCostService.buybackManaCost(
                         ctx.gameData(), ctx.player().getId(), card, buyback) : "")
@@ -4164,10 +3970,10 @@ public class SpellCastingService {
         GameData gameData = ctx.gameData();
         UUID playerId = ctx.player().getId();
         Card castFace = choices.castFace();
-        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
+        AdditionalCosts additionalCosts = choices.additionalCosts();
         KickerEffect kicker = ctx.kicked() ? kickerPaidByCaster(ctx, prepared.card()) : null;
-        int waterbend = isWaterbendCostPaid(additionalCosts, ctx.waterbendPaid())
-                ? additionalCosts.waterbendCost().effectiveAmount(choices.effectiveXValue()) : 0;
+        int waterbend = paidWaterbendCost(additionalCosts, ctx.waterbendPaid())
+                .map(cost -> cost.effectiveAmount(choices.effectiveXValue())).orElse(0);
         int targetReduction = castingCostService.computeTargetBasedCostReduction(gameData, playerId, castFace,
                 !targets.targetingCostTargetIds.isEmpty() ? targets.targetingCostTargetIds
                         : targets.targetId != null ? List.of(targets.targetId) : List.of());
@@ -4338,8 +4144,7 @@ public class SpellCastingService {
         boolean castingFaceDown = face.castingFaceDown();
         List<Card> hand = prepared.hand();
         final Card card = prepared.card();
-        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
-        AdditionalSpellCostService.CostSelection costSelection = choices.costSelection();
+        AdditionalCosts additionalCosts = choices.additionalCosts();
         List<String> repeatedAdditionalCosts = choices.repeatedAdditionalCosts();
         Card castFace = choices.castFace();
         if (card.hasType(CardType.LAND) && !castingFaceDown) {
@@ -4362,14 +4167,10 @@ public class SpellCastingService {
             gameData.pendingCommandCasts.put(card.getId(), command.cardId());
         }
         int stackBeforeCastingCosts = gameData.stack.size();
-        AdditionalSpellCostService.CostSelection paymentCostSelection = usingGrantedDiscardAlternativeCost
-                ? adjustCostSelectionAfterAlternativeCostDiscard(costSelection, alternativeCostDiscardHandCardIndex)
-                : costSelection;
         // The spell is the physical card with the face being cast up (CR 712.8c): what the payment records and what the
         // stack holds keep the card's identity.
         Card castCharacteristics = castFace;
-        return new Prepayment(optionalCosts, stackBeforeCastingCosts, paymentCostSelection,
-                castCharacteristics);
+        return new Prepayment(optionalCosts, stackBeforeCastingCosts, castCharacteristics);
     }
 
     /**
@@ -4394,8 +4195,6 @@ public class SpellCastingService {
         Player player = ctx.player();
         UUID playerId = ctx.player().getId();
         boolean kicked = ctx.kicked();
-        List<Integer> discardHandCardIndices = ctx.additional().handCards() == null ? List.of()
-                : ctx.additional().handCards();
         List<UUID> imposedSacrificePermanentIds = ctx.imposedSacrificePermanentIds() == null ? List.of()
                 : ctx.imposedSacrificePermanentIds();
         boolean buyback = ctx.buyback();
@@ -4420,19 +4219,17 @@ public class SpellCastingService {
         final String printedManaCost = prepared.printedManaCost();
         AlternateHandCast alternateHandCast = prepared.alternateHandCast();
         int effectiveXValue = choices.effectiveXValue();
-        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
+        AdditionalCosts additionalCosts = choices.additionalCosts();
         List<Integer> casualtyValues = choices.casualtyValues();
         List<UUID> casualtyCreatureIds = choices.casualtyCreatureIds();
         List<SpliceEffect> pendingSpliceCosts = choices.pendingSpliceCosts();
         List<ChosenCost> spliceCosts = choices.spliceCosts();
         List<String> repeatedAdditionalCosts = choices.repeatedAdditionalCosts();
-        AdditionalSpellCostService.CostSelection costSelection = choices.costSelection();
         UUID targetId = targets.targetId;
         List<UUID> targetIds = targets.targetIds;
         int targetingLifeTax = totalCost.targetingLifeTax();
         CastCosts.OptionalCosts optionalCosts = prepayment.optionalCosts();
         int stackBeforeCastingCosts = prepayment.stackBeforeCastingCosts();
-        AdditionalSpellCostService.CostSelection paymentCostSelection = prepayment.paymentCostSelection();
         int resolvedXValue = effectiveXValue;
         List<UUID> costReductionTargetIds = !targetIds.isEmpty() ? targetIds
                 : (targetId != null ? List.of(targetId) : List.of());
@@ -4446,30 +4243,30 @@ public class SpellCastingService {
         // later in the pay chain would keep the mana (and costs) already paid.
         KickerEffect kickerEffect = kickerPaidByCaster(ctx, card);
         int collectEvidenceMinimumManaValue = additionalSpellCostService
-                .resolveCollectEvidenceMinimumManaValue(
-                        gameData, additionalCosts.collectEvidenceCost(), targetId, targetIds);
-        validateCardFlashAdditionalCost(gameData, player, card, additionalCosts, costSelection);
-        boolean waterbendCostPaid = isWaterbendCostPaid(additionalCosts, waterbendPaid);
-        additionalSpellCostService.validateAll(gameData, player, card, additionalCosts, costSelection,
-                additionalCosts.tieredManaCost() != null ? choices.modeEncoding() : effectiveXValue,
-                waterbendCostPaid, collectEvidenceMinimumManaValue);
+                .resolveCollectEvidenceMinimumManaValue(gameData,
+                        additionalCosts.find(CollectEvidenceCost.class).orElse(null), targetId, targetIds);
+        requireFlashAdditionalCost(gameData, player, card, additionalCosts);
+        CostContext context = CostContext.spellCast(gameData, player, card);
+        List<AdditionalCosts.Owed> owedCosts = additionalSpellCostService.owedCosts(gameData, card, additionalCosts,
+                effectiveXValue, choices.escalateModeCount(), collectEvidenceMinimumManaValue);
+        additionalSpellCostService.validateAll(gameData, player, card, additionalCosts, owedCosts,
+                additionalCosts.find(TieredManaCost.class).isPresent() ? choices.modeEncoding() : effectiveXValue,
+                choices.escalateModeCount(), ctx.beholdChosenSubtype());
+        GameActionException.throwIfPresent(optionCosts.checkEachPaysOnce(context,
+                AdditionalCosts.Owed.chosen(owedCosts)));
         AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject =
-                additionalCosts.chosenCreatureOrWarpedCardCost() == null ? null
-                        : additionalSpellCostService.chosenCreatureOrWarpedCard(gameData, costSelection);
+                additionalCosts.find(ChooseCreatureOrWarpedCardCost.class).isEmpty() ? null
+                        : additionalSpellCostService.chosenCreatureOrWarpedCard(gameData,
+                        additionalCosts.objectsOf(ChooseCreatureOrWarpedCardCost.class));
         // CR 708.4: a cost counted from the spell's mana symbols sees only the face-down spell, which has none.
         Card imposedTaxCard = castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card;
         Optional<SacrificePermanentCost> imposedSacrifice =
                 castingCostService.imposedSacrificeForSpell(gameData, imposedTaxCard);
         CostObjects imposedSacrifices = CostObjects.permanents(
                 imposedSacrificePermanentIds != null ? imposedSacrificePermanentIds : List.of());
-        CostContext context = CostContext.spellCast(gameData, player, card);
         imposedSacrifice.ifPresent(imposed -> checkCost(context, imposed, 0, imposedSacrifices));
         GameActionException.throwIfPresent(optionCosts.check(context, spliceCosts, 0));
         GameActionException.throwIfPresent(optionCosts.check(context, optionalCosts.all(), 0));
-        if (additionalCosts.discardXCardsCost() != null) {
-            additionalSpellCostService.validateDiscardXCardsCost(gameData, player, card,
-                    additionalCosts.discardXCardsCost(), resolvedXValue, discardHandCardIndices, handCostIndex);
-        }
         AlternateHandCast alternateCostPaid = usingAlternateCost && !usingBestowCost
                 && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost ? alternateHandCast : null;
         // The costs of its kicker, buyback and repeated payments, of the cards spliced onto it, and of the way the spell
@@ -4481,16 +4278,14 @@ public class SpellCastingService {
         }
         castWayCosts.addAll(sourceUse.costs());
         // Every life payment but those of the mana cost, which the mana payment settles with the life they leave.
-        List<Integer> lifePayments = castLifePayments(gameData, player, card, additionalCosts, paymentCostSelection,
-                resolvedXValue, castWayCosts, perTargetLifeCost, targetingLifeTax);
+        List<Integer> lifePayments = castLifePayments(gameData, player, card, owedCosts, resolvedXValue, castWayCosts,
+                perTargetLifeCost, targetingLifeTax);
         SpellManaCharge manaCharge = assistance.manaCharge().withOtherLifeOwed(
                 requireLifeForPayments(gameData, playerId, card, lifePayments,
                         origin.commandCast() ? commanderTaxLife(gameData, playerId, card) : 0));
-        askCostCounterOrderFirst(gameData, player, card, castStart, ctx.request(), additionalCosts, paymentCostSelection,
-                resolvedXValue);
+        askCostCounterOrderFirst(gameData, player, card, castStart, ctx.request(), owedCosts);
 
-        askCastCostSacrificesFirst(gameData, player, castStart, castCostSacrificeIds(
-                gameData, player, card, additionalCosts, paymentCostSelection,
+        askCastCostSacrificesFirst(gameData, player, castStart, castCostSacrificeIds(context, owedCosts,
                 hasSacrificeForCostReduction ? costReductionSacrificeIds : List.of(),
                 castWayCosts, casualtyCreatureIds,
                 imposedSacrifice.isPresent() ? imposedSacrifices.permanentIds() : List.of()),
@@ -4498,12 +4293,10 @@ public class SpellCastingService {
         // The waterbend taps, the sacrifices and the counter removals that reduce the cost are checked and priced now
         // but paid only once the mana is: a cast its mana can't pay is reversed with none of them paid (CR 601.2h,
         // 734.1), and its total cost is locked in before any of them changes the game (CR 601.2f).
-        CostObjects waterbendTaps = CostObjects.NONE;
-        if (waterbendCostPaid) {
-            waterbendTaps = CostObjects.permanents(costSelection.sacrificePermanentIds());
-            checkCost(CostContext.spellCast(gameData, player, card), additionalCosts.waterbendCost(), resolvedXValue,
-                    waterbendTaps);
-        }
+        Optional<WaterbendCost> waterbendCost = paidWaterbendCost(additionalCosts, waterbendPaid);
+        CostObjects waterbendTaps = waterbendCost.isPresent() ? additionalCosts.objectsOf(WaterbendCost.class)
+                : CostObjects.NONE;
+        waterbendCost.ifPresent(cost -> checkCost(context, cost, effectiveXValue, waterbendTaps));
         List<ManaColor> convokeContributions = appendManaContributions(manaCharge.convokeContributions(),
                 java.util.Collections.nCopies(waterbendTaps.permanentIds().size(), null));
         manaCharge = manaCharge.withConvoke(convokeContributions);
@@ -4522,10 +4315,10 @@ public class SpellCastingService {
                     gameData, player, card, counterCostReductionEffect, costReductionSacrificeIds);
         }
         manaCharge = manaCharge.reducedBy(sacrificeCostReduction + counterCostReduction);
-        if (additionalCosts.delveCost() != null) {
+        if (additionalCosts.find(DelveCost.class).isPresent()) {
             // Checked against the total cost as every reduction leaves it, which delve pays a part of (CR 702.66b).
             TotalManaCost totalMana = totalManaCost(gameData, playerId, manaCharge);
-            manaCharge = manaCharge.withDelvedMana(checkDelve(gameData, player, card, additionalCosts, costSelection,
+            manaCharge = manaCharge.withDelvedMana(checkDelve(additionalCosts.objectsOf(DelveCost.class),
                     castingCostService.maximumDelveReduction(
                             gameData, playerId, card, totalMana.cost(), totalMana.additionalGeneric())));
         }
@@ -4549,11 +4342,10 @@ public class SpellCastingService {
             phyrexianManaPaidWithLife = paySpellManaCost(gameData, playerId, manaCharge);
         } catch (NotEnoughManaException e) {
             // The mana side of an "[A] or [B]" cost is what the caster could have paid otherwise.
-            throw additionalCosts.additionalManaCost() == null || additionalCosts.chosenFrom() == null ? e
-                    : new NotEnoughManaException(
-                            AdditionalSpellCostService.mustPayMessage(additionalCosts.chosenFrom(), card), e.manaDue());
+            throw additionalCosts.unpaidSideMessage(card)
+                    .map(message -> new NotEnoughManaException(message, e.manaDue())).orElse(e);
         }
-        logAdditionalCostMana(gameData, player, card, additionalCosts, paymentCostSelection);
+        logAdditionalCostMana(gameData, player, card, additionalCosts);
         if (usingAlternateCost) {
             payAlternativeCost(ctx, origin, alternative, face, prepared, choices, resolvedXValue);
         }
@@ -4570,10 +4362,7 @@ public class SpellCastingService {
         // The convoke, improvise, conspire and waterbend taps and the cost reductions' sacrifices and counter removals
         // are paid once the mana is: a cast its mana can't pay is reversed with none of them paid (CR 734.1).
         assistanceTaps.complete(gameData);
-        if (waterbendCostPaid) {
-            payCost(CostContext.spellCast(gameData, player, card), additionalCosts.waterbendCost(), resolvedXValue,
-                    waterbendTaps);
-        }
+        waterbendCost.ifPresent(cost -> payCost(context, cost, effectiveXValue, waterbendTaps));
         if (hasSacrificeForCostReduction) {
             sacrificeForSpellCost(gameData, player, card, costReductionSacrifices);
         }
@@ -4584,26 +4373,21 @@ public class SpellCastingService {
         if (origin.commandCast()) {
             payCommanderTaxWithLife(gameData, playerId, card);
         }
-        AdditionalCostPayment additionalCostPayment = payAdditionalCosts(
-                gameData, player, card, additionalCosts, paymentCostSelection,
-                resolvedXValue, collectEvidenceMinimumManaValue);
+        AdditionalCostPayment additionalCostPayment = payAdditionalCosts(context, owedCosts, resolvedXValue);
         // An additional cost may set X (a sacrificed permanent's mana value, the number of cards exiled).
-        resolvedXValue = additionalCostPayment.resolvedXValue();
+        resolvedXValue = additionalCostPayment.resolvedXValue;
         int casualtyCopies = payCasualty(gameData, player, card, casualtyValues, casualtyCreatureIds, castSourceZone);
         optionCosts.pay(context, optionalCosts.repeated(), 0);
-        BeheldCardPayment beholdPayment = payBeholdCost(
-                gameData, player, card, additionalCosts.beholdCost(), costSelection);
         payPerTargetLifeCost(gameData, player, card, perTargetLifeCost);
         imposedSacrifice.ifPresent(imposed -> payCost(context, imposed, 0, imposedSacrifices));
         payTargetingLifeCost(gameData, player, card, targetingLifeTax);
         paySourcePermissionCosts(gameData, player, card, sourceUse, resolvedXValue);
-        payRandomCosts(gameData, player, card, additionalCosts, paymentCostSelection, resolvedXValue,
-                optionalCosts.buyback());
+        payRandomCosts(context, owedCosts, optionalCosts.buyback());
         resolvedXValue = recordManaSpent(gameData, playerId, card, convergeSnapshot, colorsSpentSnapshot,
                 resolvedXValue);
         deferSpellCastCostTriggers(gameData, stackBeforeCastingCosts);
         if (choices.preservePrintedModeManaCost()) card.setManaCost(printedManaCost);
-        return new CastPayment(additionalCostPayment, kickerEffect, waterbendCostPaid, chosenObject, beholdPayment,
+        return new CastPayment(additionalCostPayment, kickerEffect, waterbendCost.isPresent(), chosenObject,
                 phyrexianManaPaidWithLife, alternateCostSacrificedToughness, webSlingingReturnedCreatureManaValue,
                 resolvedXValue, casualtyCopies);
     }
@@ -4946,12 +4730,13 @@ public class SpellCastingService {
      * sacrifice that sets X names.
      */
     private int xOnceCostsArePaid(GameData gameData, SpellChoices choices) {
-        SacrificePermanentCost sacrifice = choices.additionalCosts().sacrificePermanentCost();
-        UUID sacrificeId = choices.costSelection().sacrificePermanentId();
-        Permanent sacrificed = sacrifice == null || !sacrifice.trackSacrificedManaValue() || sacrificeId == null ? null
-                : gameQueryService.findPermanentById(gameData, sacrificeId);
-        return sacrificed == null ? choices.effectiveXValue()
-                : gameQueryService.getPermanentManaValue(gameData, sacrificed);
+        return choices.additionalCosts().parts().stream()
+                .filter(part -> part.cost() instanceof SacrificePermanentCost sacrifice
+                        && sacrifice.trackSacrificedManaValue())
+                .flatMap(part -> part.objects().permanentIds().stream())
+                .map(id -> gameQueryService.findPermanentById(gameData, id)).filter(Objects::nonNull)
+                .map(sacrificed -> gameQueryService.getPermanentManaValue(gameData, sacrificed))
+                .findFirst().orElse(choices.effectiveXValue());
     }
 
     /**
@@ -4976,7 +4761,7 @@ public class SpellCastingService {
         Card card = prepared.card();
         int effectiveXValue = choices.effectiveXValue();
         List<CardEffect> filteredSpellEffects = choices.filteredSpellEffects();
-        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
+        AdditionalCosts additionalCosts = choices.additionalCosts();
         List<String> repeatedAdditionalCosts = choices.repeatedAdditionalCosts();
         UUID targetId = targets.targetId;
         List<UUID> targetIds = targets.targetIds;
@@ -5108,7 +4893,7 @@ public class SpellCastingService {
                     filteredSpellEffects, resolvedXValue, targetId,
                     null, Map.of(), Zone.GRAVEYARD, graveyardTargetIds, targetIds
             );
-        } else if (targetId != null && !targetIds.isEmpty() && additionalCosts.sacrificeAllCost() == null) {
+        } else if (targetId != null && !targetIds.isEmpty() && !additionalCosts.sacrificesAll()) {
             // Preserve a separately transported target alongside modal target groups (e.g.
             // Grab the Reins entwined: targetIds contains group 0's control target, while
             // targetId contains group 1's damage target).
@@ -5123,7 +4908,7 @@ public class SpellCastingService {
             return entry;
         } else if (!targetIds.isEmpty()
                 && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting || hasBoundGraveyardTargetGroup)
-                && additionalCosts.sacrificeAllCost() == null) {
+                && !additionalCosts.sacrificesAll()) {
             List<UUID> graveyardTargetIds = graveyardTargetIds(gameData, null, targetIds);
             // A spell's lone target, a graveyard card, is its target as a single-target spell's is, so a copy of it
             // may choose a new one (CR 707.10c).
@@ -5139,7 +4924,7 @@ public class SpellCastingService {
                 graveyardEntry.setTargetGroupSizes(modalTargetGroupSizes);
             }
             return graveyardEntry;
-        } else if (!targetIds.isEmpty() && additionalCosts.sacrificeAllCost() == null) {
+        } else if (!targetIds.isEmpty() && !additionalCosts.sacrificesAll()) {
             // Multi-target spell (e.g. "one or two target creatures each get +2/+1")
             StackEntry multiTargetEntry = new StackEntry(
                     entryType, card, playerId, card.getName(),
@@ -5196,8 +4981,7 @@ public class SpellCastingService {
             return;
         }
         if (alternative.usingCollectEvidenceAlternativeCost()) {
-            payCollectEvidenceCost(gameData, player, card, alternative.collectEvidenceAlternativeCost(),
-                    alternativeObjects.graveyardExiles());
+            optionCosts.pay(CostContext.spellCast(gameData, player, card), alternativeObjects.costs(), 0);
             return;
         }
         CastingOption paid = alternative.usingBestowCost()
@@ -5242,20 +5026,13 @@ public class SpellCastingService {
     }
 
     /**
-     * Checks the delve cost's chosen graveyard cards against {@code maximumDelveReduction}, the most generic mana delve
-     * may pay (CR 702.66a), and returns the generic mana they pay.
+     * Checks the number of cards {@code delved} exiles against {@code maximumDelveReduction}, the most generic mana
+     * delve may pay (CR 702.66a), and returns the generic mana they pay.
      */
-    private int checkDelve(GameData gameData, Player player, Card card,
-                           AdditionalSpellCostService.ExtractedCosts additionalCosts,
-                           AdditionalSpellCostService.CostSelection costSelection, int maximumDelveReduction) {
-        int reduction = additionalSpellCostService.delveReduction(additionalCosts,
-                costSelection.exileGraveyardCardIndices());
+    private static int checkDelve(CostObjects delved, int maximumDelveReduction) {
+        int reduction = delved.graveyardCards().size();
         if (reduction > maximumDelveReduction) {
             throw new IllegalStateException("Cannot exile more cards for delve than the spell's generic cost");
-        }
-        if (additionalCosts.delveCost() != null) {
-            additionalSpellCostService.validate(gameData, player, card, additionalCosts.delveCost(), 0,
-                    additionalSpellCostService.delvedObjects(gameData, player, costSelection));
         }
         return reduction;
     }
@@ -5329,59 +5106,12 @@ public class SpellCastingService {
         return positionEffects.isEmpty() ? effects : positionEffects;
     }
 
-    // --- Additional cast-cost payment (validated up front by AdditionalSpellCostService) ---
-
     static void deferSpellCastCostTriggers(GameData gameData, int stackBeforeCastingCosts) {
         if (gameData.stack.size() <= stackBeforeCastingCosts) return;
 
         gameData.pendingSpellCastCostTriggers.addAll(
                 new ArrayList<>(gameData.stack.subList(stackBeforeCastingCosts, gameData.stack.size())));
         gameData.stack.subList(stackBeforeCastingCosts, gameData.stack.size()).clear();
-    }
-
-    private AdditionalSpellCostService.CostSelection adjustCostSelectionAfterAlternativeCostDiscard(
-            AdditionalSpellCostService.CostSelection selection, Integer alternativeCostDiscardHandCardIndex) {
-        if (alternativeCostDiscardHandCardIndex == null) {
-            return selection;
-        }
-        Integer discardHandCardIndex = adjustAfterHandRemoval(
-                selection.discardHandCardIndex(), alternativeCostDiscardHandCardIndex);
-        List<Integer> discardHandCardIndices = selection.discardHandCardIndices() == null
-                ? null
-                : selection.discardHandCardIndices().stream()
-                        .map(index -> adjustAfterHandRemoval(index, alternativeCostDiscardHandCardIndex))
-                        .toList();
-        return new AdditionalSpellCostService.CostSelection(
-                selection.sacrificePermanentId(),
-                selection.exileGraveyardCardIndices(), discardHandCardIndex, discardHandCardIndices,
-                selection.escalateModeCount(), selection.spellCardIndex(), selection.sacrificePermanentIds(),
-                selection.beholdPermanentId(), selection.beholdHandCardIndex(), selection.beholdPermanentIds(),
-                selection.beholdHandCardIndices(), selection.beholdChosenSubtype(),
-                selection.chosenObjectId(), selection.announcedSides());
-    }
-
-    private Integer adjustAfterHandRemoval(Integer handCardIndex, int removedHandCardIndex) {
-        if (handCardIndex == null) {
-            return null;
-        }
-        return handCardIndex > removedHandCardIndex ? handCardIndex - 1 : handCardIndex;
-    }
-
-    /**
-     * Pays every additional cast cost extracted from the spell, in the canonical order matching
-     * {@code AdditionalSpellCostService.validateAll}. Only called after that validation passed,
-     * so no throw in here can strand a partially paid cast.
-     */
-    private boolean isPutCounterCostPaid(AdditionalSpellCostService.ExtractedCosts costs,
-                                         AdditionalSpellCostService.CostSelection selection) {
-        return costs.putCounterCost() != null && selection.sacrificePermanentId() != null;
-    }
-
-    private boolean isCollectEvidenceCostPaid(AdditionalSpellCostService.ExtractedCosts costs,
-                                              AdditionalSpellCostService.CostSelection selection) {
-        return costs.collectEvidenceCost() != null
-                && selection.exileGraveyardCardIndices() != null
-                && !selection.exileGraveyardCardIndices().isEmpty();
     }
 
     /**
@@ -5409,44 +5139,20 @@ public class SpellCastingService {
         }
     }
 
-    private boolean isBeholdCostPaid(AdditionalSpellCostService.ExtractedCosts costs,
-                                     AdditionalSpellCostService.CostSelection selection) {
-        if (costs.beholdSelectionCost() == null) {
-            return false;
+    /** The power, as the spell is announced, of the first object {@code beheld} names; {@code null} when none is. */
+    private BeholdPowerSnapshot snapshotBeholdPower(GameData gameData, CostObjects beheld) {
+        Permanent permanent = beheld.permanentIds().isEmpty() ? null
+                : gameQueryService.findPermanentById(gameData, beheld.permanentIds().getFirst());
+        if (permanent != null) {
+            return new BeholdPowerSnapshot(permanent.getId(), null,
+                    Math.max(0, gameQueryService.getEffectivePower(gameData, permanent)));
         }
-        return (selection.beholdPermanentIds() != null && !selection.beholdPermanentIds().isEmpty())
-                || (selection.beholdHandCardIndices() != null && !selection.beholdHandCardIndices().isEmpty());
-    }
-
-    private BeholdPowerSnapshot snapshotBeholdPower(GameData gameData, Player player,
-                                                    AdditionalSpellCostService.ExtractedCosts costs,
-                                                    AdditionalSpellCostService.CostSelection selection) {
-        if (costs.beholdSelectionCost() == null || !isBeholdCostPaid(costs, selection)) {
+        if (beheld.handCards().isEmpty()) {
             return null;
         }
-        List<UUID> permanentIds = selection.beholdPermanentIds() != null
-                ? selection.beholdPermanentIds() : List.of();
-        if (!permanentIds.isEmpty()) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentIds.getFirst());
-            if (permanent != null) {
-                return new BeholdPowerSnapshot(permanent.getId(), null, Math.max(0,
-                        gameQueryService.getEffectivePower(gameData, permanent)));
-            }
-        }
-
-        List<Integer> handIndices = selection.beholdHandCardIndices() != null
-                ? selection.beholdHandCardIndices() : List.of();
-        if (!handIndices.isEmpty()) {
-            int selectedIndex = handIndices.getFirst();
-            int effectiveIndex = selectedIndex;
-            List<Card> hand = gameData.playerHands.get(player.getId());
-            if (hand != null && effectiveIndex >= 0 && effectiveIndex < hand.size()) {
-                Card beheldCard = hand.get(effectiveIndex);
-                return new BeholdPowerSnapshot(null, beheldCard.getId(),
-                        beheldCard.getPower() == null ? 0 : Math.max(0, beheldCard.getPower()));
-            }
-        }
-        return null;
+        Card card = beheld.handCards().getFirst();
+        return new BeholdPowerSnapshot(null, card.getId(),
+                card.getPower() == null ? 0 : Math.max(0, card.getPower()));
     }
 
     private void stampRevealedPowerCostCard(GameData gameData, StackEntry entry) {
@@ -5457,46 +5163,24 @@ public class SpellCastingService {
         entry.setRevealedPowerCostCardLastKnownPower(power == null ? 0 : Math.max(0, power));
     }
 
-    private boolean isRevealCardFromHandCostPaid(AdditionalSpellCostService.ExtractedCosts costs,
-                                                 AdditionalSpellCostService.CostSelection selection) {
-        return costs.revealCardCost() != null && selection.discardHandCardIndex() != null;
+    /** The waterbend cost among {@code costs} the cast pays, an optional one only when it says so. */
+    private static Optional<WaterbendCost> paidWaterbendCost(AdditionalCosts costs, boolean waterbendPaid) {
+        return costs.find(WaterbendCost.class).filter(cost -> !cost.optional() || waterbendPaid);
     }
 
-    private boolean isWaterbendCostPaid(AdditionalSpellCostService.ExtractedCosts costs,
-                                        boolean waterbendPaid) {
-        return costs.waterbendCost() != null
-                && (!costs.waterbendCost().optional() || waterbendPaid);
-    }
-
-    private boolean isTeamworkCostPaid(AdditionalSpellCostService.ExtractedCosts costs,
-                                       AdditionalSpellCostService.CostSelection selection) {
-        return costs.teamworkCost() != null
-                && selection.sacrificePermanentIds() != null
-                && !selection.sacrificePermanentIds().isEmpty();
-    }
-
-    private void validateCardFlashAdditionalCost(GameData gameData, Player player, Card card,
-                                                 AdditionalSpellCostService.ExtractedCosts costs,
-                                                 AdditionalSpellCostService.CostSelection selection) {
-        boolean usingCardFlash = castingPermissionService.isUsingCardFlashPermission(gameData, player.getId(), card);
-        if (usingCardFlash
-                && card.getFlashCastCondition() instanceof TeamworkCostPaid
-                && !isTeamworkCostPaid(costs, selection)) {
-            throw new IllegalStateException("Must pay teamwork to cast " + card.getName() + " at instant speed");
-        }
-        BeholdCost beholdCost = costs.beholdSelectionCost();
-        if (beholdCost == null
-                || !beholdCost.optional()
-                || !usingCardFlash) {
+    /** Refuses a cast the card's own flash permission allows only with an additional cost it doesn't pay. */
+    private void requireFlashAdditionalCost(GameData gameData, Player player, Card card, AdditionalCosts costs) {
+        if (!castingPermissionService.isUsingCardFlashPermission(gameData, player.getId(), card)) {
             return;
         }
-        if (!isBeholdCostPaid(costs, selection)) {
-            throw new IllegalStateException("Must behold a " + beholdCost.subtype().name().toLowerCase()
+        if (card.getFlashCastCondition() instanceof TeamworkCostPaid && !costs.paidWithObjects(TeamworkCost.class)) {
+            throw new IllegalStateException("Must pay teamwork to cast " + card.getName() + " at instant speed");
+        }
+        BeholdCost behold = costs.find(BeholdCost.class).filter(BeholdCost::optional).orElse(null);
+        if (behold != null && !costs.paidWithObjects(BeholdCost.class)) {
+            throw new IllegalStateException("Must behold a " + behold.subtype().name().toLowerCase()
                     + " to cast " + card.getName() + " at instant speed");
         }
-        additionalSpellCostService.validate(gameData, player, card,
-                AdditionalSpellCostService.ofChosenType(beholdCost, selection), 0,
-                additionalSpellCostService.beheldObjects(gameData, player, card, selection));
     }
 
     /**
@@ -5520,218 +5204,101 @@ public class SpellCastingService {
      * random for an additional cost or for one of the {@code buyback} costs the cast pays. The other costs that come
      * last, those that move cards from a library to a public zone, are costs of activated abilities alone.
      */
-    private void payRandomCosts(GameData gameData, Player player, Card card,
-                                AdditionalSpellCostService.ExtractedCosts costs,
-                                AdditionalSpellCostService.CostSelection selection, int xValue, List<ChosenCost> buyback) {
+    private void payRandomCosts(CostContext context, List<AdditionalCosts.Owed> owedCosts, List<ChosenCost> buyback) {
         for (ChosenCost chosen : buyback) {
-            if (chosen.cost() instanceof DiscardRandomCardCost random) {
-                payCost(CostContext.spellCast(gameData, player, card), random, 0, chosen.objects());
+            if (paidAtRandom(chosen.cost())) {
+                payCost(context, chosen.cost(), 0, chosen.objects());
             }
         }
-        payRandomDiscardCost(gameData, player, card, costs.discardRandomCost());
-        if (costs.discardXCardsCost() != null && costs.discardXCardsCost().randomSelection()) {
-            payDiscardXCardsCost(gameData, player, card, costs.discardXCardsCost(), xValue,
-                    selection.discardHandCardIndices(), selection.spellCardIndex());
+        for (AdditionalCosts.Owed owed : owedCosts) {
+            if (paidAtRandom(owed.chosen().cost())) {
+                payCost(context, owed.chosen().cost(), owed.xValue(), owed.chosen().objects());
+            }
         }
     }
 
-    private AdditionalCostPayment payAdditionalCosts(GameData gameData, Player player, Card card,
-                                                     AdditionalSpellCostService.ExtractedCosts extractedCosts,
-                                                     AdditionalSpellCostService.CostSelection selection,
-                                                     int announcedXValue,
-                                                     Integer collectEvidenceMinimumManaValue) {
-        AdditionalSpellCostService.ExtractedCosts costs = additionalSpellCostService.withChosenAlternative(extractedCosts, selection, card);
-        int resolvedXValue = announcedXValue;
-        if (costs.beholdSelectionCost() != null) {
-            payChosen(gameData, player, card,
-                    AdditionalSpellCostService.ofChosenType(costs.beholdSelectionCost(), selection),
-                    additionalSpellCostService.beheldObjects(gameData, player, card, selection));
-        }
-        if (costs.landDropCost()) {
-            LandDropCost landDrop = new LandDropCost();
-            CostContext context = CostContext.spellCast(gameData, player, card);
-            GameActionException.throwIfPresent(
-                    costHandlerRegistry.handlerFor(landDrop).check(context, landDrop, 0, CostObjects.NONE));
-            costHandlerRegistry.handlerFor(landDrop).pay(context, landDrop, 0, CostObjects.NONE);
-        }
-        if (costs.payLifeCost() != null) {
-            paySpellLifeCost(gameData, player, card, costs.payLifeCost(), resolvedXValue);
-        }
-        int lifeInsteadOfMana = costs.lifeOrManaCost() == null ? 0 : costs.lifeOrManaCost().lifePaid(selection);
-        if (lifeInsteadOfMana > 0) {
-            paySpellLifeCost(gameData, player, card, new PayLifeCost(lifeInsteadOfMana), 0);
-        }
-        // The spell's separate sacrifice costs are one sacrifice: the permanents leave as one event (CR 603.10a).
-        SacrificeCostPayment sacrificeCostPayment = permanentSacrificePaymentSupport.together(gameData, () -> {
-            SacrificeCostPayment single = payAllSacrificeCosts(gameData, player, card,
-                    selection.sacrificePermanentId(), costs, announcedXValue);
-            paySacrificeChosenPermanentsCost(gameData, player, card, costs.sacrificeMultiplePermanentsCost(),
-                    selection.sacrificePermanentIds());
-            paySacrificeChosenPermanentsCost(gameData, player, card, costs.sacrificeFractionRoundedUpCost(),
-                    selection.sacrificePermanentIds());
-            payEscalateSacrificeCost(gameData, player, card, costs.escalateCost(),
-                    selection.escalateModeCount(), selection.sacrificePermanentIds());
-            Integer anyNumberX = paySacrificeChosenPermanentsCost(gameData, player, card,
-                    costs.sacrificeAnyNumberCost(), selection.sacrificePermanentIds());
-            return anyNumberX == null ? single : single.withResolvedXValue(anyNumberX);
-        });
-        resolvedXValue = sacrificeCostPayment.resolvedXValue();
-        ExiledCostPayment exiledCostPayment = payExilePermanentCost(
-                gameData, player, card, costs.exilePermanentCost(), selection.sacrificePermanentId());
-        payEscalateTapCost(gameData, player, card, costs.escalateCost(),
-                selection.escalateModeCount(), selection.sacrificePermanentIds());
-        List<UUID> tappedPermanentIds = List.of();
-        if (costs.tapAnyNumberCost() != null) {
-            resolvedXValue = payTapCost(gameData, player, card, costs.tapAnyNumberCost(),
-                    selection.sacrificePermanentIds(), 0).xValue();
-        }
-        if (costs.tapCreaturesForManaCost() != null) {
-            payTapCost(gameData, player, card, costs.tapCreaturesForManaCost(), selection.sacrificePermanentIds(), 0);
-        }
-        if (costs.tapMultipleCost() != null) {
-            tappedPermanentIds = payTapCost(gameData, player, card, costs.tapMultipleCost(),
-                    selection.sacrificePermanentIds(), announcedXValue).permanentIds();
-        }
-        if (costs.teamworkCost() != null && selection.sacrificePermanentIds() != null
-                && !selection.sacrificePermanentIds().isEmpty()) {
-            payTapCost(gameData, player, card, costs.teamworkCost(), selection.sacrificePermanentIds(), 0);
-        }
-        if (costs.returnAnyNumberCost() != null) {
-            resolvedXValue = payReturnAnyNumberOfPermanentsToHandCost(gameData, player, card,
-                    costs.returnAnyNumberCost(), selection.sacrificePermanentIds());
-        }
-        if (costs.returnPermanentToHand() != null) {
-            payReturnPermanentToHandCost(gameData, player, card, costs.returnPermanentToHand(),
-                    selection.sacrificePermanentId());
-        }
-        payForageCost(gameData, player, card, costs.forageCost(), selection);
-        payPutCounterOnControlledCreatureCost(gameData, player, card, costs.putCounterCost(), selection.sacrificePermanentId(),
-                announcedXValue);
-        payPutOpponentOwnedExiledCardIntoGraveyardCost(gameData, player, card,
-                costs.putOpponentOwnedExiledCardIntoGraveyardCost(), selection.chosenObjectId());
-        resolvedXValue = payExileXCardsFromGraveyardCost(gameData, player, card, costs.exileXCardsCost(), selection.exileGraveyardCardIndices(), resolvedXValue);
-        payCollectEvidenceCost(gameData, player, card, costs.collectEvidenceCost(),
-                selection.exileGraveyardCardIndices(), collectEvidenceMinimumManaValue);
-        PaidCost exiledNCards = payExileNCardsFromGraveyardCost(gameData, player, card, costs.exileNCardsCost(),
-                selection.exileGraveyardCardIndices());
-        if (costs.exileNCardsCost() != null && exiledNCards.xValue() != null) {
-            // One card from the graveyard sets the spell's X: its power (as it last existed there) or its mana value.
-            if (costs.exileNCardsCost().trackExiledPower()) {
-                Card exiled = exiledNCards.lastCard();
-                exiledCostPayment = new ExiledCostPayment(exiled.getId(), exiled);
-            }
-            resolvedXValue = exiledNCards.xValue();
-        }
-        List<UUID> delvedCardIds = costs.delveCost() == null ? List.of()
-                : payChosen(gameData, player, card, costs.delveCost(),
-                additionalSpellCostService.delvedObjects(gameData, player, selection)).cards().stream()
-                .map(Card::getId).toList();
-        payExileAnyNumberOfCardsFromHandCost(gameData, player, card,
-                costs.exileAnyNumberOfCardsFromHandCost(), selection.discardHandCardIndices(),
-                selection.spellCardIndex());
-        payExileAnyNumberOfCardsFromGraveyardCost(gameData, player, card,
-                costs.exileAnyNumberOfCardsFromGraveyardCost(), selection.exileGraveyardCardIndices());
-        if (costs.chooseCreatureOrRevealCreatureCardCost() != null) {
-            PaidCost chosen = payChosen(gameData, player, card, costs.chooseCreatureOrRevealCreatureCardCost(),
-                    additionalSpellCostService.beheldObjects(gameData, player, card, selection));
-            if (chosen.lastCard() != null) {
-                gameData.pendingRevealedPowerCostCards.put(card.getId(), chosen.lastCard());
-            }
-            resolvedXValue = chosen.xValue();
-        }
-        resolvedXValue = payRevealCardFromHandCost(gameData, player, card, costs.revealCardCost(),
-                selection.discardHandCardIndex(), selection.spellCardIndex(), resolvedXValue);
-        if (costs.discardCost() != null && costs.discardCost().count() == 1) {
-            payDiscardCost(gameData, player, card, costs.discardCost(), selection.discardHandCardIndex(), selection.spellCardIndex());
-        } else if (costs.discardCost() != null) {
-            payDiscardCardsCost(gameData, player, card, costs.discardCost(),
-                    selection.discardHandCardIndices(), selection.spellCardIndex());
-        }
-        if (costs.discardHand()) {
-            payDiscardHandCost(gameData, player, card);
-        }
-        if (costs.discardXCardsCost() != null && !costs.discardXCardsCost().randomSelection()) {
-            int discardedManaValue = payDiscardXCardsCost(gameData, player, card, costs.discardXCardsCost(), resolvedXValue,
-                    selection.discardHandCardIndices(), selection.spellCardIndex());
-            if (costs.discardXCardsCost().trackManaValue()) {
-                resolvedXValue = discardedManaValue;
-            }
-        }
-        payEscalateDiscardCost(gameData, player, card, costs.escalateCost(),
-                selection.escalateModeCount(), selection.discardHandCardIndices(), selection.spellCardIndex());
-        SacrificeCostPayment effectiveSacrificePayment = sacrificeCostPayment;
-        return new AdditionalCostPayment(resolvedXValue, effectiveSacrificePayment.sacrificedCardId(),
-                effectiveSacrificePayment.sacrificedCardSnapshot(),
-                effectiveSacrificePayment.sacrificedPermanentSnapshot(),
-                effectiveSacrificePayment.sacrificedPower(), effectiveSacrificePayment.sacrificedToughness(),
-                costs.casualtyCost() != null && selection.sacrificePermanentId() != null,
-                exiledCostPayment.cardId(),
-                exiledCostPayment.cardSnapshot(), tappedPermanentIds, delvedCardIds);
+    private static boolean paidAtRandom(CostEffect cost) {
+        return cost instanceof DiscardRandomCardCost
+                || cost instanceof DiscardXCardsCost discard && discard.randomSelection();
     }
 
     /**
-     * Pays a spell's "exile a [permanent] you control" additional cost through its handler: the permanent is exiled
-     * linked to the spell's card, so a permanent spell's "until this leaves the battlefield" or "cards exiled with it"
-     * finds it (Fear of Abduction), and its last characteristics are kept for the spell's effects (Soul Exchange's
-     * Thrull check).
+     * Pays the additional costs {@code owedCosts} of the spell but those paid at random ({@link #payRandomCosts}),
+     * which were all checked before any cost of the cast was paid: first those that tap permanents, as one tapped for a
+     * cost may leave for another, then the rest in the order of its text. Its sacrifices are one sacrifice: the
+     * permanents leave as one event (CR 603.10a). {@code announcedX} is the spell's X unless a cost gives it another.
      */
-    private ExiledCostPayment payExilePermanentCost(GameData gameData, Player player, Card card,
-                                                    ExilePermanentCost cost, UUID permanentId) {
-        if (cost == null) {
-            return new ExiledCostPayment(null, null);
+    private AdditionalCostPayment payAdditionalCosts(CostContext context, List<AdditionalCosts.Owed> owedCosts,
+                                                     int announcedX) {
+        AdditionalCostPayment payment = new AdditionalCostPayment(announcedX);
+        List<AdditionalCosts.Owed> chosen = owedCosts.stream()
+                .filter(owed -> !paidAtRandom(owed.chosen().cost())).toList();
+        Predicate<AdditionalCosts.Owed> taps = owed -> optionCosts.tapsPermanents(owed.chosen().cost());
+        Predicate<AdditionalCosts.Owed> sacrifices = owed -> owed.chosen().cost() instanceof SacrificePermanentCost
+                || owed.chosen().cost() instanceof CasualtyCost;
+        chosen.stream().filter(taps).forEach(owed -> payAdditionalCost(context, owed, payment));
+        boolean sacrificed = false;
+        for (AdditionalCosts.Owed owed : chosen) {
+            if (taps.test(owed)) {
+                continue;
+            }
+            if (!sacrifices.test(owed)) {
+                payAdditionalCost(context, owed, payment);
+            } else if (!sacrificed) {
+                sacrificed = true;
+                permanentSacrificePaymentSupport.together(context.gameData(), () -> {
+                    chosen.stream().filter(sacrifices).forEach(cost -> payAdditionalCost(context, cost, payment));
+                    return null;
+                });
+            }
         }
-        PaidCost paid = payPermanentsCost(gameData, player, card, cost,
-                permanentId == null ? List.of() : List.of(permanentId));
-        Card exiled = paid.lastCard();
-        if (exiled == null) {
-            throw new IllegalStateException("Permanent is no longer on the battlefield");
-        }
-        return new ExiledCostPayment(exiled.getId(), exiled);
+        return payment;
     }
 
-    /** Checks {@code objects} against {@code cost}, one of the spell's costs, and pays it through its handler. */
-    private <C extends CostEffect> PaidCost payChosen(GameData gameData, Player player, Card card, C cost,
-                                                      CostObjects objects) {
-        additionalSpellCostService.validate(gameData, player, card, cost, 0, objects);
-        return costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost, 0,
-                objects);
-    }
-
-    /**
-     * Pays the spell's "behold a [quality] and exile it" cost, {@code null} when it has none. The card remembered is
-     * the one now in exile, and {@code null} when a replacement sent it elsewhere.
-     */
-    private BeheldCardPayment payBeholdCost(GameData gameData, Player player, Card card, BeholdAndExileCost cost,
-                                            AdditionalSpellCostService.CostSelection selection) {
-        if (cost == null) {
-            return null;
+    /** Pays one of the spell's additional costs and notes in {@code payment} what the spell remembers of it. */
+    private void payAdditionalCost(CostContext context, AdditionalCosts.Owed owed, AdditionalCostPayment payment) {
+        GameData gameData = context.gameData();
+        CostEffect cost = owed.chosen().cost();
+        PaidCost paid = payCost(context, cost, owed.xValue(), owed.chosen().objects());
+        UUID spellId = context.source().getId();
+        if (paid.xValue() != null && !(cost instanceof TapCreaturesForManaCost)) {
+            // CR 107.1b: a negative power can't make X negative.
+            payment.resolvedXValue = Math.max(0, paid.xValue());
         }
-        PaidCost paid = payChosen(gameData, player, card, cost,
-                additionalSpellCostService.beheldObjects(gameData, player, card, selection));
-        ExiledCardEntry exiled = paid.lastCard() == null ? null : gameData.findExiledCard(paid.lastCard().getId());
-        return exiled == null ? null : new BeheldCardPayment(exiled.card(), exiled.ownerId());
-    }
-
-    /** Checks {@code permanentIds} against {@code cost}, one of the spell's costs, and pays it through its handler. */
-    private <C extends CostEffect> PaidCost payPermanentsCost(GameData gameData, Player player, Card card, C cost,
-                                                              List<UUID> permanentIds) {
-        CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
-        CostContext context = CostContext.spellCast(gameData, player, card);
-        CostObjects objects = CostObjects.permanents(permanentIds);
-        GameActionException.throwIfPresent(handler.check(context, cost, 0, objects));
-        return handler.pay(context, cost, 0, objects);
-    }
-
-    private void payPutOpponentOwnedExiledCardIntoGraveyardCost(
-            GameData gameData, Player player, Card card,
-            PutOpponentOwnedExiledCardIntoGraveyardCost cost, UUID exiledCardId) {
-        if (cost == null) {
-            return;
+        boolean one = cost instanceof CasualtyCost
+                || cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple();
+        if (one && payment.sacrificed == null) {
+            payment.sacrificed = paid.firstSacrificed();
         }
-        ExiledCardEntry exiledCard = additionalSpellCostService
-                .validatePutOpponentOwnedExiledCardIntoGraveyardCost(gameData, player, card, exiledCardId);
-        costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost, 0,
-                CostObjects.exiledCards(List.of(exiledCard.card())));
+        switch (cost) {
+            case CasualtyCost ignored -> payment.casualtyCostPaid = true;
+            case SacrificePermanentCost sacrifice when one && paid.firstSacrificed() != null -> {
+                if (sacrifice.recordsSacrificedPermanentSnapshot() && payment.sacrificed == paid.firstSacrificed()) {
+                    payment.sacrificedPermanentSnapshot = paid.firstSacrificed().permanentSnapshot();
+                }
+                if (sacrifice.trackSacrificedPower()) {
+                    payment.sacrificedPower = paid.firstSacrificed().power();
+                }
+                if (sacrifice.trackSacrificedToughness()) {
+                    payment.sacrificedToughness = paid.firstSacrificed().toughness();
+                }
+            }
+            case ExilePermanentCost ignored -> payment.exiledCard = paid.lastCard();
+            case ExileCardsFromGraveyardCost exile when exile.trackExiledPower() ->
+                    payment.exiledCard = paid.lastCard();
+            case TapMultiplePermanentsCost ignored -> payment.tappedPermanentIds = paid.permanentIds();
+            case DelveCost ignored -> payment.delvedCardIds = paid.cards().stream().map(Card::getId).toList();
+            case BeholdAndExileCost ignored -> payment.beheld = paid.lastCard() == null ? null
+                    : gameData.findExiledCard(paid.lastCard().getId());
+            case ChooseCreatureOrRevealCreatureCardCost ignored when paid.lastCard() != null ->
+                    gameData.pendingRevealedPowerCostCards.put(spellId, paid.lastCard());
+            case RevealCardFromHandCost reveal when reveal.trackPower() ->
+                    gameData.pendingRevealedPowerCostCards.put(spellId, paid.lastCard());
+            case DiscardCardTypeCost discard when discard.count() == 1 ->
+                    gameData.pendingDiscardedCostCards.put(spellId, paid.lastCard());
+            default -> {
+            }
+        }
     }
 
     /**
@@ -5886,38 +5453,32 @@ public class SpellCastingService {
             entry.setBestowOriginalCard(cast.bestowOriginalCard());
         }
         AdditionalCostPayment additionalCostPayment = cast.additionalCostPayment();
-        if (additionalCostPayment.tappedPermanentId() != null) {
-            entry.setChosenPermanentId(additionalCostPayment.tappedPermanentId());
+        if (!additionalCostPayment.tappedPermanentIds.isEmpty()) {
+            entry.setChosenPermanentId(additionalCostPayment.tappedPermanentIds.getFirst());
             // "The creature tapped to pay this spell's additional cost" is Subjects.paidAsCost().
-            entry.setChosenCostPermanentIds(additionalCostPayment.tappedPermanentIds());
+            entry.setChosenCostPermanentIds(additionalCostPayment.tappedPermanentIds);
         }
-        entry.setDelvedCards(delvedCardsOf(gameData, additionalCostPayment.delvedCardIds()));
+        entry.setDelvedCards(delvedCardsOf(gameData, additionalCostPayment.delvedCardIds));
         stampSacrificedCostSnapshot(entry, additionalCostPayment);
-        if (cast.additionalCosts().chooseCreatureOrRevealCreatureCardCost() != null) {
-            UUID chosenPermanentId = cast.paymentCostSelection().beholdPermanentId();
-            if (chosenPermanentId == null
-                    && cast.paymentCostSelection().beholdPermanentIds() != null
-                    && cast.paymentCostSelection().beholdPermanentIds().size() == 1) {
-                chosenPermanentId = cast.paymentCostSelection().beholdPermanentIds().getFirst();
-            }
+        if (cast.additionalCosts().find(ChooseCreatureOrRevealCreatureCardCost.class).isPresent()) {
+            UUID chosenPermanentId = cast.additionalCosts().objectsOf(ChooseCreatureOrRevealCreatureCardCost.class)
+                    .permanentIds().stream().findFirst().orElse(null);
             entry.setChosenPermanentId(chosenPermanentId);
             if (chosenPermanentId != null) {
-                entry.setTriggeringPermanentPowerAtTrigger(additionalCostPayment.resolvedXValue());
+                entry.setTriggeringPermanentPowerAtTrigger(additionalCostPayment.resolvedXValue);
             }
         }
-        if (additionalCostPayment.sacrificedCardSnapshot() != null) {
-            entry.setSacrificedCard(additionalCostPayment.sacrificedCardSnapshot());
+        Card exiledCard = additionalCostPayment.exiledCard;
+        if (exiledCard != null) {
+            entry.setExiledCostCardId(exiledCard.getId());
+            entry.setExiledCostCardSnapshot(exiledCard);
+            entry.recordCardExileVersion(exiledCard.getId(),
+                    gameData.exileEntryVersions.getOrDefault(exiledCard.getId(), 0L));
         }
-        if (additionalCostPayment.exiledCostCardId() != null) {
-            entry.setExiledCostCardId(additionalCostPayment.exiledCostCardId());
-            entry.setExiledCostCardSnapshot(additionalCostPayment.exiledCostCardSnapshot());
-            entry.recordCardExileVersion(additionalCostPayment.exiledCostCardId(),
-                    gameData.exileEntryVersions.getOrDefault(additionalCostPayment.exiledCostCardId(), 0L));
-        }
-        entry.setPutCounterCostPaid(isPutCounterCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
-        entry.setCollectEvidenceCostPaid(
-                isCollectEvidenceCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
-        entry.setBeholdCostPaid(isBeholdCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
+        entry.setPutCounterCostPaid(
+                cast.additionalCosts().paidWithObjects(PutCounterOnControlledCreatureCost.class));
+        entry.setCollectEvidenceCostPaid(cast.additionalCosts().paidWithObjects(CollectEvidenceCost.class));
+        entry.setBeholdCostPaid(cast.additionalCosts().paidWithObjects(BeholdCost.class));
         if (cast.beholdPowerSnapshot() != null) {
             entry.setBeholdPower(cast.beholdPowerSnapshot().power());
             entry.setBeholdPermanentId(cast.beholdPowerSnapshot().permanentId());
@@ -5927,20 +5488,19 @@ public class SpellCastingService {
                         gameData.handEntryVersions.getOrDefault(cast.beholdPowerSnapshot().cardId(), 0L));
             }
         }
-        entry.setRevealCardFromHandCostPaid(
-                isRevealCardFromHandCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
+        entry.setRevealCardFromHandCostPaid(cast.additionalCosts().paidWithObjects(RevealCardFromHandCost.class));
         stampRevealedPowerCostCard(gameData, entry);
         stampKickerDiscardedCard(gameData, entry, cast.kicked());
-        entry.setCasualtyCostPaid(additionalCostPayment.casualtyCostPaid());
+        entry.setCasualtyCostPaid(additionalCostPayment.casualtyCostPaid);
         entry.setWaterbendCostPaid(cast.waterbendCostPaid());
-        entry.setTeamworkCostPaid(isTeamworkCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
+        entry.setTeamworkCostPaid(cast.additionalCosts().paidWithObjects(TeamworkCost.class));
         if (!cast.repeatedAdditionalCosts().isEmpty()) {
             entry.setRepeatedAdditionalCosts(List.copyOf(cast.repeatedAdditionalCosts()));
         } else if (cast.extraTargetCount() > 0 && card.getAdditionalCostPerExtraTarget() > 0
-                && cast.additionalCosts().repeatableManaCost() != null
-                && cast.additionalCosts().repeatableManaCost().multikicker()) {
+                && cast.additionalCosts().repeatable() != null
+                && cast.additionalCosts().repeatable().multikicker()) {
             entry.setRepeatedAdditionalCosts(java.util.Collections.nCopies(
-                    cast.extraTargetCount(), cast.additionalCosts().repeatableManaCost().manaCosts().getFirst()));
+                    cast.extraTargetCount(), cast.additionalCosts().repeatable().manaCosts().getFirst()));
         }
         // Overload (CR 702.96a): flag the entry so the "target"→"each" text change is applied
         // again when the spell resolves.
@@ -5961,11 +5521,12 @@ public class SpellCastingService {
         // if the spell was cast any time a sorcery couldn't have been cast.
         entry.setCastWhenSorceryCouldNotBeCast(
                 castingPermissionService.isUsingCleanupSacrificeFlashPermission(gameData, playerId, card));
-        if (cast.beholdPayment() != null) {
-            entry.setBeheldCard(cast.beholdPayment().card());
-            entry.setBeheldCardOwnerId(cast.beholdPayment().ownerId());
+        ExiledCardEntry beheld = additionalCostPayment.beheld;
+        if (beheld != null) {
+            entry.setBeheldCard(beheld.card());
+            entry.setBeheldCardOwnerId(beheld.ownerId());
             entry.setBeheldCardExileEntryVersion(
-                    gameData.exileEntryVersions.getOrDefault(cast.beholdPayment().card().getId(), 0L));
+                    gameData.exileEntryVersions.getOrDefault(beheld.card().getId(), 0L));
         }
         entry.setModalModeCount(cast.modalModeCount());
         entry.setGiftPromised(cast.giftPromised());
@@ -6012,16 +5573,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Pays a spell's "pay [amount] life" additional cast cost (Fumarole's 3, Fire Covenant's X) with the X announced as
-     * it is cast (CR 107.3a, 601.2f). Legality (life total at least the amount, CR 119.4) is checked by
-     * {@code AdditionalSpellCostService.validateSpellLifeCost} before any cost is consumed.
-     */
-    private void paySpellLifeCost(GameData gameData, Player player, Card card, PayLifeCost cost, int announcedX) {
-        costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost, announcedX,
-                CostObjects.NONE);
-    }
-
-    /**
      * Pays the "this spell costs N life more to cast for each target" cost increase (Phyrexian
      * Purge). Affordability is checked before any cost is consumed, in the cast branch that
      * computes the amount from the chosen target count.
@@ -6043,76 +5594,6 @@ public class SpellCastingService {
         lifeSupport.applyLifePayment(gameData, playerId, amount, card.getName());
     }
 
-    /**
-     * Pays a spell's sacrifice costs that name one permanent or take all matching ones through their handlers:
-     * casualty, the single permanent and all matching permanents. The first permanent sacrificed is the spell's
-     * sacrificed permanent; a cost that tracks the sacrificed permanent's mana value, power or toughness sets X, power
-     * never below 0 (CR 107.1b).
-     */
-    private SacrificeCostPayment payAllSacrificeCosts(GameData gameData, Player player, Card card,
-                                                      UUID sacrificePermanentId,
-                                                      AdditionalSpellCostService.ExtractedCosts costs,
-                                                      int announcedXValue) {
-        CostContext context = CostContext.spellCast(gameData, player, card);
-        int resolvedXValue = announcedXValue;
-        SacrificedPermanent first = null;
-        int sacrificedPower = 0;
-        int sacrificedToughness = 0;
-        boolean recordSnapshot = false;
-        if (costs.casualtyCost() != null && sacrificePermanentId != null) {
-            first = payCost(context, costs.casualtyCost(), announcedXValue, CostObjects.permanents(
-                    List.of(sacrificePermanentId))).firstSacrificed();
-        }
-        if (costs.sacrificePermanentCost() != null
-                && (!costs.sacrificePermanentCost().optional() || sacrificePermanentId != null)) {
-            SacrificePermanentCost sacPermCost = costs.sacrificePermanentCost();
-            // A required sacrifice with nothing chosen is named by the handler's check.
-            SacrificedPermanent stats = payCost(context, sacPermCost, 0,
-                    CostObjects.permanents(sacrificePermanentId == null ? List.of() : List.of(sacrificePermanentId)))
-                    .firstSacrificed();
-            if (first == null) {
-                first = stats;
-                recordSnapshot = sacPermCost.recordsSacrificedPermanentSnapshot();
-            }
-            if (stats != null) {
-                if (sacPermCost.trackSacrificedManaValue()) {
-                    resolvedXValue = stats.manaValue();
-                }
-                if (sacPermCost.trackSacrificedPower()) {
-                    // CR 107.1b — a negative power can't make X negative
-                    resolvedXValue = Math.max(0, stats.power());
-                    sacrificedPower = stats.power();
-                }
-                if (sacPermCost.trackSacrificedToughness()) {
-                    resolvedXValue = stats.toughness();
-                    sacrificedToughness = stats.toughness();
-                }
-            }
-        }
-        if (costs.sacrificeAllCost() != null) {
-            PaidCost paid = payCost(context, costs.sacrificeAllCost(), 0, CostObjects.NONE);
-            if (costs.sacrificeAllCost().trackSacrificedPower()) {
-                resolvedXValue = paid.xValue();
-            }
-        }
-        return new SacrificeCostPayment(resolvedXValue, first == null ? null : first.cardId(),
-                first == null ? null : first.card(), recordSnapshot ? first.permanentSnapshot() : null,
-                sacrificedPower, sacrificedToughness);
-    }
-
-    /**
-     * Pays a spell's sacrifice cost of several chosen permanents ({@code cost}: a count of them, half of them rounded
-     * up, or any number of them) through its handler, which checks them first. Returns the X the cost gives, if any.
-     */
-    private Integer paySacrificeChosenPermanentsCost(GameData gameData, Player player, Card card,
-                                                     SacrificePermanentCost cost, List<UUID> sacrificePermanentIds) {
-        if (cost == null) {
-            return null;
-        }
-        return payCost(CostContext.spellCast(gameData, player, card), cost, 0,
-                CostObjects.permanents(sacrificePermanentIds != null ? sacrificePermanentIds : List.of())).xValue();
-    }
-
     /** Pays {@code cost} through its handler with {@code objects}, which the handler checks first. */
     private <C extends CostEffect> PaidCost payCost(CostContext context, C cost, int xValue, CostObjects objects) {
         checkCost(context, cost, xValue, objects);
@@ -6124,49 +5605,6 @@ public class SpellCastingService {
         GameActionException.throwIfPresent(costHandlerRegistry.handlerFor(cost).check(context, cost, xValue, objects));
     }
 
-    /** Pays an escalate or entwine cost paid by sacrificing permanents, once per payment owed. */
-    private void payEscalateSacrificeCost(GameData gameData, Player player, Card card,
-                                          EscalateCost cost, int modesChosen,
-                                          List<UUID> sacrificePermanentIds) {
-        if (cost == null || !cost.sacrifices()) {
-            return;
-        }
-        int required = cost.permanentsPerPayment() * additionalSpellCostService.escalatePayments(
-                card, cost, modesChosen);
-        if (required == 0) {
-            return;
-        }
-        sacrificeChosenForSpell(gameData, player, card, sacrificePermanentIds, "a matching permanent",
-                p -> predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, p, cost.consumedPermanentFilter()));
-    }
-
-    /** Pays an escalate or entwine cost paid by tapping permanents, once per payment owed, as one batch of taps. */
-    private void payEscalateTapCost(GameData gameData, Player player, Card card,
-                                    EscalateCost cost, int modesChosen, List<UUID> tapPermanentIds) {
-        if (cost == null || !cost.taps()) {
-            return;
-        }
-        int required = cost.permanentsPerPayment() * additionalSpellCostService.escalatePayments(
-                card, cost, modesChosen);
-        CostContext context = CostContext.spellCast(gameData, player, card);
-        TapMultiplePermanentsCost tap = new TapMultiplePermanentsCost(required, cost.consumedPermanentFilter());
-        CostObjects objects = CostObjects.permanents(tapPermanentIds);
-        GameActionException.throwIfPresent(costHandlerRegistry.handlerFor(tap).check(context, tap, 0, objects));
-        permanentTapPaymentSupport.tap(CostContext.spellCast(gameData, player, card),
-                permanentTapPaymentSupport.permanents(gameData, objects.permanentIds()), " to escalate ");
-    }
-
-    /**
-     * Pays a spell's tap cost through its handler, one batch of taps, and returns the payment: the permanents tapped
-     * and, for a cost that taps any number, their number as the spell's X.
-     */
-    private <C extends CostEffect> PaidCost payTapCost(GameData gameData, Player player, Card card, C cost,
-                                                      List<UUID> tapPermanentIds, int announcedXValue) {
-        return payCost(CostContext.spellCast(gameData, player, card), cost, announcedXValue,
-                CostObjects.permanents(tapPermanentIds));
-    }
-
     private List<ManaColor> appendManaContributions(List<ManaColor> existing, List<ManaColor> additions) {
         if (additions.isEmpty()) {
             return existing;
@@ -6176,61 +5614,36 @@ public class SpellCastingService {
         return java.util.Collections.unmodifiableList(combined);
     }
 
-    /**
-     * Pays the "return any number of permanents you control to their owner's hand" additional cast cost (Infernal
-     * Harvest) through its handler, the permanents leaving together, and returns the number returned, which becomes
-     * the spell's X value so a companion effect can scale with it.
-     */
-    private int payReturnAnyNumberOfPermanentsToHandCost(GameData gameData, Player player, Card card,
-                                                         ReturnPermanentToHandCost cost,
-                                                         List<UUID> returnPermanentIds) {
-        Integer returned = payPermanentsCost(gameData, player, card, cost,
-                returnPermanentIds == null ? List.of() : returnPermanentIds).xValue();
-        return returned == null ? 0 : returned;
-    }
+    /** What paying a spell's additional costs left for the spell to remember, filled as each is paid. */
+    static final class AdditionalCostPayment {
+        /** The spell's X once they are paid: the one announced, or the one a cost gives it. */
+        private int resolvedXValue;
+        /** The first permanent sacrificed, as it was just before, or {@code null}. */
+        private SacrificedPermanent sacrificed;
+        private Permanent sacrificedPermanentSnapshot;
+        private int sacrificedPower;
+        private int sacrificedToughness;
+        private boolean casualtyCostPaid;
+        private Card exiledCard;
+        private List<UUID> tappedPermanentIds = List.of();
+        private List<UUID> delvedCardIds = List.of();
+        /** The card beheld and exiled, where it is now; {@code null} without one, or when it was moved elsewhere. */
+        private ExiledCardEntry beheld;
 
-    /** Pays the "return a permanent you control to its owner's hand" additional cast cost through its handler. */
-    private void payReturnPermanentToHandCost(GameData gameData, Player player, Card card,
-                                               ReturnPermanentToHandCost cost, UUID returnPermanentId) {
-        payPermanentsCost(gameData, player, card, cost, returnPermanentId == null ? List.of()
-                : List.of(returnPermanentId));
-    }
-
-    record AdditionalCostPayment(int resolvedXValue, UUID sacrificedCardId,
-                                         Card sacrificedCardSnapshot,
-                                         Permanent sacrificedPermanentSnapshot, int sacrificedPower,
-                                         int sacrificedToughness, boolean casualtyCostPaid,
-                                         UUID exiledCostCardId,
-                                         Card exiledCostCardSnapshot, List<UUID> tappedPermanentIds,
-                                         List<UUID> delvedCardIds) {
-
-        /** The first permanent tapped to pay the spell's tap cost, the stack entry's chosen permanent. */
-        UUID tappedPermanentId() {
-            return tappedPermanentIds.isEmpty() ? null : tappedPermanentIds.getFirst();
-        }
-    }
-
-    private record SacrificeCostPayment(int resolvedXValue, UUID sacrificedCardId,
-                                        Card sacrificedCardSnapshot,
-                                        Permanent sacrificedPermanentSnapshot, int sacrificedPower,
-                                        int sacrificedToughness) {
-
-        SacrificeCostPayment withResolvedXValue(int xValue) {
-            return new SacrificeCostPayment(xValue, sacrificedCardId, sacrificedCardSnapshot,
-                    sacrificedPermanentSnapshot, sacrificedPower, sacrificedToughness);
+        AdditionalCostPayment(int announcedX) {
+            resolvedXValue = announcedX;
         }
     }
 
     private void stampSacrificedCostSnapshot(StackEntry entry, AdditionalCostPayment payment) {
-        if (payment.sacrificedCardId() == null) return;
-        entry.setSacrificedCardId(payment.sacrificedCardId());
-        entry.setSacrificedCardSnapshot(payment.sacrificedCardSnapshot());
-        entry.setSacrificedPermanentSnapshot(payment.sacrificedPermanentSnapshot());
-        entry.setSacrificedPower(payment.sacrificedPower());
-        entry.setSacrificedToughness(payment.sacrificedToughness());
+        if (payment.sacrificed == null) return;
+        entry.setSacrificedCardId(payment.sacrificed.cardId());
+        entry.setSacrificedCardSnapshot(payment.sacrificed.card());
+        entry.setSacrificedCard(payment.sacrificed.card());
+        entry.setSacrificedPermanentSnapshot(payment.sacrificedPermanentSnapshot);
+        entry.setSacrificedPower(payment.sacrificedPower);
+        entry.setSacrificedToughness(payment.sacrificedToughness);
     }
-
-    private record ExiledCostPayment(UUID cardId, Card cardSnapshot) {}
 
     /**
      * The creatures and artifacts a cast from hand taps for convoke, improvise or conspire (CR 702.51a, 702.126a,
@@ -6395,27 +5808,21 @@ public class SpellCastingService {
 
     /**
      * The separate life payments a validated cast makes as part of its total cost beside its mana payment's, read from
-     * the same request fields its payments read: a "pay X life" or "pay N life" additional cost, an "or pay life" cost
-     * paid with life, those of its kicker, buyback, alternative cost, permission and the cards spliced onto it
-     * ({@code castWayCosts}) and the life its targets cost.
+     * the same costs its payments read: those of its additional costs ({@code owedCosts}), those of its kicker,
+     * buyback, alternative cost, permission and the cards spliced onto it ({@code castWayCosts}) and the life its
+     * targets cost.
      */
     private List<Integer> castLifePayments(GameData gameData, Player player, Card card,
-                                           AdditionalSpellCostService.ExtractedCosts extractedCosts,
-                                           AdditionalSpellCostService.CostSelection selection, int xLife,
+                                           List<AdditionalCosts.Owed> owedCosts, int xLife,
                                            List<ChosenCost> castWayCosts, int perTargetLife,
                                            int targetingLifeTax) {
-        AdditionalSpellCostService.ExtractedCosts costs = additionalSpellCostService.withChosenAlternative(extractedCosts, selection, card);
         List<Integer> payments = new ArrayList<>(List.of(perTargetLife, targetingLifeTax));
         CostContext context = CostContext.spellCast(gameData, player, card);
         payments.addAll(optionCosts.lifePayments(context,
                 ChosenCost.withoutObjects(resolutionPriceCosts(gameData, player.getId())), xLife));
         payments.addAll(optionCosts.lifePayments(context, castWayCosts, xLife));
-        if (costs.payLifeCost() != null) {
-            payments.add(((PayLifeCostHandler) costHandlerRegistry.handlerFor(costs.payLifeCost()))
-                    .amount(context, costs.payLifeCost(), xLife));
-        }
-        if (costs.lifeOrManaCost() != null) {
-            payments.add(costs.lifeOrManaCost().lifePaid(selection));
+        for (AdditionalCosts.Owed owed : owedCosts) {
+            payments.addAll(optionCosts.lifePayments(context, List.of(owed.chosen()), owed.xValue()));
         }
         payments.removeIf(life -> life <= 0);
         return payments;
@@ -6494,37 +5901,13 @@ public class SpellCastingService {
      * of its kicker, buyback, alternative cost, permission and the cards spliced onto it ({@code castWayCosts}),
      * casualty and a sacrifice tax imposed by a permanent (Drought).
      */
-    private Set<UUID> castCostSacrificeIds(GameData gameData, Player player, Card card,
-                                           AdditionalSpellCostService.ExtractedCosts extractedCosts,
-                                           AdditionalSpellCostService.CostSelection selection,
+    private Set<UUID> castCostSacrificeIds(CostContext context, List<AdditionalCosts.Owed> owedCosts,
                                            List<UUID> costReductionSacrificeIds, List<ChosenCost> castWayCosts,
                                            List<UUID> casualtyCreatureIds, List<UUID> imposedSacrificePermanentIds) {
-        AdditionalSpellCostService.ExtractedCosts chosenCosts =
-                additionalSpellCostService.withChosenAlternative(extractedCosts, selection, card);
-        Set<UUID> ids = new java.util.LinkedHashSet<>();
-        UUID chosenId = selection.sacrificePermanentId();
-        List<UUID> chosenIds = selection.sacrificePermanentIds() != null ? selection.sacrificePermanentIds() : List.of();
-        if (chosenId != null && (chosenCosts.casualtyCost() != null || chosenCosts.forageCost() != null)) {
-            ids.add(chosenId);
-        }
-        if (chosenId != null && chosenCosts.sacrificePermanentCost() != null) {
-            ids.add(chosenId);
-        }
-        if (chosenCosts.sacrificeAllCost() != null) {
-            gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).stream()
-                    .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                            gameData, permanent, chosenCosts.sacrificeAllCost().filter()))
-                    .forEach(permanent -> ids.add(permanent.getId()));
-        }
-        if (chosenCosts.sacrificeMultiplePermanentsCost() != null || chosenCosts.sacrificeAnyNumberCost() != null
-                || chosenCosts.sacrificeFractionRoundedUpCost() != null
-                || chosenCosts.escalateCost() != null && chosenCosts.escalateCost().sacrifices()
-                        && additionalSpellCostService.escalatePayments(
-                                card, chosenCosts.escalateCost(), selection.escalateModeCount()) > 0) {
-            ids.addAll(chosenIds);
-        }
+        Set<UUID> ids = new java.util.LinkedHashSet<>(
+                optionCosts.sacrificed(context, AdditionalCosts.Owed.chosen(owedCosts)));
         ids.addAll(costReductionSacrificeIds);
-        ids.addAll(optionCosts.sacrificed(castWayCosts));
+        ids.addAll(optionCosts.sacrificed(context, castWayCosts));
         if (casualtyCreatureIds != null) {
             ids.addAll(casualtyCreatureIds);
         }
@@ -6550,40 +5933,6 @@ public class SpellCastingService {
         return sacrificeForSpellCost(gameData, player, sourceCard, permanentIds.stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .toList());
-    }
-
-    /**
-     * Pays a cost that sacrifices the permanents {@code sacrificePermanentIds} names: each is checked as the spell's
-     * cost requires ({@code typeDescription}, {@code typeCheck}), then they are all sacrificed together, as one event
-     * (CR 603.10a).
-     */
-    private PaidCost sacrificeChosenForSpell(GameData gameData, Player player, Card sourceCard,
-                                             List<UUID> sacrificePermanentIds, String typeDescription,
-                                             Predicate<Permanent> typeCheck) {
-        List<Permanent> toSacrifice = new ArrayList<>();
-        for (UUID id : sacrificePermanentIds) {
-            toSacrifice.add(additionalSpellCostService.validateSingleSacrificeCost(gameData, player, sourceCard,
-                    id, typeDescription, typeCheck));
-        }
-        return sacrificeForSpellCost(gameData, player, sourceCard, toSacrifice);
-    }
-
-    private void payDiscardHandCost(GameData gameData, Player player, Card sourceCard) {
-        DiscardHandCost cost = new DiscardHandCost();
-        costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, sourceCard), cost, 0,
-                CostObjects.NONE);
-    }
-
-    /** Pays a forage (CR 701.61a): the Food the selection names, else the three graveyard cards it names. */
-    private void payForageCost(GameData gameData, Player player, Card card, ForageCost cost,
-                               AdditionalSpellCostService.CostSelection selection) {
-        if (cost == null) {
-            return;
-        }
-        CostContext context = CostContext.spellCast(gameData, player, card);
-        CostObjects objects = additionalSpellCostService.forageObjects(gameData, player, selection, -1);
-        GameActionException.throwIfPresent(costHandlerRegistry.handlerFor(cost).check(context, cost, 0, objects));
-        costHandlerRegistry.handlerFor(cost).pay(context, cost, 0, objects);
     }
 
     private static SacrificeCreaturesForCostReductionEffect sacrificeCreaturesForCostReductionEffect(
@@ -6644,51 +5993,6 @@ public class SpellCastingService {
         counterPaymentSupport.removeNamed(CostContext.spellCast(gameData, player, card),
                 permanentIds == null ? List.of() : permanentIds,
                 List.of(), CounterPaymentSupport.castingCostKinds(effect.counterType()));
-    }
-
-    private int payExileXCardsFromGraveyardCost(GameData gameData, Player player, Card card,
-                                                 ExileCardsFromGraveyardCost cost, List<Integer> selectedIndices, int resolvedXValue) {
-        if (cost == null) return resolvedXValue;
-        // A cast naming no card for the cost exiles none (X = 0)
-        List<Integer> indices = selectedIndices == null ? List.of() : selectedIndices;
-        additionalSpellCostService.validateExileXCardsFromGraveyardCost(gameData, player, card, cost, indices);
-        return payGraveyardCardCost(gameData, player, card, cost, indices.size(), indices).xValue();
-    }
-
-    private void payCollectEvidenceCost(GameData gameData, Player player, Card card,
-                                         CollectEvidenceCost cost,
-                                         List<Integer> exileGraveyardCardIndices) {
-        payCollectEvidenceCost(gameData, player, card, cost, exileGraveyardCardIndices, null);
-    }
-
-    private void payCollectEvidenceCost(GameData gameData, Player player, Card card,
-                                         CollectEvidenceCost cost,
-                                         List<Integer> exileGraveyardCardIndices,
-                                         Integer collectEvidenceMinimumManaValue) {
-        if (cost == null || exileGraveyardCardIndices == null || exileGraveyardCardIndices.isEmpty()) {
-            return;
-        }
-        int minimumManaValue = cost.usesTargetManaValue()
-                ? requireResolvedCollectEvidenceMinimum(collectEvidenceMinimumManaValue, card)
-                : cost.minimumManaValue();
-        additionalSpellCostService.validateCollectEvidenceCost(
-                gameData, player, card, cost, exileGraveyardCardIndices, minimumManaValue);
-        payGraveyardCardCost(gameData, player, card, cost, minimumManaValue, exileGraveyardCardIndices);
-    }
-
-    private int requireResolvedCollectEvidenceMinimum(Integer resolvedMinimum, Card card) {
-        if (resolvedMinimum == null) {
-            throw new IllegalStateException("Target-based evidence threshold was not resolved for " + card.getName());
-        }
-        return resolvedMinimum;
-    }
-
-    private PaidCost payExileNCardsFromGraveyardCost(GameData gameData, Player player, Card card,
-                                                     ExileCardsFromGraveyardCost cost,
-                                                     List<Integer> exileGraveyardCardIndices) {
-        if (cost == null) return PaidCost.NOTHING;
-        additionalSpellCostService.validateExileNCardsFromGraveyardCost(gameData, player, card, cost, exileGraveyardCardIndices, -1);
-        return payGraveyardCardCost(gameData, player, card, cost, 0, exileGraveyardCardIndices);
     }
 
     private List<Card> delvedCardsOf(GameData gameData, List<UUID> delvedCardIds) {
@@ -8379,7 +7683,7 @@ public class SpellCastingService {
             }
             List<CardEffect> splicedEffects = new ArrayList<>(spliceCard.getCastingCostsAndSpellEffects());
             splicedEffects.addAll(splice.splicedEffects());
-            additionalSpellCostService.extractAndRemove(splicedEffects);
+            AdditionalSpellCostService.takeCosts(splicedEffects);
             hostSpell.appendSpellTargetingFrom(spliceCard);
             if (!spliceCard.getTargetGroups().isEmpty()) {
                 // The spliced text has its own "target" words (CR 702.47c), so it may target an
@@ -8642,25 +7946,24 @@ public class SpellCastingService {
     /**
      * The objects a cast names for the alternative cost it pays, each read from the payments of that cost's own parts
      * ({@link CastCosts#alternativeCostParts}, CR 601.2h): its costs with the objects chosen for them ({@code costs}),
-     * every permanent it names ({@code permanents}, those a waterbend taps too), the hand cards it discards and the
-     * graveyard cards it exiles, by index. Empty for a cast paying no alternative cost.
+     * every permanent it names ({@code permanents}, those a waterbend taps too), and the hand cards it
+     * discards, by index. Empty for a cast paying no alternative cost.
      */
-    record AlternativeCostObjects(List<ChosenCost> costs, List<UUID> permanents, List<Integer> discards,
-                                  List<Integer> graveyardExiles) {
+    record AlternativeCostObjects(List<ChosenCost> costs, List<UUID> permanents, List<Integer> discards) {
 
         static AlternativeCostObjects of(HandAlternativeCost alternative, CastRequest request, List<Card> hand,
                                          List<Card> graveyard) {
             List<CastCosts.PayableCost> parts = alternative == null ? List.of()
                     : CastCosts.alternativeCostParts(alternative);
             List<CostPayment> payments = request.costPayments();
-            return new AlternativeCostObjects(
-                    alternative == null ? List.of() : CastCosts.chosenCosts(alternative.cast().costs(), parts,
-                            payments, hand, graveyard),
+            List<CostEffect> costs = new ArrayList<>(alternative == null ? List.of() : alternative.cast().costs());
+            if (alternative != null && alternative.nonManaCost() instanceof CollectEvidenceCost evidence) {
+                costs.add(evidence);
+            }
+            return new AlternativeCostObjects(CastCosts.chosenCosts(costs, parts, payments, hand, graveyard),
                     CastCosts.objectsWhere(parts, payments, part -> true).permanents(),
                     CastCosts.objectsFor(parts, payments, CostKey.Group.ALTERNATIVE, CostAction.DISCARD)
-                            .handCards(),
-                    CastCosts.objectsFor(parts, payments, CostKey.Group.ALTERNATIVE,
-                            CostAction.EXILE_FROM_GRAVEYARD).graveyardCards());
+                            .handCards());
         }
 
         /** The permanents it sacrifices. */

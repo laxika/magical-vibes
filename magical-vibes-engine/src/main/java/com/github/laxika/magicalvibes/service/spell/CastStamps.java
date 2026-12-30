@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.effect.cost.AdditionalCosts;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 
 import java.util.List;
@@ -34,15 +35,13 @@ import java.util.UUID;
  * @param beholdChosenSubtype                  the creature type a behold cost named, or {@code null}
  * @param chosenCreatureType                   the creature type chosen as it was cast, or {@code null}
  * @param additionalCostPayment                what its additional costs paid
- * @param additionalCosts                      its additional costs
- * @param paymentCostSelection                 the objects its costs were paid with
+ * @param additionalCosts                      its additional costs with the objects named for them
  * @param beholdPowerSnapshot                  the power of what it beheld, or {@code null}
  * @param extraTargetCount                     how many targets it chose past its first
  * @param modalModeCount                       how many modes it chose, or {@code null} when it isn't modal
  * @param castModalBackFace                    whether it was cast as a double-faced card's back face
  * @param waterbendCostPaid                    whether its waterbend cost was paid
  * @param chosenObject                         the creature or warped card a cost chose, or {@code null}
- * @param beholdPayment                        the card beheld and exiled for its cost, or {@code null}
  * @param phyrexianManaPaidWithLife            how many phyrexian mana symbols were paid with life
  * @param alternateCostSacrificedToughness     the total toughness its alternative cost sacrificed
  * @param webSlingingReturnedCreatureManaValue the mana value of the creature returned for web-slinging, or
@@ -74,12 +73,11 @@ record CastStamps(Card card, UUID playerId,
                   boolean adventure, boolean kicked, boolean kickerAnnounced, boolean buybackAnnounced,
                   boolean overloaded, boolean giftPromised, CardSubtype beholdChosenSubtype,
                   CardSubtype chosenCreatureType, SpellCastingService.AdditionalCostPayment additionalCostPayment,
-                  AdditionalSpellCostService.ExtractedCosts additionalCosts,
-                  AdditionalSpellCostService.CostSelection paymentCostSelection,
+                  AdditionalCosts additionalCosts,
                   SpellCastingService.BeholdPowerSnapshot beholdPowerSnapshot, int extraTargetCount,
                   Integer modalModeCount, boolean castModalBackFace, boolean waterbendCostPaid,
                   AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject,
-                  SpellCastingService.BeheldCardPayment beholdPayment, int phyrexianManaPaidWithLife,
+                  int phyrexianManaPaidWithLife,
                   int alternateCostSacrificedToughness, Integer webSlingingReturnedCreatureManaValue,
                   boolean alternateCostPaid, boolean usingAlternateCost, boolean grantedAlternativeCostPaid,
                   boolean payingUnprintedAlternativeCost, boolean usingBestowCost, boolean usingGrantedBlitz,
@@ -106,10 +104,10 @@ record CastStamps(Card card, UUID playerId,
                 ctx.kicked() && payment.kickerEffect() != null,
                 ctx.buyback() && CastCosts.buybackOf(prepared.card()) != null,
                 ctx.overloaded(), ctx.giftPromised(), ctx.beholdChosenSubtype(), ctx.chosenCreatureType(),
-                payment.additionalCostPayment(), choices.additionalCosts(), prepayment.paymentCostSelection(),
+                payment.additionalCostPayment(), choices.additionalCosts(),
                 choices.beholdPowerSnapshot(), choices.extraTargetCount(),
                 choices.modalModeCount(), choices.castModalBackFace(), payment.waterbendCostPaid(),
-                payment.chosenObject(), payment.beholdPayment(), payment.phyrexianManaPaidWithLife(),
+                payment.chosenObject(), payment.phyrexianManaPaidWithLife(),
                 payment.alternateCostSacrificedToughness(), payment.webSlingingReturnedCreatureManaValue(),
                 alternative.usingAlternateCost() || alternative.paysOwnResolutionAlternativeCost(),
                 alternative.usingAlternateCost(), alternative.grantedAlternativeCostPaid(),

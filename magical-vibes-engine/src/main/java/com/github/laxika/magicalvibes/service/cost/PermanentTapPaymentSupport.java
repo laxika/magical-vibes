@@ -82,8 +82,8 @@ public class PermanentTapPaymentSupport {
     }
 
     /**
-     * Taps {@code permanents} as one batch to pay a cost of casting {@code context}'s spell that has no handler
-     * (harmonize's or a kicker's tap), each logged "[player] taps [permanent][why][card]."
+     * Taps {@code permanents} as one batch to pay harmonize's cost, which has no handler, for {@code context}'s
+     * spell, each logged "[player] taps [permanent][why][card]."
      */
     public void tap(CostContext context, List<Permanent> permanents, String why) {
         tap(context, permanents, new TapStep() {

@@ -127,6 +127,11 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
     }
 
     @Override
+    public List<UUID> sacrificed(CostContext context, SacrificePermanentCost cost, CostObjects objects) {
+        return cost.allForm() ? candidates(context, cost, 0).permanentIds() : objects.permanentIds();
+    }
+
+    @Override
     public PaidCost pay(CostContext context, SacrificePermanentCost cost, int xValue, CostObjects objects) {
         List<Permanent> permanents = cost.allForm() ? allMatching(context, cost)
                 : objects.permanentIds().stream()

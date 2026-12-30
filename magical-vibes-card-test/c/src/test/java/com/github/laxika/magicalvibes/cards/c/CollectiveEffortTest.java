@@ -262,7 +262,7 @@ class CollectiveEffortTest extends BaseCardTest {
                 new int[]{1, 2}, List.of(enchantment.getId(), player1.getId()), List.of(tapper.getId()));
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(line -> line.contains("taps Grizzly Bears to escalate Collective Effort."));
+                .anyMatch(line -> line.contains("taps Grizzly Bears to cast Collective Effort."));
     }
 
     @Test

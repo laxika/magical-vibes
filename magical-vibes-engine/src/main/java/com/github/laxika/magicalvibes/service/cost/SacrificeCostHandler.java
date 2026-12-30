@@ -2,6 +2,9 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 
+import java.util.List;
+import java.util.UUID;
+
 /**
  * A {@link ChosenPermanentsCostHandler} of a cost paid by sacrificing permanents the payer chooses. An activation
  * only chooses them one at a time: the permanents chosen for all its costs are sacrificed together once every cost is
@@ -14,5 +17,10 @@ public interface SacrificeCostHandler<C extends CostEffect> extends ChosenPerman
     @Override
     default PermanentUse permanentUse() {
         return PermanentUse.MOVES;
+    }
+
+    @Override
+    default List<UUID> sacrificed(CostContext context, C cost, CostObjects objects) {
+        return objects.permanentIds();
     }
 }

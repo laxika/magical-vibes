@@ -1633,7 +1633,7 @@ public class Card {
 
     /**
      * The casting costs followed by the spell ability's effects, for the cast paths that take the
-     * costs out of one list as the spell is cast ({@code AdditionalSpellCostService.extractAndRemove})
+     * costs out of one list as the spell is cast ({@code AdditionalSpellCostService.takeCosts})
      * and put the rest on the stack.
      */
     public List<CardEffect> getCastingCostsAndSpellEffects() {

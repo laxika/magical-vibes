@@ -1239,7 +1239,7 @@ public class CastAnnouncer {
         if (castModal != printedModal && effects.contains(printedModal)) {
             effects.set(effects.indexOf(printedModal), castModal);
         }
-        additionalSpellCostService.extractAndRemove(gameData, playerId, prepared, effects, false);
+        AdditionalSpellCostService.takeCosts(effects);
         // Where it is cast from, a split card cast from its caster's hand fused, comes from the cast source.
         int xValue = spellCastingService.prepareModalSpellCast(gameData, playerId, prepared, effects,
                 request.xValue(), null, request.kicked());
@@ -1396,8 +1396,8 @@ public class CastAnnouncer {
      */
     private RepeatQuestion repeatQuestion(GameData gameData, UUID playerId, Zone zone, UUID physicalCardId,
                                           Card face, CastRequest request, CastSource source, List<Integer> counts) {
-        RepeatableAdditionalManaCost repeatable = additionalSpellCostService.peek(gameData, playerId, face)
-                .repeatableManaCost();
+        RepeatableAdditionalManaCost repeatable = RepeatableAdditionalManaCost.among(
+                additionalSpellCostService.costsOf(gameData, playerId, face));
         if (repeatable == null) {
             return new RepeatQuestion(request.answering(CastStep.REPEATS), List.of(), -1, 0);
         }
@@ -1421,8 +1421,8 @@ public class CastAnnouncer {
      */
     private void askRepeat(GameData gameData, GameData.SpellCastReplay cast, Card face, RepeatQuestion question) {
         UUID playerId = cast.player().getId();
-        RepeatableAdditionalManaCost.PaymentOption option = additionalSpellCostService
-                .peek(gameData, playerId, face).repeatableManaCost().paymentOptions().get(question.option());
+        RepeatableAdditionalManaCost.PaymentOption option = RepeatableAdditionalManaCost.among(
+                additionalSpellCostService.costsOf(gameData, playerId, face)).paymentOptions().get(question.option());
         ChoiceContext.CastStepChoice context = new ChoiceContext.CastStepChoice(cast, CastStep.REPEATS, face,
                 Map.of(), question.counts());
         if (option.maxPayments() == 1) {
@@ -1629,13 +1629,14 @@ public class CastAnnouncer {
      * @throws CastStepStop when its caster is asked
      */
     private CastRequest announceReveal(GameData gameData, UUID playerId, Card face, CastRequest request) {
-        RevealCardFromHandCost reveal = additionalSpellCostService.peek(gameData, playerId, face).revealCardCost();
-        CastCosts.PayableCost part = reveal == null ? null : castCosts.additionalCosts(gameData, playerId, face)
-                .stream().filter(own -> own.cost() instanceof RevealCardFromHandCost).findFirst().orElse(null);
+        CastCosts.PayableCost part = castCosts.additionalCosts(gameData, playerId, face).stream()
+                .filter(own -> own.cost() instanceof RevealCardFromHandCost && !own.key().choosesAlternative())
+                .findFirst().orElse(null);
         if (part == null || request.names(part.key())) {
             return request.answering(CastStep.REVEAL);
         }
         CostKey key = part.key();
+        boolean optional = ((RevealCardFromHandCost) part.cost()).optional();
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         CostCandidates question = castCostQuestions.candidates(gameData, playerId,
                 new CastCostQuestions.Cast(Zone.HAND, face, face, request, false, null, null), part);
@@ -1646,10 +1647,10 @@ public class CastAnnouncer {
         if (answers.isEmpty()) {
             return request.answering(CastStep.REVEAL);
         }
-        if (!reveal.optional() && answers.size() == 1) {
+        if (!optional && answers.size() == 1) {
             return withReveal(request, key, answers.values().iterator().next());
         }
-        if (reveal.optional()) {
+        if (optional) {
             answers.put("Don't reveal a card", ChoiceContext.CastStepChoice.NONE);
         }
         List<String> options = new ArrayList<>(answers.keySet());
@@ -2104,7 +2105,7 @@ public class CastAnnouncer {
      */
     private CastRequest announceCostWays(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                                          CastRequest request) {
-        List<CostEffect> costs = additionalSpellCostService.peek(gameData, playerId, face).extractedCosts();
+        List<CostEffect> costs = additionalSpellCostService.costsOf(gameData, playerId, face);
         for (int position = 0; position < costs.size(); position++) {
             if (!(costs.get(position) instanceof AnyOfCost anyOf) || announcesSide(request, position)) {
                 continue;

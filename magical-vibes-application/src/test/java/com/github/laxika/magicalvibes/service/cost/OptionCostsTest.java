@@ -209,7 +209,7 @@ class OptionCostsTest extends BaseCardTest {
 
         assertThat(canPay(sacrifice, tap)).isTrue();
         assertThat(optionCosts.check(context, costs, 0)).isEmpty();
-        assertThat(optionCosts.sacrificed(costs)).containsExactly(bears.getId());
+        assertThat(optionCosts.sacrificed(context, costs)).containsExactly(bears.getId());
         harness.inMutationScope(() -> optionCosts.pay(context, costs, 0));
 
         assertThat(bears.isTapped()).isTrue();

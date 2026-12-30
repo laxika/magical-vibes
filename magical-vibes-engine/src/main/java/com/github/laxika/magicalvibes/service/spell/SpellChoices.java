@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.service.cost.ChosenCost;
-import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
+import com.github.laxika.magicalvibes.service.effect.cost.AdditionalCosts;
 
 import java.util.List;
 import java.util.UUID;
@@ -19,17 +19,17 @@ import java.util.UUID;
  * @param perTargetManaCost                      the mana the spell's cost repeats for each target beyond the first
  * @param filteredSpellEffects                   the spell's effects with the chosen modes unwrapped, the spliced
  *                                               effects appended and the alternative-cost and overload branches chosen
- * @param additionalCosts                        the spell's additional costs, extracted for the chosen modes and
- *                                               alternative
+ * @param additionalCosts                        the spell's additional costs, those of the chosen modes among them, as
+ *                                               the request announces them
  * @param casualtyValues                         the casualty values the request pays, one per casualty creature
  * @param casualtyCreatureIds                    the creatures sacrificed for casualty
  * @param pendingSpliceCosts                     the splice abilities of the cards spliced onto the spell
  * @param spliceCosts                            the splice costs of those cards with the permanents that pay them
  * @param repeatedAdditionalCosts                the repetitions of a repeatable cost still to pay, empty once
  *                                               multikicker's payments are bound to the extra targets
+ * @param escalateModeCount                      how many modes escalate or entwine is paid for, 0 without either
  * @param escalateManaSuffix                     the mana added for tiered, escalate, repeated, spree and unpaid behold
  *                                               costs
- * @param costSelection                          the objects the request names for the spell's additional costs
  * @param collectEvidenceCostPaid                whether the cast pays its collect evidence cost
  * @param teamworkCostPaid                       whether the cast pays its teamwork cost
  * @param beholdPowerSnapshot                    the power of the creature the cast beholds, as it was announced
@@ -47,10 +47,10 @@ import java.util.UUID;
  */
 record SpellChoices(int extraTargetCount, int perTargetCost, boolean hasXCost, String perTargetManaCost,
                     List<CardEffect> filteredSpellEffects, boolean hasCreatureSpellAdditionalCountersCost,
-                    AdditionalSpellCostService.ExtractedCosts additionalCosts, List<Integer> casualtyValues,
+                    AdditionalCosts additionalCosts, List<Integer> casualtyValues,
                     List<UUID> casualtyCreatureIds, List<SpliceEffect> pendingSpliceCosts,
-                    List<ChosenCost> spliceCosts, List<String> repeatedAdditionalCosts, String escalateManaSuffix,
-                    AdditionalSpellCostService.CostSelection costSelection, boolean collectEvidenceCostPaid,
+                    List<ChosenCost> spliceCosts, List<String> repeatedAdditionalCosts, int escalateModeCount,
+                    String escalateManaSuffix, boolean collectEvidenceCostPaid,
                     boolean teamworkCostPaid, SpellCastingService.BeholdPowerSnapshot beholdPowerSnapshot,
                     boolean wasModal, int modeEncoding, Integer modalModeCount, boolean preservePrintedModeManaCost,
                     List<UUID> targetIds, List<Integer> dividedDamageTargetGroupSizes, boolean castModalBackFace,

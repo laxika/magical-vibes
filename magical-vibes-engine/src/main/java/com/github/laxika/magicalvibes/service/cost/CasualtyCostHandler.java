@@ -79,6 +79,11 @@ public class CasualtyCostHandler implements CostHandler<CasualtyCost> {
     }
 
     @Override
+    public List<UUID> sacrificed(CostContext context, CasualtyCost cost, CostObjects objects) {
+        return objects.permanentIds();
+    }
+
+    @Override
     public PaidCost pay(CostContext context, CasualtyCost cost, int xValue, CostObjects objects) {
         return support.sacrifice(context, objects.permanentIds().stream()
                 .map(id -> gameQueryService.findPermanentById(context.gameData(), id))

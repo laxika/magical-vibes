@@ -113,6 +113,14 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
         return new RepeatableAdditionalManaCost(manaCosts, multikicker, options);
     }
 
+    /** The costs of this kind among {@code costs} as one ({@link #combine}); {@code null} when there is none. */
+    public static RepeatableAdditionalManaCost among(List<? extends CardEffect> costs) {
+        List<RepeatableAdditionalManaCost> repeatable = costs.stream()
+                .filter(RepeatableAdditionalManaCost.class::isInstance)
+                .map(RepeatableAdditionalManaCost.class::cast).toList();
+        return repeatable.isEmpty() ? null : repeatable.size() == 1 ? repeatable.getFirst() : combine(repeatable);
+    }
+
     /** Counts payments assigned to options that are multikicker payments. */
     public int multikickerPaymentCount(List<String> payments) {
         return total(payments, option -> option.multikicker() ? 1 : 0);
