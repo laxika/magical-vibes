@@ -24,6 +24,6 @@ public class DeadDrop extends Card {
         )).addSpellEffect(new SacrificePermanentsEffect(
                 2,
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate())),
-                Subjects.targetPlayer()).withSimultaneousChoices());
+                Subjects.targetPlayer()));
     }
 }

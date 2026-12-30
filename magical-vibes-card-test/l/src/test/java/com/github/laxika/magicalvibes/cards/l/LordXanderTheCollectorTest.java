@@ -190,11 +190,10 @@ class LordXanderTheCollectorTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2, List.of(planeswalker.getId()));
+        harness.handlePermanentChosen(player2, planeswalker.getId());
 
         harness.assertInGraveyard(player2, "Ob Nixilis, the Adversary");
         harness.assertOnBattlefield(player2, "Security Rhox");

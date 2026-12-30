@@ -91,11 +91,11 @@ class SmallpoxTest extends BaseCardTest {
 
         // The forced choice is collected, but both sacrifices wait for player2.
         assertThat(countPermanents(player1, "Runeclaw Bear")).isEqualTo(1);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(p2Bears.getId()));
+        harness.handlePermanentChosen(player2, p2Bears.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotOnBattlefield(player1, "Runeclaw Bear");
@@ -114,13 +114,12 @@ class SmallpoxTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 1));
+        harness.handlePermanentChosen(player1, landIds(player1, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(landCount(player1)).isEqualTo(2);
@@ -138,19 +137,17 @@ class SmallpoxTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.MultiPermanentChoice player1Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player1Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player1Choice).isNotNull();
         assertThat(player1Choice.playerId()).isEqualTo(player1.getId());
-        assertThat(player1Choice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 1));
+        harness.handlePermanentChosen(player1, landIds(player1, 1).getFirst());
 
-        PendingInteraction.MultiPermanentChoice player2Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player2Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player2Choice).isNotNull();
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
-        assertThat(player2Choice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 1));
+        harness.handlePermanentChosen(player2, landIds(player2, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(landCount(player1)).isEqualTo(1);
@@ -220,9 +217,9 @@ class SmallpoxTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         // Only creature -> sacrificed without a prompt; the land choice comes next.
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(countPermanents(player1, "Runeclaw Bear")).isEqualTo(0);
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 1));
+        harness.handlePermanentChosen(player1, landIds(player1, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);

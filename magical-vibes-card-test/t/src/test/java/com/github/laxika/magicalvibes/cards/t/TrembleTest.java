@@ -4,14 +4,13 @@ import com.github.laxika.magicalvibes.cards.a.AvenFlock;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -51,20 +50,19 @@ class TrembleTest extends BaseCardTest {
         cast();
 
         GameData gd = harness.getGameData();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Mountain")));
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Mountain"));
 
-        choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(harness.getPermanentId(player2, "Forest")));
+        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Forest"));
 
         harness.assertNotOnBattlefield(player1, "Mountain");
         harness.assertOnBattlefield(player1, "Forest");
@@ -97,7 +95,7 @@ class TrembleTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
 
         cast();
-        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Mountain")));
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Mountain"));
 
         harness.assertOnBattlefield(player1, "Mountain");
         harness.assertOnBattlefield(player1, "Forest");
@@ -105,7 +103,7 @@ class TrembleTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Forest");
         harness.assertNotInGraveyard(player1, "Mountain");
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(harness.getPermanentId(player2, "Forest")));
+        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Forest"));
 
         harness.assertInGraveyard(player1, "Mountain");
         harness.assertInGraveyard(player2, "Forest");
@@ -123,14 +121,14 @@ class TrembleTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         harness.assertOnBattlefield(player1, "Mountain");
         harness.assertNotInGraveyard(player1, "Mountain");
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(harness.getPermanentId(player2, "Forest")));
+        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Forest"));
 
         harness.assertNotOnBattlefield(player1, "Mountain");
         harness.assertNotOnBattlefield(player2, "Forest");

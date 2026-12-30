@@ -47,13 +47,12 @@ class ClipWingsTest extends BaseCardTest {
         castAndResolveClipWings();
 
         GameData gameData = harness.getGameData();
-        PendingInteraction.MultiPermanentChoice choice =
-                gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         harness.assertOnBattlefield(player2, "First Flyer");
         harness.assertNotOnBattlefield(player2, "Second Flyer");

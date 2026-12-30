@@ -137,11 +137,11 @@ class TheMasterMultipliedTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent marauder = findPermanent(player1, "Fleshbag Marauder");
-        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(master.getId(), marauder.getId())
                 .doesNotContain(token.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(marauder.getId()));
+        harness.handlePermanentChosen(player1, marauder.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(master, token);
     }
 

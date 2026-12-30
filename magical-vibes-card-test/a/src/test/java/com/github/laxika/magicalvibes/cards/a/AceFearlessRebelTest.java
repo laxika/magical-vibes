@@ -172,7 +172,7 @@ class AceFearlessRebelTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         harness.passBothPriorities();
 

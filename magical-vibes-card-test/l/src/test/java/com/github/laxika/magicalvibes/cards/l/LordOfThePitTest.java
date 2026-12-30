@@ -109,11 +109,10 @@ class LordOfThePitTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve trigger
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).contains(bears.getId(), spider.getId());
     }
 
@@ -129,7 +128,7 @@ class LordOfThePitTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve trigger
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .doesNotContain(lordPerm.getId());
     }
 
@@ -144,7 +143,7 @@ class LordOfThePitTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve trigger
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Giant Spider");
@@ -164,7 +163,7 @@ class LordOfThePitTest extends BaseCardTest {
 
         // No trigger — no damage, no sacrifice prompt
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
     }
     @Test
     @DisplayName("Two Lords of the Pit — each trigger sacrifices the other Lord, no damage dealt")

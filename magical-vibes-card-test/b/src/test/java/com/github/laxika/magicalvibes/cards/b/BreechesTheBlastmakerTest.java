@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -42,12 +41,12 @@ class BreechesTheBlastmakerTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.MultiPermanentChoice sacrificeChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice sacrificeChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(sacrificeChoice.validIds()).containsExactlyInAnyOrder(artifact.getId(), otherArtifact.getId());
 
         int lifeBefore = gd.getLife(player2.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player1, artifact.getId());
         harness.passBothPriorities();
 
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice) {

@@ -5,12 +5,11 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,22 +24,23 @@ class DemonsDiscipleTest extends BaseCardTest {
     void eachPlayerChoosesCreatureToSacrifice() {
         Permanent player1Sacrifice = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent player2Sacrifice = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new DemonsDisciple());
         castDemonsDisciple();
 
         GameData gameData = harness.getGameData();
-        PendingInteraction.MultiPermanentChoice player1Choice =
-                gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player1Choice =
+                gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player1Choice).isNotNull();
         assertThat(player1Choice.playerId()).isEqualTo(player1.getId());
-        assertThat(player1Choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(player1Choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Sacrifice.getId()));
-        PendingInteraction.MultiPermanentChoice player2Choice =
-                gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        harness.handlePermanentChosen(player1, player1Sacrifice.getId());
+        PendingInteraction.PermanentChoice player2Choice =
+                gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player2Choice).isNotNull();
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Sacrifice.getId()));
+        harness.handlePermanentChosen(player2, player2Sacrifice.getId());
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -80,21 +80,15 @@ class DemonsDiscipleTest extends BaseCardTest {
         opponentPlaneswalker.setCounterCount(CounterType.LOYALTY, 4);
         castDemonsDisciple();
 
-        PendingInteraction.MultiPermanentChoice controllerChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(controllerChoice).isNotNull();
-        assertThat(controllerChoice.playerId()).isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(harness.getPermanentId(player1, "Demon's Disciple")));
-
+        // The controller's only creature is no choice, and it stays until the opponent has chosen.
         harness.assertOnBattlefield(player1, "Demon's Disciple");
-        PendingInteraction.MultiPermanentChoice opponentChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice opponentChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(opponentChoice).isNotNull();
         assertThat(opponentChoice.playerId()).isEqualTo(player2.getId());
         assertThat(opponentChoice.validIds()).containsExactlyInAnyOrder(
                 opponentCreature.getId(), opponentPlaneswalker.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentPlaneswalker.getId()));
+        harness.handlePermanentChosen(player2, opponentPlaneswalker.getId());
 
         harness.assertInGraveyard(player1, "Demon's Disciple");
         harness.assertInGraveyard(player2, "Chandra Nalaar");

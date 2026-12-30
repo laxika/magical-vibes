@@ -559,7 +559,7 @@ public class ActionTriggers {
             source = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(snapshot -> snapshot.getId().equals(sourcePermanentId)).findFirst().orElse(null);
         }
-        StackEntry originalEntry = gameData.pendingEffectResolutionEntry;
+        StackEntry originalEntry = gameData.resolvingEntry;
         Trigger watched = objectWatched(ObjectAction.EXPLOITS, ObjectRelation.THIS);
         List<TriggeredAbility> exploitAbilities = live != null ? abilities.abilities(gameData, live, watched)
                 : (source == null ? sourceCard.getTriggeredAbilities() : TextChangeTransformer.readTriggeredAbilities(

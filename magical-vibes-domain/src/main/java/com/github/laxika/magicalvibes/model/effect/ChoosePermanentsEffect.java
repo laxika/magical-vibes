@@ -202,9 +202,10 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      * @param asManyAsPossible whether each player chooses a different permanent for as many of the qualities as they can
      *                    ({@link #asManyAsPossible}): only a permanent whose choice leaves one for the most of the later
      *                    qualities is offered
+     * @param countedForEach whether how many each chooses is counted for that player ({@link #countedForEachChooser})
      */
     public record EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce, boolean inFull,
-                             boolean tieBreak, boolean handToo, boolean asManyAsPossible) {
+                             boolean tieBreak, boolean handToo, boolean asManyAsPossible, boolean countedForEach) {
 
         public EachChoice {
             Objects.requireNonNull(among, "among");
@@ -237,7 +238,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
 
         public EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce, boolean inFull,
                           boolean tieBreak) {
-            this(among, first, each, offeredOnce, inFull, tieBreak, false, false);
+            this(among, first, each, offeredOnce, inFull, tieBreak, false, false, false);
         }
 
         public EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce) {
@@ -591,6 +592,21 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     }
 
     /**
+     * The same choice by each player with the number of permanents counted for each of them: an amount of "permanents you
+     * control" counts that player's own, and a step result read for each player is theirs ("each player sacrifices half
+     * the creatures they control", "for each creature they didn't pay for").
+     */
+    public ChoosePermanentsEffect countedForEachChooser() {
+        requireEachChoice();
+        return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
+                forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, purpose, sacrificer, keptAs,
+                new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), eachChoice.offeredOnce(),
+                        eachChoice.inFull(), eachChoice.tieBreak(), eachChoice.handToo(), eachChoice.asManyAsPossible(),
+                        true),
+                totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost, secret);
+    }
+
+    /**
      * "Each [of players] chooses up to [count] [of candidates] they control": as {@link #eachChoosesOne}, each asked
      * how many of their own, none to {@code count}.
      */
@@ -749,7 +765,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, purpose, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true,
-                        eachChoice.inFull(), eachChoice.tieBreak(), eachChoice.handToo(), eachChoice.asManyAsPossible()),
+                        eachChoice.inFull(), eachChoice.tieBreak(), eachChoice.handToo(), eachChoice.asManyAsPossible(),
+                        eachChoice.countedForEach()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost, secret);
     }
 
@@ -769,7 +786,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, purpose, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true, true,
-                        eachChoice.tieBreak(), eachChoice.handToo(), eachChoice.asManyAsPossible()),
+                        eachChoice.tieBreak(), eachChoice.handToo(), eachChoice.asManyAsPossible(),
+                        eachChoice.countedForEach()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost, secret);
     }
 
@@ -785,7 +803,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, purpose, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true, eachChoice.inFull(),
-                        eachChoice.tieBreak(), eachChoice.handToo(), true),
+                        eachChoice.tieBreak(), eachChoice.handToo(), true, eachChoice.countedForEach()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost, secret);
     }
 
@@ -835,7 +853,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, purpose, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), first, eachChoice.each(), eachChoice.offeredOnce(),
-                        eachChoice.inFull(), eachChoice.tieBreak(), eachChoice.handToo(), eachChoice.asManyAsPossible()),
+                        eachChoice.inFull(), eachChoice.tieBreak(), eachChoice.handToo(), eachChoice.asManyAsPossible(),
+                        eachChoice.countedForEach()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost, secret);
     }
 
@@ -850,7 +869,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, purpose, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), eachChoice.offeredOnce(),
-                        eachChoice.inFull(), true, eachChoice.handToo(), eachChoice.asManyAsPossible()),
+                        eachChoice.inFull(), true, eachChoice.handToo(), eachChoice.asManyAsPossible(),
+                        eachChoice.countedForEach()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost, secret);
     }
 
@@ -875,7 +895,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, purpose, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), eachChoice.offeredOnce(),
-                        eachChoice.inFull(), eachChoice.tieBreak(), true, eachChoice.asManyAsPossible()),
+                        eachChoice.inFull(), eachChoice.tieBreak(), true, eachChoice.asManyAsPossible(),
+                        eachChoice.countedForEach()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost, secret);
     }
 

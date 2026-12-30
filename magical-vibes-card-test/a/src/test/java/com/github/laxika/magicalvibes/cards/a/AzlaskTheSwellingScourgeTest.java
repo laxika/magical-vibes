@@ -193,7 +193,7 @@ class AzlaskTheSwellingScourgeTest extends BaseCardTest {
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(spawn)));
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(defender.getId()));
+        harness.handlePermanentChosen(player2, defender.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(defender);
         assertThat(gd.stack).hasSize(1);

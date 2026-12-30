@@ -65,7 +65,7 @@ class WilheltTheRotcleaverTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(ghoul.getId()));
+        harness.handlePermanentChosen(player1, ghoul.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -140,7 +140,7 @@ class WilheltTheRotcleaverTest extends BaseCardTest {
         advanceToEndStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(token.getId()));
+        harness.handlePermanentChosen(player1, token.getId());
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Zombie")).isZero();

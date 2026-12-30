@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,7 +25,7 @@ class ManaVortexTest extends BaseCardTest {
         Permanent chosenLand = harness.addToBattlefieldAndReturn(player2, new CityOfShadows());
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosenLand.getId()));
+        harness.handlePermanentChosen(player2, chosenLand.getId());
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(permanent -> permanent.getId().equals(firstLand.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(chosenLand.getId()));

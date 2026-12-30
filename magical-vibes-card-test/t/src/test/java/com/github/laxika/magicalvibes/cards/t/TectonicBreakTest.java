@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FreshVolunteers;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -53,8 +52,6 @@ class TectonicBreakTest extends BaseCardTest {
         assertThat(secondChoice).isNotNull();
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
         assertThat(secondChoice.maxCount()).isEqualTo(2);
-        assertThat(((MultiPermanentChoiceContext.ForcedSacrifice) secondChoice.context()).accumulatedSacrificeIds())
-                .hasSize(2);
         assertThat(countPermanents(player1, "Mountain")).isEqualTo(3);
 
         List<UUID> player2Choices = findPermanents(player2, "Forest").stream()
@@ -137,13 +134,12 @@ class TectonicBreakTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 1);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         UUID chosenLand = findPermanents(player2, "Forest").getFirst().getId();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosenLand));
+        harness.handlePermanentChosen(player2, chosenLand);
 
         assertThat(countPermanents(player2, "Forest")).isEqualTo(1);
         harness.assertInGraveyard(player2, "Forest");

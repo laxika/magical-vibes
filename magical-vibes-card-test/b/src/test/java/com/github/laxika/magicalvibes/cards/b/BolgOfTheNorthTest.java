@@ -121,8 +121,8 @@ class BolgOfTheNorthTest extends BaseCardTest {
 
     private void castAndResolve(Permanent sacrificed, Permanent target) {
         castToSacrificeChoice();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MultiPermanentChoice) {
-            harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        if (gd.playerBattlefields.get(player1.getId()).contains(sacrificed)) {
+            harness.handlePermanentChosen(player1, sacrificed.getId());
         }
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();

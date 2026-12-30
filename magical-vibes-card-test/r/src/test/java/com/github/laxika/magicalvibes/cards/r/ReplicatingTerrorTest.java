@@ -66,8 +66,8 @@ class ReplicatingTerrorTest extends BaseCardTest {
 
         castReplicatingTerror();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
-        harness.handleMultiplePermanentsChosen(player2, List.of(sacrificed.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player2, sacrificed.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(kept);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(sacrificed);

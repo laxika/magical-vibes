@@ -85,13 +85,12 @@ class ThoughtsOfRuinTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 1));
-        PendingInteraction.MultiPermanentChoice player2Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        harness.handlePermanentChosen(player1, landIds(player1, 1).getFirst());
+        PendingInteraction.PermanentChoice player2Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player2Choice).isNotNull();
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
-        assertThat(player2Choice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 1));
+        harness.handlePermanentChosen(player2, landIds(player2, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(landCount(player1)).isEqualTo(3);
@@ -148,12 +147,12 @@ class ThoughtsOfRuinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 4);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 1));
+        harness.handlePermanentChosen(player1, landIds(player1, 1).getFirst());
 
         assertThat(landCount(player1)).isEqualTo(4);
         assertThat(landCount(player2)).isEqualTo(4);
         harness.assertNotInGraveyard(player1, "Mikokoro, Center of the Sea");
-        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 1));
+        harness.handlePermanentChosen(player2, landIds(player2, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(landCount(player1)).isEqualTo(3);
@@ -176,12 +175,11 @@ class ThoughtsOfRuinTest extends BaseCardTest {
         harness.assertInHand(player1, "Oboro, Palace in the Clouds");
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 1));
-        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 1));
+        harness.handlePermanentChosen(player1, landIds(player1, 1).getFirst());
+        harness.handlePermanentChosen(player2, landIds(player2, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(landCount(player1)).isEqualTo(2);

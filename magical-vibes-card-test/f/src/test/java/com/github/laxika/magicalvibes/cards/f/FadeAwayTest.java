@@ -32,7 +32,7 @@ class FadeAwayTest extends BaseCardTest {
         harness.castFromHand(player1, new FadeAway(), "{2}{U}");
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player2, List.of(paidCreature.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(paidCreature.getId()));
+        harness.handlePermanentChosen(player2, paidCreature.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .contains(unpaidCreature, spellbook).doesNotContain(paidCreature);
@@ -50,7 +50,7 @@ class FadeAwayTest extends BaseCardTest {
         harness.castFromHand(player1, new FadeAway(), "{2}{U}");
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player2, List.of());
-        harness.handleMultiplePermanentsChosen(player2, List.of(spellbook.getId()));
+        harness.handlePermanentChosen(player2, spellbook.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature).doesNotContain(spellbook);
         harness.assertInGraveyard(player2, "Spellbook");
@@ -101,7 +101,7 @@ class FadeAwayTest extends BaseCardTest {
                 .isEqualTo(player2.getId());
         harness.handleMultiplePermanentsChosen(player2, List.of(keptCreature.getId()));
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(spellbook.getId()));
+        harness.handlePermanentChosen(player2, spellbook.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).filteredOn(
                 permanent -> permanent.getCard().getName().equals("Raging Goblin")).hasSize(2);
@@ -142,13 +142,13 @@ class FadeAwayTest extends BaseCardTest {
         harness.castFromHand(player1, new FadeAway(), "{2}{U}");
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownArtifact.getId()));
+        harness.handlePermanentChosen(player1, ownArtifact.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownCreature, ownArtifact);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentArtifact.getId()));
+        harness.handlePermanentChosen(player2, opponentArtifact.getId());
 
         harness.assertOnBattlefield(player1, "Raging Goblin");
         harness.assertOnBattlefield(player2, "Raging Goblin");
@@ -211,9 +211,7 @@ class FadeAwayTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Blood Pet");
 
         harness.handleMultiplePermanentsChosen(player2, List.of(goblin.getId()));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
-                .isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2, List.of(spellbook.getId()));
+        harness.handlePermanentChosen(player2, spellbook.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(goblin).doesNotContain(spellbook, bloodPet);
         harness.assertInGraveyard(player2, "Spellbook");
@@ -238,7 +236,7 @@ class FadeAwayTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
         harness.handleMultiplePermanentsChosen(player2, List.of(keptCreature.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(altar.getId()));
+        harness.handlePermanentChosen(player2, altar.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(keptCreature);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(1);

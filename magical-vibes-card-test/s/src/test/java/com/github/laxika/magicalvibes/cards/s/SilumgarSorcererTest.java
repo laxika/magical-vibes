@@ -95,7 +95,6 @@ class SilumgarSorcererTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Silumgar Sorcerer"));
         harness.handlePermanentChosen(player2, target.getId());
         harness.passBothPriorities();
 
@@ -125,7 +124,6 @@ class SilumgarSorcererTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Glade Watcher"));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();

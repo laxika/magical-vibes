@@ -4,15 +4,14 @@ import com.github.laxika.magicalvibes.cards.a.AngelicWall;
 import com.github.laxika.magicalvibes.cards.d.DuskImp;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,21 +43,20 @@ class InnocentBloodTest extends BaseCardTest {
 
         castInnocentBlood();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId())
                 .isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Imp.getId()));
+        harness.handlePermanentChosen(player1, player1Imp.getId());
 
-        choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Wall.getId()));
+        harness.handlePermanentChosen(player2, player2Wall.getId());
 
         harness.assertInGraveyard(player1, "Dusk Imp");
         harness.assertOnBattlefield(player1, "Angelic Wall");
@@ -102,12 +100,12 @@ class InnocentBloodTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Dusk Imp");
         harness.assertOnBattlefield(player2, "Angelic Wall");
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(wall.getId()));
+        harness.handlePermanentChosen(player2, wall.getId());
 
         harness.assertInGraveyard(player1, "Dusk Imp");
         harness.assertInGraveyard(player2, "Angelic Wall");

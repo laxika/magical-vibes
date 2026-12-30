@@ -56,7 +56,6 @@ class RotTideGargantuaTest extends BaseCardTest {
         castRotTideGargantua();
         Permanent gargantua = findPermanent(player1, "Rot-Tide Gargantua");
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, gargantua.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Rot-Tide Gargantua");
@@ -92,7 +91,6 @@ class RotTideGargantuaTest extends BaseCardTest {
         destroyGargantua();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
 
         harness.assertInGraveyard(player1, "Rot-Tide Gargantua");
         harness.assertInGraveyard(player1, "Persistent Specimen");

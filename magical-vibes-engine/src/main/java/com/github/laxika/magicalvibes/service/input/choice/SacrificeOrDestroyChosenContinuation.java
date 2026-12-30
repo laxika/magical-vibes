@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -30,13 +29,11 @@ import java.util.UUID;
 /**
  * Permanents chosen to be sacrificed, or kept while the rest are:
  * <ul>
- *   <li>a forced sacrifice ("target player sacrifices N", and "each player sacrifices N", whose chosen permanents are
- *       all sacrificed at once after the last chooser), its count or greatest power recorded;</li>
+ *   <li>the permanents sacrificed instead of a replaced damage event (Dralnu, Lich Lord), all at once;</li>
  *   <li>the creatures kept for Winnowing, each player asked in turn, the picks kept in the context until the rest are
  *       sacrificed;</li>
  *   <li>a resolving effect's sacrifice ransom (CR 118.12a) — or, for its other costs, the permanents returned or
  *       tapped — after which the asking resolution resumes;</li>
- *   <li>the permanents a player sacrifices any number of;</li>
  *   <li>the creatures sacrificed for devour (CR 702.82a), for an "as this enters, sacrifice any number" payoff, or to
  *       let a permanent enter (none declines), after which the paused entry resumes;</li>
  *   <li>an attack's sacrifice cost.</li>
@@ -72,7 +69,6 @@ public class SacrificeOrDestroyChosenContinuation
         return Set.of(MultiPermanentChoiceContext.ForcedSacrifice.class,
                 MultiPermanentChoiceContext.WinnowingChoice.class,
                 MultiPermanentChoiceContext.ResolutionCostPayment.class,
-                MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount.class,
                 MultiPermanentChoiceContext.DevourSacrifice.class,
                 MultiPermanentChoiceContext.SacrificeAsEntersForCounters.class,
                 MultiPermanentChoiceContext.SacrificePermanentsToEnter.class,
@@ -149,7 +145,7 @@ public class SacrificeOrDestroyChosenContinuation
         return switch (context) {
             case MultiPermanentChoiceContext.SacrificeAttackCost ignored ->
                     sacrificeAttackCost(gameData, playerId, permanentIds);
-            case MultiPermanentChoiceContext.ForcedSacrifice ctx -> forcedSacrifice(gameData, permanentIds, ctx);
+            case MultiPermanentChoiceContext.ForcedSacrifice ignored -> forcedSacrifice(gameData, permanentIds);
             case MultiPermanentChoiceContext.WinnowingChoice ctx -> {
                 winnowingHandler.completeChoice(gameData, permanentIds, ctx);
                 yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.FINISH);
@@ -160,8 +156,6 @@ public class SacrificeOrDestroyChosenContinuation
                 resolutionCostPaymentService.completeMultiPermanentChoice(gameData, playerId, permanentIds, ctx);
                 yield Epilogue.FINISH;
             }
-            case MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount ignored ->
-                    sacrificeAnyNumberAndRecordCount(gameData, playerId, permanentIds);
             case MultiPermanentChoiceContext.DevourSacrifice ctx -> {
                 preEntryChoiceSupport.completeDevour(gameData, permanentIds, ctx);
                 yield Epilogue.NONE;
@@ -206,65 +200,7 @@ public class SacrificeOrDestroyChosenContinuation
         return Epilogue.FINISH;
     }
 
-    private Epilogue forcedSacrifice(GameData gameData, List<UUID> permanentIds,
-                                     MultiPermanentChoiceContext.ForcedSacrifice context) {
-        boolean simultaneousFlow = context.simultaneousFlow()
-                || !context.accumulatedSacrificeIds().isEmpty()
-                || !context.remainingChoosers().isEmpty();
-
-        if (simultaneousFlow) {
-            // "Each player sacrifices" flow — defer actual sacrifice until all players have chosen.
-            // Per CR 101.4: all chosen permanents are sacrificed at the same time.
-            List<UUID> allIds = new ArrayList<>(context.accumulatedSacrificeIds());
-            allIds.addAll(permanentIds);
-
-            if (!context.remainingChoosers().isEmpty()) {
-                // More players still need to choose — prompt the next one
-                destructionSupport.beginNextForcedSacrificeFromQueue(gameData,
-                        context.remainingChoosers(), allIds, true,
-                        context.recordSacrificedCount(), context.recordSacrificedPower());
-                return Epilogue.NONE;
-            }
-
-            // All players have chosen — sacrifice all simultaneously
-            int sacrificedPower = context.recordSacrificedPower()
-                    ? maxEffectivePower(gameData, allIds) : 0;
-            performForcedSacrificeWithResolvingController(gameData, allIds);
-            if (context.recordSacrificedPower() && gameData.pendingEffectResolutionEntry != null) {
-                gameData.pendingEffectResolutionEntry.setEventValue(sacrificedPower);
-            }
-        } else {
-            // Direct forced sacrifice (e.g. Phyrexian Obliterator) — sacrifice immediately
-            int sacrificedPower = context.recordSacrificedPower()
-                    ? maxEffectivePower(gameData, permanentIds) : 0;
-            performForcedSacrificeWithResolvingController(gameData, permanentIds);
-            if (context.recordSacrificedPower() && gameData.pendingEffectResolutionEntry != null) {
-                gameData.pendingEffectResolutionEntry.setEventValue(sacrificedPower);
-            }
-        }
-
-        if (context.recordSacrificedCount() && gameData.pendingEffectResolutionEntry != null) {
-            int sacrificedCount = simultaneousFlow
-                    ? context.accumulatedSacrificeIds().size() + permanentIds.size()
-                    : permanentIds.size();
-            gameData.pendingEffectResolutionEntry.setEventValue(sacrificedCount);
-        }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
-
-        return Epilogue.FINISH;
-    }
-
-    private int maxEffectivePower(GameData gameData, List<UUID> permanentIds) {
-        return permanentIds.stream()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(Objects::nonNull)
-                .mapToInt(permanent -> gameQueryService.getEffectivePower(gameData, permanent))
-                .max()
-                .orElse(0);
-    }
-
-    private void performForcedSacrificeWithResolvingController(GameData gameData, List<UUID> permanentIds) {
+    private Epilogue forcedSacrifice(GameData gameData, List<UUID> permanentIds) {
         UUID previousControllerId = gameData.currentlyResolvingControllerId;
         StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
         if (pendingEntry != null) {
@@ -275,23 +211,7 @@ public class SacrificeOrDestroyChosenContinuation
         } finally {
             gameData.currentlyResolvingControllerId = previousControllerId;
         }
-    }
-
-    private Epilogue sacrificeAnyNumberAndRecordCount(GameData gameData, UUID playerId, List<UUID> permanentIds) {
-        List<Permanent> selected = permanentIds.stream()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(Objects::nonNull)
-                .filter(permanent -> playerId.equals(
-                        gameQueryService.findPermanentController(gameData, permanent.getId())))
-                .toList();
-        // The sacrifices are added to the resolving entry's SACRIFICE step as they happen.
-        destructionSupport.sacrificeTogether(gameData, selected, playerId);
         permanentRemovalService.removeOrphanedAuras(gameData);
-
-        if (selected.isEmpty()) {
-            gameLogService.append(gameData,
-                    GameLog.text(gameData.playerIdToName.get(playerId) + " sacrifices no permanents."));
-        }
         return Epilogue.FINISH;
     }
 

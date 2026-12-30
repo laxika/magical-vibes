@@ -43,12 +43,12 @@ class UginsConstructTest extends BaseCardTest {
 
         castUginsConstruct();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(multicolored.getId(), colored.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(multicolored.getId()));
+        harness.handlePermanentChosen(player1, multicolored.getId());
 
         harness.assertInGraveyard(player1, "Dromoka, the Eternal");
         harness.assertOnBattlefield(player1, "Grizzly Bears");

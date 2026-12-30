@@ -24,7 +24,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -177,11 +176,11 @@ class ThePitTest extends BaseCardTest {
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(bears.getId(), thopter.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(thopter.getId()));
+        harness.handlePermanentChosen(player1, thopter.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(demon, bears).doesNotContain(thopter);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(thopter.getCard());
@@ -255,12 +254,12 @@ class ThePitTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.trigger(gd, source, Triggers.chaosEnsues(), player1.getId()));
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstBears.getId()));
+        harness.handlePermanentChosen(player1, firstBears.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(firstBears, firstOtherBears, artifactCreature);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(secondBears, secondOtherBears);
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondOtherBears.getId()));
+        harness.handlePermanentChosen(player2, secondOtherBears.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(firstOtherBears, artifactCreature).doesNotContain(firstBears);

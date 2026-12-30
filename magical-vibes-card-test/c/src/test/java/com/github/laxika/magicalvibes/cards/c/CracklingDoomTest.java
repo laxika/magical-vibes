@@ -59,17 +59,16 @@ class CracklingDoomTest extends BaseCardTest {
 
         castCracklingDoom();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         List<UUID> hillGiantIds = findPermanents(player2, "Hill Giant").stream()
                 .map(Permanent::getId)
                 .toList();
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).containsExactlyInAnyOrderElementsOf(hillGiantIds);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(hillGiantIds.get(0)));
+        harness.handlePermanentChosen(player2, hillGiantIds.get(0));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
         harness.assertOnBattlefield(player2, "Grizzly Bears");

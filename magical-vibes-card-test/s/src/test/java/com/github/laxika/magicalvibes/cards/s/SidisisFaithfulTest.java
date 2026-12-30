@@ -69,7 +69,6 @@ class SidisisFaithfulTest extends BaseCardTest {
 
         castFaithfulToExploitPrompt();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Sidisi's Faithful"));
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -100,7 +99,6 @@ class SidisisFaithfulTest extends BaseCardTest {
     void canExploitItselfWithNoRemainingTarget() {
         castFaithfulToExploitPrompt();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Sidisi's Faithful"));
 
         harness.assertInGraveyard(player1, "Sidisi's Faithful");
         harness.assertNotInHand(player1, "Sidisi's Faithful");
@@ -113,6 +111,7 @@ class SidisisFaithfulTest extends BaseCardTest {
     @DisplayName("Exploit cannot sacrifice an opponent's creature")
     void cannotSacrificeOpponentsCreature() {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new SidisisFaithful());
+        harness.addToBattlefield(player1, new SidisisFaithful());
 
         castFaithfulToExploitPrompt();
         harness.handleMayAbilityChosen(player1, true);

@@ -35,19 +35,17 @@ class ZodiarkUmbralGodTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice player1Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player1Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player1Choice).isNotNull();
-        assertThat(player1Choice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Bears.getFirst().getId()));
+        harness.handlePermanentChosen(player1, player1Bears.getFirst().getId());
 
-        PendingInteraction.MultiPermanentChoice player2Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player2Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player2Choice).isNotNull();
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
-        assertThat(player2Choice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(findPermanents(player2, "Grizzly Bears").getFirst().getId()));
+        harness.handlePermanentChosen(player2,
+                findPermanents(player2, "Grizzly Bears").getFirst().getId());
 
         resolveAllTriggers();
 
@@ -131,7 +129,7 @@ class ZodiarkUmbralGodTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleListChoice(player1, "Each player sacrifices a nontoken creature");
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player2, List.of(zodiark.getId()));
+        harness.handlePermanentChosen(player2, zodiark.getId());
 
         assertThat(countPermanents(player2, "Zodiark, Umbral God")).isZero();
         assertThat(gd.stack).hasSize(1);

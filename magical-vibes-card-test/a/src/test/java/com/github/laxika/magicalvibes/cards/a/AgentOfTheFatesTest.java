@@ -87,7 +87,7 @@ class AgentOfTheFatesTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validPermanentIds()).contains(spiderId);
-        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.SacrificeCreature.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
         harness.handlePermanentChosen(player2, spiderId);
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");

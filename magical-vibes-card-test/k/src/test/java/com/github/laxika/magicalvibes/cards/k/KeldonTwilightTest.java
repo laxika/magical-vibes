@@ -27,7 +27,7 @@ class KeldonTwilightTest extends BaseCardTest {
         advanceToEndStep(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMultiplePermanentsChosen(player2, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player2, sacrificed.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .contains(kept, newlyControlled)
@@ -104,7 +104,7 @@ class KeldonTwilightTest extends BaseCardTest {
         Permanent second = addCreatureReady(player2, new AncientSpider());
 
         advanceToEndStep(player2);
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        harness.handlePermanentChosen(player2, first.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(first, second);

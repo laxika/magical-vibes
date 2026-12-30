@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -71,10 +70,10 @@ class BoilerbilgesRipperTest extends BaseCardTest {
         castRipperToMayPrompt();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(sacrifice.getId(), ownAura.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 

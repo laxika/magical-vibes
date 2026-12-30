@@ -55,11 +55,11 @@ class ChainDevilTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(own.getId()));
+        harness.handlePermanentChosen(player1, own.getId());
         org.assertj.core.api.Assertions.assertThat(gd.playerBattlefields.get(player1.getId())).contains(own);
         org.assertj.core.api.Assertions.assertThat(gd.playerBattlefields.get(player2.getId())).contains(chosen);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         org.assertj.core.api.Assertions.assertThat(gd.playerBattlefields.get(player1.getId()))
                 .doesNotContain(own).hasSize(1);

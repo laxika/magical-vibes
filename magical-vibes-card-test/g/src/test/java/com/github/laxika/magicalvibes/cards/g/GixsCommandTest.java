@@ -190,7 +190,7 @@ class GixsCommandTest extends BaseCardTest {
 
         harness.castModalSorceryWithModes(player1, 0, 2, new int[]{2, 3}, List.of());
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(first).doesNotContain(second);
         harness.assertOnBattlefield(player2, "Cradle Clearcutter");

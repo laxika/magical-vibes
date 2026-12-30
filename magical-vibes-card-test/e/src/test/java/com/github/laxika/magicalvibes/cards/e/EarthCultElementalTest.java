@@ -71,12 +71,11 @@ class EarthCultElementalTest extends BaseCardTest {
 
         castEarthCultElemental();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(mountain.getId()));
+        harness.handlePermanentChosen(player2, mountain.getId());
 
         harness.assertNotOnBattlefield(player2, "Mountain");
         harness.assertOnBattlefield(player2, "Hill Giant Herdgorger");
@@ -105,7 +104,7 @@ class EarthCultElementalTest extends BaseCardTest {
 
         castEarthCultElemental();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(mountain.getId()));
+        harness.handlePermanentChosen(player2, mountain.getId());
 
         harness.assertInGraveyard(player2, "Mountain");
         harness.assertOnBattlefield(player2, "Hill Giant Herdgorger");
@@ -122,17 +121,17 @@ class EarthCultElementalTest extends BaseCardTest {
 
         castEarthCultElemental();
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownMountain.getId()));
+        harness.handlePermanentChosen(player1, ownMountain.getId());
 
         harness.assertOnBattlefield(player1, "Mountain");
         harness.assertOnBattlefield(player2, "Mountain");
-        PendingInteraction.MultiPermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(opposingMountain.getId()));
+        harness.handlePermanentChosen(player2, opposingMountain.getId());
 
         harness.assertInGraveyard(player1, "Mountain");
         harness.assertInGraveyard(player2, "Mountain");

@@ -27,7 +27,7 @@ class SelfcraftMechanTest extends BaseCardTest {
         castSelfcraftMechan();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player1, artifact.getId());
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -91,7 +91,7 @@ class SelfcraftMechanTest extends BaseCardTest {
         castSelfcraftMechan();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player1, artifact.getId());
         harness.handlePermanentChosen(player1, target.getId());
 
         harness.assertInGraveyard(player1, "Ornithopter");

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 @CardUsed({SoulShatter.class, ChandraNalaar.class, GrizzlyBears.class, HillGiant.class,
         CanopyBaloth.class, CliffhavenSellSword.class, NissaOfShadowedBoughs.class})
@@ -54,7 +53,7 @@ class SoulShatterTest extends BaseCardTest {
         harness.addToBattlefield(player2, new CliffhavenSellSword());
 
         castSoulShatter();
-        harness.handleMultiplePermanentsChosen(player2, List.of(baloth.getId()));
+        harness.handlePermanentChosen(player2, baloth.getId());
 
         harness.assertInGraveyard(player2, "Canopy Baloth");
         harness.assertNotOnBattlefield(player2, "Canopy Baloth");
@@ -69,7 +68,7 @@ class SoulShatterTest extends BaseCardTest {
         nissa.setCounterCount(CounterType.LOYALTY, 4);
 
         castSoulShatter();
-        harness.handleMultiplePermanentsChosen(player2, List.of(nissa.getId()));
+        harness.handlePermanentChosen(player2, nissa.getId());
 
         harness.assertInGraveyard(player2, "Nissa of Shadowed Boughs");
         harness.assertNotOnBattlefield(player2, "Nissa of Shadowed Boughs");

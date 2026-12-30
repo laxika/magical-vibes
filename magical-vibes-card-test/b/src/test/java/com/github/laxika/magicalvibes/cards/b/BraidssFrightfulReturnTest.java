@@ -82,7 +82,7 @@ class BraidssFrightfulReturnTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleMultiplePermanentsChosen(player2, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player2, artifact.getId());
 
         harness.assertInGraveyard(player2, "Lotus Petal");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);

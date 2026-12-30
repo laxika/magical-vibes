@@ -73,7 +73,6 @@ class MinisterOfPainTest extends BaseCardTest {
 
         castMinisterToExploitPrompt();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Minister of Pain"));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Minister of Pain");
@@ -106,7 +105,6 @@ class MinisterOfPainTest extends BaseCardTest {
 
         castMinisterToExploitPrompt();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Minister of Pain"));
         harness.passBothPriorities();
 
         Permanent laterCreature = harness.enterBattlefieldAndReturn(player2, new DromokaWarrior());

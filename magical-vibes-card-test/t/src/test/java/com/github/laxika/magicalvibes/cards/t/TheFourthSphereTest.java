@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -90,7 +89,7 @@ class TheFourthSphereTest extends BaseCardTest {
         Permanent opponent = addCreatureReady(player2, new GrizzlyBears());
 
         triggerUpkeep();
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(second.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(first, black);

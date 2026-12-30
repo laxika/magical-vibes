@@ -216,7 +216,7 @@ class TheSerpentSocietyTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, rats.getId());
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(Permanent::getId).contains(first.getId(), token.getId())

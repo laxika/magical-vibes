@@ -89,7 +89,7 @@ class DefilerOfSoulsTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve the trigger -> prompts a choice
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMultiplePermanentsChosen(player2, List.of(green.getId()));
+        harness.handlePermanentChosen(player2, green.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .noneMatch(p -> p.getId().equals(green.getId()));

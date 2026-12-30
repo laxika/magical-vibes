@@ -73,8 +73,8 @@ class LoreholdCommandTest extends BaseCardTest {
         harness.castModalInstantWithModes(player1, 0, 2, new int[]{0, 3}, null, List.of());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, sacrifice.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Spellbook");

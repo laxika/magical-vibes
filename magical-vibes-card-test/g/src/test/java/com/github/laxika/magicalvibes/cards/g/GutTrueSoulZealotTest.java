@@ -113,7 +113,7 @@ class GutTrueSoulZealotTest extends BaseCardTest {
         declareAttackers(List.of(0, 1));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         assertThat(countPermanents(player1, "Skeleton")).isEqualTo(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -148,7 +148,7 @@ class GutTrueSoulZealotTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(gut.getId()));
+        harness.handlePermanentChosen(player1, gut.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(gut);

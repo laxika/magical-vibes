@@ -231,7 +231,7 @@ class KuldothaFlamefiendTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
 
         assertThat(findPermanents(player1, "Ornithopter")).containsExactly(kept);
         harness.assertLife(player2, 16);
@@ -249,7 +249,7 @@ class KuldothaFlamefiendTest extends BaseCardTest {
 
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstArtifact.getId()));
+        harness.handlePermanentChosen(player1, firstArtifact.getId());
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 

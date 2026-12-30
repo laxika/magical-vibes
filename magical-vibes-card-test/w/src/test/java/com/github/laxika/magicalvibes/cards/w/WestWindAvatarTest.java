@@ -127,11 +127,11 @@ class WestWindAvatarTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(forest.getId(), otherForest.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
+        harness.handlePermanentChosen(player1, forest.getId());
 
         harness.assertLife(player1, 23);
         harness.assertOnBattlefield(player2, "Forest");

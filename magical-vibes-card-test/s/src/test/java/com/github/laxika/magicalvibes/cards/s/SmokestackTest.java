@@ -183,6 +183,10 @@ class SmokestackTest extends BaseCardTest {
 
     private void choosePermanents(Player player, Permanent... permanents) {
         harness.passBothPriorities();
+        if (permanents.length == 1) {
+            harness.handlePermanentChosen(player, permanents[0].getId());
+            return;
+        }
         harness.handleMultiplePermanentsChosen(player,
                 java.util.Arrays.stream(permanents).map(Permanent::getId).toList());
     }

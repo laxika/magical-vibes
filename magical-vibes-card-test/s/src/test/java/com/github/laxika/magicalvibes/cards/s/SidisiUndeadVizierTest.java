@@ -74,7 +74,6 @@ class SidisiUndeadVizierTest extends BaseCardTest {
         UUID sidisiId = harness.getPermanentId(player1, "Sidisi, Undead Vizier");
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, sidisiId);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -92,7 +91,6 @@ class SidisiUndeadVizierTest extends BaseCardTest {
         UUID sidisiId = harness.getPermanentId(player1, "Sidisi, Undead Vizier");
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, sidisiId);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -115,7 +113,6 @@ class SidisiUndeadVizierTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();

@@ -58,14 +58,13 @@ class PhyrexianWarBeastTest extends BaseCardTest {
         killWarBeast();
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
         Permanent school = findPermanent(player1, "School of the Unseen");
-        harness.handleMultiplePermanentsChosen(player1, List.of(school.getId()));
+        harness.handlePermanentChosen(player1, school.getId());
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "School of the Unseen");
@@ -84,8 +83,8 @@ class PhyrexianWarBeastTest extends BaseCardTest {
         killWarBeast();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).as("land sacrifice must resolve before the damage instruction").isNotNull();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(startingLife);
     }

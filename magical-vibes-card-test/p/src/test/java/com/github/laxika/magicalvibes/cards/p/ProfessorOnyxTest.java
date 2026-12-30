@@ -230,7 +230,7 @@ class ProfessorOnyxTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(first, smaller).doesNotContain(second);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(second.getCard());

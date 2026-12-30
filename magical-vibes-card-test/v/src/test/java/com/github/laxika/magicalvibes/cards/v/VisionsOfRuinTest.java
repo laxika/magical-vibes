@@ -53,10 +53,10 @@ class VisionsOfRuinTest extends BaseCardTest {
 
         castVisionsOfRuin();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))

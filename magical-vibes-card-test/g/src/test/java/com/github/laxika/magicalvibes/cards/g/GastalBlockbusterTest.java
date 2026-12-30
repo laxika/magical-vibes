@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,10 +28,10 @@ class GastalBlockbusterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.MultiPermanentChoice sacrificeChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice sacrificeChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(sacrificeChoice.validIds()).contains(sacrifice.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         PendingInteraction.PermanentChoice targetChoice =
                 (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
@@ -57,10 +56,10 @@ class GastalBlockbusterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.MultiPermanentChoice sacrificeChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice sacrificeChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(sacrificeChoice.validIds()).contains(sacrifice.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Starting Column"));
         harness.passBothPriorities();
 
@@ -110,13 +109,13 @@ class GastalBlockbusterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(
                 harness.getPermanentId(player1, "Gastal Blockbuster"), ownCreature.getId());
         assertThat(choice.validIds()).doesNotContain(ownArtifact.getId(), opponentCreature.getId());
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(harness.getPermanentId(player1, "Gastal Blockbuster")));
+        harness.handlePermanentChosen(player1,
+                harness.getPermanentId(player1, "Gastal Blockbuster"));
         harness.assertInGraveyard(player1, "Gastal Blockbuster");
         harness.assertOnBattlefield(player1, "Starting Column");
         harness.assertOnBattlefield(player1, "Howler's Heavy");

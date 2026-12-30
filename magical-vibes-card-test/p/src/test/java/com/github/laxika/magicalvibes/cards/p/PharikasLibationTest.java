@@ -34,7 +34,7 @@ class PharikasLibationTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        assertThat(gd.interaction.permanentChoiceContext()).isInstanceOf(PermanentChoiceContext.SacrificeCreature.class);
+        assertThat(gd.interaction.permanentChoiceContext()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         harness.handlePermanentChosen(player2, spider.getId());
 
@@ -52,8 +52,8 @@ class PharikasLibationTest extends BaseCardTest {
 
         cast(1, player2);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player2, List.of(arena.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player2, arena.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(Permanent::getId)

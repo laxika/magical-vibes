@@ -151,7 +151,7 @@ class BlessedAllianceTest extends BaseCardTest {
 
         harness.castModalInstantWithModes(player1, 0, 1, 3, new int[]{2}, List.of(player2.getId()));
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(first, nonattacker).doesNotContain(second);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(second.getCard());

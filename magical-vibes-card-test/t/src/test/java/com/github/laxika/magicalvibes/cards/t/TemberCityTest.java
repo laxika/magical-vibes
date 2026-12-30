@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -95,7 +94,7 @@ class TemberCityTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player2, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player2, sacrificed.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(kept, land).doesNotContain(sacrificed);

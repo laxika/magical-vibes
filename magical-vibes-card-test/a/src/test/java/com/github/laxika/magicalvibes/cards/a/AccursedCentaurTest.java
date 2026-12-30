@@ -55,7 +55,7 @@ class AccursedCentaurTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.SacrificeCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Elvish Warrior"));
 

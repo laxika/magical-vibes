@@ -67,7 +67,7 @@ class DictateOfErebosTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).context())
-                .isInstanceOf(PermanentChoiceContext.SacrificeCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         harness.handlePermanentChosen(player2, spiderId);
 

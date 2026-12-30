@@ -50,7 +50,7 @@ class AkkiUnderminerTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Jukai Messenger");
         harness.assertOnBattlefield(player2, "Cloudcrest Lake");
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        harness.handlePermanentChosen(player2, creature.getId());
 
         harness.assertInGraveyard(player2, "Jukai Messenger");
         harness.assertOnBattlefield(player2, "Cloudcrest Lake");
@@ -89,7 +89,7 @@ class AkkiUnderminerTest extends BaseCardTest {
 
         resolveCombat();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        harness.handlePermanentChosen(player2, creature.getId());
 
         harness.assertInGraveyard(player2, "Jukai Messenger");
         harness.assertNotOnBattlefield(player2, "Jukai Messenger");
@@ -109,16 +109,15 @@ class AkkiUnderminerTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities(); // resolve sacrifice trigger
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds())
                 .contains(enemyCreature.getId(), enemyLand.getId())
                 .doesNotContain(ownCreature.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(enemyLand.getId()));
+        harness.handlePermanentChosen(player2, enemyLand.getId());
 
         harness.assertNotOnBattlefield(player2, "Cloudcrest Lake");
         harness.assertOnBattlefield(player2, "Jukai Messenger");

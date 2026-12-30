@@ -5,9 +5,9 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -36,14 +36,13 @@ class BalefulBeholderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gameData = harness.getGameData();
-        PendingInteraction.MultiPermanentChoice choice =
-                gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(firstEnchantment.getId(), secondEnchantment.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstEnchantment.getId()));
+        harness.handlePermanentChosen(player2, firstEnchantment.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).extracting(Permanent::getId)
                 .doesNotContain(firstEnchantment.getId())
@@ -89,7 +88,7 @@ class BalefulBeholderTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Glorious Anthem");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
     }
 
     @Test

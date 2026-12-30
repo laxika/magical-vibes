@@ -35,10 +35,10 @@ class SkyfisherSpiderTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice sacrificeChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice sacrificeChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(sacrificeChoice.validIds()).containsExactlyInAnyOrder(sacrifice.getId(), otherCreature.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         PendingInteraction.PermanentChoice targetChoice =
                 (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();

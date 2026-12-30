@@ -356,7 +356,7 @@ class HeldPermanentTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player2, secret.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
 
         for (int asked = 0; asked < 2; asked++) {
             harness.handleListChoice(player1, EXILE);

@@ -99,7 +99,6 @@ class RepositorySkaabTest extends BaseCardTest {
 
         castRepositorySkaab();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Repository Skaab"));
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(instant.getId()));
         harness.passBothPriorities();
@@ -183,7 +182,6 @@ class RepositorySkaabTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Repository Skaab");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Sporeback Wolf");

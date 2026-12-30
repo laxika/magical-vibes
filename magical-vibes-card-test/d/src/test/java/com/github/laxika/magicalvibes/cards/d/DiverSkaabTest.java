@@ -108,7 +108,6 @@ class DiverSkaabTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         castDiverSkaab();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Diver Skaab"));
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player2, "Bottom");

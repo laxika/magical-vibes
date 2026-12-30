@@ -69,16 +69,15 @@ class DestructiveUrgeTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds())
                 .containsExactlyInAnyOrder(mountain.getId(), forest.getId())
                 .doesNotContain(creature.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(mountain.getId()));
+        harness.handlePermanentChosen(player2, mountain.getId());
 
         harness.assertNotOnBattlefield(player2, "Mountain");
         harness.assertOnBattlefield(player2, "Forest");
@@ -132,12 +131,12 @@ class DestructiveUrgeTest extends BaseCardTest {
         resolveCombat(player2);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(mountain.getId(), forest.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
+        harness.handlePermanentChosen(player1, forest.getId());
 
         harness.assertNotOnBattlefield(player1, "Forest");
         harness.assertOnBattlefield(player1, "Mountain");
@@ -165,11 +164,11 @@ class DestructiveUrgeTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Destructive Urge");
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(mountain.getId()));
+        harness.handlePermanentChosen(player2, mountain.getId());
         harness.assertNotOnBattlefield(player2, "Mountain");
         harness.assertOnBattlefield(player2, "Forest");
     }

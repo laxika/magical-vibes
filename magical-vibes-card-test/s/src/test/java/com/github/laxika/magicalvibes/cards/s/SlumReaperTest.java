@@ -4,9 +4,9 @@ import com.github.laxika.magicalvibes.cards.a.AxebaneStag;
 import com.github.laxika.magicalvibes.cards.c.CatacombSlug;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -47,13 +47,13 @@ class SlumReaperTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).context())
-                .isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).context())
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(p2Slug.getId()));
+        harness.handlePermanentChosen(player2, p2Slug.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.pendingEffectResolutionEntry).isNull();
@@ -85,17 +85,17 @@ class SlumReaperTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(controllerSlug.getId()));
+        harness.handlePermanentChosen(player1, controllerSlug.getId());
 
         harness.assertOnBattlefield(player1, "Catacomb Slug");
         harness.assertNotInGraveyard(player1, "Catacomb Slug");
         harness.assertOnBattlefield(player2, "Catacomb Slug");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentSlug.getId()));
+        harness.handlePermanentChosen(player2, opponentSlug.getId());
 
         harness.assertInGraveyard(player1, "Catacomb Slug");
         harness.assertInGraveyard(player2, "Catacomb Slug");

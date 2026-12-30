@@ -8,11 +8,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.PendingForcedSacrifice;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
@@ -280,8 +277,9 @@ public class DestructionSupport {
     /**
      * A single player sacrifices {@code count} permanents matching {@code filter}: if they control
      * more than {@code count} they choose which (multi-select), otherwise all matching are sacrificed.
-     * Reuses the same {@link MultiPermanentChoiceContext.ForcedSacrifice} direct-select flow as the
-     * forced-sacrifice family. Callers must ensure at least {@code count} matching permanents exist.
+     * For a sacrifice that replaces part of an event, where no step can follow
+     * ({@link MultiPermanentChoiceContext.ForcedSacrifice}); an effect's sacrifice is a
+     * {@code SacrificePermanentsEffect}. Callers must ensure at least {@code count} matching permanents exist.
      */
     public void sacrificePlayerMatchingPermanents(GameData gameData, UUID playerId, int count,
             com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter) {
@@ -298,7 +296,7 @@ public class DestructionSupport {
         } else {
             List<UUID> matchingIds = matching.stream().map(Permanent::getId).toList();
             playerInputService.beginMultiPermanentChoice(gameData, playerId, matchingIds, count,
-                    new MultiPermanentChoiceContext.ForcedSacrifice(List.of(), List.of()),
+                    new MultiPermanentChoiceContext.ForcedSacrifice(),
                     "Choose " + count + " permanent" + (count > 1 ? "s" : "") + " to sacrifice.");
         }
     }
@@ -384,7 +382,7 @@ public class DestructionSupport {
         permanentRemovalService.beginPermanentLeaveBatch(gameData);
         gameData.simultaneousSacrificeDepth++;
         try {
-            DepartureService.Outcome.Done done = departureService.departNow(gameData, DepartureBatch.of(intents),
+            return departureService.departNow(gameData, DepartureBatch.of(intents),
                     DepartureService.Hooks.afterEach((intent, perm, snapshot, leftFor) -> {
                         if (snapshot == null) {
                             // It couldn't be sacrificed (CR 701.21a), so it wasn't, and nothing that watches for a
@@ -394,84 +392,12 @@ public class DestructionSupport {
                         UUID playerId = sacrificingPlayerId != null ? sacrificingPlayerId : snapshot.controllerId();
                         logSacrifice(gameData, perm.getCard(), playerId, snapshot.creature());
                     }));
-            recordOnSacrificeStep(gameData, done.results());
-            return done;
         } finally {
             if (--gameData.simultaneousSacrificeDepth == 0) {
                 gameData.sacrificeBoonBatchPlayerIds.clear();
             }
             permanentRemovalService.endPermanentLeaveBatch(gameData);
         }
-    }
-
-    /**
-     * Adds what was sacrificed to the sacrifice step of the resolution it happens in, the resolving entry or the one
-     * parked on that step's prompt, once such a step has begun ({@link StackEntry#beginSacrificeStep}): "the sacrificed
-     * creature's power" and "if you do" then read its last-known information there (CR 608.2h).
-     */
-    public static void recordOnSacrificeStep(GameData gameData, List<DepartureResult> results) {
-        StackEntry stepEntry = gameData.resolvingEntry != null
-                ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
-        if (stepEntry != null && stepEntry.getResolutionResults().outcomes().containsKey(StepKind.SACRIFICE)) {
-            stepEntry.addSacrificeDepartures(results);
-        }
-    }
-
-    public void beginNextForcedSacrificeFromQueue(GameData gameData, List<PendingForcedSacrifice> choosers,
-                                                  List<UUID> accumulatedSacrificeIds, boolean simultaneousFlow) {
-        beginNextForcedSacrificeFromQueue(
-                gameData, choosers, accumulatedSacrificeIds, simultaneousFlow, false, false);
-    }
-
-    public void beginNextForcedSacrificeFromQueue(GameData gameData, List<PendingForcedSacrifice> choosers,
-                                                  List<UUID> accumulatedSacrificeIds, boolean simultaneousFlow,
-                                                  boolean recordSacrificedCount, boolean recordSacrificedPower) {
-        if (choosers.isEmpty()) {
-            return;
-        }
-
-        PendingForcedSacrifice next = choosers.getFirst();
-        List<PendingForcedSacrifice> remainingChoosers = List.copyOf(choosers.subList(1, choosers.size()));
-        // A permanent already chosen for an earlier prompt of the same sacrifice cannot be chosen again.
-        List<UUID> stillValid = next.validPermanentIds().stream()
-                .filter(id -> !accumulatedSacrificeIds.contains(id)).toList();
-        if (!stillValid.isEmpty() && stillValid.size() != next.validPermanentIds().size()) {
-            next = new PendingForcedSacrifice(next.playerId(), Math.min(next.count(), stillValid.size()), stillValid);
-        }
-        playerInputService.beginMultiPermanentChoice(gameData, next.playerId(), next.validPermanentIds(),
-                next.count(),
-                new MultiPermanentChoiceContext.ForcedSacrifice(remainingChoosers,
-                        List.copyOf(accumulatedSacrificeIds), simultaneousFlow, recordSacrificedCount,
-                        recordSacrificedPower),
-                "Choose " + next.count() + " permanent"
-                        + (next.count() > 1 ? "s" : "") + " to sacrifice.");
-    }
-
-    public void performSacrificeCreatureForPlayer(GameData gameData, UUID targetPlayerId) {
-        List<UUID> creatureIds = collectCreatureIds(gameData, targetPlayerId,
-                p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p));
-
-        if (creatureIds.isEmpty()) {
-            String playerName = gameData.playerIdToName.get(targetPlayerId);
-            String logEntry = playerName + " has no creatures to sacrifice.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-            log.info("Game {} - {} has no creatures to sacrifice", gameData.id, playerName);
-            return;
-        }
-
-        if (creatureIds.size() == 1) {
-            // Only one creature — sacrifice it automatically
-            Permanent creature = gameQueryService.findPermanentById(gameData, creatureIds.getFirst());
-            if (creature != null) {
-                sacrificeAndLog(gameData, creature, targetPlayerId);
-            }
-            return;
-        }
-
-        // Multiple creatures — prompt player to choose
-        playerInputService.beginPermanentChoice(gameData, targetPlayerId, creatureIds,
-                new PermanentChoiceContext.SacrificeCreature(targetPlayerId),
-                "Choose a creature to sacrifice.");
     }
 
     public void gainPermanentControl(GameData gameData, Permanent target, UUID controllerId, String sourceCardName) {

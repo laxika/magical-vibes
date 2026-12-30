@@ -73,7 +73,7 @@ class PossessedPortalTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(staff.getId()));
+        harness.handlePermanentChosen(player1, staff.getId());
 
         harness.assertOnBattlefield(player1, "Possessed Portal");
         harness.assertNotOnBattlefield(player1, "Staff of Domination");
@@ -124,7 +124,7 @@ class PossessedPortalTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificedStaff.getId()));
+        harness.handlePermanentChosen(player1, sacrificedStaff.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(keptStaff)
@@ -165,11 +165,11 @@ class PossessedPortalTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.END_STEP);
         resolveAllTriggers();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstStaff.getId()));
+        harness.handlePermanentChosen(player1, firstStaff.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(firstStaff);
         harness.assertNotInGraveyard(player1, "Staff of Domination");
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondStaff.getId()));
+        harness.handlePermanentChosen(player2, secondStaff.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(firstStaff);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(secondStaff);

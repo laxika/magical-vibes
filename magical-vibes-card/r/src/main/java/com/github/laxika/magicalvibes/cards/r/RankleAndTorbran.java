@@ -26,7 +26,7 @@ public class RankleAndTorbran extends Card {
                                 CreateTokenEffect.ofTreasureToken(1).forController(Subjects.eachPlayer())),
                         new ChooseOneEffect.ChooseOneOption("Each player sacrifices a creature of their choice.",
                                 new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(),
-                                        Subjects.eachPlayer()).withSimultaneousChoices()),
+                                        Subjects.eachPlayer())),
                         new ChooseOneEffect.ChooseOneOption(
                                 "If a source would deal damage to a player or battle this turn, it deals that much damage plus 2 instead.",
                                 GrantStaticEffectToPlayerEffect.untilEndOfTurn(

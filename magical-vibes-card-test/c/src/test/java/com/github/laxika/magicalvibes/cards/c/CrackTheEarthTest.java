@@ -3,15 +3,14 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GnarledMass;
 import com.github.laxika.magicalvibes.cards.g.GodsEyeGateToTheReikai;
 import com.github.laxika.magicalvibes.cards.t.TendoIceBridge;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -42,15 +41,14 @@ class CrackTheEarthTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         Permanent tendo = findPermanent(player2, "Tendo Ice Bridge");
-        harness.handleMultiplePermanentsChosen(player2, List.of(tendo.getId()));
+        harness.handlePermanentChosen(player2, tendo.getId());
 
         harness.assertNotOnBattlefield(player2, "Tendo Ice Bridge");
         harness.assertOnBattlefield(player2, "Gods' Eye, Gate to the Reikai");
@@ -67,20 +65,20 @@ class CrackTheEarthTest extends BaseCardTest {
         harness.castFromHand(player1, new CrackTheEarth(), "{R}");
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
 
         Permanent player1Tendo = findPermanent(player1, "Tendo Ice Bridge");
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Tendo.getId()));
+        harness.handlePermanentChosen(player1, player1Tendo.getId());
 
-        choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
 
         Permanent player2Tendo = findPermanent(player2, "Tendo Ice Bridge");
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Tendo.getId()));
+        harness.handlePermanentChosen(player2, player2Tendo.getId());
 
         harness.assertNotOnBattlefield(player1, "Tendo Ice Bridge");
         harness.assertOnBattlefield(player1, "Gods' Eye, Gate to the Reikai");
@@ -125,8 +123,8 @@ class CrackTheEarthTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Gnarled Mass");
         harness.assertNotInGraveyard(player1, "Gnarled Mass");
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Tendo Ice Bridge")));
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Tendo Ice Bridge"));
 
         harness.assertInGraveyard(player1, "Gnarled Mass");
         harness.assertInGraveyard(player2, "Tendo Ice Bridge");
@@ -143,13 +141,13 @@ class CrackTheEarthTest extends BaseCardTest {
 
         harness.castFromHand(player1, new CrackTheEarth(), "{R}");
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(harness.getPermanentId(player1, "Tendo Ice Bridge")));
+        harness.handlePermanentChosen(player1,
+                harness.getPermanentId(player1, "Tendo Ice Bridge"));
 
         harness.assertOnBattlefield(player1, "Tendo Ice Bridge");
         harness.assertNotInGraveyard(player1, "Tendo Ice Bridge");
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Gnarled Mass")));
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Gnarled Mass"));
 
         harness.assertInGraveyard(player1, "Tendo Ice Bridge");
         harness.assertInGraveyard(player2, "Gnarled Mass");
@@ -167,6 +165,6 @@ class CrackTheEarthTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
     }
 }

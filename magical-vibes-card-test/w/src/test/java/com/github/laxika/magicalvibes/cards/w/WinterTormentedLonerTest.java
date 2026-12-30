@@ -29,7 +29,7 @@ class WinterTormentedLonerTest extends BaseCardTest {
         castWinterToMayPrompt();
         harness.handleMayAbilityChosen(player1, true);
         Permanent bears = findPermanent(player1, "Grizzly Bears");
-        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player2, "Giant Spider");
 
@@ -52,11 +52,11 @@ class WinterTormentedLonerTest extends BaseCardTest {
         Permanent winter = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> p.getCard() instanceof WinterTormentedLoner)
                 .findFirst().orElseThrow();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(ajani.getId(), winter.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(ajani.getId()));
+        harness.handlePermanentChosen(player1, ajani.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Ajani Goldmane");

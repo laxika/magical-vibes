@@ -25,7 +25,7 @@ class GluttonousHellkiteTest extends BaseCardTest {
 
         castHellkite(1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(elder.getId()));
+        harness.handlePermanentChosen(player1, elder.getId());
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Gluttonous Hellkite")
@@ -95,11 +95,11 @@ class GluttonousHellkiteTest extends BaseCardTest {
 
         castHellkite(1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstChoice.getId()));
+        harness.handlePermanentChosen(player1, firstChoice.getId());
 
         assertThat(countPermanents(player1, "Sakura-Tribe Elder")).isEqualTo(2);
         assertThat(countPermanents(player2, "Sakura-Tribe Elder")).isEqualTo(2);
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondChoice.getId()));
+        harness.handlePermanentChosen(player2, secondChoice.getId());
 
         assertThat(findPermanents(player1, "Sakura-Tribe Elder")).doesNotContain(firstChoice);
         assertThat(findPermanents(player2, "Sakura-Tribe Elder")).doesNotContain(secondChoice);

@@ -65,7 +65,7 @@ class SheoldredsEdictTest extends BaseCardTest {
         Permanent token = harness.addToBattlefieldAndReturn(player2, creatureToken("Bear Token"));
 
         cast(0);
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(first, token).doesNotContain(chosen);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(chosen.getCard());
@@ -80,7 +80,7 @@ class SheoldredsEdictTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         cast(1);
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownToken);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(first).doesNotContain(chosen);

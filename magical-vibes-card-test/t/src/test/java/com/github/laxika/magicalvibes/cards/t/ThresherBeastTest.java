@@ -32,15 +32,14 @@ class ThresherBeastTest extends BaseCardTest {
 
         declareBlocks(attacker, List.of(blocker));
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds())
                 .containsExactlyInAnyOrder(wintermoonMesa.getId(), rhysticCave.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(wintermoonMesa.getId()));
+        harness.handlePermanentChosen(player2, wintermoonMesa.getId());
 
         harness.assertNotOnBattlefield(player2, "Wintermoon Mesa");
         harness.assertOnBattlefield(player2, "Rhystic Cave");
@@ -63,14 +62,13 @@ class ThresherBeastTest extends BaseCardTest {
 
         declareBlocks(attacker, List.of(firstBlocker, secondBlocker));
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(firstLand.getId(), secondLand.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstLand.getId()));
+        harness.handlePermanentChosen(player2, firstLand.getId());
 
         harness.assertNotOnBattlefield(player2, "Wintermoon Mesa");
         harness.assertOnBattlefield(player2, "Rhystic Cave");

@@ -111,7 +111,7 @@ class ForbiddenRitualTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Python());
         castAt(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(first));
+        harness.handlePermanentChosen(player1, first);
         harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
         harness.handleMayAbilityChosen(player1, true);
@@ -130,7 +130,7 @@ class ForbiddenRitualTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Python());
         castAt(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(first));
+        harness.handlePermanentChosen(player1, first);
         harness.assertLife(player2, 18);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
 
@@ -149,7 +149,7 @@ class ForbiddenRitualTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Python());
         castAt(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(first));
+        harness.handlePermanentChosen(player1, first);
         harness.assertLife(player2, 18);
 
         harness.handleMayAbilityChosen(player1, false);
@@ -229,7 +229,7 @@ class ForbiddenRitualTest extends BaseCardTest {
         UUID land = harness.addToBattlefieldAndReturn(player2, new GriffinCanyon()).getId();
         castAt(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(first));
+        harness.handlePermanentChosen(player1, first);
         harness.handleListChoice(player2, "Sacrifice a permanent");
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player2, true);
@@ -253,7 +253,7 @@ class ForbiddenRitualTest extends BaseCardTest {
         Permanent zombie = harness.addToBattlefieldAndReturn(player1, new GravebaneZombie());
         castAt(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(first));
+        harness.handlePermanentChosen(player1, first);
         harness.handleMayAbilityChosen(player2, false);
         harness.handleMayAbilityChosen(player1, true);
 

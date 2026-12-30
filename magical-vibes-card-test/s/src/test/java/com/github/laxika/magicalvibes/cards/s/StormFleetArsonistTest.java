@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.r.RaptorCompanion;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -67,17 +67,16 @@ class StormFleetArsonistTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve ETB trigger
 
         // Opponent should be prompted to choose which permanent to sacrifice
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         // Player2 chooses the first permanent
         List<Permanent> p2Battlefield = gd.playerBattlefields.get(player2.getId());
         UUID chosen = p2Battlefield.getFirst().getId();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen));
+        harness.handlePermanentChosen(player2, chosen);
 
         // One sacrificed, one remains
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);
@@ -166,11 +165,11 @@ class StormFleetArsonistTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(land.getId()));
+        harness.handlePermanentChosen(player2, land.getId());
 
         harness.assertInGraveyard(player2, "Mountain");
         harness.assertOnBattlefield(player2, "Raptor Companion");

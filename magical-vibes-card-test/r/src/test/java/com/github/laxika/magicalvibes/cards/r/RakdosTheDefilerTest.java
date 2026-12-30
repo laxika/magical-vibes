@@ -57,16 +57,15 @@ class RakdosTheDefilerTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds())
                 .containsExactlyInAnyOrder(enemyCharger.getId(), enemyGhostQuarter.getId())
                 .doesNotContain(enemyDemon.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(enemyCharger.getId()));
+        harness.handlePermanentChosen(player2, enemyCharger.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()).stream()
                 .map(Permanent::getId))
@@ -128,14 +127,13 @@ class RakdosTheDefilerTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(charger.getId(), land.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
+        harness.handlePermanentChosen(player1, land.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(rakdos, charger);
         harness.assertInGraveyard(player1, "Ghost Quarter");

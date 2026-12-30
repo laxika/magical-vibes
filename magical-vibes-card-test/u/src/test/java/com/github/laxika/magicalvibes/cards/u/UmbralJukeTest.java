@@ -37,9 +37,9 @@ class UmbralJukeTest extends BaseCardTest {
         harness.castInstant(player1, 0, 0, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
                 .validIds()).contains(bears.getId(), chandra.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(bears.getId()));
+        harness.handlePermanentChosen(player2, bears.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(bears.getId()))
@@ -78,7 +78,7 @@ class UmbralJukeTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, 0, player2.getId());
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chandra.getId()));
+        harness.handlePermanentChosen(player2, chandra.getId());
 
         harness.assertInGraveyard(player2, "Chandra Nalaar");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears).doesNotContain(chandra);
@@ -111,7 +111,7 @@ class UmbralJukeTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Umbral Juke");
         harness.assertNotOnBattlefield(player1, "Inkling");
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
     }
 
     @Test

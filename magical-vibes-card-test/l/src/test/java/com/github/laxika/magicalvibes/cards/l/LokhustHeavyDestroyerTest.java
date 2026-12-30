@@ -48,8 +48,8 @@ class LokhustHeavyDestroyerTest extends BaseCardTest {
                 com.github.laxika.magicalvibes.model.Keyword.HASTE)).isTrue();
 
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(harness.getPermanentId(player1, "Szarekh, the Silent King")));
+        harness.handlePermanentChosen(player1,
+                harness.getPermanentId(player1, "Szarekh, the Silent King"));
         harness.assertInGraveyard(player1, "Szarekh, the Silent King");
         harness.assertOnBattlefield(player1, "Lokhust Heavy Destroyer");
 
@@ -74,13 +74,13 @@ class LokhustHeavyDestroyerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(harness.getPermanentId(player1, "Szarekh, the Silent King")));
+        harness.handlePermanentChosen(player1,
+                harness.getPermanentId(player1, "Szarekh, the Silent King"));
 
         harness.assertOnBattlefield(player1, "Szarekh, the Silent King");
         harness.assertOnBattlefield(player2, "Lokhust Heavy Destroyer");
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Lokhust Heavy Destroyer")));
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Lokhust Heavy Destroyer"));
 
         harness.assertInGraveyard(player1, "Szarekh, the Silent King");
         harness.assertInGraveyard(player2, "Lokhust Heavy Destroyer");

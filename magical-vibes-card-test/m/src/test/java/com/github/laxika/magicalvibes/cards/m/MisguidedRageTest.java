@@ -52,8 +52,8 @@ class MisguidedRageTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GoblinBrigand());
         castMisguidedRage(player2.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player2, first.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(second);
         harness.assertInGraveyard(player2, "Goblin Brigand");
@@ -65,7 +65,7 @@ class MisguidedRageTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Stabilizer());
         castMisguidedRage(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player2, artifact.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(creature);
         harness.assertInGraveyard(player2, "Stabilizer");
@@ -88,7 +88,7 @@ class MisguidedRageTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Stabilizer());
         castMisguidedRage(player2.getId());
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId())))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
@@ -97,7 +97,7 @@ class MisguidedRageTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(creature, artifact);
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        harness.handlePermanentChosen(player2, creature.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(artifact);
         harness.assertInGraveyard(player2, "Goblin Brigand");
@@ -111,9 +111,9 @@ class MisguidedRageTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Stabilizer());
         castMisguidedRage(player2.getId());
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of(castersPermanent.getId())))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player2, castersPermanent.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleMultiplePermanentsChosen(player2, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player2, artifact.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(castersPermanent);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(creature);

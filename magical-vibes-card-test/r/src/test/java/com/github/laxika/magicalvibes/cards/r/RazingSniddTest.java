@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,10 +60,10 @@ class RazingSniddTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Raging Goblin"));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        UUID landId = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
-                .validIds().getFirst();
-        harness.handleMultiplePermanentsChosen(player1, List.of(landId));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        UUID landId = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                .validIds().iterator().next();
+        harness.handlePermanentChosen(player1, landId);
 
         harness.assertInHand(player1, "Raging Goblin");
         harness.assertOnBattlefield(player1, "Razing Snidd");
@@ -101,17 +100,17 @@ class RazingSniddTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, goblinId);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice player1Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player1Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player1Choice.playerId()).isEqualTo(player1.getId());
         assertThat(player1Choice.validIds()).containsExactlyInAnyOrder(player1FirstLandId, player1SecondLandId);
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1FirstLandId));
+        harness.handlePermanentChosen(player1, player1FirstLandId);
 
-        PendingInteraction.MultiPermanentChoice player2Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player2Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
         assertThat(player2Choice.validIds()).containsExactlyInAnyOrder(player2FirstLandId, player2SecondLandId);
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2FirstLandId));
+        harness.handlePermanentChosen(player2, player2FirstLandId);
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .map(permanent -> permanent.getId()).toList())

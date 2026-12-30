@@ -41,10 +41,10 @@ class SpeedbroodStalkerTest extends BaseCardTest {
 
         harness.handlePermanentChosen(player1, secretlyChosen.getId());
 
-        PendingInteraction.MultiPermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentChoice.getId()));
+        harness.handlePermanentChosen(player2, opponentChoice.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(Permanent::getId)
@@ -72,7 +72,7 @@ class SpeedbroodStalkerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, chosen.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(Permanent::getId).containsExactly(remains.getId());
@@ -92,7 +92,7 @@ class SpeedbroodStalkerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
         harness.assertInGraveyard(player2, "Grizzly Bears");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
     }
 
     @Test
@@ -104,7 +104,7 @@ class SpeedbroodStalkerTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Speedbrood Stalker");
     }
@@ -120,7 +120,7 @@ class SpeedbroodStalkerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, chosen.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        harness.handlePermanentChosen(player2, creature.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         harness.assertInGraveyard(player2, "Liliana Vess");
@@ -138,7 +138,7 @@ class SpeedbroodStalkerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, chosen.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(planeswalker.getId()));
+        harness.handlePermanentChosen(player2, planeswalker.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         harness.assertInGraveyard(player2, "Liliana Vess");

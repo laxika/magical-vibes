@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.spell.CastTargetSupport;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -93,26 +92,14 @@ class KillingRequestAndAuraContinuationsTest {
             landEquilibriumSupport = mock(LandEquilibriumSupport.class);
             continuation = new KillingChoiceContinuation(gameQueryService, mock(GameLogService.class),
                     mock(PermanentRemovalService.class), destructionSupport, mock(DepartureService.class),
-                    mock(BattlefieldEntryService.class), provider(landEquilibriumSupport),
-                    provider(mock(TriggeredAbilityStackService.class)));
+                    mock(BattlefieldEntryService.class), provider(landEquilibriumSupport));
         }
 
         @Test
         @DisplayName("Every kill kills before it changes anything")
         void everyKillKillsFirst() {
             assertThat(continuation.killsBeforeChangingAnything(
-                    new PermanentChoiceContext.SacrificeCreature(alice.getId()), UUID.randomUUID())).isTrue();
-            assertThat(continuation.killsBeforeChangingAnything(
                     new PermanentChoiceContext.LegendRule(), UUID.randomUUID())).isTrue();
-        }
-
-        @Test
-        @DisplayName("A creature to sacrifice that is gone is refused")
-        void goneSacrificeRefused() {
-            assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new PermanentChoiceContext.SacrificeCreature(alice.getId()), UUID.randomUUID()))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target creature no longer exists");
         }
 
         @Test
@@ -129,19 +116,6 @@ class KillingRequestAndAuraContinuationsTest {
                     land.getId()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Chosen land no longer exists");
-        }
-
-        @Test
-        @DisplayName("A sacrificed creature is sacrificed by its sacrificing player and the answer checks state")
-        void sacrificeCreature() {
-            Permanent chosen = new Permanent(card("Bear"));
-            when(gameQueryService.findPermanentById(gameData, chosen.getId())).thenReturn(chosen);
-
-            Epilogue ending = continuation.apply(gameData, alice,
-                    new PermanentChoiceContext.SacrificeCreature(bob.getId()), chosen.getId());
-
-            verify(destructionSupport).sacrificeAndLog(gameData, chosen, bob.getId());
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test

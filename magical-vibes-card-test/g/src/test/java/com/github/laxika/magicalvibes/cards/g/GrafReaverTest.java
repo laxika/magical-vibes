@@ -97,12 +97,8 @@ class GrafReaverTest extends BaseCardTest {
     void selfExploitDestroysPlaneswalker() {
         Permanent planeswalker = addPlaneswalker(player2);
         castGrafReaverToExploitPrompt();
-        Permanent reaver = gd.playerBattlefields.get(player1.getId()).stream()
-                .filter(p -> p.getCard() instanceof GrafReaver)
-                .findFirst().orElseThrow();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, reaver.getId());
         harness.handlePermanentChosen(player1, planeswalker.getId());
         harness.passBothPriorities();
 

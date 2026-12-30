@@ -28,11 +28,11 @@ class EpicenterTest extends BaseCardTest {
         List<Permanent> lands = addLands(player2, 2);
         cast();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(lands.get(0).getId()));
+        harness.handlePermanentChosen(player2, lands.get(0).getId());
 
         assertThat(landCount(player2)).isEqualTo(1);
         assertThat(landCount(player1)).isZero();
@@ -63,8 +63,8 @@ class EpicenterTest extends BaseCardTest {
 
         cast();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player2, List.of(lands.get(0).getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player2, lands.get(0).getId());
 
         assertThat(landCount(player2)).isEqualTo(1);
         assertThat(landCount(player1)).isZero();
@@ -96,8 +96,8 @@ class EpicenterTest extends BaseCardTest {
 
         cast();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player2, List.of(lands.get(1).getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player2, lands.get(1).getId());
 
         assertThat(landCount(player2)).isEqualTo(1);
         assertThat(landCount(player1)).isEqualTo(1);
@@ -111,7 +111,7 @@ class EpicenterTest extends BaseCardTest {
         addLands(player2, 2);
 
         cast(player1);
-        harness.handleMultiplePermanentsChosen(player1, List.of(lands.get(0).getId()));
+        harness.handlePermanentChosen(player1, lands.get(0).getId());
 
         assertThat(landCount(player1)).isEqualTo(1);
         assertThat(landCount(player2)).isEqualTo(2);
@@ -146,7 +146,7 @@ class EpicenterTest extends BaseCardTest {
 
         harness.setGraveyard(player1, graveyardWithCards(6));
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(lands.get(0).getId()));
+        harness.handlePermanentChosen(player2, lands.get(0).getId());
 
         assertThat(landCount(player1)).isEqualTo(2);
         assertThat(landCount(player2)).isEqualTo(1);

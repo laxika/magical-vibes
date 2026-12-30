@@ -44,12 +44,11 @@ class SeraphOfNewCapennaTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                (PendingInteraction.MultiPermanentChoice) gd.interaction.activeInteraction();
+        PendingInteraction.PermanentChoice choice =
+                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(bears.getId(), ornithopter.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(ornithopter.getId()));
+        harness.handlePermanentChosen(player1, ornithopter.getId());
 
         assertThat(gqs.getEffectivePower(gd, seraph)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, seraph)).isEqualTo(4);

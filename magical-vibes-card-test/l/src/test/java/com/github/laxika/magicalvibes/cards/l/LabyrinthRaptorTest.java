@@ -34,13 +34,13 @@ class LabyrinthRaptorTest extends BaseCardTest {
                 new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactly(firstBlocker.getId(), secondBlocker.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstBlocker.getId()));
+        harness.handlePermanentChosen(player2, firstBlocker.getId());
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(firstBlocker.getCard());
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -85,12 +85,12 @@ class LabyrinthRaptorTest extends BaseCardTest {
                 new BlockerAssignment(2, 2)));
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactly(firstBlocker.getId(), secondBlocker.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondBlocker.getId()));
+        harness.handlePermanentChosen(player2, secondBlocker.getId());
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(secondBlocker.getCard());
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -149,11 +149,11 @@ class LabyrinthRaptorTest extends BaseCardTest {
                 new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactly(firstBlocker.getId(), secondBlocker.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstBlocker.getId()));
+        harness.handlePermanentChosen(player2, firstBlocker.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId()))

@@ -135,7 +135,7 @@ class UnlessAlternativeRansomAiTest extends HardAiDecisionEngineTestSupport {
         harness.setHand(player2, List.of(new ForbiddenRitual()));
         harness.addMana(player2, ManaColor.BLACK, 4);
         harness.castAndResolveSorcery(player2, 0, player1.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(harness.getPermanentId(player2, "Plains")));
+        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Plains"));
         gd.status = GameStatus.RUNNING;
         PendingInteraction.MayAbilityChoice asked =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);

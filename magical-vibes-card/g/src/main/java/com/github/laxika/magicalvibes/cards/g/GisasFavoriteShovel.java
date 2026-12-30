@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -32,10 +32,10 @@ public class GisasFavoriteShovel extends Card {
         SacrificePermanentsEffect sacrificeCreature = new SacrificePermanentsEffect(
                 1,
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate())),
-                Subjects.defendingPlayer()).withRecordedSacrificeCount();
+                Subjects.defendingPlayer());
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 sacrificeCreature,
-                new ConditionalEffect(Conditions.eventValueAtLeast(1), walker)));
+                new ConditionalEffect(HappenedThisWay.sacrificed(), walker)));
 
         addActivatedAbility(new EquipActivatedAbility("{4}"));
     }

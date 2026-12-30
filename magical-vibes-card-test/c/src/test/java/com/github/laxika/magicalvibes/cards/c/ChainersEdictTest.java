@@ -48,7 +48,7 @@ class ChainersEdictTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.SacrificeCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                 .containsExactlyInAnyOrder(firstLancer.getId(), secondLancer.getId());
 

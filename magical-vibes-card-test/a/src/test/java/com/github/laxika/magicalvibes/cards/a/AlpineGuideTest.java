@@ -152,7 +152,7 @@ class AlpineGuideTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, guide.getId());
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosenMountain.getId()));
+        harness.handlePermanentChosen(player1, chosenMountain.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(chosenMountain.getId()))

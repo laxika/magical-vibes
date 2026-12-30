@@ -28,12 +28,12 @@ class WingShardsTest extends BaseCardTest {
         castWingShards(player2.getId());
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(attacker.getId(), secondAttacker.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(attacker.getId()));
+        harness.handlePermanentChosen(player2, attacker.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .containsExactly(secondAttacker, nonattacker);
@@ -51,7 +51,7 @@ class WingShardsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstAttacker.getId()));
+        harness.handlePermanentChosen(player2, firstAttacker.getId());
 
         harness.passBothPriorities();
 
@@ -105,11 +105,11 @@ class WingShardsTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstAttacker.getId()));
+        harness.handlePermanentChosen(player2, firstAttacker.getId());
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondAttacker.getId()));
+        harness.handlePermanentChosen(player2, secondAttacker.getId());
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(thirdAttacker.getId()));
+        harness.handlePermanentChosen(player2, thirdAttacker.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(fourthAttacker);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(3);

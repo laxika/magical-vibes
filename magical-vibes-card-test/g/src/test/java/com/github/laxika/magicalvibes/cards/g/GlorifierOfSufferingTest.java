@@ -25,7 +25,7 @@ class GlorifierOfSufferingTest extends BaseCardTest {
 
         castGlorifier();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(firstTarget.getId(), secondTarget.getId()));
         harness.passBothPriorities();
 
@@ -42,7 +42,7 @@ class GlorifierOfSufferingTest extends BaseCardTest {
 
         castGlorifier();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -126,7 +126,7 @@ class GlorifierOfSufferingTest extends BaseCardTest {
         Permanent latecomer = harness.addToBattlefieldAndReturn(player1, new ArmoredKincaller());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(latecomer.getId()));
 
         assertThat(latecomer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

@@ -72,7 +72,7 @@ class GisasFavoriteShovelTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(first);

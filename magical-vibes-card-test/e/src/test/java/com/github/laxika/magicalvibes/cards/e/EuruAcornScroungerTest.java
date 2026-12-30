@@ -65,7 +65,7 @@ class EuruAcornScroungerTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(squirrel.getId()));
+        harness.handlePermanentChosen(player1, squirrel.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(squirrel);
@@ -173,7 +173,7 @@ class EuruAcornScroungerTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(squirrel.getId()));
+        harness.handlePermanentChosen(player1, squirrel.getId());
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.ACORN)).isEqualTo(1);

@@ -63,16 +63,16 @@ class WastelandRaiderTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.validIds()).contains(ownBear.getId(), ownGiant.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownGiant.getId()));
+        harness.handlePermanentChosen(player1, ownGiant.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getId().equals(ownGiant.getId()));
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(opposingBear.getId()));
+        harness.handlePermanentChosen(player2, opposingBear.getId());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownGiant.getCard());
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(opposingBear.getCard());
@@ -102,12 +102,12 @@ class WastelandRaiderTest extends BaseCardTest {
         resolveAllTriggers();
 
         Permanent raider = findPermanent(player1, "Wasteland Raider");
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(master.getId(), raider.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(raider.getId()));
+        harness.handlePermanentChosen(player1, raider.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(master, token);
         harness.assertInGraveyard(player1, "Wasteland Raider");
@@ -122,14 +122,14 @@ class WastelandRaiderTest extends BaseCardTest {
     private void resolveSacrificeChoices() {
         resolveAllTriggers();
         while (gd.interaction.isAwaitingInput()) {
-            PendingInteraction.MultiPermanentChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            PendingInteraction.PermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
             assertThat(choice).isNotNull();
             assertThat(choice.validIds()).isNotEmpty();
             if (choice.playerId().equals(player1.getId())) {
-                harness.handleMultiplePermanentsChosen(player1, List.of(choice.validIds().getFirst()));
+                harness.handlePermanentChosen(player1, choice.validIds().iterator().next());
             } else {
-                harness.handleMultiplePermanentsChosen(player2, List.of(choice.validIds().getFirst()));
+                harness.handlePermanentChosen(player2, choice.validIds().iterator().next());
             }
             resolveAllTriggers();
         }

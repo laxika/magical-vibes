@@ -16,6 +16,6 @@ public class AbyssalGatekeeper extends Card {
     public AbyssalGatekeeper() {
         // When this creature dies, each player sacrifices a creature of their choice.
         addTrigger(Triggers.dies(ObjectRelation.THIS), new SacrificePermanentsEffect(
-                1, new PermanentIsCreaturePredicate(), Subjects.eachPlayer()).withSimultaneousChoices());
+                1, new PermanentIsCreaturePredicate(), Subjects.eachPlayer()));
     }
 }

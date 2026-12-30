@@ -122,7 +122,7 @@ class SoulServitudeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SoulServitude(), new Forest()));
         cast();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(second.getCard())

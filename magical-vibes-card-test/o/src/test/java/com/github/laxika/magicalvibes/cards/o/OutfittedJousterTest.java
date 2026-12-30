@@ -94,8 +94,8 @@ class OutfittedJousterTest extends BaseCardTest {
     private void resolveEquipmentSacrifice(String equipmentName) {
         Permanent equipment = findPermanent(player1, equipmentName);
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MultiPermanentChoice) {
-            harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice) {
+            harness.handlePermanentChosen(player1, equipment.getId());
         } else if (gd.interaction.isAwaitingInput()) {
             harness.handlePermanentChosen(player1, equipment.getId());
         }

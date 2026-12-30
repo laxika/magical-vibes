@@ -69,11 +69,11 @@ class HotelOfFearsTest extends BaseCardTest {
         triggerChaosTargeting(target);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(fodder.getId(), spared.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
+        harness.handlePermanentChosen(player1, fodder.getId());
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

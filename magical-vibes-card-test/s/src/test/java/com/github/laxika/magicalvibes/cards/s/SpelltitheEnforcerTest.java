@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,10 +46,10 @@ class SpelltitheEnforcerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Grizzly Bears")));
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Grizzly Bears"));
 
         harness.assertOnBattlefield(player2, "Millstone");
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -68,10 +67,10 @@ class SpelltitheEnforcerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Grizzly Bears")));
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Grizzly Bears"));
 
         harness.assertOnBattlefield(player2, "Millstone");
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -158,7 +157,7 @@ class SpelltitheEnforcerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         harness.assertOnBattlefield(player3, "Grizzly Bears");
         assertThat(gd.playerManaPools.get(player3.getId()).getTotal()).isEqualTo(1);
     }

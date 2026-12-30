@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,12 +24,12 @@ class MireInMiseryTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(creature.getId(), enchantment.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        harness.handlePermanentChosen(player2, creature.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(ownCreature);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(enchantment, artifact);
@@ -54,7 +53,7 @@ class MireInMiseryTest extends BaseCardTest {
 
         cast();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(enchantment.getId()));
+        harness.handlePermanentChosen(player2, enchantment.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(creature);
         harness.assertInGraveyard(player2, "Glorious Anthem");

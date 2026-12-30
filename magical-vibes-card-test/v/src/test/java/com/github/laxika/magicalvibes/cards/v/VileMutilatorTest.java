@@ -159,11 +159,11 @@ class VileMutilatorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(first, second, creature);
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         harness.assertInGraveyard(player2, "Fear of Falling");
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(first, creature);
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        harness.handlePermanentChosen(player2, creature.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(first);
         harness.assertInGraveyard(player2, "Vile Mutilator");

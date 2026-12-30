@@ -189,10 +189,10 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         Permanent thirdKept = harness.addToBattlefieldAndReturn(player3, new GrizzlyBears());
 
         resolveChapter();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(chosen, kept);
         assertThat(gd.playerBattlefields.get(player3.getId())).contains(thirdChosen, thirdKept);
-        harness.handleMultiplePermanentsChosen(player3, List.of(thirdChosen.getId()));
+        harness.handlePermanentChosen(player3, thirdChosen.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(kept);
         assertThat(gd.playerBattlefields.get(player3.getId())).containsExactly(thirdKept);

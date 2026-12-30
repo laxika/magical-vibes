@@ -86,14 +86,13 @@ class WitchKingBringerOfRuinTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactly(bears.getId(), spider.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(spider.getId()));
+        harness.handlePermanentChosen(player2, spider.getId());
 
         harness.assertInGraveyard(player2, "Giant Spider");
         harness.assertOnBattlefield(player2, "Grizzly Bears");

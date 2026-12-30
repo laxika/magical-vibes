@@ -27,11 +27,11 @@ class MomentumBreakerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(vehicle.getId()));
+        harness.handlePermanentChosen(player2, vehicle.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature).doesNotContain(vehicle);
         harness.assertInGraveyard(player2, "Air Response Unit");
@@ -81,7 +81,7 @@ class MomentumBreakerTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        harness.handlePermanentChosen(player2, creature.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(vehicle).doesNotContain(creature);
         harness.assertInGraveyard(player2, "Brightfield Glider");

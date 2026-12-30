@@ -4,8 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -25,9 +26,8 @@ public class HellionEruption extends Card {
     public HellionEruption() {
         var creature = new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate()));
         addSpellEffect(new SacrificePermanentsEffect(
-                new PermanentCount(creature, CountScope.CONTROLLER), creature, Subjects.you())
-                .withRecordedSacrificeCount());
-        addSpellEffect(new CreateTokenEffect(new EventValue(), "Hellion", 4, 4,
+                new PermanentCount(creature, CountScope.CONTROLLER), creature, Subjects.you()));
+        addSpellEffect(new CreateTokenEffect(new AmountThisWay(StepKind.SACRIFICE), "Hellion", 4, 4,
                 CardColor.RED, List.of(CardSubtype.HELLION), Set.of(), Set.of()));
     }
 }

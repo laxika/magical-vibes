@@ -98,11 +98,10 @@ class DiscipleOfBolasTest extends BaseCardTest {
 
         castDisciple();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(
                 harness.getPermanentId(player1, "Grizzly Bears"), harness.getPermanentId(player1, "Ornithopter"));
-        assertThat(choice.maxCount()).isEqualTo(1);
     }
 
     @Test

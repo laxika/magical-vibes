@@ -45,8 +45,8 @@ class GaiusVanBaelsarTest extends BaseCardTest {
         castGaius("Each player sacrifices a nontoken creature");
         resolveAllTriggers();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Bears.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2FirstBears.getId()));
+        harness.handlePermanentChosen(player1, player1Bears.getId());
+        harness.handlePermanentChosen(player2, player2FirstBears.getId());
 
         assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
         assertThat(findPermanents(player2, "Grizzly Bears")).containsExactly(player2SecondBears);

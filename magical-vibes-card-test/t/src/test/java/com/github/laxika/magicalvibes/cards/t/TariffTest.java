@@ -356,14 +356,14 @@ class TariffTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly(LIBRARY, "Kalitas, Traitor of Ghet");
         harness.assertOnBattlefield(player2, "Gravebane Zombie");
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("is sacrificed"))
+        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrifices"))
                 .isEmpty();
     }
 
     private void assertZombieOnTopOfLibraryWithoutKalitasToken(Permanent zombie, Card filler) {
         harness.assertNotOnBattlefield(player2, "Gravebane Zombie");
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(zombie.getCard(), filler);
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("Gravebane Zombie is sacrificed"))
+        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrifices Gravebane Zombie"))
                 .hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(permanent -> permanent.getCard().getName())
                 .doesNotContain("Zombie");

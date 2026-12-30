@@ -95,7 +95,6 @@ class FellStingerTest extends BaseCardTest {
 
         castFellStinger();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Fell Stinger"));
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
 
@@ -120,7 +119,6 @@ class FellStingerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player2, "Selhoff Entomber");
 
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Fell Stinger"));
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Fell Stinger");
@@ -144,7 +142,6 @@ class FellStingerTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Fell Stinger");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
 
         harness.assertInGraveyard(player1, "Selhoff Entomber");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

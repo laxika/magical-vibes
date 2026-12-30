@@ -323,7 +323,7 @@ class WyllPactBoundDuelistTest extends BaseCardTest {
         harness.passBothPriorities();
         specialize(wyll, 4, new Forest());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(wyll.getId()));
+        harness.handlePermanentChosen(player1, wyll.getId());
 
         harness.assertNotOnBattlefield(player1, "Wyll of the Fey Pact");
         harness.assertInGraveyard(player1, "Wyll of the Fey Pact");

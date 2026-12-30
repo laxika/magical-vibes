@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -115,7 +114,7 @@ class WanderwineProphetsTest extends BaseCardTest {
         resolveCombat();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(otherProphets.getId()));
+        harness.handlePermanentChosen(player1, otherProphets.getId());
 
         harness.assertOnBattlefield(player1, "Wanderwine Prophets");
         harness.assertInGraveyard(player1, "Wanderwine Prophets");

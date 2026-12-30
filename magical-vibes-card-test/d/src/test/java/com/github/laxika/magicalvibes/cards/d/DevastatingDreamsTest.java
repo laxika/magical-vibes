@@ -5,9 +5,9 @@ import com.github.laxika.magicalvibes.cards.c.CephalidAristocrat;
 import com.github.laxika.magicalvibes.cards.t.TaintedField;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -100,14 +100,13 @@ class DevastatingDreamsTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 1);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(harness.getPermanentId(player1, "Tainted Field")));
+        harness.handlePermanentChosen(player1,
+                harness.getPermanentId(player1, "Tainted Field"));
 
         harness.assertOnBattlefield(player1, "Cabal Coffers");
         harness.assertNotOnBattlefield(player1, "Tainted Field");

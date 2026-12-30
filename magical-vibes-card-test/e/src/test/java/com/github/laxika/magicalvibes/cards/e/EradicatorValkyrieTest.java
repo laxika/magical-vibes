@@ -109,7 +109,7 @@ class EradicatorValkyrieTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Goldmaw Champion");
         harness.assertOnBattlefield(player2, "Tyvar Kell");
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(planeswalker.getId()));
+        harness.handlePermanentChosen(player2, planeswalker.getId());
 
         harness.assertInGraveyard(player2, "Tyvar Kell");
         harness.assertOnBattlefield(player2, "Goldmaw Champion");

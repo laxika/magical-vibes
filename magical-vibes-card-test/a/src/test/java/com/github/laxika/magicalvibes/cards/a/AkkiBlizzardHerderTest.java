@@ -3,9 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GnarledMass;
 import com.github.laxika.magicalvibes.cards.g.GodsEyeGateToTheReikai;
 import com.github.laxika.magicalvibes.cards.t.TendoIceBridge;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -56,15 +56,14 @@ class AkkiBlizzardHerderTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         Permanent tendo = findPermanent(player2, "Tendo Ice Bridge");
-        harness.handleMultiplePermanentsChosen(player2, List.of(tendo.getId()));
+        harness.handlePermanentChosen(player2, tendo.getId());
 
         harness.assertNotOnBattlefield(player2, "Tendo Ice Bridge");
         harness.assertOnBattlefield(player2, "Gods' Eye, Gate to the Reikai");
@@ -83,20 +82,20 @@ class AkkiBlizzardHerderTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
 
         Permanent player1Tendo = findPermanent(player1, "Tendo Ice Bridge");
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Tendo.getId()));
+        harness.handlePermanentChosen(player1, player1Tendo.getId());
 
-        choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
 
         Permanent player2Tendo = findPermanent(player2, "Tendo Ice Bridge");
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Tendo.getId()));
+        harness.handlePermanentChosen(player2, player2Tendo.getId());
 
         harness.assertNotOnBattlefield(player1, "Tendo Ice Bridge");
         harness.assertOnBattlefield(player1, "Gods' Eye, Gate to the Reikai");
@@ -132,19 +131,19 @@ class AkkiBlizzardHerderTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Akki Blizzard-Herder");
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Tendo Ice Bridge")));
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Tendo Ice Bridge"));
 
         harness.assertOnBattlefield(player2, "Tendo Ice Bridge");
-        choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(harness.getPermanentId(player1, "Tendo Ice Bridge")));
+        harness.handlePermanentChosen(player1,
+                harness.getPermanentId(player1, "Tendo Ice Bridge"));
 
         harness.assertInGraveyard(player1, "Tendo Ice Bridge");
         harness.assertInGraveyard(player2, "Tendo Ice Bridge");
@@ -171,8 +170,8 @@ class AkkiBlizzardHerderTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Tendo Ice Bridge");
 
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Tendo Ice Bridge")));
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Tendo Ice Bridge"));
 
         harness.assertInGraveyard(player1, "Tendo Ice Bridge");
         harness.assertInGraveyard(player2, "Tendo Ice Bridge");

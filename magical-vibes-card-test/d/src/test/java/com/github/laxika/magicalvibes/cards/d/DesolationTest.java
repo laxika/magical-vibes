@@ -8,9 +8,9 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -36,16 +36,15 @@ class DesolationTest extends BaseCardTest {
 
         resolveEndStep(player1);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.context())
-                .isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         Permanent forest = findPermanent(player1, "Forest");
-        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
+        harness.handlePermanentChosen(player1, forest.getId());
 
         harness.assertNotOnBattlefield(player1, "Forest");
         harness.assertOnBattlefield(player1, "Mountain");
@@ -147,21 +146,21 @@ class DesolationTest extends BaseCardTest {
 
         resolveEndStep(player1);
 
-        PendingInteraction.MultiPermanentChoice p1Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice p1Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(p1Choice).isNotNull();
         assertThat(p1Choice.playerId()).isEqualTo(player1.getId());
 
         Permanent p1Forest = findPermanent(player1, "Forest");
-        harness.handleMultiplePermanentsChosen(player1, List.of(p1Forest.getId()));
+        harness.handlePermanentChosen(player1, p1Forest.getId());
 
-        PendingInteraction.MultiPermanentChoice p2Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice p2Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(p2Choice).isNotNull();
         assertThat(p2Choice.playerId()).isEqualTo(player2.getId());
 
         Permanent p2Plains = findPermanent(player2, "Plains");
-        harness.handleMultiplePermanentsChosen(player2, List.of(p2Plains.getId()));
+        harness.handlePermanentChosen(player2, p2Plains.getId());
 
         harness.assertNotOnBattlefield(player1, "Forest");
         harness.assertOnBattlefield(player1, "Mountain");
@@ -185,21 +184,21 @@ class DesolationTest extends BaseCardTest {
 
         resolveEndStep(player2);
 
-        PendingInteraction.MultiPermanentChoice activePlayerChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice activePlayerChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(activePlayerChoice).isNotNull();
         assertThat(activePlayerChoice.playerId()).isEqualTo(player2.getId());
 
         Permanent player2Mountain = findPermanent(player2, "Mountain");
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Mountain.getId()));
+        harness.handlePermanentChosen(player2, player2Mountain.getId());
 
-        PendingInteraction.MultiPermanentChoice nonactivePlayerChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice nonactivePlayerChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(nonactivePlayerChoice).isNotNull();
         assertThat(nonactivePlayerChoice.playerId()).isEqualTo(player1.getId());
 
         Permanent player1Forest = findPermanent(player1, "Forest");
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Forest.getId()));
+        harness.handlePermanentChosen(player1, player1Forest.getId());
 
         harness.assertNotOnBattlefield(player1, "Forest");
         harness.assertNotOnBattlefield(player2, "Mountain");
@@ -217,11 +216,11 @@ class DesolationTest extends BaseCardTest {
 
         resolveEndStep(player1);
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice).isNotNull();
         Permanent forest = findPermanent(player1, "Forest");
-        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
+        harness.handlePermanentChosen(player1, forest.getId());
 
         if (!gd.interaction.isAwaitingInput() && !gd.stack.isEmpty()) {
             harness.passBothPriorities();
@@ -245,8 +244,8 @@ class DesolationTest extends BaseCardTest {
         harness.tapPermanent(player1, 2);
         harness.tapPermanent(player1, 3);
         resolveEndStep(player1);
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(findPermanent(player1, "Plains").getId()));
+        harness.handlePermanentChosen(player1,
+                findPermanent(player1, "Plains").getId());
 
         harness.assertNotOnBattlefield(player1, "Plains");
         harness.assertOnBattlefield(player1, "Mountain");
@@ -288,15 +287,15 @@ class DesolationTest extends BaseCardTest {
         harness.tapPermanent(player2, 0);
 
         resolveEndStep(player1);
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(findPermanent(player1, "Plains").getId()));
+        harness.handlePermanentChosen(player1,
+                findPermanent(player1, "Plains").getId());
 
         harness.assertOnBattlefield(player1, "Plains");
         harness.assertOnBattlefield(player2, "Plains");
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(findPermanent(player2, "Plains").getId()));
+        harness.handlePermanentChosen(player2,
+                findPermanent(player2, "Plains").getId());
 
         harness.assertNotOnBattlefield(player1, "Plains");
         harness.assertNotOnBattlefield(player2, "Plains");
@@ -317,8 +316,8 @@ class DesolationTest extends BaseCardTest {
         harness.tapPermanent(player1, 1);
 
         resolveEndStep(player1);
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(findPermanent(player1, "Mountain").getId()));
+        harness.handlePermanentChosen(player1,
+                findPermanent(player1, "Mountain").getId());
         harness.passUntil(player2, TurnStep.POSTCOMBAT_MAIN);
         resolveEndStep(player2);
 
@@ -392,7 +391,7 @@ class DesolationTest extends BaseCardTest {
         harness.tapPermanent(player2, gd.playerBattlefields.get(player2.getId()).indexOf(arbor));
 
         resolveEndStep(player1);
-        harness.handleMultiplePermanentsChosen(player1, List.of(plains.getId()));
+        harness.handlePermanentChosen(player1, plains.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player2.getId());

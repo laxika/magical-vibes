@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -80,7 +79,7 @@ class GraveStudiesTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
         harness.assertNotInGraveyard(player2, "Teacher's Pest");
-        harness.handleMultiplePermanentsChosen(player1, List.of(existing.getId()));
+        harness.handlePermanentChosen(player1, existing.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .hasSize(1)

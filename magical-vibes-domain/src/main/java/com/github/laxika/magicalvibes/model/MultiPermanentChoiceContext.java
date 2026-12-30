@@ -319,36 +319,10 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /**
-     * Forced sacrifice pick ("target player sacrifices N" / "each player sacrifices N").
-     * For the each-player flow (CR 101.4: all chosen permanents are sacrificed at the same time),
-     * {@code remainingChoosers} holds
-     * the players still to choose in APNAP order and {@code accumulatedSacrificeIds} the ids
-     * chosen so far (including auto-picks made at begin time); each answered pick re-begins
-     * with the head of the remainder. For the direct single-player flow both lists are empty
-     * and the chosen permanents are sacrificed immediately. {@code recordSacrificedCount} carries
-     * the actual number sacrificed back to the parked stack entry for a following effect.
-     * {@code recordSacrificedPower} carries the greatest effective power sacrificed back to the
-     * parked stack entry for a following effect.
+     * Which of their permanents a player sacrifices for a replaced damage event ("sacrifice that many permanents instead",
+     * Dralnu, Lich Lord), all of the chosen ones at once. It is asked inside the event, where no step can follow it.
      */
-    record ForcedSacrifice(java.util.List<PendingForcedSacrifice> remainingChoosers,
-                           java.util.List<UUID> accumulatedSacrificeIds,
-                           boolean simultaneousFlow,
-                           boolean recordSacrificedCount,
-                           boolean recordSacrificedPower)
-            implements MultiPermanentChoiceContext {
-
-        public ForcedSacrifice(java.util.List<PendingForcedSacrifice> remainingChoosers,
-                               java.util.List<UUID> accumulatedSacrificeIds) {
-            this(remainingChoosers, accumulatedSacrificeIds, false, false, false);
-        }
-
-        public ForcedSacrifice(java.util.List<PendingForcedSacrifice> remainingChoosers,
-                               java.util.List<UUID> accumulatedSacrificeIds,
-                               boolean simultaneousFlow,
-                               boolean recordSacrificedCount) {
-            this(remainingChoosers, accumulatedSacrificeIds,
-                    simultaneousFlow, recordSacrificedCount, false);
-        }
+    record ForcedSacrifice() implements MultiPermanentChoiceContext {
 
         @Override
         public SelectionCount selectionCount(int maxCount) {
@@ -553,13 +527,6 @@ public sealed interface MultiPermanentChoiceContext {
         public SelectionCount selectionCount(int maxCount) {
             return SelectionCount.exactly(2);
         }
-    }
-
-    /**
-     * Sacrifice the chosen permanents, none included ("sacrifice any number of …"), as the resolving entry's
-     * SACRIFICE step: a following "that many" reads {@code AmountThisWay(StepKind.SACRIFICE)}.
-     */
-    record SacrificeAnyNumberAndRecordCount() implements MultiPermanentChoiceContext {
     }
 
     /** The controller chose distinct artifact and/or creature tokens to copy. */

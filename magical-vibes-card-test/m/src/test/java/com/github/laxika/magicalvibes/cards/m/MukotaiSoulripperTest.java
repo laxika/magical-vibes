@@ -42,7 +42,7 @@ class MukotaiSoulripperTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
+        harness.handlePermanentChosen(player1, fodder.getId());
 
         assertThat(vehicle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, vehicle, Keyword.MENACE)).isTrue();
@@ -64,7 +64,7 @@ class MukotaiSoulripperTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
+        harness.handlePermanentChosen(player1, fodder.getId());
 
         assertThat(vehicle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, vehicle, Keyword.MENACE)).isTrue();
@@ -97,13 +97,13 @@ class MukotaiSoulripperTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(crew.getId(), millstone.getId());
         assertThat(vehicle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.hasKeyword(gd, vehicle, Keyword.MENACE)).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(vehicle);
-        harness.handleMultiplePermanentsChosen(player1, List.of(crew.getId()));
+        harness.handlePermanentChosen(player1, crew.getId());
         assertThat(vehicle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
@@ -169,7 +169,7 @@ class MukotaiSoulripperTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
+        harness.handlePermanentChosen(player1, fodder.getId());
 
         harness.assertInGraveyard(player1, "Patchwork Automaton");
         assertThat(vehicle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

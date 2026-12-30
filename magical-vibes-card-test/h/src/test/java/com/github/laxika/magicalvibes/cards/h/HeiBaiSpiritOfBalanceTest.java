@@ -131,10 +131,10 @@ class HeiBaiSpiritOfBalanceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(sacrifice.getId(), artifact.getId())
                 .doesNotContain(heiBai.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
         resolveAllTriggers();
 
         assertThat(heiBai.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

@@ -104,7 +104,7 @@ class KillZoneAcrobatTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownArtifact.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(acrobat);
         assertThat(gqs.hasKeyword(gd, acrobat, Keyword.FLYING)).isTrue();
@@ -127,12 +127,12 @@ class KillZoneAcrobatTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        PendingInteraction.MultiPermanentChoice choice =
-                (PendingInteraction.MultiPermanentChoice) gd.interaction.activeInteraction();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(returned.getId(), artifact.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(returned.getId()));
+        harness.handlePermanentChosen(player1, returned.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(artifact).doesNotContain(returned);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(returned.getCard());
@@ -153,7 +153,7 @@ class KillZoneAcrobatTest extends BaseCardTest {
         assertThat(returned.getId()).isNotEqualTo(acrobat.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player1, artifact.getId());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(artifact.getCard());
         assertThat(gqs.hasKeyword(gd, returned, Keyword.FLYING)).isFalse();

@@ -18,7 +18,7 @@ public class MeathookMassacreII extends Card {
     public MeathookMassacreII() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new SacrificePermanentsEffect(new XValue(), new PermanentIsCreaturePredicate(),
-                        Subjects.eachPlayer()).withSimultaneousChoices());
+                        Subjects.eachPlayer()));
 
         PutCardsOntoBattlefieldEffect returnCreature = new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards())
                 .underControlOf(Subjects.you()).withCounters(CounterType.FINALITY, 1);

@@ -49,8 +49,8 @@ class PalanisHatcherTest extends BaseCardTest {
         advanceToCombat(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificedEgg.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, sacrificedEgg.getId());
 
         assertThat(eggs(player1)).hasSize(1);
         List<Permanent> dinosaurs = gd.playerBattlefields.get(player1.getId()).stream()
@@ -132,7 +132,7 @@ class PalanisHatcherTest extends BaseCardTest {
         harness.castInstant(player2, 0, 0, hatcher.getId());
         harness.passBothPriorities();
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player1, List.of(egg.getId()));
+        harness.handlePermanentChosen(player1, egg.getId());
 
         assertThat(countPermanents(player1, "Palani's Hatcher")).isZero();
         assertThat(eggs(player1)).hasSize(1);

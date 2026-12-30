@@ -131,8 +131,8 @@ class TheCabbageMerchantTest extends BaseCardTest {
         resolveCombat(player2);
         resolveAllTriggers();
         if (gd.interaction.isAwaitingInput()) {
-            harness.handleMultiplePermanentsChosen(player1,
-                    List.of(findPermanents(player1, "Food").getFirst().getId()));
+            harness.handlePermanentChosen(player1,
+                    findPermanents(player1, "Food").getFirst().getId());
             resolveAllTriggers();
         }
 

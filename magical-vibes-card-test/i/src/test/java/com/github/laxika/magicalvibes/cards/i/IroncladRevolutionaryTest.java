@@ -86,7 +86,7 @@ class IroncladRevolutionaryTest extends BaseCardTest {
         castIronclad();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(remaining).doesNotContain(chosen);

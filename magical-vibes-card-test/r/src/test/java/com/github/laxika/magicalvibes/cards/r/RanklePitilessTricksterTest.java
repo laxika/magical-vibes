@@ -53,8 +53,8 @@ class RanklePitilessTricksterTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player2, 0);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Creature.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player1Creature.getId());
         resolveAllTriggers();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);

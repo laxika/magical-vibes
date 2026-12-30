@@ -5648,19 +5648,6 @@ public class GameData {
         }
     }
 
-    /**
-     * Adds a permanent {@code playerId} sacrificed to the sacrifice step of the resolution it happens in, once such a
-     * step has begun. The turn's record of the sacrifice is its departure in the turn history ({@link #turnHistory()}).
-     */
-    public void recordSacrificedPermanent(UUID playerId, Card card) {
-        if (playerId == null || card == null) return;
-        StackEntry stepEntry = resolvingEntry != null ? resolvingEntry : pendingEffectResolutionEntry;
-        if (stepEntry != null && stepEntry.getResolutionResults().outcomes().containsKey(StepKind.SACRIFICE)) {
-            // A sacrifice step of the resolution this happens in has begun: it is that step's (the card's id).
-            stepEntry.addToStep(StepKind.SACRIFICE, StepOutcome.ofObjects(List.of(card.getId()), List.of(playerId)));
-        }
-    }
-
     public void markSpellPaidUsingPendingAnyManaType(UUID cardId) {
         if (cardId != null) {
             turnRecords.spellsPaidUsingPendingAnyManaType.add(cardId);

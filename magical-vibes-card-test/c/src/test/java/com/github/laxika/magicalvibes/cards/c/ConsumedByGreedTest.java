@@ -101,7 +101,7 @@ class ConsumedByGreedTest extends BaseCardTest {
 
         harness.castInstantWithGift(player1, 0, null, List.of(player2.getId()), false);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosenId));
+        harness.handlePermanentChosen(player2, chosenId);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2)
                 .anyMatch(permanent -> permanent.getId().equals(otherId))

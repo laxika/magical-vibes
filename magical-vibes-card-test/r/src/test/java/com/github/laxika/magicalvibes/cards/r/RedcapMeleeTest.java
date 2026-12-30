@@ -128,7 +128,7 @@ class RedcapMeleeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player2, "Garenbrig Squire"));
-        harness.handleMultiplePermanentsChosen(player1, java.util.List.of(secondLand.getId()));
+        harness.handlePermanentChosen(player1, secondLand.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(firstLand).doesNotContain(secondLand);
         harness.assertInGraveyard(player1, "Mountain");

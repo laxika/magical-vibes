@@ -100,7 +100,7 @@ class WeddingSecurityTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstBlood.getId()));
+        harness.handlePermanentChosen(player1, firstBlood.getId());
 
         assertThat(security.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);

@@ -129,7 +129,7 @@ class SacredGroundTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
+        harness.handlePermanentChosen(player1, land.getId());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Volrath's Stronghold");

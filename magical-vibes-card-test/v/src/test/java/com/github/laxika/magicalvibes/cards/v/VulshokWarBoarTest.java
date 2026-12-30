@@ -88,7 +88,7 @@ class VulshokWarBoarTest extends BaseCardTest {
         UUID ingotId = findPermanent(player1, "Darksteel Ingot").getId();
         UUID gargoyleId = findPermanent(player1, "Darksteel Gargoyle").getId();
         UUID goblinId = findPermanent(player1, "Crazed Goblin").getId();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(ingotId, gargoyleId)
                 .doesNotContain(goblinId);
     }
@@ -160,7 +160,7 @@ class VulshokWarBoarTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Darksteel Ingot")));
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Darksteel Ingot"));
         harness.assertOnBattlefield(player1, "Vulshok War Boar");
 
         harness.passBothPriorities();

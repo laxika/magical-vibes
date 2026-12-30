@@ -29,7 +29,7 @@ class BrawlBashOgreTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ogre);
     }
@@ -107,7 +107,7 @@ class BrawlBashOgreTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker).doesNotContain(otherOgre);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(otherOgre.getCard());

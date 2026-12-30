@@ -69,14 +69,14 @@ class RankleMasterOfPranksTest extends BaseCardTest {
                 .isEqualTo(player2.getId());
         harness.handleCardChosen(player2, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Creature.getId()));
+        harness.handlePermanentChosen(player1, player1Creature.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(player1Creature);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(player2Creature);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Creature.getId()));
+        harness.handlePermanentChosen(player2, player2Creature.getId());
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
@@ -140,8 +140,8 @@ class RankleMasterOfPranksTest extends BaseCardTest {
             harness.handleCardChosen(player2, 0);
         }
         if (sacrifice) {
-            harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
-            harness.handleMultiplePermanentsChosen(player2, List.of(opposingCreature.getId()));
+            harness.handlePermanentChosen(player1, ownCreature.getId());
+            harness.handlePermanentChosen(player2, opposingCreature.getId());
         }
         assertThat(gd.getLife(player1.getId())).isEqualTo(draw ? 19 : 20);
         assertThat(gd.getLife(player2.getId())).isEqualTo(draw ? 16 : 17);

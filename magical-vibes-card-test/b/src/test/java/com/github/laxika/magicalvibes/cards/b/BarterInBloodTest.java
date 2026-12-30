@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.o.OmegaMyr;
 import com.github.laxika.magicalvibes.cards.s.SigardaHostOfHerons;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -95,8 +94,6 @@ class BarterInBloodTest extends BaseCardTest {
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.maxCount()).isEqualTo(2);
         // Player2's two creatures are deferred for the simultaneous sacrifice (CR 101.4)
-        assertThat(((MultiPermanentChoiceContext.ForcedSacrifice) choice.context()).accumulatedSacrificeIds())
-                .hasSize(2);
         assertThat(creatureCount(player2)).isEqualTo(2);
 
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), third.getId()));

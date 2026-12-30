@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
@@ -84,9 +84,9 @@ class DispenseJusticeTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).context())
-                .isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).context())
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
     }
 
     @Test
@@ -109,7 +109,7 @@ class DispenseJusticeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         // Player 2 chooses to sacrifice Grizzly Bears
-        harness.handleMultiplePermanentsChosen(player2, List.of(bears.getId()));
+        harness.handlePermanentChosen(player2, bears.getId());
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertOnBattlefield(player2, "Giant Spider");
@@ -209,7 +209,7 @@ class DispenseJusticeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         // Without metalcraft, only 1 sacrifice required — so with 2 attackers, should prompt choice
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
     }
 
     @Test
@@ -299,7 +299,7 @@ class DispenseJusticeTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         harness.assertOnBattlefield(player2, "Giant Spider");
-        harness.handleMultiplePermanentsChosen(player2, List.of(bears.getId()));
+        harness.handlePermanentChosen(player2, bears.getId());
         harness.assertInGraveyard(player2, "Grizzly Bears");
     }
 
@@ -343,7 +343,7 @@ class DispenseJusticeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.passPriority(player2);
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(bears.getId()));
+        harness.handlePermanentChosen(player2, bears.getId());
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(SacrificeHistory.sacrificesBy(gd.turnHistory(), player2.getId()).findAny().isPresent()).isTrue();

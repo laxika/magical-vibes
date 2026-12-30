@@ -7,9 +7,9 @@ import com.github.laxika.magicalvibes.cards.p.ProfessorOnyx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -37,19 +37,19 @@ class DeadlyBrewTest extends BaseCardTest {
         castDeadlyBrew();
 
         GameData gameData = harness.getGameData();
-        PendingInteraction.MultiPermanentChoice player1Choice =
-                gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player1Choice =
+                gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player1Choice.playerId()).isEqualTo(player1.getId());
         assertThat(player1Choice.context()).isInstanceOf(
-                MultiPermanentChoiceContext.ForcedSacrifice.class);
+                PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1Sacrifice.getId()));
+        harness.handlePermanentChosen(player1, player1Sacrifice.getId());
         assertThat(gameData.playerBattlefields.get(player1.getId())).contains(player1Sacrifice);
         assertThat(gameData.playerBattlefields.get(player2.getId())).contains(player2Sacrifice);
-        PendingInteraction.MultiPermanentChoice player2Choice =
-                gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player2Choice =
+                gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Sacrifice.getId()));
+        harness.handlePermanentChosen(player2, player2Sacrifice.getId());
 
         PendingInteraction.MultiGraveyardChoice player1ReturnChoice =
                 gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -169,7 +169,7 @@ class DeadlyBrewTest extends BaseCardTest {
         Permanent chosen = harness.addToBattlefieldAndReturn(player2, new BayouGroff());
         castDeadlyBrew();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(harness.getGameData().playerBattlefields.get(player2.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(chosen.getId()));

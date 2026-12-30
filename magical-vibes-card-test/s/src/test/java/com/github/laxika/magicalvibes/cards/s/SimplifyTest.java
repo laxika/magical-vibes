@@ -3,15 +3,14 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -42,15 +41,14 @@ class SimplifyTest extends BaseCardTest {
         castSimplify();
 
         GameData gd = harness.getGameData();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1First.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2Second.getId()));
+        harness.handlePermanentChosen(player1, player1First.getId());
+        harness.handlePermanentChosen(player2, player2Second.getId());
 
         assertThat(countPermanents(player1, "Ground Seal")).isEqualTo(1);
         assertThat(countPermanents(player2, "Ground Seal")).isEqualTo(1);
@@ -69,21 +67,21 @@ class SimplifyTest extends BaseCardTest {
 
         castSimplify();
 
-        PendingInteraction.MultiPermanentChoice player1Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player1Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player1Choice).isNotNull();
         assertThat(player1Choice.validIds())
                 .containsExactly(player1FirstEnchantment.getId(), player1SecondEnchantment.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1FirstEnchantment.getId()));
+        harness.handlePermanentChosen(player1, player1FirstEnchantment.getId());
 
-        PendingInteraction.MultiPermanentChoice player2Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player2Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player2Choice).isNotNull();
         assertThat(player2Choice.validIds())
                 .containsExactly(player2FirstEnchantment.getId(), player2SecondEnchantment.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(player2SecondEnchantment.getId()));
+        harness.handlePermanentChosen(player2, player2SecondEnchantment.getId());
 
         assertThat(countPermanents(player1, "Ground Seal")).isEqualTo(1);
         assertThat(countPermanents(player2, "Ground Seal")).isEqualTo(1);
@@ -126,7 +124,7 @@ class SimplifyTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
 
         castSimplify();
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(kept);
         harness.assertInGraveyard(player1, "Ground Seal");
@@ -145,12 +143,12 @@ class SimplifyTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(forced);
         harness.assertNotInGraveyard(player1, "Ground Seal");
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         harness.assertNotOnBattlefield(player1, "Ground Seal");
         harness.assertInGraveyard(player1, "Ground Seal");

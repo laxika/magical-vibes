@@ -7,9 +7,9 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.ScatheZombies;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -84,15 +84,14 @@ class DinOfTheFireherdTest extends BaseCardTest {
         castDin(player2.getId());
 
         // Only the token is black -> sacrifice exactly 1 of the 2 creatures (opponent's choice).
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         Permanent chosen = findPermanent(player2, "Grizzly Bears");
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         // One creature remains; the land is auto-sacrificed by the red count of 1 (the token).
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -125,13 +124,12 @@ class DinOfTheFireherdTest extends BaseCardTest {
         castDin(player2.getId());
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Forest")));
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Forest"));
 
         harness.assertInGraveyard(player2, "Forest");
         harness.assertOnBattlefield(player2, "Swamp");
@@ -161,16 +159,14 @@ class DinOfTheFireherdTest extends BaseCardTest {
 
         castDin(player2.getId());
 
-        PendingInteraction.MultiPermanentChoice creatureChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(creatureChoice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Scathe Zombies")));
-        PendingInteraction.MultiPermanentChoice landChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(landChoice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Forest")));
+        PendingInteraction.PermanentChoice creatureChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Scathe Zombies"));
+        PendingInteraction.PermanentChoice landChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Forest"));
 
         harness.assertOnBattlefield(player2, "Hill Giant");
         harness.assertOnBattlefield(player2, "Swamp");

@@ -46,7 +46,7 @@ class SpinedFlukeTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.SacrificeCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         Permanent merfolk = findPermanent(player1, "Coral Merfolk");
         harness.handlePermanentChosen(player1, merfolk.getId());

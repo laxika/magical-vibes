@@ -63,7 +63,7 @@ class SporogenicInfectionTest extends BaseCardTest {
         Permanent spared = addCreatureReady(player2, new GrizzlyBears());
 
         castSporogenicInfection(enchanted, player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
         resolveAllTriggers();
 
         org.assertj.core.api.Assertions.assertThat(gd.playerBattlefields.get(player2.getId()))

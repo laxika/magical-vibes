@@ -30,8 +30,7 @@ public class DanseMacabre extends Card {
         // Each player chooses in turn, knowing the earlier choices; then all are sacrificed at once (rulings).
         addSpellEffect(new SacrificePermanentsEffect(1, new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
-                new PermanentNotPredicate(new PermanentIsTokenPredicate()))), Subjects.eachPlayer())
-                .withSimultaneousChoices());
+                new PermanentNotPredicate(new PermanentIsTokenPredicate()))), Subjects.eachPlayer()));
         addSpellEffect(RollD20Effect.withAddedAmount(AmountThisWay.sacrificedToughness().controlledByYou(),
                 SequenceEffect.of(
                         ChooseCardEffect.oneOf(sacrificedCreatureCards, label),

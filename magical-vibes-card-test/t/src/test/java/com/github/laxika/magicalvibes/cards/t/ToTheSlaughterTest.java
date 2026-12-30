@@ -34,8 +34,8 @@ class ToTheSlaughterTest extends BaseCardTest {
 
         castToTheSlaughter(player2.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
-        harness.handleMultiplePermanentsChosen(player2, List.of(planeswalker.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player2, planeswalker.getId());
 
         harness.assertOnBattlefield(player2, "Devilthorn Fox");
         harness.assertInGraveyard(player2, "Jace, Unraveler of Secrets");
@@ -131,7 +131,7 @@ class ToTheSlaughterTest extends BaseCardTest {
         Permanent planeswalker = addReadyJace(player2);
 
         castToTheSlaughter(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(planeswalker.getId()));
+        harness.handlePermanentChosen(player2, planeswalker.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
         harness.assertInGraveyard(player2, "Jace, Unraveler of Secrets");
@@ -172,7 +172,7 @@ class ToTheSlaughterTest extends BaseCardTest {
         Permanent planeswalker = addReadyJace(player2);
 
         castToTheSlaughter(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        harness.handlePermanentChosen(player2, creature.getId());
 
         harness.assertInGraveyard(player2, "Devilthorn Fox");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(planeswalker);
@@ -186,7 +186,7 @@ class ToTheSlaughterTest extends BaseCardTest {
         Permanent planeswalker = addReadyJace(player2);
 
         castToTheSlaughter(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(planeswalker.getId()));
+        harness.handlePermanentChosen(player2, planeswalker.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
         harness.assertInGraveyard(player2, "Jace, Unraveler of Secrets");

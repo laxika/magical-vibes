@@ -52,8 +52,8 @@ class WorldQuellerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "Creature");
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(opposingCreature.getId()));
+        harness.handlePermanentChosen(player1, ownCreature.getId());
+        harness.handlePermanentChosen(player2, opposingCreature.getId());
 
         harness.assertOnBattlefield(player1, "World Queller");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -74,8 +74,8 @@ class WorldQuellerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
         harness.handleListChoice(player2, "Creature");
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(playerTwoCreature.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(playerOneCreature.getId()));
+        harness.handlePermanentChosen(player2, playerTwoCreature.getId());
+        harness.handlePermanentChosen(player1, playerOneCreature.getId());
 
         harness.assertOnBattlefield(player2, "World Queller");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -140,11 +140,11 @@ class WorldQuellerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "Creature");
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
-        harness.handleMultiplePermanentsChosen(player2, List.of(opposing.getId()));
+        harness.handlePermanentChosen(player2, opposing.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);

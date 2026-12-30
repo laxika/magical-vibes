@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalCounterToTriggeringCreatureSpellEffect;
@@ -19,9 +20,8 @@ public class GluttonousHellkite extends Card {
     public GluttonousHellkite() {
         addTrigger(Triggers.youCastThisSpell(),
                 new SacrificePermanentsEffect(
-                new XValue(), new PermanentIsCreaturePredicate(), Subjects.eachPlayer(),
-                false, true, false, true),
+                new XValue(), new PermanentIsCreaturePredicate(), Subjects.eachPlayer()),
                 new GrantAdditionalCounterToTriggeringCreatureSpellEffect(CounterType.PLUS_ONE_PLUS_ONE,
-                        new Scaled(new EventValue(), 2)));
+                        new Scaled(new AmountThisWay(StepKind.SACRIFICE), 2)));
     }
 }

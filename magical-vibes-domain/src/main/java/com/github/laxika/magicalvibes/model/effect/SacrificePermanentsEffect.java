@@ -1,31 +1,27 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
+import java.util.List;
+import java.util.Objects;
+
 /**
- * Forces one or more players to sacrifice permanents. A single record covers the whole
- * forced-sacrifice family: the {@link PlayerSubject} names who sacrifices ({@code you()},
- * {@code targetPlayer()}, {@code eachPlayer()}, {@code defendingPlayer()}, ...), the
- * {@link PermanentPredicate} filter restricts which permanents are eligible, and the
- * {@link DynamicAmount} count covers fixed counts ("sacrifices five lands") or dynamic counts.
+ * "[Players] sacrifice [count] [permanents]": each player the {@link PlayerSubject} names ({@code you()},
+ * {@code targetPlayer()}, {@code eachPlayer()}, {@code defendingPlayer()}, ...) chooses that many of the permanents they
+ * control matching the filter, in APNAP order, and then all of them are sacrificed together (CR 101.4). A player with no
+ * more than that many sacrifices them all unasked.
  *
- * <p>Two interaction mechanics are preserved for byte-identical behaviour with the pre-collapse
- * handlers, distinguished by the filter: a bare {@code PermanentIsCreaturePredicate} routes through
- * the single-select "sacrifice a creature" primitive ({@code PermanentChoiceContext.SacrificeCreature}
- * — the old {@code SacrificeCreatureEffect} / {@code ControllerSacrificesCreatureEffect} /
- * {@code EachOpponentSacrificesCreatureEffect}); any other filter routes through the multi-permanent
- * choice ({@code MultiPermanentChoiceContext.ForcedSacrifice} — the old
- * {@code TargetPlayerSacrificesPermanentsEffect} / {@code EachPlayerSacrificesPermanentsEffect} /
- * {@code EachOpponentSacrificesPermanentsEffect}). Both are behaviourally tested and rules-correct:
- * "sacrifice a creature" is always a single creature.
+ * <p>The effect only says what is sacrificed: its {@link #followingSteps}, the choice and the sacrifice, do it. The
+ * SACRIFICE step result says what was sacrificed, for the steps after it: "if you do"
+ * ({@code HappenedThisWay.sacrificed()}), "that many" ({@code new AmountThisWay(StepKind.SACRIFICE)}), "the sacrificed creature's
+ * power" ({@code AmountThisWay.sacrificedPower()}).
  *
  * <p>Example: "Each player sacrifices five lands." →
  * {@code new SacrificePermanentsEffect(5, new PermanentIsLandPredicate(), Subjects.eachPlayer())}
- *
- * <p>Several players choose in APNAP order and then sacrifice together (CR 101.4); a lone player
- * uses the single-player path.
  *
  * @param count     number of permanents to sacrifice
  * @param filter    which permanents are eligible
@@ -35,33 +31,19 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *                                  reading that player's own permanents instead of the spell's
  *                                  controller — "each player sacrifices … for each white permanent
  *                                  <em>they</em> control" (Omen of Fire)
- * @param recordSacrificedCount when {@code true}, the actual number sacrificed by a direct
- *                              single-player resolution is stored on the stack entry for a following
- *                              {@code EventValue} amount
  * @param upToCount when {@code true}, the one sacrificing player chooses how many of the matching
  *                  permanents to sacrifice, from none up to {@code count} ("sacrifice any number of
- *                  artifacts", {@link #anyNumber}); always asked, even with one candidate. The
- *                  SACRIFICE step result ({@code AmountThisWay(StepKind.SACRIFICE)}) is "that many"
+ *                  artifacts", {@link #anyNumber}); always asked, even with one candidate
  */
 public record SacrificePermanentsEffect(DynamicAmount count, PermanentPredicate filter,
-        PlayerSubject player, boolean countPerSacrificingPlayer, boolean recordSacrificedCount,
-        boolean recordSacrificedPower, boolean simultaneousChoices, boolean upToCount)
+        PlayerSubject player, boolean countPerSacrificingPlayer, boolean upToCount)
         implements CardEffect {
 
     public SacrificePermanentsEffect {
-        java.util.Objects.requireNonNull(player, "player");
-        if (upToCount && (player instanceof PlayerSubject.Each || simultaneousChoices
-                || recordSacrificedCount || recordSacrificedPower)) {
-            throw new IllegalArgumentException("An up-to-count sacrifice is one player's choice, read through "
-                    + "the SACRIFICE step result");
+        Objects.requireNonNull(player, "player");
+        if (upToCount && player instanceof PlayerSubject.Each) {
+            throw new IllegalArgumentException("An up-to-count sacrifice is one player's choice");
         }
-    }
-
-    public SacrificePermanentsEffect(DynamicAmount count, PermanentPredicate filter,
-            PlayerSubject player, boolean countPerSacrificingPlayer, boolean recordSacrificedCount,
-            boolean recordSacrificedPower, boolean simultaneousChoices) {
-        this(count, filter, player, countPerSacrificingPlayer, recordSacrificedCount,
-                recordSacrificedPower, simultaneousChoices, false);
     }
 
     /**
@@ -70,8 +52,7 @@ public record SacrificePermanentsEffect(DynamicAmount count, PermanentPredicate 
      * {@code AmountThisWay(StepKind.SACRIFICE)}.
      */
     public static SacrificePermanentsEffect anyNumber(PermanentPredicate filter, PlayerSubject player) {
-        return new SacrificePermanentsEffect(new Fixed(Integer.MAX_VALUE), filter, player, false, false,
-                false, false, true);
+        return new SacrificePermanentsEffect(new Fixed(Integer.MAX_VALUE), filter, player, false, true);
     }
 
     /**
@@ -79,41 +60,52 @@ public record SacrificePermanentsEffect(DynamicAmount count, PermanentPredicate 
      * up to three Zombies", Ravenous Rotbelly).
      */
     public static SacrificePermanentsEffect upTo(int count, PermanentPredicate filter, PlayerSubject player) {
-        return new SacrificePermanentsEffect(new Fixed(count), filter, player, false, false, false, false, true);
+        return new SacrificePermanentsEffect(new Fixed(count), filter, player, false, true);
     }
 
     /** Count evaluated once, from the spell's controller's perspective. */
     public SacrificePermanentsEffect(DynamicAmount count, PermanentPredicate filter,
             PlayerSubject player) {
-        this(count, filter, player, false, false, false, false);
+        this(count, filter, player, false, false);
     }
 
     /** Count evaluated separately for each sacrificing player. */
     public SacrificePermanentsEffect(DynamicAmount count, PermanentPredicate filter,
             PlayerSubject player, boolean countPerSacrificingPlayer) {
-        this(count, filter, player, countPerSacrificingPlayer, false, false, false);
+        this(count, filter, player, countPerSacrificingPlayer, false);
     }
 
     /** Fixed count. */
     public SacrificePermanentsEffect(int count, PermanentPredicate filter, PlayerSubject player) {
-        this(new Fixed(count), filter, player, false, false, false, false);
+        this(new Fixed(count), filter, player, false, false);
     }
 
-    /** Returns a copy that records the actual direct sacrifice count for a following effect. */
-    public SacrificePermanentsEffect withRecordedSacrificeCount() {
-        return new SacrificePermanentsEffect(count, filter, player, countPerSacrificingPlayer, true,
-                recordSacrificedPower, simultaneousChoices);
-    }
-
-    /** Returns a copy that records the sacrificed permanent's effective power for a following effect. */
-    public SacrificePermanentsEffect withRecordedSacrificedPower() {
-        return new SacrificePermanentsEffect(count, filter, player, countPerSacrificingPlayer,
-                recordSacrificedCount, true, simultaneousChoices);
-    }
-
-    public SacrificePermanentsEffect withSimultaneousChoices() {
-        return new SacrificePermanentsEffect(count, filter, player, countPerSacrificingPlayer,
-                recordSacrificedCount, recordSacrificedPower, true);
+    /**
+     * What sacrifices {@code candidates}, the permanents the players could sacrifice for this: when a player
+     * {@code chooses} among theirs, the choice, all of them before anything happens (CR 101.4), and then the sacrifice of
+     * what was chosen; else the sacrifice of all of them. Each is sacrificed by its controller.
+     *
+     * @param counted how many each player sacrifices, when it isn't counted for each of them
+     */
+    public List<CardEffect> followingSteps(PermanentSubject candidates, boolean chooses, int counted) {
+        if (!chooses) {
+            return List.of(new SacrificeSelfEffect(candidates, Subjects.eachPlayer()));
+        }
+        boolean one = !upToCount && !countPerSacrificingPlayer && counted == 1;
+        String what = filter instanceof PermanentIsCreaturePredicate ? "creature" : "permanent";
+        String label = one ? "a " + what
+                : countPerSacrificingPlayer ? what + "s"
+                : !upToCount ? counted + " " + what + "s"
+                : counted == Integer.MAX_VALUE ? "any number of " + what + "s" : "up to " + counted + " " + what + "s";
+        // Everyone is named: a player with none of the candidates chooses nothing.
+        PlayerSubject players = Subjects.eachPlayer();
+        ChoosePermanentsEffect choice = upToCount
+                ? ChoosePermanentsEffect.eachChoosesUpTo(players, counted, candidates, label)
+                : countPerSacrificingPlayer
+                ? ChoosePermanentsEffect.eachChooses(players, count, candidates, label).countedForEachChooser()
+                : ChoosePermanentsEffect.eachChooses(players, counted, candidates, label);
+        return List.of(choice.toSacrifice(),
+                new SacrificeSelfEffect(Subjects.thisWay(StepKind.CHOOSE), Subjects.eachPlayer()));
     }
 
     @Override

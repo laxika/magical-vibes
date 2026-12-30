@@ -88,7 +88,6 @@ class SilumgarScavengerTest extends BaseCardTest {
         Permanent scavenger = findPermanent(player1, "Silumgar Scavenger");
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, scavenger.getId());
 
         harness.assertNotOnBattlefield(player1, "Silumgar Scavenger");
         harness.assertInGraveyard(player1, "Silumgar Scavenger");

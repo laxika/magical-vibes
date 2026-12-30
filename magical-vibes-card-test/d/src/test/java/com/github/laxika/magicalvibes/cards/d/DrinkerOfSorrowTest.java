@@ -3,14 +3,13 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.e.EnormousBaloth;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,14 +25,13 @@ class DrinkerOfSorrowTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         harness.assertOnBattlefield(player1, "Drinker of Sorrow");
         harness.assertNotOnBattlefield(player1, "Forest");
@@ -53,13 +51,13 @@ class DrinkerOfSorrowTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         harness.assertOnBattlefield(player1, "Drinker of Sorrow");
         harness.assertNotOnBattlefield(player1, "Defiant Elf");
@@ -80,13 +78,13 @@ class DrinkerOfSorrowTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         harness.assertInGraveyard(player1, "Drinker of Sorrow");
         harness.assertInGraveyard(player1, "Defiant Elf");
@@ -117,7 +115,7 @@ class DrinkerOfSorrowTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(drinker.getId()));
+        harness.handlePermanentChosen(player1, drinker.getId());
 
         harness.assertInGraveyard(player1, "Drinker of Sorrow");
         harness.assertNotOnBattlefield(player1, "Drinker of Sorrow");

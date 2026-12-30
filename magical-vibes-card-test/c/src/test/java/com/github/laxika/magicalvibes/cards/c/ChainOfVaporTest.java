@@ -41,9 +41,9 @@ class ChainOfVaporTest extends BaseCardTest {
                 .isEqualTo(player2.getId());
         harness.handleMayAbilityChosen(player2, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(land.getId(), otherLand.getId());
     }
 
@@ -154,7 +154,7 @@ class ChainOfVaporTest extends BaseCardTest {
         castAt(target.getId());
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleMultiplePermanentsChosen(player2, List.of(sacrificedLand.getId()));
+        harness.handlePermanentChosen(player2, sacrificedLand.getId());
         harness.handleMayAbilityChosen(player2, true);
         harness.handleMayAbilityChosen(player2, false);
         harness.passBothPriorities();

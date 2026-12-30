@@ -43,7 +43,7 @@ class WillOfTheAbzanTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.assertLife(player2, 20);
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        harness.handlePermanentChosen(player2, first.getId());
 
         harness.assertLife(player2, 17);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(second).doesNotContain(first);
@@ -241,7 +241,7 @@ class WillOfTheAbzanTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        harness.handlePermanentChosen(player2, first.getId());
 
         harness.assertLife(player2, 17);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(second).doesNotContain(first);

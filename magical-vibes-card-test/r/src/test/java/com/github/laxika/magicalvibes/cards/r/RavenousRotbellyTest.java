@@ -55,7 +55,7 @@ class RavenousRotbellyTest extends BaseCardTest {
         assertThat(creatureChoice).isNotNull();
         assertThat(creatureChoice.playerId()).isEqualTo(player2.getId());
         assertThat(creatureChoice.maxCount()).isEqualTo(3);
-        assertThat(creatureChoice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(creatureChoice.context()).isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
 
         harness.handleMultiplePermanentsChosen(player2, creatureChoice.validIds().stream().limit(3).toList());
 
@@ -110,11 +110,11 @@ class RavenousRotbellyTest extends BaseCardTest {
         assertThat(countNamedPermanents(player2, "Ornithopter")).isEqualTo(2);
 
         harness.passBothPriorities();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(choice.validIds().getFirst()));
+        harness.handlePermanentChosen(player2, choice.validIds().iterator().next());
         assertThat(countNamedPermanents(player2, "Ornithopter")).isEqualTo(1);
     }
 

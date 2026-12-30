@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -114,7 +113,7 @@ class ShattergangBrothersTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Spellbook");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(chosen, survivor);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(survivor).doesNotContain(chosen);
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -154,7 +153,7 @@ class ShattergangBrothersTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Pacifism");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(chosen, survivor);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .contains(creature, survivor).doesNotContain(chosen);

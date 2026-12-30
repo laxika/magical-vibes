@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -67,6 +66,7 @@ class AbyssalGatekeeperTest extends BaseCardTest {
     void activePlayerChoosesFirst() {
         addCreatureReady(player1, new AbyssalGatekeeper());
         harness.addToBattlefield(player1, new BenalishInfantry());
+        harness.addToBattlefield(player1, new RedwoodTreefolk());
         harness.addToBattlefield(player2, new BenalishInfantry());
         setupCombatWhereGatekeeperDies(player1, player2);
 
@@ -215,8 +215,8 @@ class AbyssalGatekeeperTest extends BaseCardTest {
 
     private void chooseCreatureForSacrifice(Player player, String cardName) {
         UUID permanentId = harness.getPermanentId(player, cardName);
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MultiPermanentChoice) {
-            harness.handleMultiplePermanentsChosen(player, List.of(permanentId));
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice) {
+            harness.handlePermanentChosen(player, permanentId);
         } else {
             harness.handlePermanentChosen(player, permanentId);
         }

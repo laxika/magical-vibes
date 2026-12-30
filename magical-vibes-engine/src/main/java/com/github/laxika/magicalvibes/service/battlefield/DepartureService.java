@@ -482,7 +482,8 @@ public class DepartureService {
             }
             if (intent.cause() == DepartureCause.SACRIFICE) {
                 ActionEvents.sacrificed(gameData, snapshot.controllerId(), permanent.getCard());
-                gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is sacrificed."));
+                gameLogService.append(gameData, GameLog.playerSacrifices(
+                        gameData.playerIdToName.get(snapshot.controllerId()), permanent.getCard()));
             } else if (intent.cause() == DepartureCause.DESTROY) {
                 gameLogService.append(gameData, GameLog.isDestroyed(permanent.getCard()));
             }

@@ -29,7 +29,7 @@ class JooDeeOneOfManyTest extends BaseCardTest {
 
         activate(jooDee);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(topCard, bears.getOriginalCard());
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -46,7 +46,7 @@ class JooDeeOneOfManyTest extends BaseCardTest {
 
         activate(jooDee);
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player1, artifact.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(jooDee)
@@ -61,7 +61,7 @@ class JooDeeOneOfManyTest extends BaseCardTest {
 
         activate(jooDee);
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleMultiplePermanentsChosen(player1, List.of(jooDee.getId()));
+        harness.handlePermanentChosen(player1, jooDee.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(jooDee.getId()))
@@ -105,7 +105,7 @@ class JooDeeOneOfManyTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .findFirst().orElseThrow();
         assertThat(token.isTapped()).isFalse();
-        harness.handleMultiplePermanentsChosen(player1, List.of(token.getId()));
+        harness.handlePermanentChosen(player1, token.getId());
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(jooDee);
@@ -119,7 +119,7 @@ class JooDeeOneOfManyTest extends BaseCardTest {
         Permanent jooDee = addCreatureReady(player1, new JooDeeOneOfMany());
 
         activate(jooDee);
-        harness.handleMultiplePermanentsChosen(player1, List.of(jooDee.getId()));
+        harness.handlePermanentChosen(player1, jooDee.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1)
                 .allMatch(permanent -> permanent.getCard().isToken());
@@ -132,7 +132,7 @@ class JooDeeOneOfManyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         Permanent jooDee = addCreatureReady(player1, new JooDeeOneOfMany());
         activate(jooDee);
-        harness.handleMultiplePermanentsChosen(player1, List.of(jooDee.getId()));
+        harness.handlePermanentChosen(player1, jooDee.getId());
         Permanent token = gd.playerBattlefields.get(player1.getId()).getFirst();
         token.setSummoningSick(false);
         harness.forceActivePlayer(player1);
@@ -140,7 +140,7 @@ class JooDeeOneOfManyTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         activate(token);
-        harness.handleMultiplePermanentsChosen(player1, List.of(token.getId()));
+        harness.handlePermanentChosen(player1, token.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1)
                 .allMatch(permanent -> permanent.getCard().isToken()

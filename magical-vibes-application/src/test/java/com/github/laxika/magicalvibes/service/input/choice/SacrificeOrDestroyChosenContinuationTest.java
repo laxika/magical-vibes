@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.PendingForcedSacrifice;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -93,8 +92,7 @@ class SacrificeOrDestroyChosenContinuationTest {
         @Test
         @DisplayName("A forced sacrifice kills before it changes anything")
         void forcedSacrificeKillsFirst() {
-            assertThat(continuation.killsBeforeChangingAnything(new MultiPermanentChoiceContext.ForcedSacrifice(
-                    List.of(), List.of()), List.of())).isTrue();
+            assertThat(continuation.killsBeforeChangingAnything(new MultiPermanentChoiceContext.ForcedSacrifice(), List.of())).isTrue();
         }
 
         @Test
@@ -114,7 +112,7 @@ class SacrificeOrDestroyChosenContinuationTest {
         @Test
         @DisplayName("A forced sacrifice picks exactly as many as the prompt asks")
         void forcedSacrificeExactlyMax() {
-            assertThat(new MultiPermanentChoiceContext.ForcedSacrifice(List.of(), List.of())
+            assertThat(new MultiPermanentChoiceContext.ForcedSacrifice()
                     .selectionCount(2)).isEqualTo(SelectionCount.exactly(2));
         }
 
@@ -130,7 +128,7 @@ class SacrificeOrDestroyChosenContinuationTest {
         void forcedSacrificeLegalOptionsExact() {
             var choice = new PendingInteraction.MultiPermanentChoice(alice.getId(),
                     List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()), 2,
-                    new MultiPermanentChoiceContext.ForcedSacrifice(List.of(), List.of()), "");
+                    new MultiPermanentChoiceContext.ForcedSacrifice(), "");
             var options = (com.github.laxika.magicalvibes.model.InteractionOptions.MultiPermanentPick)
                     choice.legalOptions();
             assertThat(options.minCount()).isEqualTo(2);
@@ -198,29 +196,12 @@ class SacrificeOrDestroyChosenContinuationTest {
         }
 
         @Test
-        @DisplayName("An each-player sacrifice with choosers left asks the next one and sacrifices nothing yet")
-        void forcedSacrificeAsksNextChooser() {
-            UUID chosen = UUID.randomUUID();
-            UUID earlier = UUID.randomUUID();
-            var next = new PendingForcedSacrifice(bob.getId(), 1, List.of(UUID.randomUUID()));
-            var context = new MultiPermanentChoiceContext.ForcedSacrifice(List.of(next),
-                    List.of(earlier));
-
-            Epilogue ending = continuation.apply(gameData, alice, context, List.of(chosen));
-
-            verify(destructionSupport).beginNextForcedSacrificeFromQueue(gameData, List.of(next),
-                    List.of(earlier, chosen), true, false, false);
-            verify(destructionSupport, never()).performSimultaneousSacrifice(any(), anyList());
-            assertThat(ending).isEqualTo(Epilogue.NONE);
-        }
-
-        @Test
         @DisplayName("A direct forced sacrifice sacrifices at once and ends by going on with the game")
         void directForcedSacrifice() {
             UUID chosen = UUID.randomUUID();
 
             Epilogue ending = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.ForcedSacrifice(List.of(), List.of()),
+                    new MultiPermanentChoiceContext.ForcedSacrifice(),
                     List.of(chosen));
 
             verify(destructionSupport).performSimultaneousSacrifice(gameData, List.of(chosen));

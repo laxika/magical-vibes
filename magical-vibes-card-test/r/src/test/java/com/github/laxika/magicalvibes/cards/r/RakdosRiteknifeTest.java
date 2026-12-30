@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -189,14 +188,13 @@ class RakdosRiteknifeTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(first.getId()));
+        harness.handlePermanentChosen(player2,
+                first.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(second);
@@ -214,7 +212,7 @@ class RakdosRiteknifeTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(equipment.getId()));
+        harness.handlePermanentChosen(player2, equipment.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(creature);
     }

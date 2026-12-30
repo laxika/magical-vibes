@@ -103,8 +103,8 @@ class KiboUktabiPrinceTest extends BaseCardTest {
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(kibo)));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player2, List.of(artifact.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player2, artifact.getId());
         harness.passBothPriorities();
 
         assertThat(kibo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

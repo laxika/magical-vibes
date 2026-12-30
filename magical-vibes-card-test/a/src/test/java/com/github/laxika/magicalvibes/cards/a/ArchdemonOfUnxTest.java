@@ -63,13 +63,12 @@ class ArchdemonOfUnxTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(elf.getId()));
+        harness.handlePermanentChosen(player1, elf.getId());
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Cylian Elf");
@@ -91,12 +90,12 @@ class ArchdemonOfUnxTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(archdemon.getId(), elf.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(archdemon.getId()));
+        harness.handlePermanentChosen(player1, archdemon.getId());
 
         harness.assertInGraveyard(player1, "Archdemon of Unx");
         harness.assertOnBattlefield(player1, "Cylian Elf");
@@ -126,12 +125,12 @@ class ArchdemonOfUnxTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(blackZombieTokens()).isZero();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(elf.getId()));
+        harness.handlePermanentChosen(player1, elf.getId());
 
         harness.assertInGraveyard(player1, "Cylian Elf");
         harness.assertOnBattlefield(player1, "Dregscape Zombie");
@@ -164,8 +163,8 @@ class ArchdemonOfUnxTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
-        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player1, first.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

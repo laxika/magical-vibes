@@ -74,7 +74,7 @@ class RagefireHellkiteTest extends BaseCardTest {
 
         attackAndAcceptMay();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(hellkite);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opposingHellkite);
@@ -116,7 +116,7 @@ class RagefireHellkiteTest extends BaseCardTest {
 
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sacrifice.getCard());
         assertThat(gqs.hasKeyword(gd, returned, Keyword.DOUBLE_STRIKE)).isFalse();

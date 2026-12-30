@@ -34,7 +34,7 @@ class PromiseOfAclazotzTest extends BaseCardTest {
         advanceToEndStep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
+        harness.handlePermanentChosen(player1, creature.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(promise);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature.getCard());

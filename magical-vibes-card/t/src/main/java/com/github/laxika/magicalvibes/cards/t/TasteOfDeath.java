@@ -22,7 +22,7 @@ public class TasteOfDeath extends Card {
         addSpellEffect(new SacrificePermanentsEffect(
                 3,
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate())),
-                Subjects.eachPlayer()).withSimultaneousChoices());
+                Subjects.eachPlayer()));
         addSpellEffect(foodTokens());
     }
 

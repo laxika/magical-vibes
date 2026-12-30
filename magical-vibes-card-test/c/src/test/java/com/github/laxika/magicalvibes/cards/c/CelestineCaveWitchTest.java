@@ -124,7 +124,7 @@ class CelestineCaveWitchTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(insect.getId()));
+        harness.handlePermanentChosen(player1, insect.getId());
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Insect")).isEqualTo(1);

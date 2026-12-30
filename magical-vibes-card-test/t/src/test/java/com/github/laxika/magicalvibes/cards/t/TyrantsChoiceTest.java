@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -34,12 +33,12 @@ class TyrantsChoiceTest extends BaseCardTest {
         harness.handleListChoice(player1, TyrantsChoice.DEATH);
         harness.handleListChoice(player2, TyrantsChoice.DEATH);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactly(first.getId(), second.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        harness.handlePermanentChosen(player2, first.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(second);
         assertThat(gd.interaction.activeInteraction()).isNull();

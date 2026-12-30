@@ -70,7 +70,8 @@ final class ChosenPermanentsAiChoice {
             maximum = Math.min(maximum, timesPoolPays(gameData.playerManaPools.get(ctx.aiPlayerId()),
                     ((PayManaCost) choice.paidFor().ransom()).manaCost(), maximum));
         }
-        boolean favorsChosen = paysForChosen || favorsChosen(gameData, ctx.gameQueryService(), gameData.pendingEffectResolutionEntry, ctx.aiPlayerId());
+        boolean favorsChosen = paysForChosen || !choice.sacrificing()
+                && favorsChosen(gameData, ctx.gameQueryService(), gameData.pendingEffectResolutionEntry, ctx.aiPlayerId());
         List<Permanent> own = new ArrayList<>();
         List<Permanent> others = new ArrayList<>();
         gameData.forEachBattlefield((playerId, battlefield) -> {

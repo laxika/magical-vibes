@@ -138,8 +138,8 @@ class PharikasSpawnTest extends BaseCardTest {
 
         harness.castFromGraveyard(player1, 0, List.of(1, 2, 3));
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(chosenPermanent.getId()));
+        harness.handlePermanentChosen(player2,
+                chosenPermanent.getId());
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(chosen).doesNotContain(retained);
         assertThat(gd.playerBattlefields.get(player2.getId()))

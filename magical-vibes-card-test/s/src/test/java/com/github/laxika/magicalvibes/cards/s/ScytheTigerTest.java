@@ -95,7 +95,7 @@ class ScytheTigerTest extends BaseCardTest {
         castScytheTiger();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosenLand.getId()));
+        harness.handlePermanentChosen(player1, chosenLand.getId());
 
         harness.assertOnBattlefield(player1, "Scythe Tiger");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(unchosenLand).doesNotContain(chosenLand);

@@ -62,11 +62,11 @@ class GraveChoiceTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         castGraveChoice();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(bears.getId(), giant.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(giant.getId()));
+        harness.handlePermanentChosen(player2, giant.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

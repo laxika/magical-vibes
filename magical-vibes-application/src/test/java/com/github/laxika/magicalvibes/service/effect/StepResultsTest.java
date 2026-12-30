@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.cards.s.SigardaHostOfHerons;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.h.HeightenedAwareness;
@@ -10,6 +11,8 @@ import com.github.laxika.magicalvibes.cards.f.FranticScapegoat;
 import com.github.laxika.magicalvibes.cards.a.AuthorityOfTheConsuls;
 import com.github.laxika.magicalvibes.cards.a.ArchelosLagoonMystic;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.amount.Divided;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -115,7 +118,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * primitives the way a real card's text reads, without the card's own fused effect.
  */
 @CardUsed({Archnemesis.class, MaddeningHex.class, GrizzlyBears.class, HillGiant.class, Forest.class, GloriousAnthem.class, DarksteelMyr.class,
-        BonecrusherGiant.class, DelverOfSecrets.class, RestInPeace.class, RealityIsMineToControl.class,
+        BonecrusherGiant.class, DelverOfSecrets.class, RestInPeace.class, SigardaHostOfHerons.class, RealityIsMineToControl.class,
         ArchelosLagoonMystic.class, AuthorityOfTheConsuls.class, FranticScapegoat.class, RenataCalledToTheHunt.class,
         CorpsejackMenace.class, HardenedScales.class, HeightenedAwareness.class, LightningBolt.class})
 class StepResultsTest extends BaseCardTest {
@@ -950,13 +953,94 @@ class StepResultsTest extends BaseCardTest {
             StackEntry entry = resolve(player1, null, null,
                     new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.eachPlayer()),
                     new GainLifeEffect(AmountThisWay.sacrificedPower()));
-            harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
+            harness.handlePermanentChosen(player1, giant.getId());
 
             assertThat(entry.getResolutionResults().outcome(StepKind.SACRIFICE).objectIds())
                     .containsExactlyInAnyOrder(giant.getId(), opposingBears.getId());
             assertThat(entry.getResolutionResults().outcome(StepKind.SACRIFICE).playerIds())
                     .containsExactlyInAnyOrder(player1.getId(), player2.getId());
             harness.assertLife(player1, lifeBefore + 3 + 2);
+        }
+
+        @Test
+        @DisplayName("The active player chooses first, and nothing is sacrificed until the other player has chosen too")
+        void choicesBeforeTheOneSacrifice() {
+            Permanent mine = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.addToBattlefield(player1, new HillGiant());
+            Permanent theirs = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addToBattlefield(player2, new HillGiant());
+            harness.forceActivePlayer(player1);
+
+            StackEntry entry = resolve(player2, null, null,
+                    new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.eachPlayer()));
+            harness.handlePermanentChosen(player1, mine.getId());
+            harness.assertOnBattlefield(player1, "Grizzly Bears");
+            harness.handlePermanentChosen(player2, theirs.getId());
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.SACRIFICE).objectIds())
+                    .containsExactlyInAnyOrder(mine.getId(), theirs.getId());
+            harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+            harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        }
+
+        @Test
+        @DisplayName("\"Each player sacrifices half the creatures they control\" counts for each player as they choose")
+        void countOfEachPlayersOwn() {
+            List<Permanent> mine = new ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                mine.add(harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()));
+            }
+            Permanent theirs = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addToBattlefield(player2, new HillGiant());
+            harness.forceActivePlayer(player1);
+
+            resolve(player1, null, null, new SacrificePermanentsEffect(
+                    new Divided(new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER), 2),
+                    new PermanentIsCreaturePredicate(), Subjects.eachPlayer(), true));
+            harness.handleMultiplePermanentsChosen(player1, List.of(mine.get(0).getId(), mine.get(1).getId()));
+            harness.handlePermanentChosen(player2, theirs.getId());
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(mine.get(2), mine.get(3));
+            harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+            harness.assertOnBattlefield(player2, "Hill Giant");
+        }
+
+        @Test
+        @DisplayName("A chosen creature exiled instead of put into the graveyard was still sacrificed, with its power as it left")
+        void exiledInsteadWasStillSacrificed() {
+            harness.addToBattlefield(player1, new GloriousAnthem());
+            harness.addToBattlefield(player2, new RestInPeace());
+            harness.addToBattlefield(player1, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+            harness.setLibrary(player1, List.of(new Forest()));
+            int lifeBefore = gd.getLife(player1.getId());
+
+            resolve(player1, null, null,
+                    new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.you()),
+                    ifDone(StepKind.SACRIFICE, new DrawCardEffect(1)),
+                    new GainLifeEffect(AmountThisWay.sacrificedPower()));
+            harness.handlePermanentChosen(player1, giant.getId());
+
+            harness.assertNotOnBattlefield(player1, "Hill Giant");
+            harness.assertNotInGraveyard(player1, "Hill Giant");
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+            harness.assertLife(player1, lifeBefore + 4);
+        }
+
+        @Test
+        @DisplayName("A player an opponent's effect can't make sacrifice isn't asked, and \"if they do\" is false")
+        void protectedPlayerSacrificesNothing() {
+            harness.addToBattlefield(player2, new SigardaHostOfHerons());
+            harness.addToBattlefield(player2, new GrizzlyBears());
+            harness.setLibrary(player1, List.of(new Forest()));
+
+            resolve(player1, player2.getId(), null,
+                    new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.targetPlayer()),
+                    ifDone(StepKind.SACRIFICE, new DrawCardEffect(1)));
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         }
 
         @Test

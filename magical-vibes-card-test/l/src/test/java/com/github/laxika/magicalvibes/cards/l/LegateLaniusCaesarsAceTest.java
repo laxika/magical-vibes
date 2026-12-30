@@ -80,12 +80,11 @@ class LegateLaniusCaesarsAceTest extends BaseCardTest {
         harness.addToBattlefield(player2, new BrotherhoodVertibird());
         Permanent legate = castLegate();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
         Permanent chosen = findPermanent(player2, "Grizzly Bears");
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
         resolveAllTriggers();
 
         assertThat(countPermanents(player2, "Grizzly Bears")).isEqualTo(9);
@@ -102,7 +101,7 @@ class LegateLaniusCaesarsAceTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, vehicle)).isTrue();
 
         Permanent legate = castLegate();
-        harness.handleMultiplePermanentsChosen(player2, List.of(vehicle.getId()));
+        harness.handlePermanentChosen(player2, vehicle.getId());
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player2, "Brotherhood Vertibird");

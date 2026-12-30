@@ -203,7 +203,7 @@ class SheoldredTest extends BaseCardTest {
         harness.castFromHand(player1, new Sheoldred(), "{3}{B}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(planeswalker.getId()));
+        harness.handlePermanentChosen(player2, planeswalker.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
         harness.assertInGraveyard(player2, "Liliana Vess");

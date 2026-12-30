@@ -104,11 +104,11 @@ class RuthlessTechnomancerTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(fodder.getId(), otherCreature.getId())
                 .doesNotContain(findPermanent(player1, "Ruthless Technomancer").getId(), opponentCreature.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
+        harness.handlePermanentChosen(player1, fodder.getId());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Ruthless Technomancer");

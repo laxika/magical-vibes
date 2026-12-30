@@ -27,8 +27,8 @@ class SerendibDjinnTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(island.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, island.getId());
 
         harness.assertLife(player1, 17);
         harness.assertNotOnBattlefield(player1, "Island");
@@ -51,7 +51,7 @@ class SerendibDjinnTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(swamp.getId()));
+        harness.handlePermanentChosen(player1, swamp.getId());
 
         harness.assertLife(player1, 17);
         harness.assertInGraveyard(player1, "Swamp");
@@ -141,7 +141,7 @@ class SerendibDjinnTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
+        harness.handlePermanentChosen(player1, forest.getId());
         resolveAllTriggers();
 
         harness.assertLife(player1, 17);
@@ -161,7 +161,7 @@ class SerendibDjinnTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player1, List.of(island.getId()));
+        harness.handlePermanentChosen(player1, island.getId());
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);

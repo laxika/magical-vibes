@@ -82,7 +82,6 @@ class MindleechGhoulTest extends BaseCardTest {
         castMindleechGhoul();
         harness.setHand(player1, List.of(controllerHandCard));
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Mindleech Ghoul"));
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 1);
 
@@ -113,7 +112,6 @@ class MindleechGhoulTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Mindleech Ghoul"));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, fodder.getId());
 
         harness.assertNotOnBattlefield(player1, "Mindleech Ghoul");
         harness.assertInGraveyard(player1, "Persistent Specimen");

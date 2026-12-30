@@ -154,12 +154,12 @@ class RenoAndRudeTest extends BaseCardTest {
         resolveCombatAndTrigger();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(creature.getId(), artifact.getId())
                 .doesNotContain(reno.getId(), land.getId(), opponent.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
+        harness.handlePermanentChosen(player1, creature.getId());
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");

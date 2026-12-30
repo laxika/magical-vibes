@@ -34,7 +34,7 @@ class VengefulVillagersTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         assertThat(target.isTapped()).isTrue();
         assertThat(target.getCounterCount(CounterType.STUN)).isEqualTo(1);
@@ -100,7 +100,7 @@ class VengefulVillagersTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         assertThat(target.getCounterCount(CounterType.STUN)).isEqualTo(1);
         harness.performUntapStep(player2);

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.q;
 
 import com.github.laxika.magicalvibes.cards.c.ColossodonYearling;
 import com.github.laxika.magicalvibes.cards.d.DeathWind;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({QarsiSadist.class, ColossodonYearling.class, DeathWind.class})
+@CardUsed({QarsiSadist.class, ColossodonYearling.class, DeathWind.class, RestInPeace.class})
 class QarsiSadistTest extends BaseCardTest {
 
     @Test
@@ -46,6 +47,23 @@ class QarsiSadistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature exiled instead of put into the graveyard was still sacrificed, so it was exploited")
+    void exploitedCreatureExiledInstead() {
+        harness.addToBattlefield(player2, new RestInPeace());
+        Permanent sacrifice = addCreatureReady(player1, new ColossodonYearling());
+
+        castQarsiSadist();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, sacrifice.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotInGraveyard(player1, "Colossodon Yearling");
+        assertThat(gd.getLife(player1.getId())).isEqualTo(22);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(18);
+    }
+
+    @Test
     @DisplayName("Exploit trigger cannot target its controller")
     void exploitTriggerRejectsControllerAsTarget() {
         Permanent sacrifice = addCreatureReady(player1, new ColossodonYearling());
@@ -68,7 +86,6 @@ class QarsiSadistTest extends BaseCardTest {
     void exploitingItselfDrainsOpponent() {
         castQarsiSadist();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Qarsi Sadist"));
         harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
 
@@ -100,7 +117,6 @@ class QarsiSadistTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Qarsi Sadist");
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, sacrifice.getId());
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Colossodon Yearling");

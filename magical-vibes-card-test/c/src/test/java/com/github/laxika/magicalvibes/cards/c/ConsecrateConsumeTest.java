@@ -78,13 +78,13 @@ class ConsecrateConsumeTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, CONSUME, player2.getId());
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(firstGiant.getId(), secondGiant.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstGiant.getId()));
+        harness.handlePermanentChosen(player2, firstGiant.getId());
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.playerBattlefields.get(player2.getId()))

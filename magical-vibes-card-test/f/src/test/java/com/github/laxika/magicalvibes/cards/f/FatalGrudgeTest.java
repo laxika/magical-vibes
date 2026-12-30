@@ -53,14 +53,13 @@ class FatalGrudgeTest extends BaseCardTest {
 
         cast(sacrificed);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactly(firstMatching.getId(), secondMatching.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstMatching.getId()));
+        harness.handlePermanentChosen(player2, firstMatching.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .doesNotContain(firstMatching)
@@ -119,12 +118,12 @@ class FatalGrudgeTest extends BaseCardTest {
 
         cast(sacrificed);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactly(artifact.getId(), creature.getId());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        harness.handleMultiplePermanentsChosen(player2, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player2, artifact.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(creature, land);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
@@ -155,11 +154,11 @@ class FatalGrudgeTest extends BaseCardTest {
 
         cast(sacrificed);
         harness.passBothPriorities();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(choice.validIds().getFirst()));
+        harness.handlePermanentChosen(player2, choice.validIds().iterator().next());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();

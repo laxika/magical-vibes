@@ -19,7 +19,7 @@ public class TyrantsChoice extends Card {
     public TyrantsChoice() {
         addSpellEffect(VoteEffect.startingWithYou(DEATH, TORTURE));
         addSpellEffect(new ConditionalEffect(VoteResult.moreVotes(DEATH), new SacrificePermanentsEffect(1,
-                new PermanentIsCreaturePredicate(), Subjects.eachOpponent()).withSimultaneousChoices()));
+                new PermanentIsCreaturePredicate(), Subjects.eachOpponent())));
         addSpellEffect(new ConditionalEffect(VoteResult.moreVotesOrTied(TORTURE),
                 new LoseLifeEffect(4, Subjects.eachOpponent())));
     }

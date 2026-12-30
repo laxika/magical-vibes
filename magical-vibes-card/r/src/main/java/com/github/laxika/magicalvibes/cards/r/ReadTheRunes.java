@@ -25,7 +25,7 @@ public class ReadTheRunes extends Card {
         // For each card drawn this way, discard a card unless you sacrifice a permanent: you are never forced to
         // sacrifice; you sacrifice the permanents you want, then discard the rest (its rulings).
         addSpellEffect(new SacrificePermanentsEffect(new CardsDrawnThisResolution(), new PermanentTruePredicate(),
-                Subjects.you(), false, false, false, false, true));
+                Subjects.you(), false, true));
         addSpellEffect(new DiscardEffect(new Max(new Fixed(0), new Sum(new CardsDrawnThisResolution(),
                 new Scaled(new AmountThisWay(StepKind.SACRIFICE), -1))), Subjects.you()));
     }

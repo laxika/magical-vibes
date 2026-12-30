@@ -33,20 +33,20 @@ class MichikoKondaTruthSeekerTest extends BaseCardTest {
         resolveCombat(player2);
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.playerId()).isEqualTo(player2.getId());
         assertThat(firstChoice.validIds()).containsExactly(first.getId(), second.getId(), land.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(land.getId()));
+        harness.handlePermanentChosen(player2, land.getId());
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice).isNotNull();
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
         assertThat(secondChoice.validIds()).containsExactly(first.getId(), second.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        harness.handlePermanentChosen(player2, first.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
@@ -93,13 +93,13 @@ class MichikoKondaTruthSeekerTest extends BaseCardTest {
         harness.castAndResolveSorcery(player2, 0, 0, player1.getId());
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactly(land.getId(), guard.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(land.getId()));
+        harness.handlePermanentChosen(player2, land.getId());
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(17);
         assertThat(gd.playerBattlefields.get(player2.getId())).extracting(Permanent::getId)
@@ -163,13 +163,13 @@ class MichikoKondaTruthSeekerTest extends BaseCardTest {
         resolveCombat(player2);
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactly(attacker.getId(), land.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(land.getId()));
+        harness.handlePermanentChosen(player2, land.getId());
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
         assertThat(gd.playerBattlefields.get(player2.getId())).extracting(Permanent::getId)

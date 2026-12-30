@@ -70,8 +70,8 @@ class VariableSolutionsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new VariableSolutions()));
         cast(2);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
-        harness.handleMultiplePermanentsChosen(player2, List.of(artifact.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player2, artifact.getId());
         harness.assertInGraveyard(player2, "Mind Stone");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(otherArtifact);
     }
@@ -104,8 +104,8 @@ class VariableSolutionsTest extends BaseCardTest {
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(startingLife + 2);
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
-        harness.handleMultiplePermanentsChosen(player2, List.of(artifact.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player2, artifact.getId());
         harness.assertInGraveyard(player2, "Mind Stone");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(otherArtifact);
 

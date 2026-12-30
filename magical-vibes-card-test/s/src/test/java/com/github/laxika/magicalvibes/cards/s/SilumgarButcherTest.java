@@ -87,10 +87,8 @@ class SilumgarButcherTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SilumgarButcher());
         castButcher();
         harness.passBothPriorities();
-        var butcherId = harness.getPermanentId(player1, "Silumgar Butcher");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, butcherId);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -107,7 +105,6 @@ class SilumgarButcherTest extends BaseCardTest {
         var butcherId = harness.getPermanentId(player1, "Silumgar Butcher");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, butcherId);
 
         harness.assertInGraveyard(player1, "Silumgar Butcher");
         assertThat(gd.stack).isEmpty();
@@ -132,7 +129,6 @@ class SilumgarButcherTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         harness.assertInGraveyard(player1, "Ancient Carp");
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isZero();

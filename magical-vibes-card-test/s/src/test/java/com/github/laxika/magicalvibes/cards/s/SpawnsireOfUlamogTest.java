@@ -100,7 +100,7 @@ class SpawnsireOfUlamogTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(spawnsire)));
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(forest.getId()));
+        harness.handlePermanentChosen(player2, forest.getId());
 
         harness.assertNotOnBattlefield(player2, "Forest");
         harness.assertInGraveyard(player2, "Forest");

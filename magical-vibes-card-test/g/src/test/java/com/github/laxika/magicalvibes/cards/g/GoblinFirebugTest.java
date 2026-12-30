@@ -68,7 +68,7 @@ class GoblinFirebugTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, firebug));
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(secondForest.getId()));
+        harness.handlePermanentChosen(player1, secondForest.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(firstForest);
         harness.assertInGraveyard(player1, "Forest");

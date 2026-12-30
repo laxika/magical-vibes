@@ -58,7 +58,7 @@ class RiteOfRuinTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Lands, then creatures, then artifacts");
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosenForest.getId()));
+        harness.handlePermanentChosen(player1, chosenForest.getId());
 
         assertThat(harness.getGameData().playerBattlefields.get(player1.getId()))
                 .extracting(p -> p.getCard().getName())

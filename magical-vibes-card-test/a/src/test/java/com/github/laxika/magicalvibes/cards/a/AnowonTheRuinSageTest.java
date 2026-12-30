@@ -66,7 +66,7 @@ class AnowonTheRuinSageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        harness.handlePermanentChosen(player2, first.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .noneMatch(p -> p.getId().equals(first.getId()));
@@ -138,13 +138,13 @@ class AnowonTheRuinSageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstChoice.getId()));
+        harness.handlePermanentChosen(player1, firstChoice.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(firstChoice, firstSurvivor);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(secondChoice, secondSurvivor);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondChoice.getId()));
+        harness.handlePermanentChosen(player2, secondChoice.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(firstSurvivor).doesNotContain(firstChoice);
@@ -167,7 +167,7 @@ class AnowonTheRuinSageTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(automaticChoice);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(chosen, survivor);
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(automaticChoice);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(survivor).doesNotContain(chosen);
@@ -187,10 +187,10 @@ class AnowonTheRuinSageTest extends BaseCardTest {
         advanceToUpkeep(player2);
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstChoice.getId()));
+        harness.handlePermanentChosen(player2, firstChoice.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(firstChoice, firstSurvivor);
-        harness.handleMultiplePermanentsChosen(player1, List.of(secondChoice.getId()));
+        harness.handlePermanentChosen(player1, secondChoice.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .contains(firstSurvivor).doesNotContain(firstChoice);

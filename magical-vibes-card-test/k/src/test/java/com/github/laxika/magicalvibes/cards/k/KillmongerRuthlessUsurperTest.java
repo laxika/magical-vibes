@@ -33,14 +33,14 @@ class KillmongerRuthlessUsurperTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of());
         resolveCombat();
         resolveAllTriggers();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(
                 sacrificedArtifact.getId(), remainingArtifact.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(sacrificedArtifact.getId()));
+        harness.handlePermanentChosen(player2, sacrificedArtifact.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownArtifact);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(remainingArtifact);

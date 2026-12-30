@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,11 +26,11 @@ class DreadfeastDemonTest extends BaseCardTest {
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(specimen.getId(), otherSpecimen.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(specimen.getId()));
+        harness.handlePermanentChosen(player1, specimen.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(demon);
@@ -119,7 +118,7 @@ class DreadfeastDemonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PersistentSpecimen());
         advanceToEndStep(player1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(4);

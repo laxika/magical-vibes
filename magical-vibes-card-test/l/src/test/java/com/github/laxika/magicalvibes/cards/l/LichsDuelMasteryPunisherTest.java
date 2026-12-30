@@ -480,7 +480,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castSorcery(player1, 0, player2.getId());
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(python.getId()));
+        harness.handlePermanentChosen(player1, python.getId());
 
         harness.handleMayAbilityChosen(player2, false);
 

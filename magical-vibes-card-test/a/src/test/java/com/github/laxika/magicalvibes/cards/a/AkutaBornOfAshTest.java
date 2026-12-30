@@ -69,9 +69,9 @@ class AkutaBornOfAshTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(swamp.getId(), secondSwamp.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(swamp.getId()));
+        harness.handlePermanentChosen(player1, swamp.getId());
 
         harness.assertOnBattlefield(player1, "Akuta, Born of Ash");
         harness.assertNotInGraveyard(player1, "Akuta, Born of Ash");

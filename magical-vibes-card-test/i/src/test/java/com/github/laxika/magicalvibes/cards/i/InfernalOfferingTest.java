@@ -127,12 +127,12 @@ class InfernalOfferingTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Island(), new Island()));
         castOffering();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(controllerCreatureId));
+        harness.handlePermanentChosen(player1, controllerCreatureId);
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentCreatureId));
+        harness.handlePermanentChosen(player2, opponentCreatureId);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
@@ -173,7 +173,7 @@ class InfernalOfferingTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Island(), new Island()));
         castOffering();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(elves.getId()));
+        harness.handlePermanentChosen(player1, elves.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");

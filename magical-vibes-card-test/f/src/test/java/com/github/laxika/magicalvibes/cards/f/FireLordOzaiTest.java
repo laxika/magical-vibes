@@ -114,7 +114,7 @@ class FireLordOzaiTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+            harness.handlePermanentChosen(player1, bears.getId());
             resolveAllTriggers();
         });
 

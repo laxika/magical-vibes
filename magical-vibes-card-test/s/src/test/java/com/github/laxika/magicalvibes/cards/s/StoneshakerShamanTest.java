@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,14 +30,13 @@ class StoneshakerShamanTest extends BaseCardTest {
 
         resolveEndStep(player2);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(kept.getId(), sacrificed.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player2, sacrificed.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .contains(tapped, kept)
@@ -68,13 +66,13 @@ class StoneshakerShamanTest extends BaseCardTest {
 
         resolveEndStep(player1);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(kept.getId(), sacrificed.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(kept)
@@ -125,7 +123,7 @@ class StoneshakerShamanTest extends BaseCardTest {
         beginEndStep(player2);
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        harness.handlePermanentChosen(player2, first.getId());
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

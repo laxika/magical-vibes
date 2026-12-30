@@ -44,11 +44,10 @@ class TigerTribeHunterTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(bear.getId(), otherBear.getId());
         assertThat(choice.validIds()).doesNotContain(hunter.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
     }
 
     @Test
@@ -77,7 +76,7 @@ class TigerTribeHunterTest extends BaseCardTest {
         declareAttackers(List.of(0, 1));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.handlePermanentChosen(player1, hunter.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sacrificed);
@@ -115,7 +114,7 @@ class TigerTribeHunterTest extends BaseCardTest {
         declareAttackers(List.of(0, 1));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -146,7 +145,7 @@ class TigerTribeHunterTest extends BaseCardTest {
         declareAttackers(List.of(0, 1));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
 
         PendingInteraction.PermanentChoice choice =
                 (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();

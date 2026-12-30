@@ -30,8 +30,8 @@ class NaturesWrathTest extends BaseCardTest {
         harness.addToBattlefield(controller, new NaturesWrath());
     }
 
-    private PendingInteraction.MultiPermanentChoice activeChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+    private PendingInteraction.PermanentChoice activeChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
     }
 
     @Test
@@ -57,14 +57,13 @@ class NaturesWrathTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice = activeChoice();
+        PendingInteraction.PermanentChoice choice = activeChoice();
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).hasSize(2);
 
         Permanent elemental = findPermanents(player1, "Air Elemental").getFirst();
-        harness.handleMultiplePermanentsChosen(player1, List.of(elemental.getId()));
+        harness.handlePermanentChosen(player1, elemental.getId());
 
         harness.assertNotOnBattlefield(player1, "Air Elemental");
         harness.assertOnBattlefield(player1, "Fugitive Wizard");
@@ -161,7 +160,7 @@ class NaturesWrathTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(activeChoice().validIds()).contains(island.getId()).hasSize(2);
-        harness.handleMultiplePermanentsChosen(player1, List.of(island.getId()));
+        harness.handlePermanentChosen(player1, island.getId());
 
         harness.assertInGraveyard(player1, "Island");
         harness.assertOnBattlefield(player1, "Fugitive Wizard");
@@ -177,7 +176,7 @@ class NaturesWrathTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(activeChoice().validIds()).contains(swamp.getId()).hasSize(2);
-        harness.handleMultiplePermanentsChosen(player1, List.of(swamp.getId()));
+        harness.handlePermanentChosen(player1, swamp.getId());
 
         harness.assertInGraveyard(player1, "Swamp");
         harness.assertOnBattlefield(player1, "Bog Wraith");
@@ -231,7 +230,7 @@ class NaturesWrathTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(swamp.getId()));
+        harness.handlePermanentChosen(player1, swamp.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Swamp");

@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -354,6 +355,25 @@ class PermanentChoiceAiStrategyTest {
                     new PermanentChoiceContext.RecordChosenPermanents(choice)), context());
 
             assertChosen(strong.getId());
+        }
+
+        @Test
+        @DisplayName("Sacrifices its weakest creature, though the sacrifice step names the chosen one (Cruel Edict)")
+        void sacrificesWeakest() throws Exception {
+            Permanent weak = creature("Weak", "{1}", 1);
+            Permanent strong = creature("Strong", "{3}", 5);
+            gameData.playerBattlefields.get(aiPlayerId).add(strong);
+            gameData.playerBattlefields.get(aiPlayerId).add(weak);
+            when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(1);
+            when(gameQueryService.getEffectivePower(gameData, strong)).thenReturn(5);
+            resolving(new SacrificeSelfEffect(Subjects.thisWay(StepKind.CHOOSE), Subjects.eachPlayer()));
+
+            strategy.answer(permanentChoice(aiPlayerId, List.of(strong.getId(), weak.getId()),
+                    new PermanentChoiceContext.RecordChosenPermanents(ChoosePermanentsEffect.eachChooses(
+                            Subjects.eachPlayer(), 1, Subjects.controlledBy(Subjects.eachPlayer(),
+                                    new PermanentIsCreaturePredicate()), "a creature").toSacrifice())), context());
+
+            assertChosen(weak.getId());
         }
 
         @Test

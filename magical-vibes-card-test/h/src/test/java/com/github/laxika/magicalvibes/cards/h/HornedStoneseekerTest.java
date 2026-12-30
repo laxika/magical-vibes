@@ -89,7 +89,7 @@ class HornedStoneseekerTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0, first.getId());
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(secondPowerstone.getId()));
+        harness.handlePermanentChosen(player1, secondPowerstone.getId());
 
         assertThat(findPermanents(player1, "Powerstone")).containsExactly(firstPowerstone);
         assertThat(countPermanents(player1, "Horned Stoneseeker")).isEqualTo(1);

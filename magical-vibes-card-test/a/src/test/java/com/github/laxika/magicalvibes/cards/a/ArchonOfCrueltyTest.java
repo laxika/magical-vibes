@@ -108,10 +108,10 @@ class ArchonOfCrueltyTest extends BaseCardTest {
         harness.castCreature(player1, 0, player2.getId());
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.assertLife(player2, 20);
         harness.assertLife(player1, 20);
-        harness.handleMultiplePermanentsChosen(player2, List.of(findPermanent(player2, "Geyadrone Dihada").getId()));
+        harness.handlePermanentChosen(player2, findPermanent(player2, "Geyadrone Dihada").getId());
 
         harness.assertInGraveyard(player2, "Geyadrone Dihada");
         harness.assertOnBattlefield(player2, "Ornithopter of Paradise");

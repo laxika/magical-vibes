@@ -169,23 +169,23 @@ class DeathCloudTest extends BaseCardTest {
         List<UUID> secondCreature = permanentIds(player2, CardType.CREATURE, 1);
 
         harness.castAndResolveSorcery(player1, 0, 1);
-        harness.handleMultiplePermanentsChosen(player1, firstCreature);
+        harness.handlePermanentChosen(player1, firstCreature.getFirst());
 
         assertThat(permanentCount(player1, CardType.CREATURE)).isEqualTo(2);
         assertThat(permanentCount(player2, CardType.CREATURE)).isEqualTo(2);
 
-        harness.handleMultiplePermanentsChosen(player2, secondCreature);
+        harness.handlePermanentChosen(player2, secondCreature.getFirst());
 
         assertThat(permanentCount(player1, CardType.CREATURE)).isEqualTo(1);
         assertThat(permanentCount(player2, CardType.CREATURE)).isEqualTo(1);
         assertThat(permanentCount(player1, CardType.LAND)).isEqualTo(2);
         assertThat(permanentCount(player2, CardType.LAND)).isEqualTo(2);
 
-        harness.handleMultiplePermanentsChosen(player1, permanentIds(player1, CardType.LAND, 1));
+        harness.handlePermanentChosen(player1, permanentIds(player1, CardType.LAND, 1).getFirst());
         assertThat(permanentCount(player1, CardType.LAND)).isEqualTo(2);
         assertThat(permanentCount(player2, CardType.LAND)).isEqualTo(2);
 
-        harness.handleMultiplePermanentsChosen(player2, permanentIds(player2, CardType.LAND, 1));
+        harness.handlePermanentChosen(player2, permanentIds(player2, CardType.LAND, 1).getFirst());
         assertThat(permanentCount(player1, CardType.LAND)).isEqualTo(1);
         assertThat(permanentCount(player2, CardType.LAND)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isNull();

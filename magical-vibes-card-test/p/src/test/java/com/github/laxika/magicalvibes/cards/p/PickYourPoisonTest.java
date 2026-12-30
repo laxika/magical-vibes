@@ -31,8 +31,8 @@ class PickYourPoisonTest extends BaseCardTest {
 
         cast(0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
-        harness.handleMultiplePermanentsChosen(player2, List.of(artifact.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player2, artifact.getId());
 
         harness.assertInGraveyard(player2, "Mind Stone");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(otherArtifact);
@@ -71,7 +71,7 @@ class PickYourPoisonTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Pick Your Poison");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -104,7 +104,7 @@ class PickYourPoisonTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
 
         cast(1);
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(first);
         harness.assertInGraveyard(player2, "Glorious Anthem");
@@ -118,7 +118,7 @@ class PickYourPoisonTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         cast(2);
-        harness.handleMultiplePermanentsChosen(player2, List.of(thopter.getId()));
+        harness.handlePermanentChosen(player2, thopter.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactlyInAnyOrder(drake, bears);
         harness.assertInGraveyard(player2, "Ornithopter");

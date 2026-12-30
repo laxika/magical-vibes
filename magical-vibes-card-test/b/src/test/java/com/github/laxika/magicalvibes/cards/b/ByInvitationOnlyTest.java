@@ -60,16 +60,16 @@ class ByInvitationOnlyTest extends BaseCardTest {
         harness.handleListChoice(player1, "1");
 
         GameData gameData = harness.getGameData();
-        assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownFirst.getId()));
+        harness.handlePermanentChosen(player1, ownFirst.getId());
 
         assertThat(isOnBattlefield(player1, ownFirst)).isTrue();
         assertThat(isOnBattlefield(player2, opposingFirst)).isTrue();
-        assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(opposingFirst.getId()));
+        harness.handlePermanentChosen(player2, opposingFirst.getId());
 
         assertThat(isOnBattlefield(player1, ownFirst)).isFalse();
         assertThat(isOnBattlefield(player2, opposingFirst)).isFalse();
@@ -87,7 +87,6 @@ class ByInvitationOnlyTest extends BaseCardTest {
 
         castByInvitationOnly();
         harness.handleListChoice(player1, "2");
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
 
         assertThat(isOnBattlefield(player1, ownCreature)).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
@@ -113,9 +112,9 @@ class ByInvitationOnlyTest extends BaseCardTest {
         castByInvitationOnly();
         harness.handleListChoice(player1, "1");
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(opposingSecond.getId()));
+        harness.handlePermanentChosen(player2, opposingSecond.getId());
 
         assertThat(isOnBattlefield(player2, opposingFirst)).isTrue();
         assertThat(isOnBattlefield(player2, opposingSecond)).isFalse();

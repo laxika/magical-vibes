@@ -37,11 +37,11 @@ class BurningSandsTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(harness.getPermanentId(player2, "Mountain")));
+        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Mountain"));
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Mountain");
@@ -115,7 +115,7 @@ class BurningSandsTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(harness.getPermanentId(player2, "Mountain")));
+        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Mountain"));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Grizzly Bears");

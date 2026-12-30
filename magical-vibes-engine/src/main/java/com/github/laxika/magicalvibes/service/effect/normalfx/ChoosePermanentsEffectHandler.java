@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -142,7 +141,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         // A choice that takes in each chooser's hand may choose its cards too.
         int pool = candidates.size() + (choose.handToo()
                 ? gameData.playerHands.values().stream().mapToInt(List::size).sum() : 0);
-        int maximum = choose.maximum() == null ? pool : Math.min(pool,
+        boolean countedForEach = choose.eachChoice() != null && choose.eachChoice().countedForEach();
+        int maximum = choose.maximum() == null || countedForEach ? pool : Math.min(pool,
                 amountEvaluationService.evaluate(gameData, choose.maximum(), context));
         if (choose.paidFor() != null && choose.oneForEach() == null) {
             maximum = Math.min(maximum, timesPayable(gameData, entry, choose, chooserId, maximum));
@@ -220,6 +220,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                             ? new Offer(playerId, offered, GameText.builder().append(sourceName)
                             .text(verb + choose.label()
                                     + (among == ChoosePermanentsEffect.Among.OWN ? " you control" : "")
+                                    + (choose.sacrificing() ? " to sacrifice" : "")
                                     + paidForText(gameData, entry, choose) + ".").build())
                             : among == ChoosePermanentsEffect.Among.OWN
                             ? new Offer(entry.getControllerId(), offered, GameText.builder().append(sourceName)
@@ -416,11 +417,14 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     private boolean askForEach(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
                                List<StepOutcome.Choice> chosenBefore, List<Offer> choices,
                                Map<UUID, Integer> askedAbout) {
-        int minimum = bound(gameData, entry, choose.minimum());
-        Integer maximum = choose.maximum() == null ? null : bound(gameData, entry, choose.maximum());
+        boolean countedForEach = choose.eachChoice() != null && choose.eachChoice().countedForEach();
         List<StepOutcome.Choice> chosen = new ArrayList<>(chosenBefore);
         for (int i = 0; i < choices.size(); i++) {
             Offer offer = choices.get(i);
+            UUID countedFor = countedForEach ? offer.chooserId() : entry.getControllerId();
+            int minimum = bound(gameData, entry, choose.minimum(), countedFor);
+            Integer maximum = choose.maximum() == null ? null
+                    : bound(gameData, entry, choose.maximum(), countedFor);
             // A permanent chosen for one quality is no option for the next where each is chosen once (CR 700.8b), nor
             // one an earlier chooser chose where each chooses a different one.
             // One chosen for a host is no option for the next host (Reckless Crew's ruling).
@@ -621,10 +625,10 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         return AmountContext.forStackEntry(entry, subjectResolutionService.sourceAsItIsOrLastWas(gameData, entry));
     }
 
-    /** {@code amount} as the effect resolves: a fixed number as it is. */
-    private int bound(GameData gameData, StackEntry entry, DynamicAmount amount) {
+    /** {@code amount} as the effect resolves, "you" in it being {@code playerId}: a fixed number as it is. */
+    private int bound(GameData gameData, StackEntry entry, DynamicAmount amount, UUID playerId) {
         return amount instanceof Fixed fixed ? fixed.value() : amountEvaluationService.evaluate(gameData, amount,
-                amountContext(gameData, entry));
+                amountContext(gameData, entry).withControllerId(playerId));
     }
 
     /** The answer to a choice of one; returns whether the choice for the next player follows. */
@@ -901,16 +905,18 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
      */
     private void record(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose, List<Permanent> chosen,
                         List<StepOutcome.Choice> choices) {
-        UUID chooserId = chooserId(gameData, entry, choose);
+        List<UUID> choosers = choices.stream().map(StepOutcome.Choice::chooserId).distinct().toList();
+        UUID chooserId = choosers.size() == 1 ? choosers.getFirst() : chooserId(gameData, entry, choose);
         String chooser = gameData.playerIdToName.get(chooserId != null ? chooserId : entry.getControllerId());
         if (chosen.isEmpty()) {
             recordStep(entry, choose, StepOutcome.NONE);
-            gameLogService.append(gameData, GameLog.text(chooser + " chooses nothing."));
+            gameLogService.append(gameData, GameLog.text(choose.chosenByEach() ? "Nothing is chosen."
+                    : chooser + " chooses nothing."));
             return;
         }
         String chooses = choose.random() ? "Chosen at random: "
                 : choose.forEachVote() != null && choose.forEachVote().byVoter() ? "Chosen by the voters: "
-                : choose.chosenByEach() && !Subjects.you().equals(choose.oneForEach()) ? "Chosen by each player: "
+                : choose.chosenByEach() && choosers.size() > 1 ? "Chosen by each player: "
                 : chooser + " chooses ";
         List<UUID> controllers = new ArrayList<>();
         var log = GameLog.builder().text(chooses);

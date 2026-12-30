@@ -88,7 +88,6 @@ class LoathsomeCuratorTest extends BaseCardTest {
 
         castLoathsomeCurator();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Loathsome Curator"));
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 

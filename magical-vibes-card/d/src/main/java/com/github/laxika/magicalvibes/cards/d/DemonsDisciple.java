@@ -19,7 +19,6 @@ public class DemonsDisciple extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new SacrificePermanentsEffect(1, new PermanentAnyOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
-                        new PermanentIsPlaneswalkerPredicate())), Subjects.eachPlayer())
-                        .withSimultaneousChoices());
+                        new PermanentIsPlaneswalkerPredicate())), Subjects.eachPlayer()));
     }
 }

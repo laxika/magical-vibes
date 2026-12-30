@@ -76,7 +76,7 @@ class WildfireTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.maxCount()).isEqualTo(4);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
 
         List<UUID> toSacrifice = gd.playerBattlefields.get(player2.getId()).stream()
                 .filter(p -> p.getCard().getName().equals("Forest"))

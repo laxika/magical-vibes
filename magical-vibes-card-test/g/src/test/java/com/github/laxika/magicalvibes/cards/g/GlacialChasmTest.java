@@ -33,7 +33,7 @@ class GlacialChasmTest extends BaseCardTest {
 
         harness.playLand(player1, 0);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
+        harness.handlePermanentChosen(player1, forest.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(forest);
         harness.assertOnBattlefield(player1, "Glacial Chasm");
@@ -53,7 +53,7 @@ class GlacialChasmTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
         Permanent chasm = findPermanent(player1, "Glacial Chasm");
-        harness.handleMultiplePermanentsChosen(player1, List.of(chasm.getId()));
+        harness.handlePermanentChosen(player1, chasm.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(chasm);
         harness.assertOnBattlefield(player1, "Forest");

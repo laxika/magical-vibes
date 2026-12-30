@@ -64,7 +64,7 @@ class VoldarenPariahTest extends BaseCardTest {
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
         harness.handleMultiplePermanentsChosen(player2,
                 List.of(opponentFirst.getId(), opponentSecond.getId(), opponentThird.getId()));
 

@@ -98,14 +98,13 @@ class ShisatoWhisperingHunterTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).contains(shisato.getId(), snake.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(snake.getId()));
+        harness.handlePermanentChosen(player1, snake.getId());
 
         harness.assertOnBattlefield(player1, "Shisato, Whispering Hunter");
         harness.assertNotOnBattlefield(player1, "Orochi Sustainer");
@@ -133,12 +132,12 @@ class ShisatoWhisperingHunterTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).doesNotContain(opposingSnake.getId());
         assertThat(choice.validIds()).hasSize(2);
-        harness.handleMultiplePermanentsChosen(player1, List.of(shisato.getId()));
+        harness.handlePermanentChosen(player1, shisato.getId());
 
         harness.assertInGraveyard(player1, "Shisato, Whispering Hunter");
         harness.assertNotOnBattlefield(player1, "Shisato, Whispering Hunter");

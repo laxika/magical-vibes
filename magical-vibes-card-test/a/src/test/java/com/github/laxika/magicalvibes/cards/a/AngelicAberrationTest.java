@@ -43,7 +43,7 @@ class AngelicAberrationTest extends BaseCardTest {
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount.class);
+        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(ornithopter.getId(), goblinPiker.getId());
 
         harness.handleMultiplePermanentsChosen(player1, List.of(ornithopter.getId(), goblinPiker.getId()));

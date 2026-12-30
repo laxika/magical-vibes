@@ -139,7 +139,7 @@ class RoilingRegrowthTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(mountain, forest);
-        harness.handleMultiplePermanentsChosen(player1, List.of(mountain.getId()));
+        harness.handlePermanentChosen(player1, mountain.getId());
 
         harness.assertInGraveyard(player1, "Mountain");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(forest).doesNotContain(mountain);

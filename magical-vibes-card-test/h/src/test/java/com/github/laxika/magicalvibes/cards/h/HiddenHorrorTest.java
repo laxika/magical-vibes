@@ -136,7 +136,7 @@ class HiddenHorrorTest extends BaseCardTest {
 
         // Log gives the reason, then the sacrifice itself
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .contains("Hidden Horror is sacrificed.");
+                .contains("Alice sacrifices Hidden Horror.");
     }
 
     @Test

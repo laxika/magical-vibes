@@ -6,9 +6,9 @@ import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -57,14 +57,13 @@ class VraskasFallTest extends BaseCardTest {
         castVraskasFall();
 
         GameData gameData = harness.getGameData();
-        PendingInteraction.MultiPermanentChoice choice =
-                gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(creature.getId(), chandra.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        harness.handlePermanentChosen(player2, creature.getId());
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertOnBattlefield(player2, "Chandra Nalaar");
@@ -115,12 +114,12 @@ class VraskasFallTest extends BaseCardTest {
 
         castVraskasFall();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(creature.getId(), chandra.getId());
         assertThat(gd.playerPoisonCounters.getOrDefault(player2.getId(), 0)).isZero();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(chandra.getId()));
+        harness.handlePermanentChosen(player2, chandra.getId());
 
         harness.assertInGraveyard(player2, "Chandra Nalaar");
         harness.assertNotOnBattlefield(player2, "Chandra Nalaar");

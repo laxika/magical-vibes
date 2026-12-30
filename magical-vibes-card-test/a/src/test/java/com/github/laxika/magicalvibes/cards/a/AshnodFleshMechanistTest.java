@@ -34,12 +34,12 @@ class AshnodFleshMechanistTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(sprite.getId(), otherSprite.getId());
         assertThat(choice.validIds()).doesNotContain(ashnod.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(sprite.getId()));
+        harness.handlePermanentChosen(player1, sprite.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sprite.getCard());
@@ -128,10 +128,10 @@ class AshnodFleshMechanistTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(sprite.getId(), otherSprite.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(sprite.getId()));
+        harness.handlePermanentChosen(player1, sprite.getId());
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Powerstone")).hasSize(1);
         assertThat(findPermanents(player2, "Powerstone")).isEmpty();

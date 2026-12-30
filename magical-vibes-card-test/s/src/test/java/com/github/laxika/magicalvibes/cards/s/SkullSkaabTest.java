@@ -66,7 +66,6 @@ class SkullSkaabTest extends BaseCardTest {
         Permanent skullSkaab = findPermanent(player1, "Skull Skaab");
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, skullSkaab.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Skull Skaab");
@@ -100,7 +99,6 @@ class SkullSkaabTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent opponentSkaab = findPermanent(player2, "Skull Skaab");
         harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, opponentSkaab.getId());
         harness.passBothPriorities();
 
         assertThat(zombieTokens()).isZero();

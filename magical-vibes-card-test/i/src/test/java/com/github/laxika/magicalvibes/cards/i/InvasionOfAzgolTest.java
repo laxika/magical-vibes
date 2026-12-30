@@ -118,7 +118,7 @@ class InvasionOfAzgolTest extends BaseCardTest {
 
         castInvasionTargeting(player2);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(planeswalker.getId()));
+        harness.handlePermanentChosen(player2, planeswalker.getId());
 
         harness.assertOnBattlefield(player2, "Ashen Reaper");
         harness.assertNotOnBattlefield(player2, "Chandra, Hope's Beacon");

@@ -50,9 +50,9 @@ class HitRunTest extends BaseCardTest {
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(HIT).targetId(player2.getId()).build());
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(zeppelid.getId()));
+        harness.handlePermanentChosen(player2, zeppelid.getId());
 
         harness.assertInGraveyard(player2, "Assault Zeppelid");
         harness.assertOnBattlefield(player2, "Azorius Signet");

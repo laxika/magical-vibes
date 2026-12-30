@@ -35,7 +35,7 @@ class RunAfoulTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new ConcordiaPegasus());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new ConcordiaPegasus());
         castAndResolveRunAfoul();
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        harness.handlePermanentChosen(player2, first.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(Permanent::getId)

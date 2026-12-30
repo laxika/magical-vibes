@@ -151,7 +151,7 @@ class KozilekCompleatedTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
             resolveAllTriggers();
-            harness.handleMultiplePermanentsChosen(player2, List.of(jace.getId()));
+            harness.handlePermanentChosen(player2, jace.getId());
         });
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(bear);

@@ -62,7 +62,7 @@ class ArchfiendOfSpiteTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.maxCount()).isEqualTo(2);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
 
         List<UUID> battlefieldIds = gd.playerBattlefields.get(player1.getId()).stream()
                 .map(permanent -> permanent.getId()).toList();

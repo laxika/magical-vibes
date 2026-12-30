@@ -202,8 +202,8 @@ class PsychicVortexTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(island.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, island.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(island);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(forest);

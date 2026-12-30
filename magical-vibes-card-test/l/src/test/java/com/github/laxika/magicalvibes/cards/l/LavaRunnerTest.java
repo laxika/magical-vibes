@@ -6,9 +6,9 @@ import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -34,15 +34,14 @@ class LavaRunnerTest extends BaseCardTest {
         harness.castInstant(player2, 0, lavaRunner.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         Permanent mountain = findPermanent(player2, "Mountain");
-        harness.handleMultiplePermanentsChosen(player2, List.of(mountain.getId()));
+        harness.handlePermanentChosen(player2, mountain.getId());
 
         harness.assertOnBattlefield(player2, "Forest");
         harness.assertNotOnBattlefield(player2, "Mountain");
@@ -95,12 +94,12 @@ class LavaRunnerTest extends BaseCardTest {
         harness.castInstant(player2, 0, lavaRunner.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactly(forest.getId(), mountain.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(mountain.getId()));
+        harness.handlePermanentChosen(player2, mountain.getId());
 
         harness.assertOnBattlefield(player2, "Prodigal Pyromancer");
         harness.assertOnBattlefield(player2, "Forest");

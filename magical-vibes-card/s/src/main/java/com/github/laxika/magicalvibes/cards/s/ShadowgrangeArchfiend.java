@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MadnessCast;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -26,9 +26,8 @@ public class ShadowgrangeArchfiend extends Card {
                 new PermanentHasGreatestPowerAmongControllerCreaturesPredicate()));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new SacrificePermanentsEffect(1, greatestPowerCreature, Subjects.eachOpponent())
-                        .withRecordedSacrificedPower(),
-                new GainLifeEffect(new EventValue()));
+                new SacrificePermanentsEffect(1, greatestPowerCreature, Subjects.eachOpponent()),
+                new GainLifeEffect(AmountThisWay.sacrificedPower().greatest()));
 
         addCastingOption(new MadnessCast("{2}{B}", List.of(
                 new PayLifeCost(8))));

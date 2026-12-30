@@ -86,10 +86,10 @@ class UndercityScavengerTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(ownCreature.getId(), otherOwnCreature.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
+        harness.handlePermanentChosen(player1, ownCreature.getId());
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(0), List.of()));
 

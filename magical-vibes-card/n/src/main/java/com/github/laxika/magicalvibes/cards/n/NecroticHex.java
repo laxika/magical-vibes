@@ -15,7 +15,7 @@ public class NecroticHex extends Card {
         addSpellEffect(new SacrificePermanentsEffect(
                 6,
                 new PermanentIsCreaturePredicate(),
-                Subjects.eachPlayer()).withSimultaneousChoices());
+                Subjects.eachPlayer()));
         addSpellEffect(CreateTokenEffect.blackZombie(6).withTapped(true));
     }
 }

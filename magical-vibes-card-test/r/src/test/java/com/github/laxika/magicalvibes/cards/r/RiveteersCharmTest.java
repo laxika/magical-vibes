@@ -85,7 +85,7 @@ class RiveteersCharmTest extends BaseCardTest {
         var second = harness.addToBattlefieldAndReturn(player2, new HillGiant());
 
         cast(0, player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(first).doesNotContain(second);
         harness.assertOnBattlefield(player2, "Grizzly Bears");

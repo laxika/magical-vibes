@@ -49,7 +49,7 @@ class KethekCrucibleGoliathTest extends BaseCardTest {
                 .isEqualTo(player1.getId());
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sacrificedCard);

@@ -73,12 +73,12 @@ class TaintedAetherTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve trigger → controller prompted to choose
 
         // Two valid permanents (the entering creature + the Forest) → the controller must choose.
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
 
         UUID forestId = harness.getPermanentId(player1, "Forest");
-        harness.handleMultiplePermanentsChosen(player1, List.of(forestId));
+        harness.handlePermanentChosen(player1, forestId);
 
         // The Forest was sacrificed; the entering creature stays.
         harness.assertNotOnBattlefield(player1, "Forest");
@@ -176,8 +176,8 @@ class TaintedAetherTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(
@@ -204,8 +204,8 @@ class TaintedAetherTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(
@@ -249,7 +249,7 @@ class TaintedAetherTest extends BaseCardTest {
         Permanent entering = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
 
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(existing.getId()));
+        harness.handlePermanentChosen(player1, existing.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(entering).doesNotContain(existing);
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -265,7 +265,7 @@ class TaintedAetherTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(forest.getId()));
+        harness.handlePermanentChosen(player2, forest.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Forest");

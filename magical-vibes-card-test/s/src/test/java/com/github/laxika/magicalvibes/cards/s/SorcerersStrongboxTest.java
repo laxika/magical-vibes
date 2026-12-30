@@ -37,7 +37,7 @@ class SorcerersStrongboxTest extends BaseCardTest {
             // Won the flip: sacrificed and drew 3
             assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 3);
             assertThat(gameLogContains("wins the coin flip")).isTrue();
-            assertThat(gameLogContains("is sacrificed")).isTrue();
+            assertThat(gameLogContains("sacrifices")).isTrue();
         } else {
             // Lost the flip: nothing happens, hand unchanged
             assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);

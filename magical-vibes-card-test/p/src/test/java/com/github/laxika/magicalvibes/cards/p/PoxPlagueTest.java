@@ -106,11 +106,10 @@ class PoxPlagueTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player2, 0);
 
-        PendingInteraction.MultiPermanentChoice first =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice first =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(first.playerId()).isEqualTo(player1.getId());
-        assertThat(first.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player1, first.validIds().subList(0, 1));
+        harness.handlePermanentChosen(player1, first.validIds().iterator().next());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(3);
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(5);
@@ -176,12 +175,11 @@ class PoxPlagueTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice.maxCount()).isEqualTo(1);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(firstLand.getId(), secondLand.getId());
         assertThat(choice.validIds()).doesNotContain(rope.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstLand.getId()));
+        harness.handlePermanentChosen(player1, firstLand.getId());
 
         harness.assertOnBattlefield(player1, "Hithlain Rope");
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);

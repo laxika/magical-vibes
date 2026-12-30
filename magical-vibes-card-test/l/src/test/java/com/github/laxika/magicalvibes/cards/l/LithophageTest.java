@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -129,7 +128,7 @@ class LithophageTest extends BaseCardTest {
         chosenMountain.tap();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosenMountain.getId()));
+        harness.handlePermanentChosen(player1, chosenMountain.getId());
 
         harness.assertOnBattlefield(player1, "Lithophage");
         assertThat(findPermanents(player1, "Mountain"))

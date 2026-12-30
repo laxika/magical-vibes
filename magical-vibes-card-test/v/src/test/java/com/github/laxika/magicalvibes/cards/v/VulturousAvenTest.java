@@ -60,7 +60,6 @@ class VulturousAvenTest extends BaseCardTest {
         castVulturousAven();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Vulturous Aven"));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 18);
@@ -91,7 +90,6 @@ class VulturousAvenTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, sacrifice.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);

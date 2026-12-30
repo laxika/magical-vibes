@@ -47,7 +47,7 @@ class HistoriansBoonTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         Permanent insect = findPermanents(player1, "Insect").get(0);
-        harness.handleMultiplePermanentsChosen(player1, List.of(insect.getId()));
+        harness.handlePermanentChosen(player1, insect.getId());
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Curse")).hasSize(1);

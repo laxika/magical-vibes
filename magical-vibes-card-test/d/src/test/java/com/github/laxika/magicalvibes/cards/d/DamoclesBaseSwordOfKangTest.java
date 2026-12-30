@@ -116,7 +116,7 @@ class DamoclesBaseSwordOfKangTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
         harness.handleListChoice(player2, SACRIFICE);
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         harness.assertInGraveyard(player2, "Zuri, Warrior of Wakanda");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(other);

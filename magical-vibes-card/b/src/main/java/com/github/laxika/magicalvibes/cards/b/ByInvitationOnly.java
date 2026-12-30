@@ -20,6 +20,6 @@ public class ByInvitationOnly extends Card {
         addSpellEffect(new SacrificePermanentsEffect(
                 new XValue(),
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate())),
-                Subjects.eachPlayer()).withSimultaneousChoices());
+                Subjects.eachPlayer()));
     }
 }

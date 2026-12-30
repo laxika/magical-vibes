@@ -6,9 +6,9 @@ import com.github.laxika.magicalvibes.cards.o.OkinaTempleToTheGrandfathers;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.t.ThatWhichWasTaken;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -60,15 +60,14 @@ class FeastOfWormsTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Okina, Temple to the Grandfathers");
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         UUID forestId = harness.getPermanentId(player2, "Forest");
-        harness.handleMultiplePermanentsChosen(player2, List.of(forestId));
+        harness.handlePermanentChosen(player2, forestId);
 
         harness.assertNotOnBattlefield(player2, "Forest");
         harness.assertOnBattlefield(player2, "Plains");
@@ -169,12 +168,12 @@ class FeastOfWormsTest extends BaseCardTest {
 
         castAt(legendary.getId());
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(forest.getId(), plains.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(forest.getId()));
+        harness.handlePermanentChosen(player2, forest.getId());
 
         harness.assertOnBattlefield(player2, "Okina, Temple to the Grandfathers");
         harness.assertInGraveyard(player2, "Forest");

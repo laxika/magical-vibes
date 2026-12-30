@@ -50,11 +50,11 @@ class SeasonOfLossTest extends BaseCardTest {
         cast(modeIndex(2, 0, 0));
 
         for (int i = 0; i < 2; i++) {
-            PendingInteraction.MultiPermanentChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            PendingInteraction.PermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
             assertThat(choice).isNotNull();
             var choosingPlayer = choice.playerId().equals(player1.getId()) ? player1 : player2;
-            harness.handleMultiplePermanentsChosen(choosingPlayer, List.of(choice.validIds().getFirst()));
+            harness.handlePermanentChosen(choosingPlayer, choice.validIds().iterator().next());
         }
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -167,17 +167,17 @@ class SeasonOfLossTest extends BaseCardTest {
 
         cast(modeIndex(1, 2, 0));
 
-        var firstChoice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        var firstChoice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
+        harness.handlePermanentChosen(player1, first.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
-        var secondChoice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        var secondChoice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice).isNotNull();
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);

@@ -85,7 +85,7 @@ class RogueElephantTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         UUID windingCanyonsId = findPermanent(player1, "Winding Canyons").getId();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(forestId, secondForestId)
                 .doesNotContain(windingCanyonsId);
     }
@@ -124,10 +124,10 @@ class RogueElephantTest extends BaseCardTest {
 
         castElephant();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .hasSize(2)
                 .contains(tappedForestId);
-        harness.handleMultiplePermanentsChosen(player1, List.of(tappedForestId));
+        harness.handlePermanentChosen(player1, tappedForestId);
 
         harness.assertOnBattlefield(player1, "Rogue Elephant");
         harness.assertOnBattlefield(player1, "Forest");

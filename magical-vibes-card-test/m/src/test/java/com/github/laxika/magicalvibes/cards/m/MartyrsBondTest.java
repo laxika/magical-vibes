@@ -121,7 +121,7 @@ class MartyrsBondTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, dying.getId());
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player2, artifact.getId());
 
         harness.assertInGraveyard(player2, "Fountain of Youth");
         harness.assertOnBattlefield(player2, "Grizzly Bears");

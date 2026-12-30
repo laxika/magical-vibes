@@ -26,7 +26,7 @@ public class RanklesPrank extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Each player sacrifices two creatures of their choice",
                         new SacrificePermanentsEffect(2, new PermanentIsCreaturePredicate(),
-                                Subjects.eachPlayer()).withSimultaneousChoices())
+                                Subjects.eachPlayer()))
         )));
     }
 }

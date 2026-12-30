@@ -31,13 +31,13 @@ class SilvercladFerocidonsTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, ferocidonsId);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(opponentPermanent.getId(), otherOpponentPermanent.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(opponentPermanent.getId()));
+        harness.handlePermanentChosen(player1, opponentPermanent.getId());
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Mountain");
@@ -56,12 +56,12 @@ class SilvercladFerocidonsTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, ferocidons.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(bears.getId(), mountain.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(mountain.getId()));
+        harness.handlePermanentChosen(player2, mountain.getId());
 
         harness.assertInGraveyard(player2, "Mountain");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -98,13 +98,13 @@ class SilvercladFerocidonsTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, ferocidons.getId());
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        harness.handlePermanentChosen(player2, first.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2);
 
         harness.castAndResolveInstant(player1, 0, ferocidons.getId());
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);
 
         harness.castAndResolveInstant(player1, 0, ferocidons.getId());

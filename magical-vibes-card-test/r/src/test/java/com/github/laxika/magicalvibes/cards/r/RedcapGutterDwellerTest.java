@@ -102,7 +102,7 @@ class RedcapGutterDwellerTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(rat.getId()));
+        harness.handlePermanentChosen(player1, rat.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(rat).hasSize(2);
         assertThat(gqs.getEffectivePower(gd, redcap)).isEqualTo(4);
@@ -141,7 +141,7 @@ class RedcapGutterDwellerTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, redcap));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(rat.getId()));
+        harness.handlePermanentChosen(player1, rat.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(redcap, rat).hasSize(1);
         harness.assertInGraveyard(player1, "Redcap Gutter-Dweller");

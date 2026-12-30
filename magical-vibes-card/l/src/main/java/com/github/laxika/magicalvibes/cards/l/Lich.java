@@ -32,7 +32,7 @@ public class Lich extends Card {
         // "Sacrifice that many nontoken permanents. If you can't, you lose the game."
         addTrigger(Triggers.youAreDealtDamage(),
                 new SacrificePermanentsEffect(new EventValue(), new PermanentNotPredicate(new PermanentIsTokenPredicate()),
-                        Subjects.you()).withSimultaneousChoices(),
+                        Subjects.you()),
                 new ConditionalEffect(new NotCondition(HappenedThisWay.atLeast(StepKind.SACRIFICE, new EventValue())),
                         new ControllerLosesGameEffect()));
         addTrigger(Triggers.putIntoGraveyardFrom(Zone.BATTLEFIELD, ObjectRelation.THIS), new ControllerLosesGameEffect());

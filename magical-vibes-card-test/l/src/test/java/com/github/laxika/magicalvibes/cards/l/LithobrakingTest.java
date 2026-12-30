@@ -30,7 +30,7 @@ class LithobrakingTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player1, artifact.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Entropic Battlecruiser");

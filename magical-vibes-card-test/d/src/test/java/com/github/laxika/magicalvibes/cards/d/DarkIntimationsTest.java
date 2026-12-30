@@ -112,7 +112,7 @@ class DarkIntimationsTest extends BaseCardTest {
         addDarkIntimationsMana();
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultiplePermanentsChosen(player2, List.of(bolas.getId()));
+        harness.handlePermanentChosen(player2, bolas.getId());
         harness.assertNotOnBattlefield(player2, "Nicol Bolas, God-Pharaoh");
         harness.assertInGraveyard(player2, "Nicol Bolas, God-Pharaoh");
         harness.assertOnBattlefield(player2, "Grizzly Bears");

@@ -44,7 +44,7 @@ class LoreholdCharmTest extends BaseCardTest {
 
             harness.castInstant(player1, 0, 0, null);
             harness.passBothPriorities();
-            harness.handleMultiplePermanentsChosen(player2, List.of(sacrificed.getId()));
+            harness.handlePermanentChosen(player2, sacrificed.getId());
 
             assertThat(gd.playerBattlefields.get(player2.getId())).contains(kept).doesNotContain(sacrificed);
             harness.assertInGraveyard(player2, "Fountain of Youth");

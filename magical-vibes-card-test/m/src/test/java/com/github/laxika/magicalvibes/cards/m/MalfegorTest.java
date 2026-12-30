@@ -66,13 +66,12 @@ class MalfegorTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
-        harness.handleMultiplePermanentsChosen(player2, creatureIds(player2, 1));
+        harness.handlePermanentChosen(player2, creatureIds(player2, 1).getFirst());
 
         assertThat(creatureCount(player2)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isNull();

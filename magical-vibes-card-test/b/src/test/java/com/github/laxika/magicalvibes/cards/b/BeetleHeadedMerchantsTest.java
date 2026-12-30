@@ -30,11 +30,10 @@ class BeetleHeadedMerchantsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice.maxCount()).isEqualTo(1);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(bears.getId(), mindStone.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(mindStone);

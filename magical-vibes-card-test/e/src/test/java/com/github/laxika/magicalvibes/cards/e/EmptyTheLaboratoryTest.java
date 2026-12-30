@@ -125,7 +125,7 @@ class EmptyTheLaboratoryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.castAndResolveSorcery(player1, 0, 1);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sacrificed.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId()))

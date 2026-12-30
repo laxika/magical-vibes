@@ -44,7 +44,7 @@ class GatekeeperOfMalakirTest extends BaseCardTest {
         PendingInteraction.PermanentChoice choice =
                 gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.SacrificeCreature.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         harness.handlePermanentChosen(player2, spider.getId());
 

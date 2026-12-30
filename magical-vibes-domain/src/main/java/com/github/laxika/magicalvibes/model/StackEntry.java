@@ -924,19 +924,6 @@ public class StackEntry {
     }
 
     /**
-     * Begins a sacrifice step whose permanents are chosen as it resolves: its departures arrive as they are sacrificed
-     * ({@link #addSacrificeDepartures}), while it resolves or as its prompts are answered.
-     */
-    public void beginSacrificeStep() {
-        resolutionResults = resolutionResults.withSacrificeStepBegun();
-    }
-
-    /** Adds the departures of permanents the sacrifice step being resolved sacrificed. */
-    public void addSacrificeDepartures(List<DepartureResult> departures) {
-        resolutionResults = resolutionResults.withSacrificeDepartures(departures);
-    }
-
-    /**
      * Gives this entry, a reflexive ability made by {@code resolving}'s resolution ("when you do, ..."), what the
      * earlier steps of that resolution did, so it can read "the sacrificed creature" (CR 603.12, 608.2h); a card those
      * steps exiled from a graveyard it reads as it is in exile ({@link ResolutionResults#asReadByLaterAbility()}), and

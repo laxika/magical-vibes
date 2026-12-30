@@ -62,8 +62,8 @@ class CycleOfRenewalTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(land.getId(), otherLand.getId());
         assertThat(choice.validIds()).doesNotContain(creature.getId());
     }

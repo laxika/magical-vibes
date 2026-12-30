@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -115,12 +114,11 @@ class CorneredCrookTest extends BaseCardTest {
         castCrookToMayPrompt();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice.maxCount()).isEqualTo(1);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(herring.getId(), otherHerring.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(herring.getId()));
+        harness.handlePermanentChosen(player1, herring.getId());
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Gearbane Orangutan"));
         harness.passBothPriorities();
 

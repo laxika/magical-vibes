@@ -56,7 +56,7 @@ class TeveshSzatDoomOfFoolsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(commander.getId()));
+        harness.handlePermanentChosen(player1, commander.getId());
         harness.passBothPriorities();
 
         assertThat(tevesh.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);

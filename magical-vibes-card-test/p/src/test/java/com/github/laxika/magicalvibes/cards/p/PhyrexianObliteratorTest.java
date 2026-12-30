@@ -79,7 +79,7 @@ class PhyrexianObliteratorTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.maxCount()).isEqualTo(2);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
 
         // Player1 chooses which two to sacrifice
         List<Permanent> p1Battlefield = gd.playerBattlefields.get(player1.getId());
@@ -269,11 +269,10 @@ class PhyrexianObliteratorTest extends BaseCardTest {
         assertThat(obliterator.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstTalisman.getId()));
+        harness.handlePermanentChosen(player2, firstTalisman.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();

@@ -79,15 +79,14 @@ class OmenOfFireTest extends BaseCardTest {
         cast();
 
         GameData gd = harness.getGameData();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).hasSize(2);
 
         Permanent plains = findPermanents(player2, "Plains").getFirst();
-        harness.handleMultiplePermanentsChosen(player2, List.of(plains.getId()));
+        harness.handlePermanentChosen(player2, plains.getId());
 
         harness.assertNotOnBattlefield(player2, "Plains");
         harness.assertOnBattlefield(player2, "Savannah Lions");
@@ -113,7 +112,7 @@ class OmenOfFireTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Plains());
 
         cast();
-        harness.handleMultiplePermanentsChosen(player2, List.of(lions.getId()));
+        harness.handlePermanentChosen(player2, lions.getId());
 
         harness.assertNotOnBattlefield(player2, "Savannah Lions");
         harness.assertInGraveyard(player2, "Savannah Lions");
@@ -131,16 +130,16 @@ class OmenOfFireTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.MultiPermanentChoice first =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice first =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(first.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondLions.getId()));
+        harness.handlePermanentChosen(player2, secondLions.getId());
         harness.assertOnBattlefield(player2, "Savannah Lions");
 
-        PendingInteraction.MultiPermanentChoice second =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice second =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(second.playerId()).isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstLions.getId()));
+        harness.handlePermanentChosen(player1, firstLions.getId());
 
         harness.assertInGraveyard(player1, "Savannah Lions");
         harness.assertInGraveyard(player2, "Savannah Lions");
@@ -159,12 +158,11 @@ class OmenOfFireTest extends BaseCardTest {
         cast();
 
         harness.assertInHand(player2, "Island");
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(aura.getId(), plains.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(plains.getId()));
+        harness.handlePermanentChosen(player2, plains.getId());
 
         harness.assertInGraveyard(player2, "Plains");
         harness.assertInGraveyard(player2, "Consecrate Land");
@@ -187,12 +185,11 @@ class OmenOfFireTest extends BaseCardTest {
         GameData gd = harness.getGameData();
 
         // APNAP: the active player chooses first — 1 of 3 eligible permanents.
-        PendingInteraction.MultiPermanentChoice first =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice first =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(first.playerId()).isEqualTo(player1.getId());
-        assertThat(first.maxCount()).isEqualTo(1);
         UUID p1Plains = findPermanents(player1, "Plains").getFirst().getId();
-        harness.handleMultiplePermanentsChosen(player1, List.of(p1Plains));
+        harness.handlePermanentChosen(player1, p1Plains);
 
         // Nothing is sacrificed until every player has chosen (CR 101.4).
         assertThat(countPermanents(player1, "Plains")).isEqualTo(2);

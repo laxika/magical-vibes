@@ -135,7 +135,7 @@ class PuppetConjurerTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(tokens.get(1).getId()));
+        harness.handlePermanentChosen(player1, tokens.get(1).getId());
 
         assertThat(findPermanents(player1, "Homunculus"))
                 .extracting(Permanent::getId).containsExactly(tokens.get(0).getId());

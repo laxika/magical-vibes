@@ -45,13 +45,14 @@ class RankleAndTorbranTest extends BaseCardTest {
         addAttackingRankle();
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new SerraAngel());
         resolveCombat();
 
         chooseMode(SACRIFICE);
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
+        harness.handlePermanentChosen(player1, ownCreature.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownCreature);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentCreature);
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentCreature.getId()));
+        harness.handlePermanentChosen(player2, opponentCreature.getId());
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Grizzly Bears"));

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -208,7 +207,7 @@ public class PermanentSacrificePaymentSupport {
         permanentRemovalService.beginPermanentLeaveBatch(gameData);
         gameData.simultaneousSacrificeDepth++;
         try {
-            DepartureService.Outcome.Done done = departureService.departNow(gameData,
+            departureService.departNow(gameData,
                     DepartureBatch.of(distinct.stream().map(p -> DepartureIntent.sacrifice(p.getId())).toList()),
                     DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
                         if (leftFor == null) {
@@ -222,9 +221,6 @@ public class PermanentSacrificePaymentSupport {
                         }
                         ActionEvents.sacrificed(gameData, context.payerId(), card);
                     }));
-            if (context.purpose() == CostPurpose.RESOLUTION) {
-                DestructionSupport.recordOnSacrificeStep(gameData, done.results());
-            }
         } finally {
             if (--gameData.simultaneousSacrificeDepth == 0) {
                 gameData.sacrificeBoonBatchPlayerIds.clear();

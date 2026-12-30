@@ -477,7 +477,7 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactlyInAnyOrder("Put it on the bottom of its owner's library", "Kalitas, Traitor of Ghet");
@@ -1153,7 +1153,7 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
         passToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
+        harness.handlePermanentChosen(player1, fodder.getId());
 
         assertMasteryAskedLibraryOrExile();
         harness.assertLife(player2, 20);
@@ -1183,7 +1183,7 @@ class LichsDuelMasteryTest extends BaseCardTest {
 
         passToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
+        harness.handlePermanentChosen(player1, fodder.getId());
         harness.handleMayAbilityChosen(player2, false);
 
         assertMasteryAskedLibraryOrExile();

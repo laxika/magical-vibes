@@ -174,7 +174,7 @@ class HedronFieldsOfAgadeemTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(remaining);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(token);

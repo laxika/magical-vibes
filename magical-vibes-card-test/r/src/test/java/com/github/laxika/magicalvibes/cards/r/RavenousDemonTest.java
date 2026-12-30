@@ -140,7 +140,7 @@ class RavenousDemonTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(first.getId(), second.getId())
                 .doesNotContain(bear.getId());
     }
@@ -236,7 +236,7 @@ class RavenousDemonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MidnightGuard());
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, java.util.List.of(human.getId()));
+        harness.handlePermanentChosen(player1, human.getId());
 
         harness.assertInGraveyard(player1, "Thraben Heretic");
         harness.assertOnBattlefield(player1, "Midnight Guard");

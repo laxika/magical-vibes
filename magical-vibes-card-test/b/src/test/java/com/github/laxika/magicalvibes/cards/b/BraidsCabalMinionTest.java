@@ -29,7 +29,7 @@ class BraidsCabalMinionTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(land.getId()));
+        harness.handlePermanentChosen(player2, land.getId());
 
         harness.assertNotOnBattlefield(player2, "Forest");
         harness.assertOnBattlefield(player2, "Charmed Pendant");
@@ -58,7 +58,7 @@ class BraidsCabalMinionTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
+        harness.handlePermanentChosen(player1, creature.getId());
 
         harness.assertOnBattlefield(player1, "Braids, Cabal Minion");
         harness.assertNotOnBattlefield(player1, "Werebear");
@@ -87,7 +87,7 @@ class BraidsCabalMinionTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(harness.getPermanentId(player2, "Charmed Pendant")));
+        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Charmed Pendant"));
 
         harness.assertInGraveyard(player2, "Charmed Pendant");
         harness.assertNotOnBattlefield(player2, "Charmed Pendant");
@@ -103,7 +103,7 @@ class BraidsCabalMinionTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Braids, Cabal Minion")));
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Braids, Cabal Minion"));
 
         harness.assertInGraveyard(player1, "Braids, Cabal Minion");
         harness.assertNotOnBattlefield(player1, "Braids, Cabal Minion");

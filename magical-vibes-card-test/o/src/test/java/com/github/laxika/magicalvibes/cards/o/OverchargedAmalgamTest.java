@@ -84,7 +84,6 @@ class OverchargedAmalgamTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Overcharged Amalgam"));
         harness.handlePermanentChosen(player1, bolt.getId());
         harness.passBothPriorities();
 
@@ -132,7 +131,6 @@ class OverchargedAmalgamTest extends BaseCardTest {
     void exploitWithNoStackTargetSacrificesOnly() {
         castAmalgamToExploitPrompt();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Overcharged Amalgam"));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertNotOnBattlefield(player1, "Overcharged Amalgam");
@@ -156,7 +154,6 @@ class OverchargedAmalgamTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Overcharged Amalgam"));
         harness.handlePermanentChosen(player1, exploitId);
         harness.passBothPriorities();
 
@@ -185,7 +182,6 @@ class OverchargedAmalgamTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Grizzly Bears"));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).hasSize(1);

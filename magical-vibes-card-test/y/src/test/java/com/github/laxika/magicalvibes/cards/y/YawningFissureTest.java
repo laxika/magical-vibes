@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.y;
 
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -8,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -67,16 +67,15 @@ class YawningFissureTest extends BaseCardTest {
         GameData gd = harness.getGameData();
 
         // Opponent must choose 1 of 2 lands
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         // Choose the Forest
         Permanent forest = findPermanent(player2, "Forest");
-        harness.handleMultiplePermanentsChosen(player2, List.of(forest.getId()));
+        harness.handlePermanentChosen(player2, forest.getId());
 
         // Forest is gone, Mountain remains
         harness.assertNotOnBattlefield(player2, "Forest");
@@ -126,8 +125,8 @@ class YawningFissureTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Forest");
         harness.assertOnBattlefield(player2, "Mountain");
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Mountain")));
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Mountain"));
 
         harness.assertNotOnBattlefield(player2, "Mountain");
         harness.assertInGraveyard(player2, "Mountain");

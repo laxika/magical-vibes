@@ -114,13 +114,12 @@ class PoxTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
-        harness.handleMultiplePermanentsChosen(player1, creatureIds(player1, 1));
+        harness.handlePermanentChosen(player1, creatureIds(player1, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(countPermanents(player1, "Pale Bears")).isEqualTo(2);
@@ -173,17 +172,17 @@ class PoxTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.MultiPermanentChoice player1Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player1Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player1Choice).isNotNull();
         assertThat(player1Choice.playerId()).isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, creatureIds(player1, 1));
+        harness.handlePermanentChosen(player1, creatureIds(player1, 1).getFirst());
 
-        PendingInteraction.MultiPermanentChoice player2Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player2Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player2Choice).isNotNull();
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, creatureIds(player2, 1));
+        harness.handlePermanentChosen(player2, creatureIds(player2, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(countPermanents(player1, "Pale Bears")).isEqualTo(2);
@@ -284,12 +283,12 @@ class PoxTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         // 3) Sacrifice one creature (3 > 1 -> choice).
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, creatureIds(player1, 1));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, creatureIds(player1, 1).getFirst());
 
         // 4) Sacrifice one land (3 > 1 -> choice).
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 1));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, landIds(player1, 1).getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -333,11 +332,11 @@ class PoxTest extends BaseCardTest {
         }
         harness.castFromHand(player1, new Pox(), "{B}{B}{B}");
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, creatureIds(player1, 1));
+        harness.handlePermanentChosen(player1, creatureIds(player1, 1).getFirst());
 
         assertThat(countPermanents(player1, "Pale Bears")).isEqualTo(3);
         assertThat(countPermanents(player2, "Pale Bears")).isEqualTo(3);
-        harness.handleMultiplePermanentsChosen(player2, creatureIds(player2, 1));
+        harness.handlePermanentChosen(player2, creatureIds(player2, 1).getFirst());
 
         assertThat(countPermanents(player1, "Pale Bears")).isEqualTo(2);
         assertThat(countPermanents(player2, "Pale Bears")).isEqualTo(2);

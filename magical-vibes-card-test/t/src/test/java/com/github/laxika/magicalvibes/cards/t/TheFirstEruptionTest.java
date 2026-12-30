@@ -237,7 +237,7 @@ class TheFirstEruptionTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
 
         assertThat(creature.getMarkedDamage()).isEqualTo(3);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(retained).doesNotContain(chosen);

@@ -26,12 +26,12 @@ class TributeToTheWildTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(artifact.getId(), enchantment.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(enchantment.getId()));
+        harness.handlePermanentChosen(player2, enchantment.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownArtifact);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(artifact, creature);
@@ -55,7 +55,7 @@ class TributeToTheWildTest extends BaseCardTest {
 
         cast();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(artifact.getId()));
+        harness.handlePermanentChosen(player2, artifact.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(enchantment);
         harness.assertInGraveyard(player2, "Ornithopter");

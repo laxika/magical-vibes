@@ -40,7 +40,7 @@ public class SacrificeCreatedPermanentsAtEndStepEffectHandler implements NormalE
                                 new PermanentIsSpecificPermanentPredicate(id))
                         .toList());
         CardEffect sacrifice = new SacrificePermanentsEffect(
-                Integer.MAX_VALUE, filter, Subjects.you()).withSimultaneousChoices();
+                Integer.MAX_VALUE, filter, Subjects.you());
         ActivePlayer whose = ((SacrificeCreatedPermanentsAtEndStepEffect) effect).controllerEndStepOnly()
                 ? ActivePlayer.YOU : ActivePlayer.ANY;
         gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(

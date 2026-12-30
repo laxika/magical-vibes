@@ -68,7 +68,7 @@ class MolderSlugTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMultiplePermanentsChosen(player2, List.of(scimitar.getId()));
+        harness.handlePermanentChosen(player2, scimitar.getId());
 
         harness.assertNotOnBattlefield(player2, "Leonin Scimitar");
         harness.assertOnBattlefield(player2, "Bonesplitter");

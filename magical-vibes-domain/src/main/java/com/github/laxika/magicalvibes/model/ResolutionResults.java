@@ -75,26 +75,6 @@ public record ResolutionResults(List<DepartureResult> departures, List<UUID> pic
         return withDepartures(results, StepKind.DESTROY);
     }
 
-    /**
-     * These results as a sacrifice step that chooses as it resolves begins: no departures and a {@link StepKind#SACRIFICE}
-     * outcome of nothing yet, the other outcomes kept. The permanents it sacrifices, as it resolves or as its prompts are
-     * answered, are added by {@link #withSacrificeDepartures}.
-     */
-    public ResolutionResults withSacrificeStepBegun() {
-        return withDepartures(List.of(), StepKind.SACRIFICE);
-    }
-
-    /**
-     * These results with {@code results} added to the departures of the sacrifice step being resolved, and its
-     * {@link StepKind#SACRIFICE} outcome made from all of them, as {@link #withDepartures} makes it; the other outcomes
-     * are kept.
-     */
-    public ResolutionResults withSacrificeDepartures(List<DepartureResult> results) {
-        List<DepartureResult> all = new ArrayList<>(departures(StepKind.SACRIFICE));
-        all.addAll(results);
-        return withDepartures(all, StepKind.SACRIFICE);
-    }
-
     private ResolutionResults withDepartures(List<DepartureResult> results, StepKind kind) {
         Map<StepKind, StepOutcome> updated = new EnumMap<>(StepKind.class);
         updated.putAll(outcomes);

@@ -50,17 +50,16 @@ class HurloonShamanTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
 
         List<UUID> chosen = findPermanents(player1, "Winding Canyons").stream()
                 .limit(1)
                 .map(Permanent::getId)
                 .toList();
-        harness.handleMultiplePermanentsChosen(player1, chosen);
+        harness.handlePermanentChosen(player1, chosen.getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(countLands(player1)).isEqualTo(1);
@@ -96,8 +95,8 @@ class HurloonShamanTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice player1Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player1Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player1Choice).isNotNull();
         assertThat(player1Choice.playerId()).isEqualTo(player1.getId());
 
@@ -105,10 +104,10 @@ class HurloonShamanTest extends BaseCardTest {
                 .limit(1)
                 .map(Permanent::getId)
                 .toList();
-        harness.handleMultiplePermanentsChosen(player1, player1Chosen);
+        harness.handlePermanentChosen(player1, player1Chosen.getFirst());
 
-        PendingInteraction.MultiPermanentChoice player2Choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice player2Choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(player2Choice).isNotNull();
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
 
@@ -116,7 +115,7 @@ class HurloonShamanTest extends BaseCardTest {
                 .limit(1)
                 .map(Permanent::getId)
                 .toList();
-        harness.handleMultiplePermanentsChosen(player2, player2Chosen);
+        harness.handlePermanentChosen(player2, player2Chosen.getFirst());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(countLands(player1)).isEqualTo(1);
@@ -135,8 +134,8 @@ class HurloonShamanTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         harness.assertOnBattlefield(player1, "Winding Canyons");
@@ -144,7 +143,7 @@ class HurloonShamanTest extends BaseCardTest {
         assertThat(countLands(player2)).isEqualTo(2);
 
         UUID chosenId = findPermanent(player2, "Winding Canyons").getId();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosenId));
+        harness.handlePermanentChosen(player2, chosenId);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotOnBattlefield(player1, "Winding Canyons");
@@ -189,21 +188,21 @@ class HurloonShamanTest extends BaseCardTest {
         resolveCombat(player2);
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.playerId()).isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(findPermanent(player2, "Winding Canyons").getId()));
+        harness.handlePermanentChosen(player2,
+                findPermanent(player2, "Winding Canyons").getId());
 
-        PendingInteraction.MultiPermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice).isNotNull();
         assertThat(secondChoice.playerId()).isEqualTo(player1.getId());
         assertThat(countLands(player1)).isEqualTo(2);
         assertThat(countLands(player2)).isEqualTo(2);
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(findPermanent(player1, "Winding Canyons").getId()));
+        harness.handlePermanentChosen(player1,
+                findPermanent(player1, "Winding Canyons").getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(countLands(player1)).isEqualTo(1);

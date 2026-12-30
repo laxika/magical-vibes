@@ -34,10 +34,10 @@ class TragedyFeasterTest extends BaseCardTest {
         advanceToEndStep(player1);
         harness.passBothPriorities(); // resolve end-step trigger → begins sacrifice choice
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
 
         UUID bearsId = harness.getPermanentId(player1, "Grizzly Bears");
-        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
+        harness.handlePermanentChosen(player1, bearsId);
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -96,7 +96,7 @@ class TragedyFeasterTest extends BaseCardTest {
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(swamp.getId()));
+        harness.handlePermanentChosen(player1, swamp.getId());
 
         harness.assertNotOnBattlefield(player1, "Swamp");
         harness.assertInGraveyard(player1, "Swamp");

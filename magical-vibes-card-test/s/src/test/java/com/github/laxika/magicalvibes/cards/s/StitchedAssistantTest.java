@@ -68,7 +68,6 @@ class StitchedAssistantTest extends BaseCardTest {
                 .findFirst().orElseThrow();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, assistant.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Stitched Assistant");

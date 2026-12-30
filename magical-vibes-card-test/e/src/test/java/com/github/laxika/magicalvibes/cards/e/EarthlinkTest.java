@@ -5,16 +5,15 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -79,15 +78,14 @@ class EarthlinkTest extends BaseCardTest {
         harness.passBothPriorities(); // Pyroclasm resolves → player2's bear dies
         harness.passBothPriorities(); // Earthlink trigger → land sacrifice choice
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         // The DYING creature's controller (player2), not Earthlink's controller, sacrifices.
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(forest.getId()));
+        harness.handlePermanentChosen(player2, forest.getId());
 
         harness.assertNotOnBattlefield(player2, "Forest");
         harness.assertOnBattlefield(player2, "Mountain");
@@ -145,13 +143,13 @@ class EarthlinkTest extends BaseCardTest {
         harness.passBothPriorities(); // Pyroclasm resolves and both bears die
         harness.passBothPriorities(); // One Earthlink trigger resolves
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(forest.getId(), mountain.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(forest.getId()));
+        harness.handlePermanentChosen(player2, forest.getId());
         harness.passBothPriorities(); // resolve the second Earthlink trigger
 
         harness.assertNotOnBattlefield(player2, "Forest");

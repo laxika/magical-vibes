@@ -51,7 +51,6 @@ class RakshasaGravecallerTest extends BaseCardTest {
     void exploitingItselfCreatesZombies() {
         castRakshasaGravecaller();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Rakshasa Gravecaller"));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Rakshasa Gravecaller");
@@ -83,7 +82,6 @@ class RakshasaGravecallerTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         harness.assertInGraveyard(player1, "Den Protector");
         assertThat(countPermanents(player1, "Zombie")).isZero();

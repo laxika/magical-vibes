@@ -49,7 +49,7 @@ class LordOfTresserhornTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.maxCount()).isEqualTo(2);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
 
         Permanent ranger = findPermanent(player1, "Elvish Ranger");
         Permanent crow = findPermanent(player1, "Storm Crow");

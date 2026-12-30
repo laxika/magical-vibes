@@ -44,7 +44,7 @@ class KyloxVisionaryInventorTest extends BaseCardTest {
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount.class);
+        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(firstCreature.getId(), secondCreature.getId());
         assertThat(choice.validIds()).doesNotContain(kylox.getId(), land.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId()));

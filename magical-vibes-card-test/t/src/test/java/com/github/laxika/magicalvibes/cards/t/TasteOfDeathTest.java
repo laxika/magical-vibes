@@ -43,7 +43,7 @@ class TasteOfDeathTest extends BaseCardTest {
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
         assertThat(firstChoice.maxCount()).isEqualTo(3);
-        assertThat(firstChoice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(firstChoice.context()).isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
 
         List<Permanent> player1Creatures = findPermanents(player1, "Grizzly Bears");
         harness.handleMultiplePermanentsChosen(player1,

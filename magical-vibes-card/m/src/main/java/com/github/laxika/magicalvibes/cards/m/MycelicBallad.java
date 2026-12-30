@@ -22,7 +22,7 @@ public class MycelicBallad extends Card {
         addSpellEffect(new SacrificePermanentsEffect(
                 new SourceIntensity(),
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate())),
-                Subjects.eachPlayer()).withSimultaneousChoices());
+                Subjects.eachPlayer()));
         addSpellEffect(new GainLifeEffect(new SourceIntensity()));
         addSpellEffect(new IntensifyCardsOfSubtypeEffect(CardSubtype.CHORUS));
     }

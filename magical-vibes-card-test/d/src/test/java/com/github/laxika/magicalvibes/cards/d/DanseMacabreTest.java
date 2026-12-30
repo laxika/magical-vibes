@@ -5,9 +5,9 @@ import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,20 +30,18 @@ class DanseMacabreTest extends BaseCardTest {
 
         castDanseMacabre();
 
-        PendingInteraction.MultiPermanentChoice sacrificeChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice sacrificeChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(sacrificeChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(sacrificeChoice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(sacrificeChoice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(casterChoice.getId()));
+        harness.handlePermanentChosen(player1, casterChoice.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getId().equals(casterAlternative.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(opposingChoice.getId()));
 
         PendingInteraction.MultiGraveyardChoice returnChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(returnChoice.minCount()).isEqualTo(1);
-        assertThat(returnChoice.maxCount()).isEqualTo(1);
         assertThat(returnChoice.validCardIds())
                 .containsExactlyInAnyOrder(casterChoice.getCard().getId(), opposingChoice.getCard().getId());
 
@@ -206,18 +204,18 @@ class DanseMacabreTest extends BaseCardTest {
         harness.forceDieRolls(12);
 
         castDanseMacabre();
-        harness.handleMultiplePermanentsChosen(player1, List.of(casterChoice.getId()));
+        harness.handlePermanentChosen(player1, casterChoice.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(casterChoice);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opposingChoice);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gameLogContains("rolls a d20 for Danse Macabre")).isFalse();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(opposingChoice.getId()));
+        harness.handlePermanentChosen(player2, opposingChoice.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(casterChoice);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(opposingChoice);

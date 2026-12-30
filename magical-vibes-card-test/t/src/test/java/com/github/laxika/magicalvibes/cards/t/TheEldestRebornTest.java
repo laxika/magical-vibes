@@ -272,7 +272,7 @@ class TheEldestRebornTest extends BaseCardTest {
         harness.castEnchantment(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(planeswalker.getId()));
+        harness.handlePermanentChosen(player2, planeswalker.getId());
         harness.assertOnBattlefield(player2, "Baloth Gorger");
         harness.assertNotOnBattlefield(player2, "Karn, Scion of Urza");
         harness.assertInGraveyard(player2, "Karn, Scion of Urza");

@@ -33,7 +33,7 @@ class HenrikaDomnathiTest extends BaseCardTest {
         beginCombat();
         harness.handleListChoice(player1, SACRIFICE);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
+        harness.handlePermanentChosen(player1, ownCreature.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.findPermanentById(gd, ownCreature.getId())).isNull();
@@ -125,11 +125,11 @@ class HenrikaDomnathiTest extends BaseCardTest {
         beginCombat();
         harness.handleListChoice(player1, SACRIFICE);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
+        harness.handlePermanentChosen(player1, ownCreature.getId());
 
         assertThat(gqs.findPermanentById(gd, ownCreature.getId())).isNotNull();
         assertThat(gqs.findPermanentById(gd, firstOpponent.getId())).isNotNull();
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondOpponent.getId()));
+        harness.handlePermanentChosen(player2, secondOpponent.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.findPermanentById(gd, ownCreature.getId())).isNull();

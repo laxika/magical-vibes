@@ -33,7 +33,7 @@ class AngrathsRampageTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GuildGlobe());
 
         cast(0);
-        harness.handleMultiplePermanentsChosen(player2, List.of(bully.getId()));
+        harness.handlePermanentChosen(player2, bully.getId());
 
         harness.assertInGraveyard(player2, "Iron Bully");
         harness.assertOnBattlefield(player2, "Guild Globe");
@@ -148,7 +148,7 @@ class AngrathsRampageTest extends BaseCardTest {
         harness.addToBattlefield(player2, new IronBully());
 
         cast(2);
-        harness.handleMultiplePermanentsChosen(player2, List.of(davriel.getId()));
+        harness.handlePermanentChosen(player2, davriel.getId());
 
         harness.assertInGraveyard(player2, "Davriel, Rogue Shadowmage");
         harness.assertOnBattlefield(player2, "Tibalt, Rakish Instigator");

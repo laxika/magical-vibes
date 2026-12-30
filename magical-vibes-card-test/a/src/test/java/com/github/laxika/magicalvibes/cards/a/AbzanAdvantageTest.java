@@ -104,13 +104,13 @@ class AbzanAdvantageTest extends BaseCardTest {
 
         castAbzanAdvantage(player2.getId());
 
-        PendingInteraction.MultiPermanentChoice choice =
-                harness.getGameData().interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                harness.getGameData().interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(firstSeal.getId(), secondSeal.getId());
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondSeal.getId()));
+        harness.handlePermanentChosen(player2, secondSeal.getId());
 
         assertThat(harness.getGameData().playerBattlefields.get(player2.getId()))
                 .contains(firstSeal, opposingSpider).doesNotContain(secondSeal);

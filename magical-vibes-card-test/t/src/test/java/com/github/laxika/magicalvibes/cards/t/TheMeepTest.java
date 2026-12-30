@@ -32,7 +32,7 @@ class TheMeepTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
 
         assertThat(gqs.getEffectivePower(gd, meep)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, meep)).isEqualTo(6);
@@ -82,7 +82,7 @@ class TheMeepTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
 
         assertThat(gqs.getEffectivePower(gd, meep)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(6);
@@ -155,7 +155,7 @@ class TheMeepTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "The Meep");

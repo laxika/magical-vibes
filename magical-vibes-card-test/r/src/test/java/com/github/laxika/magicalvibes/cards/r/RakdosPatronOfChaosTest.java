@@ -45,7 +45,7 @@ class RakdosPatronOfChaosTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.maxCount()).isEqualTo(2);
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
         assertThat(choice.validIds()).containsExactly(bear1.getId(), bear2.getId(), bear3.getId());
 
         harness.handleMultiplePermanentsChosen(player2, List.of(bear1.getId(), bear2.getId()));

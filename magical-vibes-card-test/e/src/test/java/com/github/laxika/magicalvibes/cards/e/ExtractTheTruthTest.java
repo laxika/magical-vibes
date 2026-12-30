@@ -68,13 +68,13 @@ class ExtractTheTruthTest extends BaseCardTest {
         Permanent secondEnchantment = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
         castMode(1);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(firstEnchantment.getId(), secondEnchantment.getId());
         assertThat(choice.validIds()).doesNotContain(creature.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondEnchantment.getId()));
+        harness.handlePermanentChosen(player2, secondEnchantment.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(Permanent::getId)

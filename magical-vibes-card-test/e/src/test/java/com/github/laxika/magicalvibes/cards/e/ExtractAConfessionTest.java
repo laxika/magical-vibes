@@ -73,13 +73,12 @@ class ExtractAConfessionTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(firstAngel.getId(), secondAngel.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondAngel.getId()));
+        harness.handlePermanentChosen(player2, secondAngel.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(Permanent::getId).contains(firstAngel.getId()).doesNotContain(secondAngel.getId());

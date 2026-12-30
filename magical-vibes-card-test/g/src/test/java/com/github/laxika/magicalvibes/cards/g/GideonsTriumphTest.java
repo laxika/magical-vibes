@@ -35,7 +35,7 @@ class GideonsTriumphTest extends BaseCardTest {
 
         castTriumph(player2);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(attacker.getId()));
+        harness.handlePermanentChosen(player2, attacker.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(attacker);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker, untouched);
@@ -147,7 +147,7 @@ class GideonsTriumphTest extends BaseCardTest {
         CombatHistoryFixtures.creatureBlocked(gd, blocker);
 
         castTriumph(player2);
-        harness.handleMultiplePermanentsChosen(player2, List.of(blocker.getId()));
+        harness.handlePermanentChosen(player2, blocker.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(attacker).doesNotContain(blocker);
     }

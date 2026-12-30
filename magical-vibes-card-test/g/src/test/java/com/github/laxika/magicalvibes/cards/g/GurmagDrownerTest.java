@@ -139,7 +139,6 @@ class GurmagDrownerTest extends BaseCardTest {
     private void exploitDrownerItself() {
         castDrowner();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Gurmag Drowner"));
         harness.passBothPriorities();
     }
 

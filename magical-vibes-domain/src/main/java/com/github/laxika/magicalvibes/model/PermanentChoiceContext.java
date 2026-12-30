@@ -254,8 +254,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    record SacrificeCreature(UUID sacrificingPlayerId) implements PermanentChoiceContext {}
-
     record LandEquilibriumSacrifice(UUID sacrificingPlayerId, Card enteringCard,
                                     boolean landPlay, int remainingReplacements)
             implements PermanentChoiceContext {}
@@ -585,15 +583,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             convokeCreatureIds = List.copyOf(convokeCreatureIds);
         }
     }
-
-    /**
-     * Exploit sacrifice choice: controller picks any creature they control (including the exploit
-     * source) to sacrifice. {@code sourceStillOnBattlefield} gates whether {@code Triggers.exploits()}
-     * fires after the sacrifice (false when the exploit permanent left before resolution).
-     */
-    record ExploitSacrifice(UUID controllerId, Card sourceCard, UUID sourcePermanentId,
-                            boolean sourceStillOnBattlefield, Permanent sourcePermanent)
-            implements PermanentChoiceContext {}
 
     /** "Blight N. If you do, [effect]." */
     record BlightCreatureChoice(UUID controllerId, Card sourceCard, UUID sourcePermanentId,

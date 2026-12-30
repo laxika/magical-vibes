@@ -59,7 +59,7 @@ class ShardOfTheVoidDragonTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosenArtifact.getId()));
+        harness.handlePermanentChosen(player2, chosenArtifact.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(shard, ownArtifact);

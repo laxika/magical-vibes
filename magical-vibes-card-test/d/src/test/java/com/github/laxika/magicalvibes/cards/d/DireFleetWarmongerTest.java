@@ -110,7 +110,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownCreature.getCard());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(warmonger);
@@ -129,7 +129,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
         advanceToCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+        harness.handlePermanentChosen(player1, sacrificed.getId());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(sacrificed.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(warmonger, remaining);
@@ -156,7 +156,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(sacrifice.getId()));
+        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sacrifice.getCard());
         assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(3);
@@ -181,7 +181,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(returned);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(returned.getCard());

@@ -101,7 +101,7 @@ class HandOfEmrakulTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new EldraziTemple());
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player2, List.of(land.getId()));
+        harness.handlePermanentChosen(player2, land.getId());
 
         harness.assertInGraveyard(player2, "Eldrazi Temple");
         harness.assertOnBattlefield(player2, "Nest Invader");

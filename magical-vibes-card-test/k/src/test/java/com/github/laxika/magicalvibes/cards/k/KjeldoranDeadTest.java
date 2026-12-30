@@ -56,7 +56,7 @@ class KjeldoranDeadTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.SacrificeCreature.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         Permanent bears = findPermanent(player1, "Grizzly Bears");
         harness.handlePermanentChosen(player1, bears.getId());

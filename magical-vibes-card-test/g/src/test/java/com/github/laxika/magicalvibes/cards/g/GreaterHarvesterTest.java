@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DiscipleOfTheVault;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,17 +27,16 @@ class GreaterHarvesterTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         Permanent harvester = findPermanent(player1, "Greater Harvester");
         Permanent citadel = findPermanent(player1, "Darksteel Citadel");
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(harvester.getId(), citadel.getId());
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(citadel.getId()));
+        harness.handlePermanentChosen(player1, citadel.getId());
 
         harness.assertNotOnBattlefield(player1, "Darksteel Citadel");
         harness.assertOnBattlefield(player1, "Greater Harvester");
@@ -62,7 +62,7 @@ class GreaterHarvesterTest extends BaseCardTest {
         assertThat(choice.maxCount()).isEqualTo(2);
         assertThat(choice.validIds()).containsExactlyInAnyOrderElementsOf(
                 citadels.stream().map(Permanent::getId).toList());
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ForcedSacrifice.class);
+        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.ChoosePermanents.class);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(15);
 
         harness.handleMultiplePermanentsChosen(player2,

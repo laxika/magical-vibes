@@ -68,12 +68,12 @@ class LichsTombTest extends BaseCardTest {
 
         loseLife(1);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactly(tomb.getId(), gargoyle.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(tomb.getId()));
+        harness.handlePermanentChosen(player1, tomb.getId());
 
         harness.assertNotOnBattlefield(player1, "Lich's Tomb");
         harness.assertOnBattlefield(player1, "Darksteel Gargoyle");

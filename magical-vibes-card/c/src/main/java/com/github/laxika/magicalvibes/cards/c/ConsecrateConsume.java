@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -28,7 +28,7 @@ public class ConsecrateConsume extends Card {
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentHasGreatestPowerAmongControllerCreaturesPredicate())),
-                Subjects.targetPlayer()).withRecordedSacrificedPower();
+                Subjects.targetPlayer());
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
@@ -39,7 +39,7 @@ public class ConsecrateConsume extends Card {
                 ).withManaCost("{1}{W/B}"),
                 new ChooseOneEffect.ChooseOneOption(
                         "Consume — Target player sacrifices a creature with the greatest power among creatures they control. You gain life equal to its power",
-                        List.of(consumeSacrifice, new GainLifeEffect(new EventValue())),
+                        List.of(consumeSacrifice, new GainLifeEffect(AmountThisWay.sacrificedPower())),
                         new PlayerPredicateTargetFilter(
                                 new PlayerRelationPredicate(PlayerRelation.ANY),
                                 "Target must be a player.")

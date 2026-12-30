@@ -232,7 +232,7 @@ class TransmuteArtifactTest extends BaseCardTest {
         castTransmuteArtifact();
 
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(millstone.getId()));
+        harness.handlePermanentChosen(player1, millstone.getId());
         harness.handleCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Ornithopter");

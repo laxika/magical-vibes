@@ -105,7 +105,7 @@ class PapalymoTotolymoTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondGiant.getId()));
+        harness.handlePermanentChosen(player2, secondGiant.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(Permanent::getId).contains(firstGiant.getId()).doesNotContain(secondGiant.getId());
