@@ -724,7 +724,7 @@ public class GraveyardCastRules implements CastSourceRules<CastSource.Graveyard,
                     .map(flashback -> flashback.mana() == null ? "{0}" : flashback.manaCostString());
             case STATIC_FLASHBACK, GRANTED_FLASHBACK -> Optional.ofNullable(
                     castingPermissionService.grantedFlashbackManaCost(gameData, source.permissionId(),
-                            SpellCastingService.selectedSplitModeCharacteristics(card, xValue)));
+                            CastModes.selectedSplitModeCharacteristics(card, xValue)));
             case null, default -> Optional.empty();
         };
     }

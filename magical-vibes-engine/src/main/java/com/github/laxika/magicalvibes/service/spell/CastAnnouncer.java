@@ -160,6 +160,7 @@ public class CastAnnouncer {
     public static final String DONT_CHOOSE_TYPE = "Don't choose a creature type";
 
     @Autowired @Lazy private SpellCastingService spellCastingService;
+    @Autowired @Lazy private CastModes castModes;
     @Autowired @Lazy private FreeCastChecks freeCastChecks;
     @Autowired @Lazy private CastPayability castPayability;
     @Autowired @Lazy private CastTargetSupport castTargetSupport;
@@ -947,13 +948,13 @@ public class CastAnnouncer {
     /**
      * {@code modal} as the cast from {@code source} chooses its modes: with one more mode when a permission to cast it
      * from outside the game gives one (Your Wish Is My Command), as the cast itself reads it
-     * ({@link SpellCastingService#withAdditionalMode}), so the modes chosen are encoded as it decodes them.
+     * ({@link CastModes#withAdditionalMode}), so the modes chosen are encoded as it decodes them.
      */
     static ChooseOneEffect modalAsCast(GameData gameData, Card face, ChooseOneEffect modal,
                                        CastSource source) {
         return source instanceof CastSource.OutsideGame outside && !modesChooseCharacteristics(face)
                 && gameData.mayChooseAdditionalModeFromOutsideGame(outside.cardId())
-                ? SpellCastingService.withAdditionalMode(modal) : modal;
+                ? CastModes.withAdditionalMode(modal) : modal;
     }
 
     /**
@@ -1241,7 +1242,7 @@ public class CastAnnouncer {
         }
         AdditionalSpellCostService.takeCosts(effects);
         // Where it is cast from, a split card cast from its caster's hand fused, comes from the cast source.
-        int xValue = spellCastingService.prepareModalSpellCast(gameData, playerId, prepared, effects,
+        int xValue = castModes.prepareModalSpellCast(gameData, playerId, prepared, effects,
                 request.xValue(), null, request.kicked());
         return new ModesAsCast(effects, xValue, printedModal);
     }
@@ -2645,7 +2646,7 @@ public class CastAnnouncer {
         CastRequest request = cast.request();
         // A split card's cost is that of the half chosen (CR 709.3a, 709.3b).
         Card costed = physicalCard.isWholeSplitCard() && face == physicalCard
-                ? SpellCastingService.selectedModeTimingCharacteristics(face, request.xValue()) : face;
+                ? CastModes.selectedModeTimingCharacteristics(face, request.xValue()) : face;
         ManaCost manaCost = gameData.manaCostOf(costed);
         // A modal spell's X, and a modal double-faced card's back face's, is announced beside the X that
         // selects its modes or its face.

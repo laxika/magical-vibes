@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
+import com.github.laxika.magicalvibes.service.spell.CastModes;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -88,7 +89,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
-import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.GameRegistry;
@@ -3211,7 +3211,7 @@ public abstract class AiDecisionEngine {
         int encoded = coe.variableModeCount()
                 ? coe.encodingOf(List.of(optionIndex)).orElseThrow()
                 : optionIndex;
-        Card spell = SpellCastingService.selectedModeTimingCharacteristics(card, encoded);
+        Card spell = CastModes.selectedModeTimingCharacteristics(card, encoded);
         boolean frontFace = optionIndex == 0 && CastAnnouncer.selectsFace(card);
         if (spell == card && !frontFace) {
             return true;

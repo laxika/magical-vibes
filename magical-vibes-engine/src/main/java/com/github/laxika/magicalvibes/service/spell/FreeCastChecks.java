@@ -58,7 +58,7 @@ public class FreeCastChecks {
     // @Lazy: the casting services ask this one back.
     @Autowired @Lazy private CastPayability castPayability;
     @Autowired @Lazy private CastTargetSupport castTargetSupport;
-    @Autowired @Lazy private SpellCastingService spellCastingService;
+    @Autowired @Lazy private CastModes castModes;
     @Autowired @Lazy private AdditionalSpellCostService additionalSpellCostService;
     @Autowired @Lazy private CastingPermissionService castingPermissionService;
     @Autowired @Lazy private CastingCostService castingCostService;
@@ -253,7 +253,7 @@ public class FreeCastChecks {
      * A runtime copy of {@code card} cast with the chosen modes, at most {@code maximumChoices} of them when that is
      * more than the card's own modal allows, by a cast that is {@code kicked} or not: their effects replace the modal,
      * their targets are declared, and a split half takes that half's characteristics. Empty when those modes can't be
-     * chosen ({@code SpellCastingService.checkModalSelection}). {@code castFromOwnHand} says whether the cast is from
+     * chosen ({@code CastModes.checkModalSelection}). {@code castFromOwnHand} says whether the cast is from
      * the owner's hand, where a split card with fuse may cast both halves; {@code null} infers it from whether
      * {@code card} is still in the caster's hand.
      */
@@ -279,11 +279,11 @@ public class FreeCastChecks {
             }
         }
         AdditionalSpellCostService.takeCosts(effects);
-        if (spellCastingService.checkModalSelection(gameData, controllerId, runtimeCard, effects,
+        if (castModes.checkModalSelection(gameData, controllerId, runtimeCard, effects,
                 modeEncoding.getAsInt(), castFromOwnHand, kicked).isPresent()) {
             return Optional.empty();
         }
-        int effectiveXValue = spellCastingService.prepareModalSpellCast(gameData, controllerId, runtimeCard, effects,
+        int effectiveXValue = castModes.prepareModalSpellCast(gameData, controllerId, runtimeCard, effects,
                 modeEncoding.getAsInt(), castFromOwnHand, kicked);
         return Optional.of(new PreparedModalCast(runtimeCard, effects, effectiveXValue));
     }

@@ -39,7 +39,8 @@ class CardImmutabilityArchTest {
             "SpellTarget",             // construction-time builder callback into Card
             "CardPrinting",            // stamps printing data on freshly constructed cards and their back faces
             "GameSetupService",        // stamps ownerId, then freezes
-            "SpellCastingService",     // mutates the modal runtime copy it just created
+            "SpellCastingService",     // adds what the cast announces to the runtime copy it just created
+            "CastModes",               // gives the runtime copy a cast just made its chosen modes' characteristics
             "CastCostPayment",         // puts the printed mana cost back on the runtime copy the cast made
             "GraveyardCastRules",      // puts the announced X in the runtime copy a permission's filter judges
             "LandPlayService",         // sets the owner of the runtime copy it just created

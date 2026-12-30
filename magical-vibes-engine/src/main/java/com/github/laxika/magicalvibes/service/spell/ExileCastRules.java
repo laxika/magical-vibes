@@ -401,7 +401,7 @@ class ExileCastRules implements CastSourceRules<CastSource.Exile, ExileCastRules
 
     /** {@link #face}, a split card's the half {@code request} casts (CR 709.3a). */
     private static Card characteristics(Card card, CastRequest request) {
-        return SpellCastingService.selectedSplitModeCharacteristics(face(card, request), request.xValue());
+        return CastModes.selectedSplitModeCharacteristics(face(card, request), request.xValue());
     }
 
     /**

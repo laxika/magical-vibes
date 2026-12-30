@@ -30,7 +30,7 @@ record SourceCastCheck(GameData gameData, Player player, Card face, boolean cast
     /** This cast, a split card's half its request casts judged alone (CR 709.3a). */
     SourceCastCheck ofChosenHalf() {
         return new SourceCastCheck(gameData, player,
-                SpellCastingService.selectedSplitModeCharacteristics(face, request.xValue()), castingFaceDown,
+                CastModes.selectedSplitModeCharacteristics(face, request.xValue()), castingFaceDown,
                 alternativeCost, xValue, permissionXValue, request, castLegality);
     }
 

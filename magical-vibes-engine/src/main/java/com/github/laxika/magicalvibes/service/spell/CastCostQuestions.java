@@ -1252,7 +1252,7 @@ public class CastCostQuestions {
      */
     private static Card asChosen(GameData gameData, UUID playerId, Cast cast) {
         return chosenModes(gameData, playerId, cast).isEmpty() ? cast.face()
-                : SpellCastingService.selectedModeCharacteristics(cast.face(), cast.request().xValue());
+                : CastModes.selectedModeCharacteristics(cast.face(), cast.request().xValue());
     }
 
     /** The mana cost of {@code cast}'s spell, or of its one mode with a cost of its own; {@code null} for none. */

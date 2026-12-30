@@ -198,6 +198,7 @@ class SpellCastingServiceTest {
     private PlayerInputService playerInputService;
 
     private SpellManaPayment spellManaPayment;
+    private CastModes castModes;
     private SpellCastingService svc;
     private LandPlayService landPlayService;
     @Mock
@@ -347,7 +348,7 @@ class SpellCastingServiceTest {
                 new ChooseOneEffect.ChooseOneOption("First door", List.of()).withManaCost("{1}{W}"),
                 new ChooseOneEffect.ChooseOneOption("Second door", List.of()).withManaCost("{2}{W}")))));
 
-        svc.prepareModalSpellCast(null, null, room, spellEffects, 0, null, false);
+        castModes.prepareModalSpellCast(null, null, room, spellEffects, 0, null, false);
 
         assertThat(spellEffects).isEmpty();
         assertThat(room.getSelectedRoomDoor()).isZero();
@@ -361,7 +362,7 @@ class SpellCastingServiceTest {
         gd.playerHands.get(player1Id).add(card);
         List<CardEffect> spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
 
-        assertThatThrownBy(() -> svc.prepareModalSpellCast(gd, player1Id, card, spellEffects, 2, null, false))
+        assertThatThrownBy(() -> castModes.prepareModalSpellCast(gd, player1Id, card, spellEffects, 2, null, false))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("This card has no fuse ability");
     }
@@ -371,19 +372,19 @@ class SpellCastingServiceTest {
     void fusedModeRequiresCastingFromOwnHand() {
         Card card = splitCard(Set.of(Keyword.FUSE));
 
-        assertThatThrownBy(() -> svc.prepareModalSpellCast(gd, player1Id, card, new ArrayList<>(card.getCastingCostsAndSpellEffects()), 2, null, false))
+        assertThatThrownBy(() -> castModes.prepareModalSpellCast(gd, player1Id, card, new ArrayList<>(card.getCastingCostsAndSpellEffects()), 2, null, false))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("This mode can only be cast from hand");
-        assertThatThrownBy(() -> svc.prepareModalSpellCast(gd, player1Id, card, new ArrayList<>(card.getCastingCostsAndSpellEffects()), 2, false, false))
+        assertThatThrownBy(() -> castModes.prepareModalSpellCast(gd, player1Id, card, new ArrayList<>(card.getCastingCostsAndSpellEffects()), 2, false, false))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("This mode can only be cast from hand");
 
         List<CardEffect> fromHand = new ArrayList<>(card.getCastingCostsAndSpellEffects());
-        svc.prepareModalSpellCast(gd, player1Id, card, fromHand, 2, true, false);
+        castModes.prepareModalSpellCast(gd, player1Id, card, fromHand, 2, true, false);
         assertThat(fromHand).hasSize(2).allMatch(DrawCardEffect.class::isInstance);
 
         List<CardEffect> oneHalf = new ArrayList<>(card.getCastingCostsAndSpellEffects());
-        svc.prepareModalSpellCast(gd, player1Id, card, oneHalf, 0, null, false);
+        castModes.prepareModalSpellCast(gd, player1Id, card, oneHalf, 0, null, false);
         assertThat(oneHalf).hasSize(1);
     }
 
@@ -504,10 +505,13 @@ class SpellCastingServiceTest {
                 new PrePaymentQuestions(lifeSupport, departureService), gameQueryService, predicateEvaluationService,
                 gameLogService, castingCostService, castingPermissionService, additionalSpellCostService,
                 costHandlerRegistry, optionCosts, lifeSupport);
-        svc = new SpellCastingService(landPlayService, castSources, libraryTopCastRules,
-                exileCastRules, graveyardCastRules, spellManaPayment, castCostPayment, null,
+        com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups graveyardTargetGroups =
                 new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(gameQueryService,
-                        predicateEvaluationService, amountEvaluationService),
+                        predicateEvaluationService, amountEvaluationService);
+        castModes = new CastModes(graveyardTargetGroups, castingPermissionService, conditionEvaluationService);
+        svc = new SpellCastingService(landPlayService, castSources, libraryTopCastRules,
+                exileCastRules, graveyardCastRules, spellManaPayment, castCostPayment, castModes, null,
+                graveyardTargetGroups,
                 gameQueryService, predicateEvaluationService,
                 manaSpendRules,
                 actionAvailabilityService, gameLogService,
@@ -1761,9 +1765,9 @@ class SpellCastingServiceTest {
             gd.playerGraveyards.put(player1Id, new ArrayList<>(List.of(own)));
             gd.playerGraveyards.put(player2Id, new ArrayList<>(List.of(theirs)));
 
-            assertThat(svc.checkModalSelection(gd, player1Id, modal, modal.getSpellEffects(), 0, true, false)).map(GameText::renderPublic)
+            assertThat(castModes.checkModalSelection(gd, player1Id, modal, modal.getSpellEffects(), 0, true, false)).map(GameText::renderPublic)
                     .hasValue("Not enough matching cards in a single graveyard (need 2, have 1)");
-            assertThat(svc.checkModalSelection(gd, player1Id, modal, modal.getSpellEffects(), 1, true, false)).isEmpty();
+            assertThat(castModes.checkModalSelection(gd, player1Id, modal, modal.getSpellEffects(), 1, true, false)).isEmpty();
         }
 
         @Test
