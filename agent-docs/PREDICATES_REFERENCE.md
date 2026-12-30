@@ -486,8 +486,7 @@ methods require a `FilterContext` carrying `GameData`: without it the creature a
 back to raw card types and mis-handle an animated land (CR 613.1d). `ValidTargetService`
 and `MayAbilityHandlerService` take the adapter: `MayAbilityHandlerService` uses it for the one arm
 where a may-ability's `TargetSpec` is its only target restriction (see
-`agent-docs/TRIGGERED_ABILITY_TARGETS.md`). The reflexive ability of a
-`PermanentChoiceContext.SacrificePermanentThen` choice chooses its target at the stack door.
+`agent-docs/TRIGGERED_ABILITY_TARGETS.md`).
 
 `TargetValidationService` is the exception that does NOT go through that adapter: injecting it would
 close the cycle `TargetValidationService → TargetPredicateEvaluationService → TargetLegalityService →

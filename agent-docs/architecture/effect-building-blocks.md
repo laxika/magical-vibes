@@ -184,7 +184,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   paying once for all theirs, `AmountThisWay.notPaidFor()` the unpaid ones each was asked about: Killing Wave, Fade Away, Feather, entry 16
   C49), or one of their own for each quality (`.eachChoosesOneOfEach` /
   `.eachChoosesUpToOneOfEach` with `Each.ofSubtypes(...)` / `Each.ofCardTypes(...)`, `.offeringEachOnce()`: Global Ruin, Planar Overlay, Stick
-  Together, Cataclysm; `.inFullOrNotAtAll()`, a cost paid in full or not at all, CR 118.12, 118.3: Fugitive of the Judoon, entry 16 C122; "for each player, you choose ... that player controls" `.oneOfEachForEach`: Tragic Arrogance), then the verb over
+  Together, Cataclysm; `.inFullOrNotAtAll()`, a cost paid in full or not at all, CR 118.12, 118.3: Fugitive of the Judoon, entry 16 C122; `.asManyAsPossible()`, a different permanent for as many of them as possible, CR 609.3: Release; among all permanents `.oneOfEach`: Sundering Titan; "for each player, you choose ... that player controls" `.oneOfEachForEach`: Tragic Arrogance), then the verb over
   `thisWay(CHOOSE)` (the step keeps who chose what, `StepOutcome.choices`: a counter per choice, a permanent two chose
   getting two, each put by its chooser, is `PutCountersEffect(thisWay(CHOOSE), kind).placedByEachChooser()`, Eye of Doom; "damage to each opponent equal to the power of the creature
   they exiled" `DealDamageEffect.eachEvaluatedFor(AmountThisWay.exiledPower().controlledByYou(), eachOpponent())` after
@@ -630,7 +630,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   "target player [verb]s a card from their graveyard" is `cardsInGraveyards(targetPlayer(), filter)` (it declares the target) with
   `.by(targetPlayerDeclaredElsewhere())`, "that player may ..." `upTo` 1, and "if they don't" `NotCondition(HappenedThisWay.exiled())`
   after the verb (Gravestorm, Web of Inertia; entry 16 C25);
-  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `upToOneForEach`, `eachChoosesOne`, `eachChoosesOneOf` / `eachChoosesOneTheyDontControl` (`startingWith`, `eachMayChooseNone`, `offeringEachOnce`, `breakingTies` for "the one with the greatest …; if tied, that player chooses one"), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `eachChoosesOneOfEach` / `eachChoosesUpToOneOfEach` (`offeringEachOnce`), `withTotalPowerAtMost`, `payingForEach` / `eachChoosesWhichToPayFor`, `forEachVote`, `toSacrifice()`, `toExile()`
+  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `upToOneForEach`, `eachChoosesOne`, `eachChoosesOneOf` / `eachChoosesOneTheyDontControl` (`startingWith`, `eachMayChooseNone`, `offeringEachOnce`, `secretly`, `breakingTies` for "the one with the greatest …; if tied, that player chooses one"), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `eachChoosesOneOfEach` / `eachChoosesUpToOneOfEach` (`offeringEachOnce`), `withTotalPowerAtMost`, `payingForEach` / `eachChoosesWhichToPayFor`, `forEachVote`, `toSacrifice()`, `toExile()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their
   permanents `player` sacrifices, "a land of an opponent's choice"), `upToOneForEachHost` (one choice per host, each candidate for one host only, each `StepOutcome.Choice` naming its

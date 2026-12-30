@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.b.BurningOfXinye;
 import com.github.laxika.magicalvibes.model.effect.RemoveDamageFromTargetLandInsteadOfNextDestructionEffect;
 import com.github.laxika.magicalvibes.cards.a.Armageddon;
 import com.github.laxika.magicalvibes.cards.d.DarksteelCitadel;
@@ -259,6 +260,26 @@ class EquinoxTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Equinox");
         harness.assertInGraveyard(player2, "Stone Rain");
+        harness.assertOnBattlefield(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("Counters a spell that would have you destroy lands you control")
+    @CardUsed(BurningOfXinye.class)
+    void countersDestructionOfLandsOfYourChoice() {
+        attachToForest();
+        BurningOfXinye burning = new BurningOfXinye();
+        harness.setHand(player2, List.of(burning));
+        harness.addMana(player2, ManaColor.RED, 6);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castSorcery(player2, 0, player1.getId());
+        harness.passPriority(player2);
+        harness.activateAbility(player1, 0, 0, burning.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Burning of Xinye");
         harness.assertOnBattlefield(player1, "Forest");
     }
 }

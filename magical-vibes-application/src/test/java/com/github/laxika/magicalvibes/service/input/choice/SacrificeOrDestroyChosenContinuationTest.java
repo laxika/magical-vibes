@@ -18,13 +18,7 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseLandOfEachBasicTypeThenDestroyEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ControllerAndTargetPlayerChooseCreaturesThenSacrificeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentSacrificesArtifactAndNonartifactCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerSacrificesOneOfEachTypeEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesCreatureAndPlaneswalkerEffectHandler;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -55,7 +49,6 @@ class SacrificeOrDestroyChosenContinuationTest {
     private BattlefieldEntryService battlefieldEntryService;
     private PreEntryChoiceSupport preEntryChoiceSupport;
     private ResolutionCostPaymentService resolutionCostPaymentService;
-    private EachPlayerSacrificesOneOfEachTypeEffectHandler eachPlayerSacrificesOneOfEachTypeHandler;
     private SacrificeOrDestroyChosenContinuation continuation;
 
     @BeforeEach
@@ -73,18 +66,11 @@ class SacrificeOrDestroyChosenContinuationTest {
         battlefieldEntryService = mock(BattlefieldEntryService.class);
         preEntryChoiceSupport = mock(PreEntryChoiceSupport.class);
         resolutionCostPaymentService = mock(ResolutionCostPaymentService.class);
-        eachPlayerSacrificesOneOfEachTypeHandler = mock(EachPlayerSacrificesOneOfEachTypeEffectHandler.class);
         continuation = new SacrificeOrDestroyChosenContinuation(gameQueryService, mock(GameLogService.class),
                 permanentRemovalService, mock(PredicateEvaluationService.class), destructionSupport,
                 battlefieldEntryService, preEntryChoiceSupport,
                 resolutionCostPaymentService,
-                mock(ControllerAndTargetPlayerChooseCreaturesThenSacrificeEffectHandler.class),
-                mock(TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler.class),
-                mock(TargetPlayerSacrificesCreatureAndPlaneswalkerEffectHandler.class),
-                mock(EachOpponentSacrificesArtifactAndNonartifactCreatureEffectHandler.class),
-                eachPlayerSacrificesOneOfEachTypeHandler,
-                mock(ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler.class),
-                mock(ChooseLandOfEachBasicTypeThenDestroyEffectHandler.class));
+                mock(ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler.class));
     }
 
     private Permanent permanent(String name) {
@@ -93,11 +79,6 @@ class SacrificeOrDestroyChosenContinuationTest {
         Permanent permanent = new Permanent(card);
         when(gameQueryService.findPermanentById(gameData, permanent.getId())).thenReturn(permanent);
         return permanent;
-    }
-
-    private void awaitSomething() {
-        gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(alice.getId(), null, null, null,
-                List.of("A"), "Next"));
     }
 
     private static MultiPermanentChoiceContext.ResolutionCostPayment ransom(
@@ -145,14 +126,6 @@ class SacrificeOrDestroyChosenContinuationTest {
         }
 
         @Test
-        @DisplayName("Keeping the chosen while the rest are destroyed picks any number when no count is required")
-        void destroyRestUpToWithoutRequiredCount() {
-            var context = new MultiPermanentChoiceContext.DestroyRestChoice(List.of(), List.of(), "Wrath", null,
-                    "", 0);
-            assertThat(context.selectionCount(3)).isEqualTo(SelectionCount.upTo(3));
-        }
-
-        @Test
         @DisplayName("The AI is offered only the exact number a forced sacrifice takes")
         void forcedSacrificeLegalOptionsExact() {
             var choice = new PendingInteraction.MultiPermanentChoice(alice.getId(),
@@ -169,19 +142,6 @@ class SacrificeOrDestroyChosenContinuationTest {
     @Nested
     @DisplayName("Answers the game state makes illegal")
     class Validate {
-
-        @Test
-        @DisplayName("A creature and a planeswalker must both be chosen")
-        void creatureAndPlaneswalkerBothRequired() {
-            UUID creature = UUID.randomUUID();
-            UUID otherCreature = UUID.randomUUID();
-            var context = new MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker(
-                    List.of(creature, otherCreature), List.of(UUID.randomUUID()), 2);
-
-            assertThatThrownBy(() -> continuation.validate(gameData, bob, context, List.of(creature, otherCreature)))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("The selection must include a creature and a planeswalker");
-        }
 
         @Test
         @DisplayName("An attack cost can't be paid with a permanent the attacker no longer controls")
@@ -266,22 +226,6 @@ class SacrificeOrDestroyChosenContinuationTest {
             verify(destructionSupport).performSimultaneousSacrifice(gameData, List.of(chosen));
             verify(permanentRemovalService).removeOrphanedAuras(gameData);
             assertThat(ending).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("A one-of-each-type sacrifice that asks the next pick ends there; the last pick ends with SBA")
-        void oneOfEachTypeEndings() {
-            var context = new MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice(
-                    List.of(alice.getId()), 0, 0, List.of(), List.of(), "Release");
-            awaitSomething();
-
-            assertThat(continuation.apply(gameData, alice, context, List.of())).isEqualTo(Epilogue.NONE);
-            verify(permanentRemovalService, never()).removeOrphanedAuras(gameData);
-
-            gameData.interaction.clearAwaitingInput();
-            assertThat(continuation.apply(gameData, alice, context, List.of()))
-                    .isEqualTo(Epilogue.FINISH);
-            verify(permanentRemovalService).removeOrphanedAuras(gameData);
         }
 
         @Test

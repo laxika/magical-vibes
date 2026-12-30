@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -45,7 +46,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
@@ -88,6 +93,8 @@ class ChoosePermanentsEffectHandlerTest {
         handler = new ChoosePermanentsEffectHandler(gameQueryService, subjectResolutionService,
                 amountEvaluationService, playerInputService, gameLogService, equipSupport, validTargetService,
                 predicateEvaluationService, costPayment, potentialManaService);
+        org.mockito.Mockito.lenient().when(gameQueryService.canEffectCauseSacrifice(any(), any(), any()))
+                .thenReturn(true);
         controllerId = UUID.randomUUID();
         opponentId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", controllerId, "Player1");
@@ -817,6 +824,173 @@ class ChoosePermanentsEffectHandlerTest {
             verify(playerInputService, org.mockito.Mockito.never()).beginPermanentChoice(any(), any(), any(), any(),
                     any(GameText.class));
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).isEmpty();
+        }
+
+        /** Resolves {@code effect}, asking the controller alone, over {@code permanents} with the qualities named. */
+        private void resolveQualities(ChoosePermanentsEffect effect, Map<Permanent, Set<CardSubtype>> permanents) {
+            choose = effect;
+            entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            Map<UUID, Permanent> byId = new HashMap<>();
+            permanents.keySet().forEach(permanent -> byId.put(permanent.getId(), permanent));
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                    .thenReturn(List.copyOf(permanents.keySet()));
+            when(subjectResolutionService.players(gd, entry, choose, choose.oneForEach()))
+                    .thenReturn(List.of(controllerId));
+            when(gameQueryService.findPermanentById(eq(gd), any()))
+                    .thenAnswer(invocation -> byId.get(invocation.<UUID>getArgument(1)));
+            when(gameQueryService.findPermanentController(eq(gd), any())).thenReturn(controllerId);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), any(), any()))
+                    .thenAnswer(invocation -> permanents.get(invocation.<Permanent>getArgument(1)).contains(
+                            invocation.<PermanentHasSubtypePredicate>getArgument(2).subtype()));
+            when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+            handler.resolve(gd, entry, choose);
+        }
+
+        private ChoosePermanentsEffect asManyAsPossible(List<CardSubtype> qualities) {
+            return ChoosePermanentsEffect.eachChoosesOneOfEach(Subjects.eachPlayer(), Subjects.allLands(), "lands",
+                    ChoosePermanentsEffect.Each.ofSubtypes(qualities)).asManyAsPossible();
+        }
+
+        @Test
+        @DisplayName("As many as possible: a permanent needed for a later quality isn't offered for an earlier one"
+                + " while another is, even where a quality has no permanent at all")
+        void asManyAsPossibleKeepsWhatALaterQualityNeeds() {
+            Permanent both = land("Tundra");
+            Permanent plains = land("Plains");
+            resolveQualities(asManyAsPossible(
+                            List.of(CardSubtype.PLAINS, CardSubtype.SWAMP, CardSubtype.ISLAND)),
+                    Map.of(both, Set.of(CardSubtype.PLAINS, CardSubtype.ISLAND), plains, Set.of(CardSubtype.PLAINS)));
+
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), any(GameText.class));
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(plains.getId(), both.getId());
+        }
+
+        @Test
+        @DisplayName("As many as possible: a lone permanent with two qualities is chosen for one of them")
+        void asManyAsPossibleWithFewerThanTheQualities() {
+            Permanent both = land("Tundra");
+            resolveQualities(asManyAsPossible(List.of(CardSubtype.PLAINS, CardSubtype.ISLAND)),
+                    Map.of(both, Set.of(CardSubtype.PLAINS, CardSubtype.ISLAND)));
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).choices())
+                    .containsExactly(new StepOutcome.Choice(controllerId, both.getId()));
+        }
+
+        @Test
+        @DisplayName("As many as possible among hundreds of permanents with several qualities doesn't try their"
+                + " combinations")
+        void asManyAsPossibleAmongManyPermanents() {
+            Map<Permanent, Set<CardSubtype>> permanents = new LinkedHashMap<>();
+            for (int i = 0; i < 400; i++) {
+                permanents.put(land("Land " + i),
+                        Set.of(CardSubtype.PLAINS, CardSubtype.ISLAND, CardSubtype.SWAMP));
+            }
+            Permanent last = land("Last");
+            permanents.put(last, Set.of(CardSubtype.values()));
+
+            org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(20), () ->
+                    resolveQualities(asManyAsPossible(List.of(CardSubtype.PLAINS, CardSubtype.ISLAND,
+                            CardSubtype.SWAMP, CardSubtype.MOUNTAIN, CardSubtype.FOREST)), permanents));
+
+            // Mountain and Forest have the one land between them: it is kept for one of them.
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
+                    org.mockito.ArgumentMatchers.argThat(ids -> ids.size() == 400 && !ids.contains(last.getId())),
+                    any(PermanentChoiceContext.class), any(GameText.class));
+        }
+
+        @Test
+        @DisplayName("As many as possible is a player's own choice of one of each quality")
+        void asManyAsPossibleShape() {
+            assertThatThrownBy(() -> ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(), "a creature")
+                    .asManyAsPossible()).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> anyCreature().asManyAsPossible()).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("One of each quality among all permanents is the controller's choice, whoever controls them")
+        void oneOfEachAmongAll() {
+            Permanent first = land("Plains A");
+            Permanent second = land("Plains B");
+            Map<Permanent, Set<CardSubtype>> permanents = new LinkedHashMap<>();
+            permanents.put(first, Set.of(CardSubtype.PLAINS));
+            permanents.put(second, Set.of(CardSubtype.PLAINS));
+            org.mockito.Mockito.lenient().when(gameQueryService.findPermanentController(gd, second.getId()))
+                    .thenReturn(opponentId);
+            resolveQualities(ChoosePermanentsEffect.oneOfEach(Subjects.allLands(), "a land of each basic land type",
+                    ChoosePermanentsEffect.Each.ofSubtypes(List.of(CardSubtype.PLAINS))), permanents);
+
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(first.getId(), second.getId())), any(PermanentChoiceContext.class),
+                    readsPublicly("Demonic Hordes — choose a Plains (a land of each basic land type)."));
+        }
+
+        @Test
+        @DisplayName("One for each different power: each power is asked about from the least, a lone one taken unasked")
+        void oneForEachDifferentPower() {
+            choose = ChoosePermanentsEffect.oneForEachDifferent(ChoosePermanentsEffect.Different.POWER,
+                    Subjects.allCreatures(), "a creature");
+            entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            Permanent another = land("Bear Cub");
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                    .thenReturn(List.of(theirs, yours, another));
+            when(gameQueryService.getEffectivePower(gd, yours)).thenReturn(2);
+            when(gameQueryService.getEffectivePower(gd, another)).thenReturn(2);
+            when(gameQueryService.getEffectivePower(gd, theirs)).thenReturn(3);
+            List.of(yours, theirs, another).forEach(permanent ->
+                    when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent));
+            when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(yours.getId(), another.getId())), any(PermanentChoiceContext.class),
+                    readsPublicly("Demonic Hordes — choose a creature with power 2."));
+            var asked = (PermanentChoiceContext.RecordChosenPermanents) lastPermanentChoiceContext(playerInputService);
+            assertThat(handler.completeSingleChoice(gd, another.getId(), asked)).isFalse();
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(another.getId(), theirs.getId());
+        }
+
+        @Test
+        @DisplayName("To destroy: an indestructible permanent isn't offered while another is tied with it")
+        void toDestroyLeavesOutIndestructible() {
+            org.mockito.Mockito.lenient().when(gameQueryService.hasKeyword(gd, theirs, Keyword.INDESTRUCTIBLE))
+                    .thenReturn(true);
+            org.mockito.Mockito.lenient().when(gameQueryService.choosablePermanentIds(eq(gd), any()))
+                    .thenAnswer(invocation -> invocation.getArgument(1));
+            resolve(anyCreature().breakingTies().toDestroy(), List.of(controllerId));
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(yours.getId());
+        }
+
+        @Test
+        @DisplayName("Secretly: nothing is logged until all have chosen, then who chose what")
+        void secretChoicesAreRevealedTogether() {
+            resolve(anyCreature().secretly(), List.of(controllerId, opponentId));
+            var first = (PermanentChoiceContext.RecordChosenPermanents) lastPermanentChoiceContext(playerInputService);
+
+            handler.completeSingleChoice(gd, theirs.getId(), first);
+            verify(gameLogService, never()).append(any(), any());
+            var second = (PermanentChoiceContext.RecordChosenPermanents) lastPermanentChoiceContext(playerInputService);
+            handler.completeSingleChoice(gd, yours.getId(), second);
+
+            verify(gameLogService).append(eq(gd), org.mockito.ArgumentMatchers.argThat(line -> line.plainText()
+                    .equals("Player1 chose Hill Giant and Player2 chose Grizzly Bears.")));
+        }
+
+        @Test
+        @DisplayName("To sacrifice: a permanent whose controller the effect can't make sacrifice isn't offered")
+        void toSacrificeLeavesOutWhatCantBeCausedToBeSacrificed() {
+            when(gameQueryService.canEffectCauseSacrifice(gd, opponentId, controllerId)).thenReturn(false);
+            resolve(ChoosePermanentsEffect.eachChoosesOne(Subjects.eachPlayer(), Subjects.allCreatures(),
+                    "a creature").toSacrifice(), List.of(controllerId, opponentId));
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(yours.getId());
         }
 
         @Test

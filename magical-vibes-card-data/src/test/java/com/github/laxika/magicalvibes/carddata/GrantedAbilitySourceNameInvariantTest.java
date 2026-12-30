@@ -10,16 +10,12 @@ import com.github.laxika.magicalvibes.model.effect.AdjustChosenCounterOnTargetEf
 import com.github.laxika.magicalvibes.model.effect.AllLandsProduceChosenColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCounterForEachControlledCounterKindEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseLandOfEachBasicTypeThenDestroyEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesPermanentsThenDestroyRestEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesPlanarModeEffect;
 import com.github.laxika.magicalvibes.model.effect.MoveCounterFromSourceToTargetCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayerDestroysPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.RaidingPartyEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveUpToCountersFromAllPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesOneEffect;
 import com.github.laxika.magicalvibes.model.effect.TimeTravelEffect;
 import org.junit.jupiter.api.DisplayName;
@@ -53,15 +49,11 @@ class GrantedAbilitySourceNameInvariantTest {
             AdjustChosenCounterOnTargetEffect.class,
             AllLandsProduceChosenColorUntilEndOfTurnEffect.class,
             ChooseCounterForEachControlledCounterKindEffect.class,
-            ChooseLandOfEachBasicTypeThenDestroyEffect.class,
             ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffect.class,
-            EachPlayerChoosesPermanentsThenDestroyRestEffect.class,
             EachPlayerChoosesPlanarModeEffect.class,
             MoveCounterFromSourceToTargetCreatureEffect.class,
-            PlayerDestroysPermanentsEffect.class,
             RaidingPartyEffect.class,
             RemoveUpToCountersFromAllPermanentsEffect.class,
-            TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffect.class,
             TargetPlayerChoosesOneEffect.class,
             TimeTravelEffect.class);
 

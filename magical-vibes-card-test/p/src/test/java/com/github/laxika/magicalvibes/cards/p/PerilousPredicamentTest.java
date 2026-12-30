@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.ImplementOfImprovement;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.s.SigardaHostOfHerons;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -39,8 +40,8 @@ class PerilousPredicamentTest extends BaseCardTest {
 
         castPerilousPredicament();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player2, first.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(second).doesNotContain(first);
     }
@@ -55,13 +56,13 @@ class PerilousPredicamentTest extends BaseCardTest {
 
         castPerilousPredicament();
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
-                player2, List.of(artifactCreature.getId(), secondArtifactCreature.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("artifact creature and a nonartifact creature");
-
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(artifactCreature.getId(), nonartifactCreature.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(artifactCreature.getId(), secondArtifactCreature.getId());
+        harness.handlePermanentChosen(player2, artifactCreature.getId());
+        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(4);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(nonartifactCreature.getId(), secondNonartifactCreature.getId());
+        harness.handlePermanentChosen(player2, nonartifactCreature.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .containsExactly(secondArtifactCreature, secondNonartifactCreature);
@@ -75,10 +76,10 @@ class PerilousPredicamentTest extends BaseCardTest {
 
         castPerilousPredicament();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(first);
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -129,5 +130,20 @@ class PerilousPredicamentTest extends BaseCardTest {
     private void castPerilousPredicament() {
         harness.castFromHand(player1, new PerilousPredicament(), "{4}{B}");
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("An opponent whom effects can't make sacrifice isn't asked and keeps their creatures")
+    @CardUsed(SigardaHostOfHerons.class)
+    void opponentWhoCantBeMadeToSacrificeIsNotAsked() {
+        harness.addToBattlefield(player2, new SigardaHostOfHerons());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new Ornithopter());
+        harness.addToBattlefield(player2, new Ornithopter());
+
+        castPerilousPredicament();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(4);
     }
 }

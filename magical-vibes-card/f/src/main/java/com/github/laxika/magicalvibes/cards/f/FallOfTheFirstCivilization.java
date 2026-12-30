@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesPermanentsThenDestroyRestEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -41,8 +43,10 @@ public class FallOfTheFirstCivilization extends Card {
         target(opponentArtifactFilter)
                 .addTrigger(Triggers.chapter(2), new ExileTargetPermanentEffect(opponentArtifact));
 
+        var nonland = new PermanentNotPredicate(new PermanentIsLandPredicate());
         addTrigger(Triggers.chapter(3),
-                new EachPlayerChoosesPermanentsThenDestroyRestEffect(
-                        3, new PermanentNotPredicate(new PermanentIsLandPredicate())));
+                ChoosePermanentsEffect.eachChooses(Subjects.eachPlayer(), 3,
+                        Subjects.controlledBy(Subjects.eachPlayer(), nonland), "three nonland permanents"),
+                DestroyTargetPermanentEffect.sparing(nonland, Subjects.thisWay(StepKind.CHOOSE)));
     }
 }

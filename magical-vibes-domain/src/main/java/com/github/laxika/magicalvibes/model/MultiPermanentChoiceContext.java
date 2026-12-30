@@ -100,7 +100,6 @@ public sealed interface MultiPermanentChoiceContext {
                                        boolean prevention, CounterType counterType, boolean allowsNoTargets)
             implements MultiPermanentChoiceContext {
 
-
         @Override
         public SelectionCount selectionCount(int maxCount) {
             return allowsNoTargets ? SelectionCount.upTo(maxCount) : SelectionCount.atLeast(1, maxCount);
@@ -120,7 +119,6 @@ public sealed interface MultiPermanentChoiceContext {
         public CastStepDivision {
             effects = List.copyOf(effects);
         }
-
 
         @Override
         public SelectionCount selectionCount(int maxCount) {
@@ -181,7 +179,6 @@ public sealed interface MultiPermanentChoiceContext {
     /** The attacking player chooses permanents to return to their owners' hands as an additional attack cost. */
     record ReturnToHandAttackCost(int requiredCount) implements MultiPermanentChoiceContext {
 
-
         @Override
         public SelectionCount selectionCount(int maxCount) {
             return SelectionCount.exactly(requiredCount);
@@ -218,7 +215,6 @@ public sealed interface MultiPermanentChoiceContext {
             remainingPermanentIds = List.copyOf(remainingPermanentIds);
             orderedPermanentIds = List.copyOf(orderedPermanentIds);
         }
-
 
         @Override
         public SelectionCount selectionCount(int maxCount) {
@@ -268,7 +264,6 @@ public sealed interface MultiPermanentChoiceContext {
     record CastStepCosts(GameData.SpellCastReplay cast, CostKey key, int minimum, boolean forage,
                          int minimumTotalPower, boolean chosenObject)
             implements MultiPermanentChoiceContext {
-
 
         @Override
         public SelectionCount selectionCount(int maxCount) {
@@ -361,94 +356,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** The target player chooses a creature and a planeswalker to sacrifice when possible. */
-    record TargetPlayerSacrificesCreatureAndPlaneswalker(List<UUID> creatureIds,
-                                                          List<UUID> planeswalkerIds,
-                                                          int requiredCount)
-            implements MultiPermanentChoiceContext {
-        public TargetPlayerSacrificesCreatureAndPlaneswalker {
-            creatureIds = List.copyOf(creatureIds);
-            planeswalkerIds = List.copyOf(planeswalkerIds);
-        }
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.exactly(requiredCount);
-        }
-    }
-
-    /** Each opponent chooses an artifact creature and a nonartifact creature to sacrifice. */
-    record EachOpponentSacrificesArtifactAndNonartifactCreature(List<UUID> playerIds,
-                                                                  int playerIndex,
-                                                                  List<UUID> accumulatedSacrificeIds,
-                                                                  List<UUID> artifactCreatureIds,
-                                                                  List<UUID> nonartifactCreatureIds,
-                                                                  int requiredCount,
-                                                                  UUID sourceControllerId,
-                                                                  String sourceName)
-            implements MultiPermanentChoiceContext {
-        public EachOpponentSacrificesArtifactAndNonartifactCreature {
-            playerIds = List.copyOf(playerIds);
-            accumulatedSacrificeIds = List.copyOf(accumulatedSacrificeIds);
-            artifactCreatureIds = List.copyOf(artifactCreatureIds);
-            nonartifactCreatureIds = List.copyOf(nonartifactCreatureIds);
-        }
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.exactly(requiredCount);
-        }
-    }
-
-    /** The controller and a target opponent each choose a creature before both are sacrificed. */
-    record ControllerAndTargetPlayerChooseCreaturesThenSacrifice(
-            java.util.List<PendingForcedSacrifice> remainingChoosers,
-            java.util.List<UUID> accumulatedSacrificeIds,
-            StackEntry resolvingEntry)
-            implements MultiPermanentChoiceContext {
-        public ControllerAndTargetPlayerChooseCreaturesThenSacrifice {
-            remainingChoosers = java.util.List.copyOf(remainingChoosers);
-            accumulatedSacrificeIds = java.util.List.copyOf(accumulatedSacrificeIds);
-        }
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.exactly(1);
-        }
-    }
-
-    /** Speedbrood Stalker: privately choose the target player's creature or planeswalker, then resolve the sacrifices. */
-    record TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen(
-            UUID targetPlayerId,
-            UUID sourceControllerId,
-            UUID chosenPermanentId,
-            String sourceCardName)
-            implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.exactly(1);
-        }
-    }
-
-    /**
-     * "Choose a matching permanent to keep, the rest are destroyed" (destroy-rest flow).
-     * {@code remainingChoosers} and {@code protectedIds} advance across re-begins exactly as
-     * in {@link ForcedSacrifice}; after the last chooser, every matching permanent not in
-     * {@code protectedIds} is destroyed. {@code sourceName} is kept for the completion log.
-     */
-    record DestroyRestChoice(java.util.List<PendingForcedSacrifice> remainingChoosers,
-                             java.util.List<UUID> protectedIds, String sourceName,
-                             com.github.laxika.magicalvibes.model.filter.PermanentPredicate destructionFilter,
-                             String choicePrompt, int requiredCount)
-            implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return requiredCount > 0 ? SelectionCount.exactly(requiredCount) : SelectionCount.upTo(maxCount);
-        }
-    }
-
     /**
      * A player who chose to pay a "[any player] may sacrifice / tap N [permanents]" ransom paid together
      * ({@code UnlessPaysEffect.payingTogether()}, Prowling Pangolin) picks which ones; the picks wait on the resolving
@@ -460,16 +367,6 @@ public sealed interface MultiPermanentChoiceContext {
         public SelectionCount selectionCount(int maxCount) {
             return SelectionCount.exactly(maxCount);
         }
-    }
-
-    /**
-     * Forced destroy pick ("you/target player destroys N permanents you control"). The
-     * {@code destroyingPlayerId} is the chooser; the chosen permanents are destroyed (regeneration
-     * and indestructible apply) and then effect resolution resumes. {@code sourceName} is used for
-     * the destruction log. Used by {@code PlayerDestroysPermanentsEffect} (e.g. Burning of Xinye).
-     */
-    record ForcedDestroy(String sourceName)
-            implements MultiPermanentChoiceContext {
     }
 
     /** Put {@code count} counters of {@code counterType} on the single chosen own permanent. */
@@ -791,28 +688,6 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /**
-     * Release-style choice: the current player chooses one permanent for the current card type.
-     * The current player's picks and the already completed players' picks are carried separately so
-     * a multi-typed permanent can be chosen for more than one listed type.
-     */
-      record EachPlayerSacrificeOneOfEachTypeChoice(java.util.List<UUID> playerIds, int playerIndex,
-                                                    int typeIndex, java.util.List<UUID> accumulatedIds,
-                                                    java.util.List<UUID> currentPlayerIds,
-                                                    String sourceName)
-            implements MultiPermanentChoiceContext {
-        public EachPlayerSacrificeOneOfEachTypeChoice {
-            playerIds = java.util.List.copyOf(playerIds);
-            accumulatedIds = java.util.List.copyOf(accumulatedIds);
-            currentPlayerIds = java.util.List.copyOf(currentPlayerIds);
-          }
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.exactly(1);
-        }
-      }
-
-    /**
      * One player casts a vote for an object or a player ({@code VoteEffect} over permanents, cards or players, CR
      * 701.38a, 701.38b). Its queue of voters still to vote lets an answer be replayed with the same voter voting again
      * first ("you may vote an additional time", CR 701.38d).
@@ -866,21 +741,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** Sundering Titan: the controller chose a land for the current basic land type. */
-    record ChooseLandOfEachBasicTypeThenDestroyChoice(UUID controllerId, int typeIndex,
-                                                      java.util.List<UUID> chosenIds,
-                                                      String sourceName)
-            implements MultiPermanentChoiceContext {
-        public ChooseLandOfEachBasicTypeThenDestroyChoice {
-            chosenIds = java.util.List.copyOf(chosenIds);
-        }
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.exactly(1);
-        }
-    }
-
     /**
      * Equipoise: the controller chose permanents of {@code phase} that {@code targetPlayerId}
      * controls to phase out (one pass of land / artifact / creature). Completion phases them out
@@ -888,7 +748,6 @@ public sealed interface MultiPermanentChoiceContext {
      */
     record EquipoisePhaseOut(Card sourceCard, UUID controllerId, UUID targetPlayerId, EquipoisePhase phase)
             implements MultiPermanentChoiceContext {
-
 
         @Override
         public SelectionCount selectionCount(int maxCount) {

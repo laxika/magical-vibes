@@ -20,11 +20,8 @@ import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CelestialJudgmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.MaySacrificeForCounterSupport;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
@@ -47,7 +44,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @DisplayName("Permanent choice continuations: kills, mana recipients, cast and activation requests, Aura placement")
@@ -76,11 +72,6 @@ class KillingRequestAndAuraContinuationsTest {
         return card;
     }
 
-    private void awaitSomething() {
-        gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(alice.getId(), null, null, null,
-                List.of("A"), "Next"));
-    }
-
     @SuppressWarnings("unchecked")
     private static <T> ObjectProvider<T> provider(T bean) {
         ObjectProvider<T> provider = mock(ObjectProvider.class);
@@ -93,37 +84,26 @@ class KillingRequestAndAuraContinuationsTest {
     class Kills {
 
         private DestructionSupport destructionSupport;
-        private ExileSupport exileSupport;
         private LandEquilibriumSupport landEquilibriumSupport;
-        private CelestialJudgmentEffectHandler celestialJudgmentEffectHandler;
         private KillingChoiceContinuation continuation;
 
         @BeforeEach
         void setUp() {
             destructionSupport = mock(DestructionSupport.class);
-            exileSupport = mock(ExileSupport.class);
             landEquilibriumSupport = mock(LandEquilibriumSupport.class);
-            celestialJudgmentEffectHandler = mock(CelestialJudgmentEffectHandler.class);
             continuation = new KillingChoiceContinuation(gameQueryService, mock(GameLogService.class),
                     mock(PermanentRemovalService.class), destructionSupport, mock(DepartureService.class),
-                    exileSupport, mock(MaySacrificeForCounterSupport.class), mock(BattlefieldEntryService.class),
-                    celestialJudgmentEffectHandler, provider(landEquilibriumSupport),
+                    mock(BattlefieldEntryService.class), provider(landEquilibriumSupport),
                     provider(mock(TriggeredAbilityStackService.class)));
         }
 
         @Test
-        @DisplayName("Every kill but an exile kills before it changes anything")
-        void everyKillButExileKillsFirst() {
+        @DisplayName("Every kill kills before it changes anything")
+        void everyKillKillsFirst() {
             assertThat(continuation.killsBeforeChangingAnything(
                     new PermanentChoiceContext.SacrificeCreature(alice.getId()), UUID.randomUUID())).isTrue();
             assertThat(continuation.killsBeforeChangingAnything(
                     new PermanentChoiceContext.LegendRule(), UUID.randomUUID())).isTrue();
-            assertThat(continuation.killsBeforeChangingAnything(
-                    new PermanentChoiceContext.DestroyChosenCreature("Slay", false, false),
-                    UUID.randomUUID())).isTrue();
-            assertThat(continuation.killsBeforeChangingAnything(
-                    new PermanentChoiceContext.DestroyChosenCreature("Banish", true, false),
-                    UUID.randomUUID())).isFalse();
         }
 
         @Test
@@ -152,19 +132,6 @@ class KillingRequestAndAuraContinuationsTest {
         }
 
         @Test
-        @DisplayName("A synchronous follow-up with no resolution to put it in is refused before anything is sacrificed")
-        void synchronousFollowUpWithoutResolutionRefused() {
-            Permanent chosen = new Permanent(card("Bear"));
-            when(gameQueryService.findPermanentById(gameData, chosen.getId())).thenReturn(chosen);
-            var context = new PermanentChoiceContext.SacrificePermanentThen(alice.getId(), card("Source"),
-                    mock(com.github.laxika.magicalvibes.model.effect.CardEffect.class), false);
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice, context, chosen.getId()))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("No pending effect resolution for synchronous sacrifice follow-up");
-        }
-
-        @Test
         @DisplayName("A sacrificed creature is sacrificed by its sacrificing player and the answer checks state")
         void sacrificeCreature() {
             Permanent chosen = new Permanent(card("Bear"));
@@ -174,22 +141,6 @@ class KillingRequestAndAuraContinuationsTest {
                     new PermanentChoiceContext.SacrificeCreature(bob.getId()), chosen.getId());
 
             verify(destructionSupport).sacrificeAndLog(gameData, chosen, bob.getId());
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("An exiled chosen creature is exiled and tracked with its source")
-        void exileChosenCreature() {
-            Permanent chosen = new Permanent(card("Bear"));
-            Card source = card("Banisher");
-            UUID sourceId = UUID.randomUUID();
-            when(gameQueryService.findPermanentById(gameData, chosen.getId())).thenReturn(chosen);
-
-            Epilogue ending = continuation.apply(gameData, alice, new PermanentChoiceContext.DestroyChosenCreature(
-                    "Banisher", true, false, sourceId, source), chosen.getId());
-
-            verify(exileSupport).exilePermanentAndTrackWithSource(gameData, chosen, sourceId, source);
-            verifyNoInteractions(destructionSupport);
             assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
@@ -207,20 +158,6 @@ class KillingRequestAndAuraContinuationsTest {
 
             verify(destructionSupport).sacrificeAndLog(gameData, land, alice.getId());
             assertThat(ending).isEqualTo(Epilogue.NONE);
-        }
-
-        @Test
-        @DisplayName("Celestial Judgment goes on with the game when done, and ends there when it asks the next power")
-        void celestialJudgmentEndings() {
-            var context = new PermanentChoiceContext.CelestialJudgmentChoice(List.of(2), 0, List.of(), "CJ");
-            UUID chosen = UUID.randomUUID();
-
-            assertThat(continuation.apply(gameData, alice, context, chosen))
-                    .isEqualTo(Epilogue.FINISH);
-            awaitSomething();
-            assertThat(continuation.apply(gameData, alice, context, chosen)).isEqualTo(Epilogue.NONE);
-            verify(celestialJudgmentEffectHandler, org.mockito.Mockito.times(2))
-                    .completeChoice(gameData, chosen, context);
         }
     }
 

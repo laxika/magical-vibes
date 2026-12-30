@@ -41,7 +41,8 @@ import java.util.Objects;
  * <p>{@code sacrificer} is the player told to sacrifice it: {@link Subjects#you()} by default,
  * {@code controllerOf(subject)} for "that creature's controller sacrifices it" (Basalt Golem), or the player a step
  * trigger was about ("that player sacrifices it": {@link Subjects#activePlayer()} on the upkeep or end step of the
- * enchanted permanent's controller, {@link Subjects#triggeringPlayer()} for a damaged player). A player can sacrifice
+ * enchanted permanent's controller, {@link Subjects#triggeringPlayer()} for a damaged player), or a target player this
+ * effect declares ("that player sacrifices those creatures": {@link Subjects#targetPlayer()}). A player can sacrifice
  * only a permanent they control, so nothing happens unless the sacrificer controls it as the effect resolves. An
  * optional token rider is created for that player only when the sacrifice succeeds ("if the player does, they create
  * ..."). If the permanent has left the battlefield, nothing happens.
@@ -82,7 +83,8 @@ public record SacrificeSelfEffect(PermanentSubject subject,
                 && !except.excluded().declaresTarget()
                 || subject instanceof PermanentSubject.Granter
                 || subject instanceof PermanentSubject.AttachedTo
-                || subject instanceof PermanentSubject.ThisWay thisWay && thisWay.kind() == StepKind.CHOOSE)) {
+                || subject instanceof PermanentSubject.ThisWay thisWay
+                && (thisWay.kind() == StepKind.CHOOSE || thisWay.kind() == StepKind.CHOOSE_APART))) {
             throw new IllegalArgumentException("Sacrifices the source, the triggering (or else the source), the "
                     + "attached (now or at trigger), the host of an attachment, the granting, the chosen, the target or "
                     + "the controlled permanents (but some): " + subject);
@@ -161,6 +163,9 @@ public record SacrificeSelfEffect(PermanentSubject subject,
         if (subject.declaresTarget()) {
             return TargetSpec.harmful(targetFilter == null ? TargetPredicates.creature()
                     : TargetPredicates.permanents(targetFilter));
+        }
+        if (sacrificer.declaresTarget()) {
+            return TargetSpec.benign(TargetPredicates.player());
         }
         // The source form implicitly acts on its own source permanent — so trigger collectors that key off
         // selfTargeting() (e.g. the spell-cast collector) carry the source id onto the stack entry.

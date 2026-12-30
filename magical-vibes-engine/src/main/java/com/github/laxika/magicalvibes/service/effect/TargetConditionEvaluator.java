@@ -40,9 +40,10 @@ import com.github.laxika.magicalvibes.model.condition.TargetSpellSharesColorWith
 import com.github.laxika.magicalvibes.model.condition.TargetSpellWouldDestroyLandYouControl;
 import com.github.laxika.magicalvibes.model.condition.TargetToughnessAtMostControllerGraveyardCount;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayerDestroysPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.RemovalEffect;
 import com.github.laxika.magicalvibes.model.effect.RemovalKind;
@@ -318,11 +319,15 @@ final class TargetConditionEvaluator {
             }
             return controlsMatchingLand(gameData, controllerId, destroyAll.setFilter(), targetSpellContext);
         }
-        if (effect instanceof PlayerDestroysPermanentsEffect playerDestroys) {
-            UUID affectedPlayerId = playerDestroys.player() instanceof PlayerSubject.You
+        // "You destroy four lands you control, then target opponent destroys four lands they control": lands of the
+        // player the choice of what to destroy is among.
+        if (effect instanceof ChoosePermanentsEffect choice
+                && choice.purpose() == ChoosePermanentsEffect.Purpose.DESTROY
+                && choice.candidates() instanceof PermanentSubject.ControlledBy theirs) {
+            UUID affectedPlayerId = theirs.players() instanceof PlayerSubject.You
                     ? targetSpell.getControllerId() : targetSpell.getTargetId();
             return controllerId.equals(affectedPlayerId)
-                    && controlsMatchingLand(gameData, controllerId, playerDestroys.filter(), targetSpellContext);
+                    && controlsMatchingLand(gameData, controllerId, theirs.filter(), targetSpellContext);
         }
         return false;
     }

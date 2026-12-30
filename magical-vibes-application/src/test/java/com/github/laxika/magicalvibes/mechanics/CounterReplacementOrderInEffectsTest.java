@@ -54,11 +54,13 @@ import com.github.laxika.magicalvibes.model.effect.CumulativeUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTetraviteTokensToPutCountersOnSelfEffect;
-import com.github.laxika.magicalvibes.model.effect.MaySacrificePermanentForCounterSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutAllCreaturesUntilSourceLeavesEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.PutSlimeCounterAndCreateOozeTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TimeTravelEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -400,9 +402,9 @@ class CounterReplacementOrderInEffectsTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         addReplacements(player1);
 
-        push(spitter, new MaySacrificePermanentForCounterSourceEffect(
-                new PermanentIsCreaturePredicate(), "a creature",
-                CounterType.ACORN), new DrawCardEffect(1));
+        push(spitter, UnlessPaysEffect.youMayPay(
+                new SacrificePermanentCost(new PermanentIsCreaturePredicate(), "creature", false),
+                PutCountersEffect.onSelf(CounterType.ACORN)), new DrawCardEffect(1));
         harness.setHand(player1, List.of());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

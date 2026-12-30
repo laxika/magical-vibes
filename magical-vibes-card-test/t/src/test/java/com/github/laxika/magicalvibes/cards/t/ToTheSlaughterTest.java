@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.a.AlexiosDeimosOfKosmos;
 import com.github.laxika.magicalvibes.cards.d.DevilthornFox;
+import com.github.laxika.magicalvibes.cards.g.GideonBlackblade;
 import com.github.laxika.magicalvibes.cards.j.JaceUnravelerOfSecrets;
 import com.github.laxika.magicalvibes.cards.m.MagnifyingGlass;
 import com.github.laxika.magicalvibes.cards.d.DualShot;
@@ -56,21 +57,21 @@ class ToTheSlaughterTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("With delirium, a two-permanent choice must include both types")
+    @DisplayName("With delirium, only the creature is chosen when there is one planeswalker, and both types are sacrificed")
     void withDeliriumRequiresBothTypesWhenPossible() {
         setDelirium();
         Permanent firstCreature = harness.addToBattlefieldAndReturn(player2, new DevilthornFox());
         Permanent secondCreature = harness.addToBattlefieldAndReturn(player2, new DevilthornFox());
-        Permanent planeswalker = addReadyJace(player2);
+        addReadyJace(player2);
 
         castToTheSlaughter(player2.getId());
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
-                player2, List.of(firstCreature.getId(), secondCreature.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("creature and a planeswalker");
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(firstCreature.getId(), secondCreature.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstCreature.getId(), planeswalker.getId()));
+        harness.handlePermanentChosen(player2, firstCreature.getId());
 
         harness.assertInGraveyard(player2, "Devilthorn Fox");
         harness.assertInGraveyard(player2, "Jace, Unraveler of Secrets");
@@ -95,7 +96,7 @@ class ToTheSlaughterTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new DevilthornFox());
 
         castToTheSlaughter(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        harness.handlePermanentChosen(player2, first.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(second);
         harness.assertInGraveyard(player2, "Devilthorn Fox");
@@ -219,5 +220,41 @@ class ToTheSlaughterTest extends BaseCardTest {
         Permanent jace = harness.addToBattlefieldAndReturn(player, new JaceUnravelerOfSecrets());
         jace.setCounterCount(CounterType.LOYALTY, 5);
         return jace;
+    }
+
+    @Test
+    @DisplayName("With delirium, the creature and the planeswalker are chosen before either is sacrificed")
+    void bothAreChosenBeforeEitherIsSacrificed() {
+        setDelirium();
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new DevilthornFox());
+        Permanent keptCreature = harness.addToBattlefieldAndReturn(player2, new DevilthornFox());
+        Permanent planeswalker = addReadyJace(player2);
+        Permanent keptPlaneswalker = harness.addToBattlefieldAndReturn(player2, new GideonBlackblade());
+        keptPlaneswalker.setCounterCount(CounterType.LOYALTY, 4);
+
+        castToTheSlaughter(player2.getId());
+        harness.handlePermanentChosen(player2, creature.getId());
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(4);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(planeswalker.getId(), keptPlaneswalker.getId());
+        harness.handlePermanentChosen(player2, planeswalker.getId());
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(keptCreature, keptPlaneswalker);
+    }
+
+    @Test
+    @DisplayName("With delirium, a planeswalker that is a creature is sacrificed with another creature (2016-04-08 ruling)")
+    void planeswalkerCreatureIsOnlyOneOfTheTwo() {
+        setDelirium();
+        // Gideon Blackblade is a creature too on its controller's turn.
+        Permanent gideon = harness.addToBattlefieldAndReturn(player1, new GideonBlackblade());
+        gideon.setCounterCount(CounterType.LOYALTY, 4);
+        harness.addToBattlefield(player1, new DevilthornFox());
+
+        castToTheSlaughter(player1.getId());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 }

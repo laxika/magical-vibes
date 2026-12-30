@@ -2,13 +2,16 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSacrificesOneOfEachTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -27,7 +30,13 @@ public class CatchRelease extends Card {
                 new GainControlOfTargetEffect(Duration.UNTIL_END_OF_TURN),
                 new UntapPermanentsEffect(Subjects.target()),
                 new GrantKeywordEffect(Keyword.HASTE, Subjects.target()));
-        CardEffect releaseHalf = new EachPlayerSacrificesOneOfEachTypeEffect();
+        CardEffect releaseHalf = SequenceEffect.of(
+                ChoosePermanentsEffect.eachChoosesOneOfEach(Subjects.eachPlayer(), Subjects.allPermanents(),
+                                "an artifact, a creature, an enchantment, a land, and a planeswalker to sacrifice",
+                                ChoosePermanentsEffect.Each.ofCardTypes(List.of(CardType.ARTIFACT, CardType.CREATURE,
+                                        CardType.ENCHANTMENT, CardType.LAND, CardType.PLANESWALKER)))
+                        .asManyAsPossible().toSacrifice(),
+                new SacrificeSelfEffect(Subjects.thisWay(StepKind.CHOOSE), Subjects.eachPlayer()));
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
@@ -22,6 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -39,11 +42,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Predicate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -95,7 +100,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var choose = (ChoosePermanentsEffect) effect;
         // "For each [object] … unless they pay" asks about every one; it chooses none of them among permanents. A
-        // tie-break leaves out the ones that can't be chosen only for a player who has several.
+        // tie-break leaves out the ones that can't be chosen or destroyed only for a player who has several.
         boolean eachAskedAbout = choose.paidFor() != null && choose.paidFor().eachAskedAbout();
         boolean tieBreak = choose.eachChoice() != null && choose.eachChoice().tieBreak();
         List<Permanent> candidates = attachFits(gameData, entry, choose,
@@ -104,6 +109,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                                 || !gameQueryService.cantBeChosen(gameData, permanent))
                         .filter(permanent -> choose.purpose() != ChoosePermanentsEffect.Purpose.EXILE
                                 || !gameQueryService.cantBeExiledByResolvingEffect(gameData, permanent))
+                        .filter(permanent -> tieBreak || canBeDestroyedIfToBe(gameData, choose, permanent))
                         .toList());
         // The chooser and sacrificer may be the players an earlier CHOOSE step chose ("of an opponent's choice"): this
         // step's own outcome replaces that one only once it is made (record), or here when nothing is chosen.
@@ -115,7 +121,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         if (choose.sacrificing() && choose.chosenByEach()) {
             // Each chooses one of their own to sacrifice: one they couldn't sacrifice is no option (CR 608.2d).
             candidates = candidates.stream()
-                    .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(gameData, permanent))
+                    .filter(permanent -> canBeSacrificed(gameData, entry, permanent))
                     .toList();
         } else if (choose.sacrificing()) {
             // One to sacrifice: a permanent its sacrificer (the chooser unless named) couldn't sacrifice is no option
@@ -128,7 +134,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                             gameQueryService.findPermanentController(gameData, permanent.getId())))
                     .toList();
             List<Permanent> sacrificeable = theirs.stream()
-                    .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(gameData, permanent))
+                    .filter(permanent -> canBeSacrificed(gameData, entry, permanent))
                     .toList();
             candidates = sacrificeable.isEmpty() && !choose.minimum().equals(new Fixed(0)) ? theirs : sacrificeable;
         }
@@ -155,6 +161,11 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     Map.of());
             return;
         }
+        if (choose.oneForEachValue()) {
+            askForEach(gameData, entry, choose, List.of(), valueOffers(gameData, entry, choose, chooserId, candidates),
+                    Map.of());
+            return;
+        }
         if (choose.oneForEach() != null) {
             GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
             ChoosePermanentsEffect.Among among = choose.eachChoice() != null ? choose.eachChoice().among()
@@ -169,11 +180,15 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                         .filter(id -> among.offers(playerId, gameQueryService.findPermanentController(gameData, id)))
                         .toList();
                 List<UUID> offered = tieBreak && theirCandidates.size() > 1
-                        ? gameQueryService.choosablePermanentIds(gameData, theirCandidates) : theirCandidates;
+                        ? gameQueryService.choosablePermanentIds(gameData, theirCandidates).stream()
+                        .filter(id -> canBeDestroyedIfToBe(gameData, choose,
+                                gameQueryService.findPermanentById(gameData, id)))
+                        .toList() : theirCandidates;
                 if (!choose.qualities().isEmpty()) {
                     // Each player chooses their own one of each quality, or the controller chooses for that player.
                     UUID qualityChooserId = choose.chosenByEach() ? playerId : entry.getControllerId();
-                    String whose = choose.chosenByEach() ? " you control"
+                    String whose = among == ChoosePermanentsEffect.Among.ALL ? ""
+                            : choose.chosenByEach() ? " you control"
                             : " " + gameData.playerIdToName.get(playerId) + " controls";
                     List<Offer> theirs = new ArrayList<>();
                     for (ChoosePermanentsEffect.Each quality : choose.qualities()) {
@@ -186,8 +201,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                         theirs.add(new Offer(qualityChooserId, having, GameText.builder().append(sourceName)
                                 .text(verb + quality.label() + whose + " (" + choose.label() + ").").build()));
                     }
-                    if (choose.eachChoice().inFull() && !fillable(
-                            theirs.stream().map(Offer::permanentIds).toList(), Set.of())) {
+                    if (choose.eachChoice().inFull() && matching(
+                            theirs.stream().map(Offer::permanentIds).toList(), Set.of()).size() < theirs.size()) {
                         // A different one for every quality or none at all (CR 118.3).
                         continue;
                     }
@@ -299,6 +314,49 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
+     * {@link ChoosePermanentsEffect#oneForEachDifferent}: one offer for each value of the quality among the candidates,
+     * from the least, of the candidates with that value.
+     */
+    private List<Offer> valueOffers(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose, UUID chooserId,
+                                    List<Permanent> candidates) {
+        Map<Integer, List<UUID>> byValue = new TreeMap<>();
+        candidates.forEach(permanent -> byValue.computeIfAbsent(value(gameData, choose.different(), permanent),
+                ignored -> new ArrayList<>()).add(permanent.getId()));
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
+        String quality = switch (choose.different()) {
+            case POWER -> "power";
+            case MANA_VALUE -> "mana value";
+        };
+        List<Offer> offers = new ArrayList<>();
+        byValue.forEach((value, ids) -> offers.add(new Offer(chooserId, ids, GameText.builder().append(sourceName)
+                .text(" — choose " + choose.label() + " with " + quality + " " + value + ".").build())));
+        return offers;
+    }
+
+    private int value(GameData gameData, ChoosePermanentsEffect.Different quality, Permanent permanent) {
+        return switch (quality) {
+            case POWER -> gameQueryService.getEffectivePower(gameData, permanent);
+            case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, permanent);
+        };
+    }
+
+    /**
+     * Whether the resolving effect can make {@code permanent}'s controller sacrifice it when they choose to: not one that
+     * can't be sacrificed or chosen, nor one of a player whom the effect can't cause to sacrifice permanents (CR 608.2d).
+     */
+    private boolean canBeSacrificed(GameData gameData, StackEntry entry, Permanent permanent) {
+        return !gameQueryService.cantBeChosenToSacrifice(gameData, permanent)
+                && gameQueryService.canEffectCauseSacrifice(gameData,
+                gameQueryService.findPermanentController(gameData, permanent.getId()), entry.getControllerId());
+    }
+
+    /** Whether {@code permanent} is no indestructible one of a choice to destroy (CR 702.12b). */
+    private boolean canBeDestroyedIfToBe(GameData gameData, ChoosePermanentsEffect choose, Permanent permanent) {
+        return choose.purpose() != ChoosePermanentsEffect.Purpose.DESTROY
+                || !gameQueryService.hasKeyword(gameData, permanent, Keyword.INDESTRUCTIBLE);
+    }
+
+    /**
      * {@code candidates} narrowed by the choice's attach restrictions ({@link ChoosePermanentsEffect#attachableTo()},
      * {@link ChoosePermanentsEffect#hostFor()}), judged by the attach verb's legality ({@link EquipSupport#canAttach}).
      * An attachment already attached to the {@code attachableTo} host is no option, as attaching it there would do
@@ -372,11 +430,12 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     .filter(id -> stillThere(gameData, choose, offer.chooserId(), id))
                     .filter(id -> !offeredOnce || chosen.stream().noneMatch(choice -> choice.objectId().equals(id)))
                     .toList();
-            if (choose.eachChoice() != null && choose.eachChoice().inFull()) {
-                offered = leavingOneForEachLater(gameData, offered, chosen,
+            if (choose.eachChoice() != null && (choose.eachChoice().inFull()
+                    || choose.eachChoice().asManyAsPossible())) {
+                offered = leavingTheMostForLater(gameData, offered, chosen,
                         choices.subList(i + 1, choices.size()).stream()
                                 .filter(later -> later.chooserId().equals(offer.chooserId()))
-                                .toList());
+                                .toList(), choose.eachChoice().inFull());
             }
             int most = maximum == null ? offered.size() : Math.min(maximum, offered.size());
             if (choose.paidFor() != null) {
@@ -497,12 +556,14 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * Of {@code offered}, the permanents whose choice leaves a different one, not chosen before, for each of
-     * {@code later} ({@link ChoosePermanentsEffect.EachChoice#inFull}): a choice that would make the rest impossible is
-     * no option (CR 608.2d).
+     * Of {@code offered}, the permanents whose choice leaves a different one, not chosen before, for as many of
+     * {@code later} as any choice does ({@link ChoosePermanentsEffect.EachChoice#asManyAsPossible}, CR 609.3), or for
+     * each of them when {@code forAll} ({@link ChoosePermanentsEffect.EachChoice#inFull}): a choice that would leave less
+     * possible is no option (CR 608.2d). One matching of the later qualities answers for every permanent outside it, so
+     * only the few in it are looked at again, however many are offered.
      */
-    private List<UUID> leavingOneForEachLater(GameData gameData, List<UUID> offered, List<StepOutcome.Choice> chosen,
-                                              List<Offer> later) {
+    private List<UUID> leavingTheMostForLater(GameData gameData, List<UUID> offered, List<StepOutcome.Choice> chosen,
+                                              List<Offer> later, boolean forAll) {
         List<List<UUID>> rest = later.stream()
                 .map(offer -> offer.permanentIds().stream()
                         .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
@@ -510,27 +571,45 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 .toList();
         Set<UUID> taken = new HashSet<>();
         chosen.forEach(choice -> taken.add(choice.objectId()));
-        return offered.stream()
+        Set<UUID> matched = matching(rest, taken).keySet();
+        if (forAll && matched.size() < rest.size()) {
+            return List.of();
+        }
+        List<UUID> leavingTheMost = offered.stream()
                 .filter(id -> {
+                    if (!matched.contains(id)) {
+                        return true;
+                    }
                     Set<UUID> with = new HashSet<>(taken);
                     with.add(id);
-                    return fillable(rest, with);
+                    return matching(rest, with).size() == matched.size();
                 })
                 .toList();
+        // Every one of them is needed for a later quality: whichever is chosen leaves one fewer.
+        return leavingTheMost.isEmpty() && !forAll ? offered : leavingTheMost;
     }
 
-    /** Whether each of {@code options} can be given a different permanent of its own, none of {@code taken}. */
-    private static boolean fillable(List<List<UUID>> options, Set<UUID> taken) {
-        if (options.isEmpty()) {
-            return true;
+    /**
+     * A greatest assignment of a different permanent of its own, none of {@code taken}, to as many of {@code options} as
+     * possible: each permanent assigned, and to which option. Each option in turn takes a permanent, moving an earlier
+     * one to another of its own where that frees one, so the work grows with the permanents, not their combinations.
+     */
+    private static Map<UUID, Integer> matching(List<List<UUID>> options, Set<UUID> taken) {
+        Map<UUID, Integer> assigned = new HashMap<>();
+        for (int option = 0; option < options.size(); option++) {
+            assign(options, option, assigned, new HashSet<>(taken));
         }
-        for (UUID id : options.getFirst()) {
-            if (taken.contains(id)) {
+        return assigned;
+    }
+
+    private static boolean assign(List<List<UUID>> options, int option, Map<UUID, Integer> assigned, Set<UUID> tried) {
+        for (UUID id : options.get(option)) {
+            if (!tried.add(id)) {
                 continue;
             }
-            Set<UUID> with = new HashSet<>(taken);
-            with.add(id);
-            if (fillable(options.subList(1, options.size()), with)) {
+            Integer holder = assigned.get(id);
+            if (holder == null || assign(options, holder, assigned, tried)) {
+                assigned.put(id, option);
                 return true;
             }
         }
@@ -613,11 +692,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             if (permanent == null) {
                 continue;
             }
-            int value = switch (different) {
-                case POWER -> gameQueryService.getEffectivePower(gameData, permanent);
-                case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, permanent);
-            };
-            if (!values.add(value)) {
+            if (!values.add(value(gameData, different, permanent))) {
                 throw new IllegalStateException("The selected permanents must have different " + different.plural());
             }
         }
@@ -782,9 +857,9 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         UUID sacrificerId = chooserId == null ? null : sacrificerId(gameData, entry, choose, chooserId);
         return sacrificerId != null && attachFits(gameData, entry, choose,
                 subjectResolutionService.permanents(gameData, entry, choose, choose.candidates())).stream()
-                .anyMatch(permanent -> !gameQueryService.cantBeChosen(gameData, permanent)
-                        && sacrificerId.equals(gameQueryService.findPermanentController(gameData, permanent.getId()))
-                        && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent));
+                .anyMatch(permanent -> sacrificerId.equals(
+                        gameQueryService.findPermanentController(gameData, permanent.getId()))
+                        && canBeSacrificed(gameData, entry, permanent));
     }
 
     /**
@@ -835,7 +910,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         }
         String chooses = choose.random() ? "Chosen at random: "
                 : choose.forEachVote() != null && choose.forEachVote().byVoter() ? "Chosen by the voters: "
-                : choose.chosenByEach() ? "Chosen by each player: "
+                : choose.chosenByEach() && !Subjects.you().equals(choose.oneForEach()) ? "Chosen by each player: "
                 : chooser + " chooses ";
         List<UUID> controllers = new ArrayList<>();
         var log = GameLog.builder().text(chooses);
@@ -854,7 +929,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 log.card(permanent.getCard());
             }
         }
-        gameLogService.append(gameData, log.text(".").build());
+        gameLogService.append(gameData, choose.secret() ? secretChoiceLog(gameData, chooser, choices)
+                : log.text(".").build());
         recordStep(entry, choose, choices.isEmpty()
                 ? StepOutcome.ofObjects(chosen.stream().map(Permanent::getId).toList(), controllers)
                 : StepOutcome.ofChoices(choices, controllers));
@@ -864,6 +940,24 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 source.setLinkedChoice(choose.keptAs(), chosen.getFirst().getId(), entry.getGainLink());
             }
         }
+    }
+
+    /**
+     * The log of a secret choice ({@link ChoosePermanentsEffect#secretly}): that {@code chooser} chose, or, of
+     * {@code choices} several players made, who chose what, revealed now that all have chosen.
+     */
+    private GameLogEntry secretChoiceLog(GameData gameData, String chooser, List<StepOutcome.Choice> choices) {
+        if (choices.isEmpty()) {
+            return GameLog.text(chooser + " secretly chooses.");
+        }
+        var log = GameLog.builder();
+        for (int i = 0; i < choices.size(); i++) {
+            StepOutcome.Choice choice = choices.get(i);
+            log.text((i == 0 ? "" : " and ") + gameData.playerIdToName.get(choice.chooserId()) + " chose ")
+                    .ref(FaceDownVisibility.ref(gameData,
+                            gameQueryService.findPermanentById(gameData, choice.objectId())));
+        }
+        return log.text(".").build();
     }
 
     /**

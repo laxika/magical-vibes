@@ -2,11 +2,14 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.MaySacrificePermanentForCounterSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -20,12 +23,12 @@ import java.util.List;
 public class HighSocietyHunter extends Card {
 
     public HighSocietyHunter() {
-        addTrigger(Triggers.attacks(), new MaySacrificePermanentForCounterSourceEffect(
+        addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay(new SacrificePermanentCost(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
-                        new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
+                        new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())
                 )),
-                "another creature"));
+                "another creature", false), PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)));
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.ANOTHER), new DrawCardEffect());
     }
 }

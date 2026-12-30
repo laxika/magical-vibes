@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.d.DrossHarvester;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
@@ -66,17 +67,50 @@ class CatchReleaseTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.MultiPermanentChoice.class);
+                .isInstanceOf(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
+                PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(firstCreature.getId(), secondCreature.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstCreature.getId()));
+        harness.handlePermanentChosen(player2, firstCreature.getId());
 
         harness.assertInGraveyard(player2, "Juggernaut");
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(Permanent::getId)
                 .containsExactly(secondCreature.getId());
+    }
+
+    @Test
+    @DisplayName("An artifact creature and a nonartifact creature are both sacrificed to Release (2013-04-15 ruling)")
+    void releaseTakesTheArtifactCreatureAsTheArtifact() {
+        harness.addToBattlefield(player2, new Juggernaut());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        castRelease();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A player's only creature can't be named as Release's artifact when they have another artifact")
+    void releaseSacrificesAsManyAsPossible() {
+        harness.addToBattlefield(player2, new Juggernaut());
+        harness.addToBattlefield(player2, new FountainOfYouth());
+
+        castRelease();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+    }
+
+    private void castRelease() {
+        harness.setHand(player1, List.of(new CatchRelease()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.castModalSorcery(player1, 0, RELEASE, List.of());
+        harness.passBothPriorities();
     }
 
     @Test
@@ -195,15 +229,15 @@ class CatchReleaseTest extends BaseCardTest {
         harness.castModalSorcery(player1, 0, RELEASE, List.of());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstChoice.getId()));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        harness.handlePermanentChosen(player1, firstChoice.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(firstChoice, firstSurvivor);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(secondChoice, secondSurvivor);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondChoice.getId()));
+        harness.handlePermanentChosen(player2, secondChoice.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(firstSurvivor);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(secondSurvivor);
@@ -248,5 +282,23 @@ class CatchReleaseTest extends BaseCardTest {
                 PendingInteraction.ColorChoice.class);
         assertThat(choice.options()).hasSize(2);
         assertThat(choice.options()).noneMatch(option -> option.startsWith("Fuse"));
+    }
+
+    @Test
+    @DisplayName("Release's sacrifices are one event: each of two creatures sees the other die")
+    @CardUsed(DrossHarvester.class)
+    void releaseSacrificesTogether() {
+        harness.addToBattlefield(player1, new DrossHarvester());
+        harness.addToBattlefield(player2, new DrossHarvester());
+
+        castRelease();
+        while (!gd.stack.isEmpty()) {
+            harness.passBothPriorities();
+        }
+
+        harness.assertInGraveyard(player1, "Dross Harvester");
+        harness.assertInGraveyard(player2, "Dross Harvester");
+        harness.assertLife(player1, 24);
+        harness.assertLife(player2, 24);
     }
 }

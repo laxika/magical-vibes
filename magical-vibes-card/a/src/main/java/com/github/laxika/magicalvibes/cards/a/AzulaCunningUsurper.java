@@ -8,16 +8,22 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaUntilEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesCreatureExileEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import java.util.List;
 
 @CardRegistration(set = "TLA", collectorNumber = "208")
 public class AzulaCunningUsurper extends Card {
@@ -29,7 +35,13 @@ public class AzulaCunningUsurper extends Card {
                 "Target must be an opponent"
         ))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        new TargetPlayerChoosesCreatureExileEffect(false, true, true),
+                        ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(
+                                                Subjects.targetPlayerDeclaredElsewhere(),
+                                                new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
+                                                        new PermanentNotPredicate(new PermanentIsTokenPredicate())))),
+                                        "a nontoken creature you control to exile")
+                                .chosenBy(Subjects.targetPlayer()).toExile(),
+                        new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)).withSource(),
                         ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.targetPlayerDeclaredElsewhere(),
                                         new CardNotPredicate(new CardTypePredicate(CardType.LAND))),
                                 "a nonland card to exile").by(Subjects.targetPlayerDeclaredElsewhere()),

@@ -33,16 +33,18 @@ class ChainOfVaporTest extends BaseCardTest {
     void targetControllerMaySacrificeLand() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GlorySeeker());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Island());
+        Permanent otherLand = harness.addToBattlefieldAndReturn(player2, new Island());
+        harness.addToBattlefield(player1, new Island());
         castAt(target.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player2.getId());
         harness.handleMayAbilityChosen(player2, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(land.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(land.getId(), otherLand.getId());
     }
 
     @Test
@@ -53,7 +55,6 @@ class ChainOfVaporTest extends BaseCardTest {
         castAt(target.getId());
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, land.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player2.getId());
@@ -86,7 +87,6 @@ class ChainOfVaporTest extends BaseCardTest {
         castAt(target.getId());
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, land.getId());
         harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gd.stack).isEmpty();
@@ -103,7 +103,6 @@ class ChainOfVaporTest extends BaseCardTest {
         castAt(originalTarget.getId());
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, land.getId());
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
@@ -155,7 +154,7 @@ class ChainOfVaporTest extends BaseCardTest {
         castAt(target.getId());
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, sacrificedLand.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(sacrificedLand.getId()));
         harness.handleMayAbilityChosen(player2, true);
         harness.handleMayAbilityChosen(player2, false);
         harness.passBothPriorities();
@@ -182,7 +181,6 @@ class ChainOfVaporTest extends BaseCardTest {
         castAt(firstTarget.getId());
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, firstLand.getId());
         harness.handleMayAbilityChosen(player2, true);
         harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, secondTarget.getId());
@@ -191,7 +189,6 @@ class ChainOfVaporTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, secondLand.getId());
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());

@@ -441,7 +441,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | foretell, enters with counters based on turns since foretell | `l/LupineHarbingers.java` + `EnterWithCountersEffect(PLUS_ONE_PLUS_ONE, new TurnsBegunSinceForetell())` |
 | self-damage trigger exiles the source face down and makes it foretold | `t/TheForetoldSoldier.java` + `ExileTargetPermanentEffect(source()).faceDown()` + `BecomeForetoldEffect.withItsOwnForetellCost` |
 | enters or attacks, draws, then exiles a hand card face down and makes it foretold at mana cost minus {2} | `e/EtherealValkyrie.java` + `SequenceEffect.of(DrawCardEffect(), ExileCardFromHandEffect().exiledFaceDown() + BecomeForetoldEffect(cardsThisWay(EXILE), 2))` |
-| ETB secretly choose an opponent permanent, then opponent sacrifices another and the chosen permanent | `TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffect` + CARD_PATTERNS_CREATURES_ETB.md |
+| ETB secretly choose an opponent permanent, then opponent sacrifices another and the chosen permanent | `ChoosePermanentsEffect.secretly().keptApart()` + `SacrificeSelfEffect(thisWay(CHOOSE_APART))`, CARD_PATTERNS_CREATURES_ETB.md |
 | airbend, exile target nonland permanent for a {2} cast | CARD_PATTERNS_CREATURES_ETB.md |
 | airbend all other creatures, opponents can't cast from outside hand | CARD_PATTERNS_LANDS_SPELLS.md |
 | kicker, alternate casting cost | CARD_PATTERNS_CREATURES_ETB.md |

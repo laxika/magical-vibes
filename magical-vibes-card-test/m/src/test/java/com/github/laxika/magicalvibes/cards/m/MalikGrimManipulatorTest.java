@@ -6,9 +6,9 @@ import com.github.laxika.magicalvibes.cards.f.ForbiddingWatchtower;
 import com.github.laxika.magicalvibes.cards.n.NantukoHusk;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -34,27 +34,27 @@ class MalikGrimManipulatorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
         assertThat(firstChoice.context())
-                .isInstanceOf(MultiPermanentChoiceContext.ControllerAndTargetPlayerChooseCreaturesThenSacrifice.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         assertThat(firstChoice.validIds()).containsExactlyInAnyOrder(
                 controllerChosen.getId(), opponentChosen.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(controllerChosen.getId()));
+        harness.handlePermanentChosen(player1, controllerChosen.getId());
         harness.assertOnBattlefield(player2, "Hill Giant");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
 
-        PendingInteraction.MultiPermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice).isNotNull();
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
         assertThat(secondChoice.validIds()).containsExactlyInAnyOrder(
                 controllerChosen.getId(), opponentChosen.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentChosen.getId()));
+        harness.handlePermanentChosen(player2, opponentChosen.getId());
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Hill Giant");
@@ -75,8 +75,8 @@ class MalikGrimManipulatorTest extends BaseCardTest {
         castMalik(player2.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
+        harness.handlePermanentChosen(player2, chosen.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -198,10 +198,38 @@ class MalikGrimManipulatorTest extends BaseCardTest {
         castMalik(player2.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(controllerChosen.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentChosen.getId()));
+        harness.handlePermanentChosen(player1, controllerChosen.getId());
+        harness.handlePermanentChosen(player2, opponentChosen.getId());
 
         assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals(player1.getUsername()
                 + " chose Hill Giant and " + player2.getUsername() + " chose Grizzly Bears."));
+    }
+
+    @Test
+    @DisplayName("Your choice shows neither in the log nor in what the opponent is sent before they have chosen")
+    void yourChoiceIsSecretUntilTheOpponentChose() {
+        Permanent chosen = addCreatureReady(player2, new HillGiant());
+        Permanent other = addCreatureReady(player2, new GrizzlyBears());
+        castMalik(player2.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        int logBefore = gd.gameLog.size();
+        harness.getConn2().clearMessages();
+
+        harness.handlePermanentChosen(player1, chosen.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        assertNothingTells(logBefore, chosen, other);
+    }
+
+    /** Nothing player2 was sent since the messages were cleared, or can read in the log, tells the two creatures apart. */
+    private void assertNothingTells(int logBefore, Permanent chosen, Permanent other) {
+        assertThat(gd.gameLog.subList(logBefore, gd.gameLog.size())).noneMatch(line ->
+                line.plainText().contains(chosen.getCard().getName()));
+        harness.publishState();
+        assertThat(harness.getConn2().getMessagesContaining("")).isNotEmpty().allSatisfy(message ->
+                assertThat(message.split(chosen.getId().toString(), -1))
+                        .hasSameSizeAs(message.split(other.getId().toString(), -1)));
     }
 }

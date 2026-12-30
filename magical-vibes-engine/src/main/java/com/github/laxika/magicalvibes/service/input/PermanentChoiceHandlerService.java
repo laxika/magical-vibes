@@ -194,21 +194,6 @@ public class PermanentChoiceHandlerService {
     }
 
     /**
-     * Sacrifices {@code permanentId}, the only candidate {@code playerId} has after answering "yes" to
-     * a "you may sacrifice" prompt, through the same continuation as choosing it in {@code context}'s
-     * permanent choice. A creature with competing death replacements is then asked about before it
-     * leaves (CR 616.1), and the answer is applied again with that choice, exactly as for a chosen one.
-     */
-    public void completeLoneCandidateAskingDeathReplacementsFirst(GameData gameData, UUID playerId,
-                                                                  UUID permanentId,
-                                                                  PermanentChoiceContext context) {
-        PendingInteraction.PermanentChoice choice = new PendingInteraction.PermanentChoice(
-                playerId, java.util.List.of(permanentId), java.util.List.of(), context, "");
-        choiceContinuationRegistry.reapply(gameData, new GameData.ContinuationReplay(
-                new Player(playerId, gameData.playerIdToName.get(playerId)), choice, permanentId));
-    }
-
-    /**
      * Completes {@code permanentId} as {@code player}'s answer to the permanent choice awaited now, through its
      * context's choice continuation.
      */

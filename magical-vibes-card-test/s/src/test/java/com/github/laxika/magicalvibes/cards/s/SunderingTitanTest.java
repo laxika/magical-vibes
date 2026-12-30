@@ -9,10 +9,10 @@ import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.n.NecromancersMagemark;
 import com.github.laxika.magicalvibes.cards.v.VolcanicIsland;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -36,16 +36,16 @@ class SunderingTitanTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(
                 playerOneMountain.getId(), playerTwoMountain.getId());
         assertThat(choice.context()).isInstanceOf(
-                MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice.class);
+                PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(playerTwoMountain.getId()));
+        harness.handlePermanentChosen(player1, playerTwoMountain.getId());
 
         harness.assertOnBattlefield(player1, "Mountain");
         harness.assertNotOnBattlefield(player2, "Mountain");
@@ -65,19 +65,19 @@ class SunderingTitanTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice islandChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice islandChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(islandChoice).isNotNull();
         assertThat(islandChoice.validIds()).containsExactlyInAnyOrder(
                 playerOneIsland.getId(), playerTwoIsland.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(playerTwoIsland.getId()));
+        harness.handlePermanentChosen(player1, playerTwoIsland.getId());
 
-        PendingInteraction.MultiPermanentChoice mountainChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice mountainChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(mountainChoice).isNotNull();
         assertThat(mountainChoice.validIds()).containsExactlyInAnyOrder(
                 playerOneMountain.getId(), playerTwoMountain.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(playerOneMountain.getId()));
+        harness.handlePermanentChosen(player1, playerOneMountain.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -106,14 +106,14 @@ class SunderingTitanTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(
                 playerOneMountain.getId(), playerTwoMountain.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(playerOneMountain.getId()));
+        harness.handlePermanentChosen(player1, playerOneMountain.getId());
 
         harness.assertNotOnBattlefield(player1, "Sundering Titan");
         harness.assertNotOnBattlefield(player1, "Mountain");
@@ -156,13 +156,13 @@ class SunderingTitanTest extends BaseCardTest {
         harness.castFromHand(player1, new SunderingTitan(), "{8}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(dual.getId()));
+        harness.handlePermanentChosen(player1, dual.getId());
 
         harness.assertOnBattlefield(player2, "Volcanic Island");
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).contains(dual.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(dual.getId()));
+        harness.handlePermanentChosen(player1, dual.getId());
 
         harness.assertOnBattlefield(player1, "Island");
         harness.assertOnBattlefield(player1, "Mountain");
@@ -181,7 +181,7 @@ class SunderingTitanTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Volcanic Island");
         harness.assertOnBattlefield(player1, "Mountain");
-        harness.handleMultiplePermanentsChosen(player1, List.of(mountain.getId()));
+        harness.handlePermanentChosen(player1, mountain.getId());
 
         harness.assertNotOnBattlefield(player2, "Volcanic Island");
         harness.assertNotOnBattlefield(player1, "Mountain");
@@ -240,7 +240,7 @@ class SunderingTitanTest extends BaseCardTest {
         harness.castFromHand(player1, new SunderingTitan(), "{8}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(arbor.getId()));
+        harness.handlePermanentChosen(player1, arbor.getId());
 
         assertDeathReplacementAskedWhileBothLandsStay(arbor, mountain);
 

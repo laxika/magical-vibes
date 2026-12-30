@@ -13,15 +13,6 @@ import java.util.UUID;
 
 public sealed interface PermanentChoiceContext extends PendingInteraction {
 
-    /** Celestial Judgment: the controller chooses one creature for each distinct battlefield power. */
-    record CelestialJudgmentChoice(List<Integer> powers, int powerIndex, List<UUID> chosenIds,
-                                   String sourceName) implements PermanentChoiceContext {
-        public CelestialJudgmentChoice {
-            powers = List.copyOf(powers);
-            chosenIds = List.copyOf(chosenIds);
-        }
-    }
-
     /**
      * What an Aura (or Equipment) put onto the battlefield by an effect enchants or is attached to, chosen as it enters
      * (CR 303.4f). The card and how it enters are the interaction state's pending Aura fields
@@ -165,7 +156,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-
     /**
      * Inventory Management: choose the creature for one selected Aura or Equipment. {@code placedAttachmentIds} and
      * {@code placedCreatureIds} are the pairs already chosen, attached together once every creature is chosen.
@@ -282,21 +272,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      */
     record PlayersAskedPermanent(UUID playerId) implements PermanentChoiceContext {}
 
-    /** The chosen creature is destroyed, or exiled instead when {@code exile} is true (Doomfall). */
-    record DestroyChosenCreature(String sourceCardName, boolean exile,
-                                 boolean cannotBeRegenerated, UUID sourcePermanentId, Card sourceCard)
-            implements PermanentChoiceContext {
-        public DestroyChosenCreature(String sourceCardName, boolean exile,
-                                     boolean cannotBeRegenerated) {
-            this(sourceCardName, exile, cannotBeRegenerated, null, null);
-        }
-
-        public DestroyChosenCreature(String sourceCardName, boolean exile,
-                                     UUID sourcePermanentId, Card sourceCard) {
-            this(sourceCardName, exile, false, sourcePermanentId, sourceCard);
-        }
-    }
-
     /** The controller chooses the opponent who will choose a creature type as a permanent enters. */
     record ChooseOpponentForSubtype(UUID controllerId, UUID permanentId,
                                     List<CardSubtype> allowedSubtypes)
@@ -345,14 +320,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record PutCounterOnEitherTarget(UUID controllerId, CounterType counterType) implements PermanentChoiceContext {}
 
     /**
-     * A controller accepted an upkeep "you may sacrifice" choice and is picking which permanent;
-     * the sacrifice puts {@code counterType} on {@code sourcePermanentId}.
-     */
-    record MaySacrificeForCounterOnSource(UUID controllerId, UUID sourcePermanentId,
-                                          CounterType counterType, DynamicAmount counterAmount) implements PermanentChoiceContext {
-                    }
-
-    /**
      * A player who chose to pay a "[any player] may sacrifice / tap a [permanent]" ransom paid together
      * ({@code UnlessPaysEffect.payingTogether()}) picks which one; the pick waits on the resolving entry's
      * {@code UnlessAnswer} until every player has answered.
@@ -391,7 +358,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Resolution-time choice of the randomly selected opponent or one of their planeswalkers. */
     record RandomOpponentDamageChoice(Card sourceCard, UUID controllerId) implements PermanentChoiceContext {}
 
-
     /** Guard Dogs: choose a permanent you control to compare with the targeted creature's colors. */
     record GuardDogsPermanentChoice(UUID controllerId) implements PermanentChoiceContext {}
 
@@ -401,7 +367,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      */
     record RecordChosenDamageSource()
             implements PermanentChoiceContext {}
-
 
     /**
      * A triggered ability waiting for a choice made as it goes on the stack: its mode (CR 603.3c), which opponent chooses
@@ -629,19 +594,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record ExploitSacrifice(UUID controllerId, Card sourceCard, UUID sourcePermanentId,
                             boolean sourceStillOnBattlefield, Permanent sourcePermanent)
             implements PermanentChoiceContext {}
-
-    /** "Sacrifice a [permanent]. If you do, [effect]." (e.g. The First Eruption chapter III). */
-    record SacrificePermanentThen(UUID controllerId, Card sourceCard, CardEffect thenEffect,
-                                  UUID sourcePermanentId, boolean reflexive) implements PermanentChoiceContext {
-        public SacrificePermanentThen(UUID controllerId, Card sourceCard, CardEffect thenEffect,
-                                      boolean reflexive) {
-            this(controllerId, sourceCard, thenEffect, null, reflexive);
-        }
-
-        public SacrificePermanentThen(UUID controllerId, Card sourceCard, CardEffect thenEffect) {
-            this(controllerId, sourceCard, thenEffect, null, true);
-        }
-    }
 
     /** "Blight N. If you do, [effect]." */
     record BlightCreatureChoice(UUID controllerId, Card sourceCard, UUID sourcePermanentId,

@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesCreatureExileEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -21,10 +23,10 @@ public class DebtToTheKami extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Target opponent exiles a creature they control",
-                        new TargetPlayerChoosesCreatureExileEffect(), opponent),
+                        ExileTargetPermanentEffect.oneChosenBy(Subjects.targetPlayer(), new PermanentIsCreaturePredicate(), "a creature you control"), opponent),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target opponent exiles an enchantment they control",
-                        new TargetPlayerChoosesCreatureExileEffect(new PermanentIsEnchantmentPredicate()), opponent)
+                        ExileTargetPermanentEffect.oneChosenBy(Subjects.targetPlayer(), new PermanentIsEnchantmentPredicate(), "an enchantment you control"), opponent)
         )));
     }
 }

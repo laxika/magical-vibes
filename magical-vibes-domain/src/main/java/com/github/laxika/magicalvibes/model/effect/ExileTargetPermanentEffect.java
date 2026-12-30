@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -141,6 +142,22 @@ public record ExileTargetPermanentEffect(CreateTokenEffect tokenForController,
     /** Removes the source permanent from the game instead of exiling it (Blacker Lotus). */
     public static ExileTargetPermanentEffect sourceOutsideGame() {
         return new ExileTargetPermanentEffect(null, null, Subjects.source(), true);
+    }
+
+    /**
+     * "[player] exiles [what] they control" ("target opponent exiles a creature they control"): as it resolves
+     * {@code player} chooses one permanent they control matching {@code filter} that the spell or ability can exile,
+     * unasked when they control only one, and it is exiled. The permanent is no target; {@code player} is one if so
+     * declared.
+     *
+     * @param what what is exiled, as the prompt says it to that player ("a creature you control")
+     */
+    public static SequenceEffect oneChosenBy(PlayerSubject player, PermanentPredicate filter, String what) {
+        PlayerSubject theirs = player.declaresTarget() ? Subjects.targetPlayerDeclaredElsewhere() : player;
+        return SequenceEffect.of(
+                ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(theirs, filter), what + " to exile")
+                        .chosenBy(player).toExile(),
+                new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)));
     }
 
     public ExileTargetPermanentEffect(CreateTokenEffect tokenForController) {

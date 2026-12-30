@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.cards.t.TyphoidRats;
@@ -63,16 +63,15 @@ class DivineReckoningTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         // Player1 (active player) has 2 creatures and must choose
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.DestroyRestChoice.class);
+        assertThat(choice.context()).isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         // Player1 chooses to keep Walking Corpse
         UUID bearsId = harness.getPermanentId(player1, "Walking Corpse");
-        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
+        harness.handlePermanentChosen(player1, bearsId);
 
         // Walking Corpse survives, Typhoid Rats is destroyed
         harness.assertOnBattlefield(player1, "Walking Corpse");
@@ -94,22 +93,22 @@ class DivineReckoningTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         // Player1 (active player, APNAP first) is prompted
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
 
         // Player1 keeps Walking Corpse
         UUID p1BearsId = harness.getPermanentId(player1, "Walking Corpse");
-        harness.handleMultiplePermanentsChosen(player1, List.of(p1BearsId));
+        harness.handlePermanentChosen(player1, p1BearsId);
 
         // Player2 is now prompted
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
 
         // Player2 keeps Typhoid Rats
         UUID p2ElvesId = harness.getPermanentId(player2, "Typhoid Rats");
-        harness.handleMultiplePermanentsChosen(player2, List.of(p2ElvesId));
+        harness.handlePermanentChosen(player2, p2ElvesId);
 
         // Verify results: each player kept their chosen creature
         harness.assertOnBattlefield(player1, "Walking Corpse");
@@ -132,17 +131,17 @@ class DivineReckoningTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         // Player1 has 2 creatures, must choose
-        PendingInteraction.MultiPermanentChoice mixedChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice mixedChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(mixedChoice).isNotNull();
         assertThat(mixedChoice.playerId()).isEqualTo(player1.getId());
 
-        // Player2's single creature was auto-protected
-        assertThat(((MultiPermanentChoiceContext.DestroyRestChoice) mixedChoice.context()).protectedIds()).hasSize(1);
-
         // Player1 keeps TyphoidRats
         UUID elvesId = harness.getPermanentId(player1, "Typhoid Rats");
-        harness.handleMultiplePermanentsChosen(player1, List.of(elvesId));
+        harness.handlePermanentChosen(player1, elvesId);
+
+        // Player2's only creature is kept unasked
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
         // Player1: Typhoid Rats kept, Walking Corpse destroyed
         harness.assertOnBattlefield(player1, "Typhoid Rats");
@@ -168,7 +167,7 @@ class DivineReckoningTest extends BaseCardTest {
 
         // Player1 chooses to keep Walking Corpse
         UUID bearsId = harness.getPermanentId(player1, "Walking Corpse");
-        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
+        harness.handlePermanentChosen(player1, bearsId);
 
         // Both survive — Bears was chosen, Elves is indestructible
         harness.assertOnBattlefield(player1, "Walking Corpse");
@@ -191,7 +190,7 @@ class DivineReckoningTest extends BaseCardTest {
 
         // Player1 chooses to keep Walking Corpse
         UUID bearsId = harness.getPermanentId(player1, "Walking Corpse");
-        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
+        harness.handlePermanentChosen(player1, bearsId);
 
         // Both survive — Bears was chosen, Elves regenerated
         harness.assertOnBattlefield(player1, "Walking Corpse");
@@ -211,12 +210,12 @@ class DivineReckoningTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Player1 must choose a creature to keep
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).context())
-                .isInstanceOf(MultiPermanentChoiceContext.DestroyRestChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).context())
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         UUID bearsId = harness.getPermanentId(player1, "Walking Corpse");
-        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
+        harness.handlePermanentChosen(player1, bearsId);
 
         // Walking Corpse survives
         harness.assertOnBattlefield(player1, "Walking Corpse");
@@ -265,10 +264,10 @@ class DivineReckoningTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         // Player1 must choose one to keep
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
 
         UUID bearsId = harness.getPermanentId(player1, "Walking Corpse");
-        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
+        harness.handlePermanentChosen(player1, bearsId);
 
         harness.assertOnBattlefield(player1, "Walking Corpse");
         harness.assertNotOnBattlefield(player1, "Typhoid Rats");
@@ -289,8 +288,8 @@ class DivineReckoningTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Walking Corpse");
         harness.assertOnBattlefield(player1, "Typhoid Rats");
 
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(harness.getPermanentId(player1, "Walking Corpse")));
+        harness.handlePermanentChosen(player1,
+                harness.getPermanentId(player1, "Walking Corpse"));
         harness.assertOnBattlefield(player1, "Walking Corpse");
         harness.assertInGraveyard(player1, "Typhoid Rats");
     }
@@ -308,17 +307,17 @@ class DivineReckoningTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player2, 0, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2,
-                List.of(harness.getPermanentId(player2, "Typhoid Rats")));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        harness.handlePermanentChosen(player2,
+                harness.getPermanentId(player2, "Typhoid Rats"));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
         harness.assertOnBattlefield(player2, "Walking Corpse");
         harness.assertOnBattlefield(player1, "Typhoid Rats");
 
-        harness.handleMultiplePermanentsChosen(player1,
-                List.of(harness.getPermanentId(player1, "Walking Corpse")));
+        harness.handlePermanentChosen(player1,
+                harness.getPermanentId(player1, "Walking Corpse"));
         harness.assertOnBattlefield(player1, "Walking Corpse");
         harness.assertInGraveyard(player1, "Typhoid Rats");
         harness.assertOnBattlefield(player2, "Typhoid Rats");

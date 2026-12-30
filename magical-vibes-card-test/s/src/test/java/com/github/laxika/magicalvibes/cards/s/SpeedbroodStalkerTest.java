@@ -5,9 +5,9 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LilianaVess;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -33,13 +33,13 @@ class SpeedbroodStalkerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
         assertThat(firstChoice.context())
-                .isInstanceOf(MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(secretlyChosen.getId()));
+        harness.handlePermanentChosen(player1, secretlyChosen.getId());
 
         PendingInteraction.MultiPermanentChoice secondChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -71,7 +71,7 @@ class SpeedbroodStalkerTest extends BaseCardTest {
         castSpeedbroodStalker(player2.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
         harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -119,7 +119,7 @@ class SpeedbroodStalkerTest extends BaseCardTest {
         castSpeedbroodStalker(player2.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
         harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -137,7 +137,7 @@ class SpeedbroodStalkerTest extends BaseCardTest {
         castSpeedbroodStalker(player2.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
         harness.handleMultiplePermanentsChosen(player2, List.of(planeswalker.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -154,5 +154,33 @@ class SpeedbroodStalkerTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
+    }
+
+    @Test
+    @DisplayName("Your choice shows neither in the log nor in what the opponent is sent before they have chosen")
+    void yourChoiceIsSecretUntilTheOpponentChose() {
+        Permanent chosen = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        Permanent other = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        castSpeedbroodStalker(player2.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        int logBefore = gd.gameLog.size();
+        harness.getConn2().clearMessages();
+
+        harness.handlePermanentChosen(player1, chosen.getId());
+
+        assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player2.getId());
+        assertNothingTells(logBefore, chosen, other);
+        assertThat(gd.gameLog.getLast().plainText()).isEqualTo(player1.getUsername() + " secretly chooses.");
+    }
+
+    /** Nothing player2 was sent since the messages were cleared, or can read in the log, tells the two creatures apart. */
+    private void assertNothingTells(int logBefore, Permanent chosen, Permanent other) {
+        assertThat(gd.gameLog.subList(logBefore, gd.gameLog.size())).noneMatch(line ->
+                line.plainText().contains(chosen.getCard().getName()));
+        harness.publishState();
+        assertThat(harness.getConn2().getMessagesContaining("")).isNotEmpty().allSatisfy(message ->
+                assertThat(message.split(chosen.getId().toString(), -1))
+                        .hasSameSizeAs(message.split(other.getId().toString(), -1)));
     }
 }

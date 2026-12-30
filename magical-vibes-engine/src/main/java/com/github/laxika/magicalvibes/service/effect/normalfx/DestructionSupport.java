@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
@@ -32,7 +31,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,66 +56,6 @@ public class DestructionSupport {
     private final PlayerInputService playerInputService;
     private final com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService predicateEvaluationService;
     private final ObjectProvider<PermanentControlSupport> permanentControlSupportProvider;
-
-    public void beginNextDestroyRestChoice(GameData gameData, List<PendingForcedSacrifice> choosers,
-                                           List<UUID> protectedIds, String sourceName,
-                                           PermanentPredicate destructionFilter, String choicePrompt,
-                                           int requiredCount) {
-        if (choosers.isEmpty()) return;
-        PendingForcedSacrifice next = choosers.getFirst();
-        List<PendingForcedSacrifice> remainingChoosers = List.copyOf(choosers.subList(1, choosers.size()));
-        playerInputService.beginMultiPermanentChoice(gameData, next.playerId(), next.validPermanentIds(),
-                next.count(),
-                new MultiPermanentChoiceContext.DestroyRestChoice(
-                        remainingChoosers, List.copyOf(protectedIds), sourceName,
-                        destructionFilter, choicePrompt, requiredCount),
-                choicePrompt + " The rest will be destroyed.");
-    }
-
-    public void completeDestroyRestChoice(GameData gameData, List<UUID> permanentIds,
-                                          MultiPermanentChoiceContext.DestroyRestChoice context) {
-        // Add the chosen creature to the protected set
-        List<UUID> protectedIds = new ArrayList<>(context.protectedIds());
-        protectedIds.addAll(permanentIds);
-
-        if (!context.remainingChoosers().isEmpty()) {
-            // More players need to choose — prompt the next one
-            beginNextDestroyRestChoice(gameData, context.remainingChoosers(), protectedIds, context.sourceName(),
-                    context.destructionFilter(), context.choicePrompt(), context.requiredCount());
-            return;
-        }
-
-        // All players have chosen — destroy all non-protected creatures
-        String sourceName = context.sourceName();
-        performDestroyAllMatchingExcept(gameData, sourceName != null ? sourceName : "unknown", protectedIds,
-                context.destructionFilter());
-    }
-
-    public void performDestroyAllCreaturesExcept(GameData gameData, String sourceName, List<UUID> protectedIdList) {
-        performDestroyAllMatchingExcept(gameData, sourceName, protectedIdList, new PermanentIsCreaturePredicate());
-    }
-
-    public void performDestroyAllMatchingExcept(GameData gameData, String sourceName,
-                                                List<UUID> protectedIdList, PermanentPredicate filter) {
-        Set<UUID> protectedIds = new HashSet<>(protectedIdList);
-
-        List<Permanent> toDestroy = new ArrayList<>();
-        gameData.forEachBattlefield((playerId, battlefield) -> {
-            for (Permanent perm : battlefield) {
-                if (predicateEvaluationService.matchesPermanentPredicate(gameData, perm, filter)
-                        && !protectedIds.contains(perm.getId())) {
-                    toDestroy.add(perm);
-                }
-            }
-        });
-
-        if (toDestroy.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(sourceName + " resolves but no creatures are destroyed."));
-            return;
-        }
-
-        destroyBatch(gameData, toDestroy, sourceName, false);
-    }
 
     public void destroyNonlandPermanentsByManaValue(GameData gameData, int targetManaValue,
                                                       String cardName, Set<UUID> playerFilter) {
@@ -363,41 +301,6 @@ public class DestructionSupport {
                     new MultiPermanentChoiceContext.ForcedSacrifice(List.of(), List.of()),
                     "Choose " + count + " permanent" + (count > 1 ? "s" : "") + " to sacrifice.");
         }
-    }
-
-    /**
-     * A single player destroys {@code count} permanents matching {@code filter} that they control:
-     * if they control more than {@code count} they choose which (multi-select via
-     * {@link MultiPermanentChoiceContext.ForcedDestroy}), otherwise all matching are destroyed with
-     * no choice. Destruction respects regeneration/indestructible. Returns {@code true} if a choice
-     * was begun (resolution is now awaiting input), {@code false} if it resolved synchronously.
-     */
-    public boolean destroyPlayerMatchingPermanents(GameData gameData, UUID playerId, int count,
-            com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter, String sourceName) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        List<Permanent> matching = battlefield == null ? List.of() : battlefield.stream()
-                .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, filter))
-                .filter(p -> !gameQueryService.hasKeyword(gameData, p, Keyword.INDESTRUCTIBLE))
-                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
-                .toList();
-
-        if (matching.isEmpty()) {
-            String playerName = gameData.playerIdToName.get(playerId);
-            gameLogService.append(gameData, GameLog.text(playerName + " has no matching permanents to destroy."));
-            return false;
-        }
-
-        if (matching.size() <= count) {
-            destroyBatch(gameData, matching, sourceName, false);
-            permanentRemovalService.removeOrphanedAuras(gameData);
-            return false;
-        }
-
-        List<UUID> matchingIds = matching.stream().map(Permanent::getId).toList();
-        playerInputService.beginMultiPermanentChoice(gameData, playerId, matchingIds, count,
-                new MultiPermanentChoiceContext.ForcedDestroy(sourceName),
-                "Choose " + count + " permanent" + (count > 1 ? "s" : "") + " to destroy.");
-        return true;
     }
 
     public List<UUID> collectCreatureIds(GameData gameData, UUID playerId, Predicate<Permanent> additionalFilter) {

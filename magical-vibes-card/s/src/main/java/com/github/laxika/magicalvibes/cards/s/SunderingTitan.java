@@ -2,7 +2,13 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ChooseLandOfEachBasicTypeThenDestroyEffect;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -16,8 +22,11 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SunderingTitan extends Card {
 
     public SunderingTitan() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new ChooseLandOfEachBasicTypeThenDestroyEffect());
-        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                new ChooseLandOfEachBasicTypeThenDestroyEffect());
+        CardEffect choice = ChoosePermanentsEffect.oneOfEach(
+                Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsLandPredicate()),
+                "a land of each basic land type", ChoosePermanentsEffect.Each.ofSubtypes(CardSubtype.basicLandTypes()));
+        CardEffect destruction = new DestroyTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), choice, destruction);
+        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), choice, destruction);
     }
 }

@@ -16,13 +16,7 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseLandOfEachBasicTypeThenDestroyEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ControllerAndTargetPlayerChooseCreaturesThenSacrificeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentSacrificesArtifactAndNonartifactCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerSacrificesOneOfEachTypeEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesCreatureAndPlaneswalkerEffectHandler;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -34,31 +28,27 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Permanents chosen to be sacrificed or destroyed, or kept while the rest are:
+ * Permanents chosen to be sacrificed, or kept while the rest are:
  * <ul>
  *   <li>a forced sacrifice ("target player sacrifices N", and "each player sacrifices N", whose chosen permanents are
  *       all sacrificed at once after the last chooser), its count or greatest power recorded;</li>
- *   <li>the sacrifices where several choosers or kinds are asked in turn, the picks kept in the context until the
- *       batch: the controller's and a target player's creature, Speedbrood Stalker's creature or planeswalker, a
- *       creature and a planeswalker, an artifact and a nonartifact creature, one of each type (Release), the
- *       creatures kept for Winnowing;</li>
- *   <li>the permanents kept while the rest are destroyed, and Sundering Titan's land of each basic type;</li>
+ *   <li>the creatures kept for Winnowing, each player asked in turn, the picks kept in the context until the rest are
+ *       sacrificed;</li>
  *   <li>a resolving effect's sacrifice ransom (CR 118.12a) — or, for its other costs, the permanents returned or
  *       tapped — after which the asking resolution resumes;</li>
- *   <li>the permanents a player destroys, or sacrifices any number of;</li>
+ *   <li>the permanents a player sacrifices any number of;</li>
  *   <li>the creatures sacrificed for devour (CR 702.82a), for an "as this enters, sacrifice any number" payoff, or to
  *       let a permanent enter (none declines), after which the paused entry resumes;</li>
  *   <li>an attack's sacrifice cost.</li>
  * </ul>
- * Each changes nothing before it sacrifices or destroys: it only reads (power, toughness, the chosen cards) or asks
+ * Each changes nothing before it sacrifices: it only reads (power, toughness, the chosen cards) or asks
  * the next chooser with the picks so far kept in the immutable context, then removes the whole batch at once, so a
  * creature's competing death replacements are asked about before anything leaves (CR 616.1) and the answer is
- * applied again once they are chosen. Speedbrood Stalker's choice sacrifices one permanent at a time, so only its first
- * sacrifice can still ask. A ransom of returned or tapped permanents kills nothing and isn't asked about.
+ * applied again once they are chosen. A ransom of returned or tapped permanents kills nothing and isn't asked about.
  *
  * <p>The next chooser's prompt, or the entry going on, ends the answer itself
  * ({@link Epilogue#NONE}); every other one ends with {@link Epilogue#FINISH}. An answer the game state makes illegal
- * (a creature and a planeswalker not both chosen, an attack cost paid with a permanent the attacker no longer
+ * (an attack cost paid with a permanent the attacker no longer
  * controls, a permanent to sacrifice that is gone or no longer eligible, a ransom the cost doesn't accept) is refused
  * and the prompt stays.
  */
@@ -75,31 +65,13 @@ public class SacrificeOrDestroyChosenContinuation
     private final BattlefieldEntryService battlefieldEntryService;
     private final PreEntryChoiceSupport preEntryChoiceSupport;
     private final ResolutionCostPaymentService resolutionCostPaymentService;
-    private final ControllerAndTargetPlayerChooseCreaturesThenSacrificeEffectHandler
-            controllerAndTargetPlayerChooseCreaturesThenSacrificeHandler;
-    private final TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler
-            targetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentHandler;
-    private final TargetPlayerSacrificesCreatureAndPlaneswalkerEffectHandler
-            targetPlayerSacrificesCreatureAndPlaneswalkerHandler;
-    private final EachOpponentSacrificesArtifactAndNonartifactCreatureEffectHandler
-            eachOpponentSacrificesArtifactAndNonartifactCreatureHandler;
-    private final EachPlayerSacrificesOneOfEachTypeEffectHandler eachPlayerSacrificesOneOfEachTypeHandler;
     private final ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler winnowingHandler;
-    private final ChooseLandOfEachBasicTypeThenDestroyEffectHandler chooseLandOfEachBasicTypeThenDestroyHandler;
 
     @Override
     public Set<Class<? extends MultiPermanentChoiceContext>> contextTypes() {
         return Set.of(MultiPermanentChoiceContext.ForcedSacrifice.class,
-                MultiPermanentChoiceContext.ControllerAndTargetPlayerChooseCreaturesThenSacrifice.class,
-                MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen.class,
-                MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker.class,
-                MultiPermanentChoiceContext.EachOpponentSacrificesArtifactAndNonartifactCreature.class,
-                MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice.class,
                 MultiPermanentChoiceContext.WinnowingChoice.class,
-                MultiPermanentChoiceContext.DestroyRestChoice.class,
-                MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice.class,
                 MultiPermanentChoiceContext.ResolutionCostPayment.class,
-                MultiPermanentChoiceContext.ForcedDestroy.class,
                 MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount.class,
                 MultiPermanentChoiceContext.DevourSacrifice.class,
                 MultiPermanentChoiceContext.SacrificeAsEntersForCounters.class,
@@ -112,26 +84,6 @@ public class SacrificeOrDestroyChosenContinuation
                          List<UUID> permanentIds) {
         UUID playerId = player.getId();
         switch (context) {
-            case MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker ctx -> {
-                if (ctx.requiredCount() == 2) {
-                    boolean hasCreature = permanentIds.stream().anyMatch(ctx.creatureIds()::contains);
-                    boolean hasPlaneswalker = permanentIds.stream().anyMatch(ctx.planeswalkerIds()::contains);
-                    if (!hasCreature || !hasPlaneswalker) {
-                        throw new IllegalStateException("The selection must include a creature and a planeswalker");
-                    }
-                }
-            }
-            case MultiPermanentChoiceContext.EachOpponentSacrificesArtifactAndNonartifactCreature ctx -> {
-                if (ctx.requiredCount() == 2) {
-                    boolean hasArtifactCreature = permanentIds.stream().anyMatch(ctx.artifactCreatureIds()::contains);
-                    boolean hasNonartifactCreature =
-                            permanentIds.stream().anyMatch(ctx.nonartifactCreatureIds()::contains);
-                    if (!hasArtifactCreature || !hasNonartifactCreature) {
-                        throw new IllegalStateException(
-                                "The selection must include an artifact creature and a nonartifact creature");
-                    }
-                }
-            }
             case MultiPermanentChoiceContext.SacrificeAttackCost ignored -> {
                 if (!allControlledBy(gameData, playerId, permanentIds)) {
                     throw new IllegalStateException("A selected permanent is no longer controlled by the attacker");
@@ -198,40 +150,8 @@ public class SacrificeOrDestroyChosenContinuation
             case MultiPermanentChoiceContext.SacrificeAttackCost ignored ->
                     sacrificeAttackCost(gameData, playerId, permanentIds);
             case MultiPermanentChoiceContext.ForcedSacrifice ctx -> forcedSacrifice(gameData, permanentIds, ctx);
-            case MultiPermanentChoiceContext.ControllerAndTargetPlayerChooseCreaturesThenSacrifice ctx -> {
-                controllerAndTargetPlayerChooseCreaturesThenSacrificeHandler.completeChoice(gameData, permanentIds,
-                        ctx);
-                yield unlessAwaiting(gameData, Epilogue.FINISH);
-            }
-            case MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen ctx -> {
-                targetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentHandler.completeChoice(
-                        gameData, permanentIds, ctx);
-                yield unlessAwaiting(gameData, Epilogue.FINISH);
-            }
-            case MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker ctx -> {
-                targetPlayerSacrificesCreatureAndPlaneswalkerHandler.completeChoice(gameData, permanentIds, ctx);
-                permanentRemovalService.removeOrphanedAuras(gameData);
-                yield Epilogue.FINISH;
-            }
-            case MultiPermanentChoiceContext.EachOpponentSacrificesArtifactAndNonartifactCreature ctx -> {
-                eachOpponentSacrificesArtifactAndNonartifactCreatureHandler.completeChoice(gameData, permanentIds,
-                        ctx);
-                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.FINISH);
-            }
-            case MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice ctx -> {
-                eachPlayerSacrificesOneOfEachTypeHandler.completeChoice(gameData, permanentIds, ctx);
-                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.FINISH);
-            }
             case MultiPermanentChoiceContext.WinnowingChoice ctx -> {
                 winnowingHandler.completeChoice(gameData, permanentIds, ctx);
-                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.FINISH);
-            }
-            case MultiPermanentChoiceContext.DestroyRestChoice ctx -> {
-                destructionSupport.completeDestroyRestChoice(gameData, permanentIds, ctx);
-                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.FINISH);
-            }
-            case MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice ctx -> {
-                chooseLandOfEachBasicTypeThenDestroyHandler.completeChoice(gameData, permanentIds, ctx);
                 yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.FINISH);
             }
             case MultiPermanentChoiceContext.ResolutionCostPayment ctx -> {
@@ -240,7 +160,6 @@ public class SacrificeOrDestroyChosenContinuation
                 resolutionCostPaymentService.completeMultiPermanentChoice(gameData, playerId, permanentIds, ctx);
                 yield Epilogue.FINISH;
             }
-            case MultiPermanentChoiceContext.ForcedDestroy ctx -> forcedDestroy(gameData, permanentIds, ctx);
             case MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount ignored ->
                     sacrificeAnyNumberAndRecordCount(gameData, playerId, permanentIds);
             case MultiPermanentChoiceContext.DevourSacrifice ctx -> {
@@ -356,19 +275,6 @@ public class SacrificeOrDestroyChosenContinuation
         } finally {
             gameData.currentlyResolvingControllerId = previousControllerId;
         }
-    }
-
-    private Epilogue forcedDestroy(GameData gameData, List<UUID> permanentIds,
-                                   MultiPermanentChoiceContext.ForcedDestroy context) {
-        // Chosen permanents are destroyed simultaneously (regeneration/indestructible apply).
-        List<Permanent> permanents = permanentIds.stream()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(Objects::nonNull)
-                .toList();
-        destructionSupport.destroyBatch(gameData, permanents, context.sourceName(), false);
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        return Epilogue.FINISH;
     }
 
     private Epilogue sacrificeAnyNumberAndRecordCount(GameData gameData, UUID playerId, List<UUID> permanentIds) {

@@ -48,16 +48,16 @@ class StructuralCollapseTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(transport.getId()));
+        harness.handlePermanentChosen(player2, transport.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(transport, gate);
         harness.assertLife(player2, 20);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(gate.getId()));
+        harness.handlePermanentChosen(player2, gate.getId());
 
         harness.assertInGraveyard(player2, "Armored Transport");
         harness.assertInGraveyard(player2, "Gruul Guildgate");
@@ -140,11 +140,11 @@ class StructuralCollapseTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         if (choice != null) {
             assertThat(choice.validIds()).contains(transport.getId()).doesNotContain(citadel.getId());
-            harness.handleMultiplePermanentsChosen(player2, List.of(transport.getId()));
+            harness.handlePermanentChosen(player2, transport.getId());
         }
 
         harness.assertInGraveyard(player2, "Armored Transport");

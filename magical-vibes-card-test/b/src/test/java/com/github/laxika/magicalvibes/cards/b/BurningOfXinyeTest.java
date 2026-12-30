@@ -95,6 +95,28 @@ class BurningOfXinyeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Neither player may destroy fewer than four of more than four lands")
+    void fewerThanFourLandsIsNoAnswer() {
+        for (int i = 0; i < 5; i++) {
+            harness.addToBattlefield(player1, new Mountain());
+            harness.addToBattlefield(player2, new Forest());
+        }
+
+        castBurning();
+
+        for (var player : List.of(player1, player2)) {
+            List<UUID> lands = gd.playerBattlefields.get(player.getId()).stream().map(Permanent::getId).toList();
+            assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player, List.of()))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player, lands.subList(0, 3)))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.playerBattlefields.get(player.getId())).hasSize(5);
+            harness.handleMultiplePermanentsChosen(player, lands.subList(0, 4));
+            assertThat(gd.playerBattlefields.get(player.getId())).hasSize(1);
+        }
+    }
+
+    @Test
     @DisplayName("Controller destroys their lands before the opponent chooses theirs")
     void bothPlayersChooseSequentially() {
         for (int i = 0; i < 6; i++) {

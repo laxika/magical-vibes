@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
-import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureCause;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
@@ -12,20 +10,13 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentPower;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport;
-import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CelestialJudgmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.MaySacrificeForCounterSupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import lombok.RequiredArgsConstructor;
@@ -40,22 +31,17 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A permanent chosen to be sacrificed, destroyed or kept while the rest die:
+ * A permanent chosen to be sacrificed or kept while the rest die:
  * <ul>
- *   <li>the creature sacrificed for an "each player sacrifices" effect, the creature a resolving effect destroys
- *       (or exiles) for its chooser, the creature an exploit ability sacrifices (CR 702.110b), the permanent
- *       sacrificed for a "sacrifice a permanent, then / when you do" effect, the permanent sacrificed for a "you may
- *       sacrifice … put counters on this" ability;</li>
+ *   <li>the creature sacrificed for an "each player sacrifices" effect, the creature an exploit ability sacrifices
+ *       (CR 702.110b);</li>
  *   <li>the legend kept by the legend rule, the others put into their owners' graveyards (CR 704.5j);</li>
- *   <li>the land sacrificed for a Land Equilibrium replacement, then the next one or the land play's entry;</li>
- *   <li>the creature Celestial Judgment keeps for a power, then the next power or the destruction.</li>
+ *   <li>the land sacrificed for a Land Equilibrium replacement, then the next one or the land play's entry.</li>
  * </ul>
- * Each but the exile changes nothing before it kills, so a creature's competing death replacements are asked about
- * first (CR 616.1) and the answer is applied again once they are chosen. Each ends with
- * {@link Epilogue#FINISH} ({@link Epilogue#NONE} when an exploit trigger, the next Land Equilibrium sacrifice, the
- * land's entry or
- * Celestial Judgment's next power asked something). A chosen permanent that is
- * gone, and a synchronous follow-up with no resolution to put it in, are refused and the prompt stays.
+ * Each changes nothing before it kills, so a creature's competing death replacements are asked about first (CR 616.1)
+ * and the answer is applied again once they are chosen. Each ends with {@link Epilogue#FINISH}
+ * ({@link Epilogue#NONE} when an exploit trigger, the next Land Equilibrium sacrifice or the land's entry asked
+ * something). A chosen permanent that is gone is refused and the prompt stays.
  */
 @Slf4j
 @Component
@@ -67,10 +53,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
     private final PermanentRemovalService permanentRemovalService;
     private final DestructionSupport destructionSupport;
     private final DepartureService departureService;
-    private final ExileSupport exileSupport;
-    private final MaySacrificeForCounterSupport maySacrificeForCounterSupport;
     private final BattlefieldEntryService battlefieldEntryService;
-    private final CelestialJudgmentEffectHandler celestialJudgmentEffectHandler;
     private final ObjectProvider<LandEquilibriumSupport> landEquilibriumSupport;
     private final ObjectProvider<TriggeredAbilityStackService> triggeredAbilityStackService;
 
@@ -78,12 +61,8 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.SacrificeCreature.class,
                 PermanentChoiceContext.LegendRule.class,
-                PermanentChoiceContext.DestroyChosenCreature.class,
                 PermanentChoiceContext.LandEquilibriumSacrifice.class,
-                PermanentChoiceContext.MaySacrificeForCounterOnSource.class,
-                PermanentChoiceContext.ExploitSacrifice.class,
-                PermanentChoiceContext.SacrificePermanentThen.class,
-                PermanentChoiceContext.CelestialJudgmentChoice.class);
+                PermanentChoiceContext.ExploitSacrifice.class);
     }
 
     @Override
@@ -91,8 +70,6 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
         Permanent chosen = gameQueryService.findPermanentById(gameData, chosenId);
         switch (context) {
             case PermanentChoiceContext.SacrificeCreature ignored -> requireExists(chosen,
-                    "Target creature no longer exists");
-            case PermanentChoiceContext.DestroyChosenCreature ignored -> requireExists(chosen,
                     "Target creature no longer exists");
             case PermanentChoiceContext.ExploitSacrifice ignored -> requireExists(chosen,
                     "Chosen creature no longer exists");
@@ -102,12 +79,6 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
                         .contains(chosen)
                         || !gameQueryService.isLand(gameData, chosen)) {
                     throw new IllegalStateException("Chosen land no longer exists");
-                }
-            }
-            case PermanentChoiceContext.SacrificePermanentThen then -> {
-                requireExists(chosen, "Chosen permanent no longer exists");
-                if (!then.reflexive() && then.thenEffect() != null && gameData.pendingEffectResolutionEntry == null) {
-                    throw new IllegalStateException("No pending effect resolution for synchronous sacrifice follow-up");
                 }
             }
             default -> {
@@ -123,7 +94,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
 
     @Override
     public boolean killsBeforeChangingAnything(PermanentChoiceContext context, UUID chosenId) {
-        return !(context instanceof PermanentChoiceContext.DestroyChosenCreature destroy && destroy.exile());
+        return true;
     }
 
     @Override
@@ -131,18 +102,9 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
         return switch (context) {
             case PermanentChoiceContext.SacrificeCreature ctx -> sacrificeCreature(gameData, chosenId, ctx);
             case PermanentChoiceContext.LegendRule ctx -> legendRule(gameData, player.getId(), chosenId, ctx);
-            case PermanentChoiceContext.DestroyChosenCreature ctx -> destroyChosenCreature(gameData, chosenId, ctx);
             case PermanentChoiceContext.LandEquilibriumSacrifice ctx ->
                     landEquilibriumSacrifice(gameData, chosenId, ctx);
-            case PermanentChoiceContext.MaySacrificeForCounterOnSource ctx ->
-                    maySacrificeForCounterOnSource(gameData, chosenId, ctx);
             case PermanentChoiceContext.ExploitSacrifice ctx -> exploitSacrifice(gameData, chosenId, ctx);
-            case PermanentChoiceContext.SacrificePermanentThen ctx -> sacrificePermanentThen(gameData, chosenId, ctx);
-            case PermanentChoiceContext.CelestialJudgmentChoice ctx -> {
-                celestialJudgmentEffectHandler.completeChoice(gameData, chosenId, ctx);
-                yield gameData.interaction.isAwaitingInput()
-                        ? Epilogue.NONE : Epilogue.FINISH;
-            }
             default -> throw new IllegalStateException("Not a sacrifice or destroy choice: " + context);
         };
     }
@@ -191,31 +153,6 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
     }
 
     /**
-     * Destroys (or exiles) the chosen creature, begun mid-resolution by an opponent- or target-player-chooses effect;
-     * the epilogue resumes the parked resolution.
-     */
-    private Epilogue destroyChosenCreature(GameData gameData, UUID permanentId,
-                                           PermanentChoiceContext.DestroyChosenCreature context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (context.exile()) {
-            Card exiledCard = target.getCard();
-            if (context.sourcePermanentId() != null && context.sourceCard() != null) {
-                exileSupport.exilePermanentAndTrackWithSource(
-                        gameData, target, context.sourcePermanentId(), context.sourceCard());
-            } else {
-                permanentRemovalService.removePermanentToExile(gameData, target);
-                gameLogService.append(gameData, GameLog.cardThen(exiledCard, " is exiled."));
-                log.info("Game {} - {} exiles {}", gameData.id, context.sourceCardName(), exiledCard.getName());
-                permanentRemovalService.removeOrphanedAuras(gameData);
-            }
-        } else {
-            destructionSupport.tryDestroyAndLog(gameData, target, context.sourceCardName(),
-                    context.cannotBeRegenerated());
-        }
-        return Epilogue.FINISH;
-    }
-
-    /**
      * Sacrifices the chosen land for one Land Equilibrium replacement, then applies the next one; when none is left,
      * the land play's entry abilities follow.
      */
@@ -233,24 +170,6 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
                     gameData, context.sacrificingPlayerId(), context.enteringCard());
         }
         return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
-    }
-
-    /** Sacrifices the chosen permanent and puts the counters it buys on the source. */
-    private Epilogue maySacrificeForCounterOnSource(GameData gameData, UUID permanentId,
-                                                    PermanentChoiceContext.MaySacrificeForCounterOnSource context) {
-        if (context.counterAmount() instanceof SacrificedPermanentPower) {
-            maySacrificeForCounterSupport.sacrificeThenAddCountersEqualToPower(
-                    gameData, context.controllerId(), permanentId, context.sourcePermanentId(),
-                    context.counterType());
-        } else if (context.counterAmount() instanceof Fixed fixed) {
-            maySacrificeForCounterSupport.sacrificeThenAddCounters(
-                    gameData, context.controllerId(), permanentId, context.sourcePermanentId(),
-                    context.counterType(), fixed.value());
-        } else {
-            throw new IllegalArgumentException("Unsupported counter amount for may-sacrifice choice: "
-                    + context.counterAmount().getClass().getSimpleName());
-        }
-        return Epilogue.FINISH;
     }
 
     /**
@@ -296,89 +215,4 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
         return Epilogue.FINISH;
     }
 
-    /**
-     * Sacrifices the chosen permanent, recording its last known characteristics on the resolving entry, then puts the
-     * follow-up next in the resolution, or, for "when you do", makes the reflexive ability that goes on the stack
-     * (CR 603.12).
-     */
-    private Epilogue sacrificePermanentThen(GameData gameData, UUID permanentId,
-                                            PermanentChoiceContext.SacrificePermanentThen ctx) {
-        Permanent toSacrifice = gameQueryService.findPermanentById(gameData, permanentId);
-
-        UUID sourcePermanentId = ctx.sourcePermanentId();
-        if (sourcePermanentId == null) {
-            sourcePermanentId = gameData.playerBattlefields.get(ctx.controllerId()).stream()
-                    .filter(permanent -> permanent.getOriginalCard().getId().equals(ctx.sourceCard().getId()))
-                    .map(Permanent::getId)
-                    .findFirst()
-                    .orElse(null);
-        }
-        Permanent sourcePermanent = sourcePermanentId == null
-                ? null : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        StackEntry originalEntry = gameData.pendingEffectResolutionEntry;
-        Permanent sourcePermanentSnapshot = sourcePermanent == null
-                ? originalEntry == null ? null : originalEntry.getSourcePermanentSnapshot()
-                : new Permanent(sourcePermanent);
-
-        int sacrificedPower = gameQueryService.getEffectivePower(gameData, toSacrifice);
-        int sacrificedColorCount = gameQueryService.getEffectiveColors(gameData, toSacrifice).size();
-        int sacrificedToughness = gameQueryService.getEffectiveToughness(gameData, toSacrifice);
-        Permanent sacrificedSnapshot = new Permanent(toSacrifice);
-        Set<CardType> sacrificedTypes = gameQueryService.getEffectiveCardTypes(gameData, toSacrifice);
-        Card sacrificedCharacteristics = toSacrifice.getCard().createRuntimeCopy();
-        sacrificedCharacteristics.setType(sacrificedTypes.stream().findFirst().orElse(null));
-        sacrificedCharacteristics.setAdditionalTypes(Set.copyOf(sacrificedTypes));
-        sacrificedCharacteristics.setSubtypes(
-                permanentRemovalService.snapshotEffectivePermanentCard(gameData, toSacrifice).getSubtypes());
-        sacrificedCharacteristics.freeze();
-        sacrificedSnapshot.setCard(sacrificedCharacteristics);
-        if (originalEntry != null) {
-            originalEntry.setSacrificedPermanentSnapshot(sacrificedSnapshot);
-            originalEntry.setSacrificedPower(sacrificedPower);
-            originalEntry.setSacrificedColorCount(sacrificedColorCount);
-            originalEntry.setSacrificedToughness(sacrificedToughness);
-        }
-
-        destructionSupport.sacrificeAndLog(gameData, toSacrifice, ctx.controllerId());
-
-        if (!ctx.reflexive()) {
-            if (ctx.thenEffect() != null) {
-                int followUpIndex = originalEntry.getResolvingEffectIndex() >= 0
-                        ? originalEntry.getResolvingEffectIndex() + 1
-                        : gameData.pendingEffectResolutionIndex;
-                originalEntry.insertEffectsToResolve(followUpIndex, List.of(ctx.thenEffect()));
-                gameData.pendingEffectResolutionIndex = followUpIndex;
-            }
-            return Epilogue.FINISH;
-        }
-
-        // A null thenEffect means a bare "sacrifice a permanent" with no follow-up.
-        if (ctx.thenEffect() == null) {
-            return Epilogue.FINISH;
-        }
-        // "When you do" is an ability of its own (CR 603.12): it records what the resolving entry was about and the
-        // permanent sacrificed, and the stack door announces its mode and chooses its targets as it goes on the stack
-        // (CR 603.3c, 603.3d).
-        List<CardEffect> recordEffects = List.of(ctx.thenEffect());
-        StackEntry record = originalEntry != null
-                ? ReflexiveAbilitySupport.record(gameData, originalEntry, recordEffects,
-                        ctx.sourceCard().getName() + "'s effect", sourcePermanentId)
-                : TriggeredAbilityStackService.madeAbility(ctx.sourceCard(), ctx.controllerId(),
-                        ctx.sourceCard().getName() + "'s effect", recordEffects, 0, sourcePermanentId);
-        if (originalEntry != null && originalEntry.getTargetCardIds() != null
-                && !originalEntry.getTargetCardIds().isEmpty()
-                && !EffectResolution.declaresTarget(ctx.thenEffect())
-                && ctx.sourceCard().getEffectTargetIndex(ctx.thenEffect()) < 0) {
-            // "Those cards": the cards the resolving entry targeted, which an ability that chooses no target of its
-            // own acts on.
-            record.setTargetCardIds(new ArrayList<>(originalEntry.getTargetCardIds()));
-        }
-        record.setSacrificedPermanentSnapshot(sacrificedSnapshot);
-        record.setSacrificedPower(sacrificedPower);
-        record.setSacrificedColorCount(sacrificedColorCount);
-        record.setSacrificedToughness(sacrificedToughness);
-        record.setSourcePermanentSnapshot(sourcePermanentSnapshot);
-        triggeredAbilityStackService.getObject().putMade(gameData, record);
-        return Epilogue.FINISH;
-    }
 }

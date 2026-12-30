@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.validate;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerSacrificesTwoDistinctPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyCreatureBlockingThisEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -39,11 +38,6 @@ public class DestructionTargetValidators {
             return tvs.checkTargetPlayer(ctx);
         }
         return Optional.empty();
-    }
-
-    @ValidatesTarget(TargetPlayerSacrificesTwoDistinctPermanentsEffect.class)
-    public Optional<GameText> validateTargetPlayerSacrificesTwoDistinctPermanents(TargetValidationContext ctx) {
-        return tvs.checkTargetPlayer(ctx);
     }
 
     @ValidatesTarget(DestroyCreatureBlockingThisEffect.class)
