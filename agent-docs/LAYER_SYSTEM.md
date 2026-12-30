@@ -224,22 +224,19 @@ Off-battlefield targets (AI hypothetical scoring) have no state and fall back to
 intrinsic reconstruction. **Unmanaged L5/L6 sources are applied by the assembly, not the
 pass:** the pass's state keeps the timestamps of its ability removals, and the merge drops a keyword, protection or
 ability the assembly grants with an earlier timestamp (CR 613.7; `CharacteristicState.keepsAbilityGrantedAt`,
-`StaticBonusAccumulator.setGrantTimestamp`). They are conditional wrappers (`ConditionalEffect`, `EnchantedPermanentConditionalEffect`) and
-emblems. Since step 14 this is ENFORCED at collection: `LayerSystemService.collectInstances`
-skips conditional wrappers, because their conditions read volatile game state — active player,
-poison, top of library — that the §10 board fingerprint deliberately does not
-cover; the assembly evaluates the condition fresh on every query
-(`conditionalStaticGrantsToggleWithoutInvalidatingTheBoard` in `LayeredBoardCacheTest`).
-Step 17 narrowed that skip rather than removing it: `admitsConditionalWrapper` admits a
-`ConditionalEffect` to **layer 4** (plus layer 3 for a `SetNameEffect`, layer 6 for a keyword grant, a grant linked by
-`partOfSameAbilityAs` or the keywords of an animation, and sublayer 7b for the base P/T part of an admitted animation or name change), and only when `ConditionBoardStability` confirms its condition reads nothing outside the
-fingerprint (default-deny; e.g. `Metalcraft`, and a `PermanentCount` comparison whose filter reads only card types,
-subtypes and ownership, as Starfield of Nyx's "five or more enchantments", or a `CardsInGraveyard` comparison: threshold). Everything else — every layer-5/6/7 conditional grant, every wrapper
-with a volatile condition — stays with the assembly as before. An `EnchantedPermanentConditionalEffect` carries a
-permanent predicate, not a condition: it is admitted to layer 4 when all its branches change nothing but types
-(Aerial Modification's "as long as enchanted permanent is a Vehicle, it's a creature"), so that other effects see the
-type (CR 613.1d), to layer 6 when a branch is a "loses all abilities" effect, and to sublayer 7b when a branch sets
-base power and toughness (Awakened Awareness); any other one stays legacy-additive. A granted ability such an unmanaged grant adds keeps its source's timestamp
+`StaticBonusAccumulator.setGrantTimestamp`). They are emblems and the
+conditional wrappers (`ConditionalEffect`, `EnchantedPermanentConditionalEffect`) the pass doesn't admit.
+**`LayerSystemService.admitsConditionalWrapper`** lets the pass apply a conditional static ability in layers 3 to 7b,
+in timestamp and dependency order with every other effect, when `ConditionBoardStability` says its condition (or, for an
+`EnchantedPermanentConditionalEffect`, its filter) reads only what the board fingerprint (§10) hashes. The condition is
+judged against the board as of the effects applied so far. `ConditionBoardStability` is default-deny: list a new
+condition, amount or filter there after checking what its evaluator reads, and hash what is missing in
+`computeBoardFingerprint`. What stays with the assembly, evaluated on every query, is a condition that reads a power or
+toughness, a keyword, a count of creatures (a permanent may count as more than one by a granted ability), or state that
+isn't hashed (unspent mana, the maximum hand size). An ability's 7c part always runs in the assembly.
+Two limits: layer 3 admits only a conditional `SetNameEffect`, and layer 4 only an
+`EnchantedPermanentConditionalEffect` whose branches change nothing but types; one with a "loses all abilities" branch
+is admitted to layer 6 whatever its filter reads. A granted ability such an unmanaged grant adds keeps its source's timestamp
 (`StaticBonusAccumulator.getGrantedEffectTimestamps`, CR 613.7a), so the merge drops it only when the target
 lost its abilities after it (Caduceus attached after Turn to Frog keeps its quoted prevention).
 `GameQueryService.hasKeyword` answers from `bonus.keywords()`;
@@ -732,7 +729,7 @@ Reasoning behind the non-obvious mappings:
   `possibleLayers` union is L4–L7d (conditions never wrap copy/control effects), and a `ConditionalEffect` also spans L3
   for Awestruck Cygnet's "is named Radiant Swan".
   Classification alone does not admit a wrapper to the pass — see `admitsConditionalWrapper`
-  (§5, step 17).
+  (§5).
 - **Subtypes follow their card type** (CR 205.1a, 205.3d). A layer-4 effect that sets or removes a card type calls
   `removeSubtypesOfLostCardTypes`: subtypes correlated with a missing card type are put aside in the
   `CharacteristicState` and return as soon as an effect gives that card type back (a Theros God that a newer Opalescence
@@ -916,9 +913,8 @@ hashes that face-down flag so abandoning a scheme invalidates the cached board.
 - The **assembly's `sourceAbilitiesGone` skip** also silences *unmanaged* legacy outputs
   (conditional wrappers) of a stripped source, including any hypothetical L4/L5-ish wrapper
   contribution that strictly should have survived a layer-6 lose-all — acceptable over-removal,
-  no current card hits it (the self-handler loop keeps only the pre-existing 7a CDA lose-all
-  guard, so conditional SELF-animations of a stripped artifact still animate — pre-existing
-  gap, unchanged).
+  no current card hits it. The self-handler loop applies what a source that lost its abilities does to itself only when
+  it belongs to an ability that started to apply in layer 3 or 4 (`appliesDespiteAbilityLoss`, CR 613.6).
 
 ## 9. Known limitations
 
@@ -931,9 +927,8 @@ where the code stands. Open limitations:
   blind to applicability conditions living outside `CharacteristicState`; 7b/7d and layers 1-3
   are not dependency-ordered; the assembly's `sourceAbilitiesGone` skip can over-remove a
   hypothetical conditional-wrapper contribution of a stripped source.
-- **Unmanaged L5 sources** (conditional wrappers, emblems) still apply additively,
-  outside timestamp order; the L6 ones are ordered against removals at the merge (§5). `admitsConditionalWrapper` names the conditional wrappers that the
-  pass does apply (§5).
+- **Unmanaged L5 sources** (emblems, conditional wrappers with a condition the pass can't read) still apply additively,
+  outside timestamp order; the L6 ones are ordered against removals at the merge (§5).
 - **L1 gaps**: tokens copying permanents (face-down ones: `PermanentCopierService.faceDownCopiableCard`), enters-as-copy replacement
   timing, and the unfrozen runtime copy card
   (`Card.freeze` hardening gap — also the board cache's one blind spot).
@@ -961,14 +956,14 @@ fingerprint of every input the board computation reads and reuses the cached boa
 `GameData.layeredBoardCache` slot — the domain module cannot reference the engine type) when
 the fingerprint is unchanged. What is **NOT cached**: the per-target `StaticBonus` assembly
 (and the per-`Pass` `bonusMemo`) still runs on every external query — assembly reads inputs the
-fingerprint deliberately does not cover (emblems, the conditions of the conditional wrappers the
+fingerprint deliberately does not cover (what emblems do, the conditions of the conditional wrappers the
 pass did not collect, turn/step state, amount evaluation), so caching it would be dishonest;
 shrinking scope to the board only is the correctness-first trade. Dynamic amounts used by
 layer-7b base P/T setters are evaluated during board construction, so player life totals and recorded game losses are part
 of the board fingerprint. So are the cards a look back in time leaves out of graveyard counts
 (`graveyardLookBackExcludedCardIds`, while it isn't empty): the board computed as a batch's triggers are matched has a
 threshold off that is on right after it. The wrappers the
-pass DOES collect (§5, step 17) are exactly those whose conditions read only fingerprinted state
+pass DOES collect (§5) are exactly those whose conditions read only fingerprinted state
 — that is what `ConditionBoardStability` decides, so widening it means widening
 `computeBoardFingerprint` too.
 
@@ -1117,12 +1112,10 @@ A stale fingerprint can only produce a false MISS (safe recompute); a false HIT 
 (~40 mixes per permanent), orders of magnitude cheaper than the pass it guards.
 
 The flip side of the contract: **anything the fingerprint does not cover must not be read by
-the board computation.** Conditional wrappers are the enforced case (step 14): their
-conditions read active player/poison/top-of-library, so `collectInstances`
-excludes them from the pass entirely and the per-query assembly evaluates them — baking a
-condition's result into the cached board is exactly the staleness the seven step-14 card-test
-failures exposed (Serra Ascendant, Village Survivors, Viridian Betrayers, Vampire Nocturnus,
-Jousting Lance).
+the board computation.** Conditional wrappers are the enforced case: the pass applies one only when
+`ConditionBoardStability` lists its condition as reading hashed state, and the per-query assembly evaluates every
+other. In the test JVMs `-DverifyConditionBoardStability=true` judges every listed condition again on each reuse of a
+board and throws when its answer changed.
 
 ### Safety invariants
 

@@ -728,8 +728,17 @@ public class LayerSystemService {
      * share across queries and threads. AI simulation copies get a fresh {@code GameData}
      * whose slot starts {@code null} — real game and simulation never share a board.
      */
-    private record BoardCache(long fingerprint, LayeredBoardState board) {
+    private record BoardCache(long fingerprint, LayeredBoardState board, List<ConditionVerdict> verdicts) {
     }
+
+    /** What the finished board said about the condition of a conditional static ability of {@code sourceId}. */
+    private record ConditionVerdict(UUID sourceId, CardEffect effect, boolean met) {
+    }
+
+    /** {@code -DverifyConditionBoardStability=true} (set for the test JVMs) judges the condition of every conditional
+     *  static ability the pass applies again on each reuse of a board, and throws when one changed: it read something
+     *  {@link #computeBoardFingerprint} doesn't hash. */
+    private static final boolean CONDITIONS_VERIFIED = Boolean.getBoolean("verifyConditionBoardStability");
 
     /** Escape hatch: {@code -DdisableLayerBoardCache=true} turns the cross-query board cache
      *  off (every external query recomputes the board — the pre-cache behavior). Also used by
@@ -824,6 +833,9 @@ public class LayerSystemService {
                 if (gameData.layeredBoardCache instanceof BoardCache cached
                         && cached.fingerprint() == fingerprint) {
                     pass.board = cached.board();
+                    if (CONDITIONS_VERIFIED && pass.parent == null) {
+                        verifyConditions(gameData, cached.verdicts());
+                    }
                 } else if (enclosing != null && (nested = enclosing.nestedBoard(fingerprint)) != null) {
                     pass.board = nested;
                     cacheBoard(pass, fingerprint);
@@ -849,10 +861,53 @@ public class LayerSystemService {
      * Keeps {@code pass}'s board for later queries, unless the pass assumes a hand the game doesn't have: that board
      * would only push out the one the next query needs.
      */
-    private static void cacheBoard(Pass pass, long fingerprint) {
+    private void cacheBoard(Pass pass, long fingerprint) {
         if (pass.handView == null) {
-            pass.gameData.layeredBoardCache = new BoardCache(fingerprint, pass.board);
+            pass.gameData.layeredBoardCache = new BoardCache(fingerprint, pass.board,
+                    CONDITIONS_VERIFIED && pass.parent == null ? judgeConditions(pass.gameData) : null);
         }
+    }
+
+    private void verifyConditions(GameData gameData, List<ConditionVerdict> cached) {
+        if (cached == null) {
+            return;
+        }
+        List<ConditionVerdict> now = judgeConditions(gameData);
+        if (!now.equals(cached)) {
+            throw new IllegalStateException("A condition changed without the board fingerprint: was " + cached
+                    + ", is " + now);
+        }
+    }
+
+    /** Judges, against the active pass's finished board, every condition the pass applies an ability by. */
+    private List<ConditionVerdict> judgeConditions(GameData gameData) {
+        List<ConditionVerdict> verdicts = new ArrayList<>();
+        gameData.forEachPermanent((controllerId, permanent) -> {
+            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                if (!isConditionalWrapper(effect) || !appliedByPass(effect)) {
+                    continue;
+                }
+                if (effect instanceof ConditionalEffect conditional) {
+                    verdicts.add(new ConditionVerdict(permanent.getId(), effect, conditionEvaluationService.isMet(gameData,
+                            conditional.condition(), ConditionContext.forStaticEffect(permanent, controllerId))));
+                } else if (effect instanceof EnchantedPermanentConditionalEffect enchanted && permanent.isAttached()
+                        && ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter())) {
+                    Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
+                    verdicts.add(new ConditionVerdict(permanent.getId(), effect, host != null
+                            && predicateEvaluationService.matchesStaticFilter(host, enchanted.filter(),
+                            FilterContext.of(gameData).withSourceControllerId(controllerId)
+                                    .withSourcePermanentSnapshot(permanent))));
+                }
+            }
+        });
+        return verdicts;
+    }
+
+    /** Whether the pass applies the conditional static ability in one of its layers. */
+    private static boolean appliedByPass(CardEffect effect) {
+        LayerClassifier.LayerClassification classification = classifyOrNull(effect);
+        return classification != null
+                && classification.layers().stream().anyMatch(layer -> admitsConditionalWrapper(effect, layer));
     }
 
     /** Whether {@code card}, in a graveyard, is a creature card, printed as one or by its own ability (Grist). */
@@ -1018,11 +1073,15 @@ public class LayerSystemService {
      *     (cheap insurance — no L4-L6 input reads hands today);</li>
      * <li>player life totals and turns taken, which dynamic base P/T setters may read while
      *     producing layer-7b entries;</li>
+     * <li>what the conditions of conditional static abilities ask ({@link ConditionBoardStability}): each player's
+     *     poison counters, speed, city's blessing, enduring story, completed dungeons, library size and emblems, which
+     *     permanents have dealt damage, and whether each permanent is monstrous, renowned or solved, was cast or
+     *     devoured a creature;</li>
      * <li>{@code timestampCounter} as stamp-event insurance.</li>
      * </ul>
      *
      * <p>NOT covered (assembly-only inputs — the per-target {@code StaticBonus} is rebuilt on
-     * every query and only the finished board is cached): emblems, the conditions of the
+     * every query and only the finished board is cached): what an emblem's abilities do, the conditions of the
      * conditional wrappers the pass did not collect, amount evaluation beyond the fields above.
      * The wrappers the pass DOES collect are exactly those
      * whose conditions read only what is hashed here — that is what
@@ -1085,6 +1144,11 @@ public class LayerSystemService {
             }
             h = mix(h, gameData.playerLifeTotals.getOrDefault(playerId, 0));
             h = mix(h, gameData.turnsTakenByPlayer.getOrDefault(playerId, 0));
+            h = mix(h, gameData.playerPoisonCounters.getOrDefault(playerId, 0));
+            h = mix(h, gameData.playerSpeeds.getOrDefault(playerId, 0));
+            h = mix(h, (gameData.playersWithCityBlessing.contains(playerId) ? 1 : 0)
+                    | (gameData.playersWithEnduringStory.contains(playerId) ? 2 : 0)
+                    | (gameData.playersWhoCompletedDungeon.contains(playerId) ? 4 : 0));
             h = mix(h, gameData.commanderCastsFromCommandZoneThisGame.getOrDefault(playerId, 0));
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
             if (battlefield != null) {
@@ -1113,10 +1177,20 @@ public class LayerSystemService {
             h = mix(h, handOf(gameData, playerId).size());
             // Top-of-library identity: a managed static (Skill Borrower) grants the top card's
             // activated abilities, so a change of top card must invalidate the memoized board.
-            // (Conditional wrappers reading the top card stay unmanaged and are unaffected.)
+            // Conditional static abilities read the top card and how many cards there are.
             List<Card> deck = gameData.playerDecks.get(playerId);
+            h = mix(h, deck == null ? 0 : deck.size());
             h = mix(h, deck == null || deck.isEmpty() ? 0 : System.identityHashCode(deck.getFirst()));
         }
+        // Conditional static abilities ask whether a player has an emblem, and which permanents have dealt damage: a
+        // permanent is only ever added to those, so their sizes tell them apart.
+        synchronized (gameData.emblems) {
+            for (Emblem emblem : gameData.emblems) {
+                h = mix(h, System.identityHashCode(emblem));
+            }
+        }
+        h = mix(h, gameData.permanentsThatHaveDealtDamage.size());
+        h = mix(h, gameData.permanentsThatHaveDealtCombatDamage.size());
         synchronized (gameData.floatingEffects) {
             for (FloatingContinuousEffect floating : gameData.floatingEffects) {
                 h = mix(h, System.identityHashCode(floating));
@@ -1196,6 +1270,12 @@ public class LayerSystemService {
         flags = flags << 1 | (p.isBlitzCostPaid() ? 1 : 0);
         flags = flags << 1 | (p.isAttacking() ? 1 : 0);
         flags = flags << 1 | (p.isBlocking() ? 1 : 0);
+        // What conditional static abilities ask about their source.
+        flags = flags << 1 | (p.isMonstrous() ? 1 : 0);
+        flags = flags << 1 | (p.isRenowned() ? 1 : 0);
+        flags = flags << 1 | (p.isSolved() ? 1 : 0);
+        flags = flags << 1 | (p.isCast() ? 1 : 0);
+        flags = flags << 1 | (p.getDevouredCreatures().isEmpty() ? 0 : 1);
         h = mix(h, flags);
         h = mix(h, p.getAttackTarget() == null ? 0 : p.getAttackTarget().hashCode());
         h = mix(h, p.getAttacksThisGame());
@@ -1754,93 +1834,58 @@ public class LayerSystemService {
         return false;
     }
 
-    /** Conditional wrappers are excluded from the board computation by default (assembly-evaluated
-     *  per query instead) — the board must remain a pure function of the fingerprinted inputs.
-     *  {@link #admitsConditionalWrapper} carves out the cases where that holds. */
+    /** A conditional static ability, which the pass applies only when {@link #admitsConditionalWrapper} lets it. */
     private static boolean isConditionalWrapper(CardEffect effect) {
         return effect instanceof ConditionalEffect
                 || effect instanceof EnchantedPermanentConditionalEffect;
     }
 
     /**
-     * Whether a conditional wrapper takes part in the board computation for the layer being
-     * collected. Default-deny; a wrapper is admitted only when both hold:
+     * Whether a conditional wrapper takes part in the board computation for the layer being collected: when its
+     * condition reads nothing beyond what {@link #computeBoardFingerprint} hashes ({@link ConditionBoardStability}), so
+     * that a memoized board never holds an outdated verdict. Its effect then applies in timestamp and dependency order
+     * with every other effect of that layer (CR 613.7, 613.8), its condition judged against the board as of the effects
+     * applied so far. Any other conditional static ability is applied by the static-bonus assembly, after the pass, its
+     * condition judged on every query.
      *
-     * <ol>
-     * <li>its condition reads nothing beyond what {@link #computeBoardFingerprint} hashes
-     *     ({@link ConditionBoardStability}). Most conditions read volatile state — life totals,
-     *     active player, poison, per-turn trackers, combat — and baking their verdict into the
-     *     memoized board would go stale.</li>
-     * <li>the layer is layer 4, layer 6 for a conditional keyword grant or another grant of an ability whose layer 4
-     *     part is admitted, or sublayer 7b for the base P/T part of an
-     *     ability whose layer 4 part is admitted (a conditional animation). A type change is what the rest of the pass has to see mid-pass:
-     *     later-layer filters and the recursion-safe static-filter leaves ask whether the
-     *     permanent is a creature, and CR 613.8 dependency ordering can only relate instances it
-     *     collected. A keyword grant is read by later-layer filters in the same way (Gravitational
-     *     Shift's "creatures with flying" in sublayer 7c). Any other conditional grant landing in
-     *     layers 5-7 changes nothing another layer reads, so it stays legacy-additive through the static-bonus assembly, which evaluates
-     *     its condition fresh on every query.</li>
-     * </ol>
-     *
-     * <p>{@code EnchantedPermanentConditionalEffect}, whose predicate is not a {@code Condition}, is
-     * admitted in layer 4 when its branches are purely type-changing (Aerial Modification's "as long
-     * as enchanted permanent is a Vehicle, it's a creature"), and in layer 6 when one of them is a
-     * "loses all abilities" effect.
+     * <p>The filter of an {@code EnchantedPermanentConditionalEffect} is its condition. In layer 4 it is admitted when
+     * its branches are purely type-changing (Aerial Modification's "as long as enchanted permanent is a Vehicle, it's a
+     * creature"), since the assembly replays a layer 4 effect of the pass instead of running it. In layer 6 one that may
+     * take all abilities is admitted whatever its filter reads: an ability granted before it would survive it otherwise.
      */
     private static boolean admitsConditionalWrapper(CardEffect effect, Layer layer) {
-        if (effect instanceof EnchantedPermanentConditionalEffect enchantedConditional) {
-            if (layer == Layer.L4_TYPE) {
-                return changesOnlyTypes(enchantedConditional);
-            }
-            if (layer == Layer.L7B_SET_PT) {
-                // "As long as enchanted permanent is a creature, it has base power and toughness 1/1" (Awakened
-                // Awareness) is ordered against the other setters by the Aura's timestamp (CR 613.7).
-                return enchantedConditional.ifMatch() instanceof SetBasePowerToughnessEffect
-                        || enchantedConditional.ifNotMatch() instanceof SetBasePowerToughnessEffect;
-            }
-            // An Aura's "as long as enchanted creature is red, it loses all abilities" (Ray of
-            // Frost) must be ordered against the other layer 6 effects by timestamp (CR 613.7), or an
-            // ability granted before it would survive the removal. Its filter is evaluated when the
-            // instance is applied, against the board as of the layers applied so far.
-            return layer == Layer.L6_ABILITIES
-                    && (enchantedConditional.ifMatch() instanceof LosesAllAbilitiesEffect loss && loss.losesEveryAbility()
-                    || enchantedConditional.ifNotMatch() instanceof LosesAllAbilitiesEffect other
-                    && other.losesEveryAbility());
+        if (effect instanceof EnchantedPermanentConditionalEffect enchanted) {
+            return switch (layer) {
+                case L4_TYPE -> changesOnlyTypes(enchanted);
+                case L5_COLOR, L7B_SET_PT -> ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter());
+                case L6_ABILITIES -> losesEveryAbility(enchanted.ifMatch()) || losesEveryAbility(enchanted.ifNotMatch())
+                        || ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter());
+                default -> false;
+            };
         }
         if (!(effect instanceof ConditionalEffect conditional)) {
             return false;
         }
-        if (layer == Layer.L7B_SET_PT) {
-            // The 7b part of an ability whose layer 4 part is admitted too (Goddric) must be ordered
-            // with it so CR 613.6 can carry it past a layer 6 ability removal.
-            if (sameAbilityEarlierPart(conditional) != null) {
-                return ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition());
-            }
-            // A Room door's ability starts applying with the Room's re-stamped timestamp when the
-            // door is unlocked, so its base-P/T setter must be ordered against other setters by
-            // timestamp (CR 613.7) rather than stay legacy-additive underneath them. The door flags
-            // and the timestamp are part of the board fingerprint.
-            return conditional.condition()
-                    instanceof com.github.laxika.magicalvibes.model.condition.SourceRoomDoorUnlocked;
-        }
-        if (layer == Layer.L3_TEXT) {
-            // "As long as this card's intensity is 3 or more, it ... is named Radiant Swan" sets the name before an
-            // ability removal in layer 6 (CR 613.1c).
-            return conditional.wrapped() instanceof SetNameEffect
+        return switch (layer) {
+            // The layer 3 step of the pass applies a conditional name and nothing else conditional.
+            case L3_TEXT -> conditional.wrapped() instanceof SetNameEffect
                     && ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition());
-        }
-        if (layer == Layer.L6_ABILITIES && (conditional.wrapped() instanceof GrantKeywordEffect
-                || isSelfAnimation(conditional.wrapped()) || isSetAnimation(conditional.wrapped())
-                || sameAbilityEarlierPart(conditional) != null)) {
-            // Any part of an ability whose layer 4 part is admitted must be ordered with it, so CR 613.6 can carry it
-            // past an ability removal (a station band's triggered ability), and against a later one (CR 613.7).
-            // A conditionally granted keyword (a level-up creature's flying) is read by later-layer
-            // filters (Gravitational Shift's "creatures with flying get +2/+0" in sublayer 7c), so
-            // it must be in the in-flight states rather than unioned in after the pass.
-            return ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition());
-        }
-        return layer == Layer.L4_TYPE
-                && ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition());
+            case L4_TYPE, L5_COLOR, L6_ABILITIES, L7B_SET_PT ->
+                    ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition());
+            default -> false;
+        };
+    }
+
+    private static boolean losesEveryAbility(CardEffect effect) {
+        return effect instanceof LosesAllAbilitiesEffect loss && loss.losesEveryAbility();
+    }
+
+    /**
+     * Whether what {@code effect} does in layers 5 to 7 still applies once its source has lost its abilities: it belongs
+     * to an ability that started to apply in layer 3 or 4 (CR 613.6).
+     */
+    public static boolean appliesDespiteAbilityLoss(CardEffect effect) {
+        return sameAbilityEarlierPart(effect) != null;
     }
 
     /**

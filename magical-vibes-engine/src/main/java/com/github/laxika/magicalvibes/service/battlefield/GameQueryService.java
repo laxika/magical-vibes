@@ -5806,7 +5806,8 @@ public class GameQueryService {
             }
             if (state != null
                     && (state.isLosesAllAbilities() || state.isLosesAllNonManaAbilities()
-                    || state.isPrintedAbilitiesRemoved()) && !board.isManagedL56(effect)) {
+                    || state.isPrintedAbilitiesRemoved())
+                    && !(board.isManagedL56(effect) && LayerSystemService.appliesDespiteAbilityLoss(effect))) {
                 continue;
             }
             StaticEffectHandler selfHandler = staticEffectRegistry.getSelfHandler(effect);
