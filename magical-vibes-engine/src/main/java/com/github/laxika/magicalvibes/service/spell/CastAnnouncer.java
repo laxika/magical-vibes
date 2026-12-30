@@ -161,6 +161,7 @@ public class CastAnnouncer {
 
     @Autowired @Lazy private SpellCastingService spellCastingService;
     @Autowired @Lazy private CastModes castModes;
+    @Autowired @Lazy private CastTargetChoice castTargetChoice;
     @Autowired @Lazy private FreeCastChecks freeCastChecks;
     @Autowired @Lazy private CastPayability castPayability;
     @Autowired @Lazy private CastTargetSupport castTargetSupport;
@@ -1104,8 +1105,8 @@ public class CastAnnouncer {
         if (request.isOpen(CastStep.PHYREXIAN)) {
             request = announcePhyrexian(gameData, playerId, face, request, paysManaCost);
         }
-        if (request.isOpen(CastStep.TARGETS) && SpellCastingService.isOpponentChosenTargetSpell(face)) {
-            if (!spellCastingService.anOpponentCanChooseTheTarget(gameData, playerId, face, request)) {
+        if (request.isOpen(CastStep.TARGETS) && CastTargetChoice.isOpponentChosenTargetSpell(face)) {
+            if (!castTargetChoice.anOpponentCanChooseTheTarget(gameData, playerId, face, request)) {
                 throw new IllegalStateException("The spell has no legal target");
             }
             request = request.answering(CastStep.TARGETS);
@@ -1190,8 +1191,8 @@ public class CastAnnouncer {
             }
             request = request.answering(CastStep.TARGETS);
         }
-        if (SpellCastingService.awaitsTargetsOfOpponents(face, request)) {
-            throw new CastStepStop(request, cast -> spellCastingService.askTargetsOfOpponents(gameData, face, cast));
+        if (CastTargetChoice.awaitsTargetsOfOpponents(face, request)) {
+            throw new CastStepStop(request, cast -> castTargetChoice.askTargetsOfOpponents(gameData, face, cast));
         }
         if (!faceDown && request.graveyardTargets() == null && takesCardsInGraveyards(face)) {
             request = announceGraveyardTargets(gameData, playerId, face, request, ownAlternativeCost);
@@ -1287,7 +1288,7 @@ public class CastAnnouncer {
                 targetX(gameData, playerId, prepared, spell, request), targetPlayerId, request.kicked(),
                 request.giftPromised(), null, request.chosenCreatureType());
         return targets.groups().isEmpty() ? request : request.toBuilder().graveyardTargets(
-                spellCastingService.chosenGraveyardTargets(gameData, targets, request,
+                castTargetChoice.chosenGraveyardTargets(gameData, targets, request,
                         graveyardTargetGroups.cardsInGraveyards(gameData, request.targetId(), request.targetIds())))
                 .build();
     }
