@@ -520,9 +520,11 @@ class SpellCastingServiceTest {
         CastTotalCost castTotalCost = new CastTotalCost(landPlayService, castSources, spellManaPayment,
                 castCostPayment, gameQueryService, predicateEvaluationService, castingCostService,
                 conditionEvaluationService, optionCosts, castCosts);
+        SpellStackEntries spellStackEntries = new SpellStackEntries(castSources, castCostPayment, castTotalCost,
+                castDivision, castTargetChoice, gameQueryService, castingPermissionService);
         svc = new SpellCastingService(landPlayService, castSources, libraryTopCastRules,
                 exileCastRules, graveyardCastRules, spellManaPayment, castCostPayment, castModes, castTotalCost,
-                castDivision, castTargetChoice, gameQueryService,
+                castDivision, castTargetChoice, spellStackEntries, gameQueryService,
                 manaSpendRules,
                 actionAvailabilityService, gameLogService,
                 castingCostService, castingPermissionService,
@@ -542,9 +544,6 @@ class SpellCastingServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(castCostPayment, "permanentSacrificePaymentSupport",
                 sacrificeSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "castAnnouncer", castAnnouncer);
-        org.springframework.test.util.ReflectionTestUtils.setField(svc, "permanentTapPaymentSupport",
-                new com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport(gameQueryService,
-                        predicateEvaluationService, gameLogService, null));
         org.springframework.test.util.ReflectionTestUtils.setField(castCostPayment, "counterPaymentSupport",
                 new com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport(gameQueryService, null,
                         gameLogService, null));

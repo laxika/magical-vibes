@@ -1047,7 +1047,7 @@ public class CastCostPayment {
 
     /**
      * Pays {@code costs}, those of the kicker other than its mana, and notes the card its discard took for the spell's
-     * stack entry ({@link SpellCastingService#stampKickerDiscardedCard}).
+     * stack entry ({@link SpellStackEntries#stampKickerDiscardedCard}).
      */
     private void payKickerCosts(CostContext context, List<ChosenCost> costs) {
         optionCosts.pay(context, costs, 0);

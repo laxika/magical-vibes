@@ -51,7 +51,7 @@ record SpellChoices(int extraTargetCount, int perTargetCost, boolean hasXCost, S
                     List<UUID> casualtyCreatureIds, List<SpliceEffect> pendingSpliceCosts,
                     List<ChosenCost> spliceCosts, List<String> repeatedAdditionalCosts, int escalateModeCount,
                     String escalateManaSuffix, boolean collectEvidenceCostPaid,
-                    boolean teamworkCostPaid, SpellCastingService.BeholdPowerSnapshot beholdPowerSnapshot,
+                    boolean teamworkCostPaid, SpellStackEntries.BeholdPowerSnapshot beholdPowerSnapshot,
                     boolean wasModal, int modeEncoding, Integer modalModeCount, boolean preservePrintedModeManaCost,
                     List<UUID> targetIds, List<Integer> dividedDamageTargetGroupSizes, boolean castModalBackFace,
                     Card castFace, int effectiveXValue) {

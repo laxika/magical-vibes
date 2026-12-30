@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * What a cast chose and paid (CR 601.2b-h), fixed as it was cast, for {@code SpellCastingService.stampCast} to put on
+ * What a cast chose and paid (CR 601.2b-h), fixed as it was cast, for {@code SpellStackEntries.stampCast} to put on
  * its spell. A permanent spell is stamped at once, before it goes on the stack. An instant or sorcery is stamped once
  * it is on the stack, which may be later, after its caster has answered the graveyard target choice the cast stopped
  * for; so its stamps keep their own copies of the lists they hold.
@@ -74,7 +74,7 @@ record CastStamps(Card card, UUID playerId,
                   boolean overloaded, boolean giftPromised, CardSubtype beholdChosenSubtype,
                   CardSubtype chosenCreatureType, CastCostPayment.AdditionalCostPayment additionalCostPayment,
                   AdditionalCosts additionalCosts,
-                  SpellCastingService.BeholdPowerSnapshot beholdPowerSnapshot, int extraTargetCount,
+                  SpellStackEntries.BeholdPowerSnapshot beholdPowerSnapshot, int extraTargetCount,
                   Integer modalModeCount, boolean castModalBackFace, boolean waterbendCostPaid,
                   AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject,
                   int phyrexianManaPaidWithLife,
