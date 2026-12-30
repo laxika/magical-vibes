@@ -46,7 +46,7 @@ public class CopyThisSpellForControllerEffectHandler implements NormalEffectHand
         // A copy of a spell isn't cast (CR 707.10), and the choice to copy is made on resolution, so
         // the copy carries no copy step of its own.
         copyEntry.getEffectsToResolve().removeIf(CopyThisSpellForControllerEffectHandler::isCopyStep);
-        copySupport.addCopyToStack(gameData, copyEntry, copyEntry.getTargetId() == null ? null
+        copySupport.addCopyToStack(gameData, copyEntry, !CopySupport.hasTargets(copyEntry) ? null
                 : new PendingMayAbility(
                         spellCard,
                         entry.getControllerId(),

@@ -344,7 +344,7 @@ public class CopySupport {
                 Card copyCard = createCopyCard(pending.cardToCast());
                 StackEntry copyEntry = createCopyStackEntry(
                         pending.original(), copyCard, pending.controllerId(), pending.original().getTargetId());
-                addCopyToStack(gameData, copyEntry, false, copyEntry.getTargetId() == null ? null
+                addCopyToStack(gameData, copyEntry, false, !hasTargets(copyEntry) ? null
                         : new PendingMayAbility(
                                 pending.cardToCast(), pending.controllerId(), List.of(new CopySpellRetargetEffect()),
                                 GameText.builder()
@@ -371,7 +371,8 @@ public class CopySupport {
                 && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY;
     }
 
-    private static boolean hasTargets(StackEntry entry) {
+    /** Whether {@code entry} targets anything: a player, a permanent, an object on the stack or a card. */
+    public static boolean hasTargets(StackEntry entry) {
         return entry.getTargetId() != null
                 || !entry.getTargetIds().isEmpty()
                 || !entry.getTargetCardIds().isEmpty();

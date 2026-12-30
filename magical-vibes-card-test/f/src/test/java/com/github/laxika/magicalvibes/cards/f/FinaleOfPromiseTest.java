@@ -8,7 +8,9 @@ import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.a.AvenEternal;
 import com.github.laxika.magicalvibes.cards.d.DiscoveryDispersal;
+import com.github.laxika.magicalvibes.cards.g.GrimReturn;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.j.JayasGreeting;
 import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -21,6 +23,7 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -172,6 +175,35 @@ class FinaleOfPromiseTest extends BaseCardTest {
         assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals(journey.getName())).hasSize(3);
         assertThat(gd.stack).filteredOn(entry -> entry.isCopy()).hasSize(2)
                 .allSatisfy(copy -> assertThat(copy.getTargetCardIds()).containsExactly(bears.getId()));
+    }
+
+    @Test
+    @CardUsed({GrimReturn.class, GrizzlyBears.class, HillGiant.class})
+    @DisplayName("A copy of a chosen spell that targets only a graveyard card can have another card as its target")
+    void copiesOfASpellWithOnlyAGraveyardTargetMayGetNewTargets() {
+        GrimReturn grimReturn = new GrimReturn();
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, bears));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, giant));
+        gd.playerGraveyards.get(player1.getId()).add(grimReturn);
+        harness.setHand(player1, List.of(new FinaleOfPromise()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, 12);
+
+        harness.castSorcery(player1, 0, 10, List.of(grimReturn.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getCard().getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, giant.getCard().getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).filteredOn(StackEntry::isCopy).flatExtracting(StackEntry::getTargetCardIds)
+                .containsExactlyInAnyOrder(giant.getCard().getId(), bears.getCard().getId());
     }
 
     @Test
