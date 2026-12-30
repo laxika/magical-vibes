@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageMatcher;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifications;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
+import com.github.laxika.magicalvibes.service.spell.GraveyardCastRules;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameRandom;
@@ -134,6 +135,7 @@ public class GameTestHarness {
     private static com.github.laxika.magicalvibes.service.cast.CastingCostService staticCastingCostService;
     private static com.github.laxika.magicalvibes.service.cast.CastingPermissionService staticCastingPermissionService;
     private static CastCosts staticCastCosts;
+    private static GraveyardCastRules staticGraveyardCastRules;
     private static BattlefieldEntryService staticBattlefieldEntryService;
     private static SagaChapterService staticSagaChapterService;
     private static TriggeredAbilityQueueService staticTriggeredAbilityQueueService;
@@ -180,6 +182,7 @@ public class GameTestHarness {
         staticCastingCostService = context.getBean(com.github.laxika.magicalvibes.service.cast.CastingCostService.class);
         staticCastingPermissionService = context.getBean(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class);
         staticCastCosts = context.getBean(CastCosts.class);
+        staticGraveyardCastRules = context.getBean(GraveyardCastRules.class);
         staticBattlefieldEntryService = context.getBean(BattlefieldEntryService.class);
         staticSagaChapterService = context.getBean(SagaChapterService.class);
         staticTriggeredAbilityQueueService = context.getBean(TriggeredAbilityQueueService.class);
@@ -241,6 +244,7 @@ public class GameTestHarness {
     private final com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
     private final com.github.laxika.magicalvibes.service.cast.CastingPermissionService castingPermissionService;
     private final CastCosts castCosts;
+    private final GraveyardCastRules graveyardCastRules;
     private final BattlefieldEntryService battlefieldEntryService;
     private final SagaChapterService sagaChapterService;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
@@ -310,6 +314,7 @@ public class GameTestHarness {
         castingCostService = staticCastingCostService;
         castingPermissionService = staticCastingPermissionService;
         castCosts = staticCastCosts;
+        graveyardCastRules = staticGraveyardCastRules;
         battlefieldEntryService = staticBattlefieldEntryService;
         sagaChapterService = staticSagaChapterService;
         triggeredAbilityQueueService = staticTriggeredAbilityQueueService;
@@ -2789,7 +2794,7 @@ public class GameTestHarness {
     }
 
     private CastSource.Graveyard graveyardCastSource(Player player, int graveyardCardIndex) {
-        return spellCastingService.graveyardCastSource(gameData, player.getId(), graveyardCardIndex,
+        return graveyardCastRules.graveyardCastSource(gameData, player.getId(), graveyardCardIndex,
                 CastRequest.forCard(graveyardCardIndex).build());
     }
 

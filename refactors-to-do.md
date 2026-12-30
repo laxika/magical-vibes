@@ -87,19 +87,17 @@ Don't commit.
 
 ---
 
-## 139. `SpellCastingService` holds every step of a cast, with a zone's rules spread over them
+## 139. `SpellCastingService` holds every step of a cast
 
 **Status:** in progress · **Found:** 2026-12-28, architecture survey; text corrected 2026-12-29
 
-**Problem.** The class has about 12,000 lines and 450 methods. Every cast already runs through one pipeline, from the
-`CastSource` it names, but a zone still differs in how its permission is checked, paid and stamped (one `SourceCastUse` per zone, about
-2,200 lines), and in zone branches spread over the steps.
+**Problem.** The class has about 9,300 lines. Every cast runs through one pipeline, from the `CastSource` it names, and the rules of
+each kind of source have a class of their own (`CastSourceRules`), but all steps of a cast are still in the one class.
 
 **Why it matters.** It is the file most casting work has to read, and the place where "works from hand, not from exile" bugs come from.
 
 **Direction.** Playing lands, plotting and turning face up have services of their own (`LandPlayService`, `PlotService`, `TurnFaceUpService`).
-Every cast has a `CastSource` value. Next the rules of each kind of source move behind one class per kind, and what is left is split by step
-of CR 601.2, not by zone: mana, payment, targets, modes, total cost, stack entry. Entry 138's work on casts comes before that split. Last,
+Every cast has a `CastSource` value, whose rules `CastSources` picks. Next what is left is split by step of CR 601.2, not by zone: mana, payment, targets, modes, total cost, stack entry. Entry 138's work on casts comes before that split. Last,
 `StackEntry` gets a builder for its long constructors in main code (87 `new StackEntry(...)` calls, 29 of them the copy constructor).
 
 ---

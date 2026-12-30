@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardBeingCast;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CostAction;
@@ -1090,5 +1091,35 @@ public class CastCosts {
     private static PayableCost graveyardCards(CostKey key, String label, Object cost, int count) {
         return new PayableCost(key, label, cost, CostAction.EXILE_FROM_GRAVEYARD, count, Takes.NONE, Takes.NONE,
                 Takes.ANY);
+    }
+
+    /**
+     * Whether {@code request} pays its spell's optional waterbend cost: as its {@code waterbendPaid} says, or, when it
+     * says nothing, when it names permanents for the spell's multi-permanent costs ({@code additional}), which a
+     * waterbend's taps are among.
+     */
+    static boolean paysWaterbend(CastRequest request, AdditionalCostObjects additional) {
+        return request.waterbendPaid() != null ? request.waterbendPaid() : !additional.permanents().isEmpty();
+    }
+
+    /** {@link #paysWaterbend(CastRequest, AdditionalCostObjects)} for a cast of {@code face}. */
+    boolean paysWaterbend(GameData gameData, UUID playerId, Card face, CastRequest request) {
+        return paysWaterbend(request, additionalObjects(additionalCosts(gameData, playerId, face),
+                request.costPayments()));
+    }
+
+    /**
+     * Whether {@code cost}, one a casting option or a permission lists, includes X (CR 107.3b): X sacrifices, discards,
+     * exiled graveyard cards or removed counters, or an exiled hand card of mana value X.
+     */
+    static boolean costIncludesX(CostEffect cost) {
+        return switch (cost) {
+            case SacrificePermanentCost sacrifice -> sacrifice.xForm();
+            case ExileCardFromHandCost exile -> exile.manaValueEqualsX();
+            case DiscardXCardsCost ignored -> true;
+            case RemoveOneOrMoreCountersFromControlledPermanentsCost ignored -> true;
+            case ExileCardsFromGraveyardCost exile -> exile.xForm();
+            default -> false;
+        };
     }
 }

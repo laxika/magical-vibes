@@ -70,7 +70,7 @@ import java.util.UUID;
  */
 record CastStamps(Card card, UUID playerId,
                   List<UUID> convokeCreatureIds, List<String> repeatedAdditionalCosts, Card physicalSourceCard,
-                  Card printedHandCard, Zone castSourceZone, SpellCastingService.SourceCastUse sourceUse,
+                  Card printedHandCard, Zone castSourceZone, SourceCastUse sourceUse,
                   boolean adventure, boolean kicked, boolean kickerAnnounced, boolean buybackAnnounced,
                   boolean overloaded, boolean giftPromised, CardSubtype beholdChosenSubtype,
                   CardSubtype chosenCreatureType, SpellCastingService.AdditionalCostPayment additionalCostPayment,

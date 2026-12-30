@@ -162,6 +162,7 @@ public class CastAnnouncer {
     @Autowired @Lazy private AdditionalSpellCostService additionalSpellCostService;
     @Autowired @Lazy private CastingCostService castingCostService;
     @Autowired @Lazy private CastCosts castCosts;
+    @Autowired @Lazy private ExileCastRules exileCastRules;
     @Autowired @Lazy private CastCostQuestions castCostQuestions;
     @Autowired @Lazy private PotentialManaService potentialManaService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.GameActionAvailabilityService
@@ -242,7 +243,7 @@ public class CastAnnouncer {
                                    Predicate<Card> timing, Card namedCard) {
         boolean faceOpen = request.isOpen(CastStep.FACE);
         if (!faceOpen && namedCard == null) {
-            return zone == Zone.HAND && gameData.castSourceOf(playerId).fromHandOrCommandZone()
+            return zone == Zone.HAND && playsFromHand(gameData, playerId)
                     ? playingNamedLand(gameData, request, card) : request;
         }
         if (namedCard == null && SplitCards.isSplitCard(card)) {
@@ -255,7 +256,7 @@ public class CastAnnouncer {
         }
         boolean namesManaCost = HandAlternativeCost.MANA_COST_ID.equals(gameData.announcedAlternativeCostId);
         Set<SpellFace> landFaces = faceOpen && zone == Zone.HAND
-                && gameData.castSourceOf(playerId).fromHandOrCommandZone()
+                && playsFromHand(gameData, playerId)
                 && (gameData.announcedAlternativeCostId == null || namesManaCost) && !request.forceAlternateCost()
                 ? playableLandFaces(gameData, playerId, card) : Set.of();
         Map<String, Integer> faces = new LinkedHashMap<>();
@@ -303,7 +304,8 @@ public class CastAnnouncer {
         Card card = switch (start.source()) {
             case CastStart.Source.Exile exile -> {
                 ExiledCardEntry entry = gameData.findExiledCard(exile.cardId());
-                yield entry != null ? entry.card() : SpellCastingService.outsideGameCard(gameData, playerId, exile.cardId());
+                yield entry != null ? entry.card()
+                        : OutsideGameCastRules.outsideGameCard(gameData, playerId, exile.cardId());
             }
             case CastStart.Source.LibraryTop top -> topCard(gameData, playerId, top.ownerId());
             case CastStart.Source.Graveyard graveyard when graveyard.land() -> {
@@ -370,10 +372,16 @@ public class CastAnnouncer {
                 (int) faces.values().stream().filter(CastOption::landPlay).count())));
     }
 
+    /** Whether {@code playerId} casts or plays a card of a hand, rather than being let cast one by an effect. */
+    private static boolean playsFromHand(GameData gameData, UUID playerId) {
+        CastSource source = gameData.castSourceOf(playerId);
+        return source instanceof CastSource.OwnHand || source instanceof CastSource.AnotherPlayersHand;
+    }
+
     /** Whether {@code question} is {@link #askLandCardFace}'s: a face asked of a card that isn't in a hand, one a land. */
     static boolean asksLandCardFace(ChoiceContext.CastStepChoice question) {
         CastSource source = question.cast().castSource();
-        return question.step() == CastStep.FACE && !source.fromHandOrCommandZone() && source.resolution() == null
+        return question.step() == CastStep.FACE && source.zone() != Zone.HAND && source.resolution() == null
                 && question.answers().values().stream()
                 .anyMatch(face -> landCharacteristics(question.face(), SpellFace.values()[face]) != null);
     }
@@ -913,7 +921,7 @@ public class CastAnnouncer {
         // Only the half is evaluated (CR 709.3a): life equal to its own mana value.
         CastSource source = gameData.castSourceOf(playerId);
         if (price == null && (resolution.paysLifeEqualToManaValue() || source instanceof CastSource.Exile exile
-                && spellCastingService.exileLifePermission(gameData, playerId, exile.cardId(), half))
+                && exileCastRules.lifePermission(gameData, playerId, exile.cardId(), half))
                 && castingCostService.canPayLifeEqualToManaValue(gameData, playerId, half)) {
             return true;
         }
@@ -2835,7 +2843,7 @@ public class CastAnnouncer {
         boolean modalX = modalOf(face) != null || physicalCard.isModalDoubleFaced() && face != physicalCard;
         boolean paysOwnX = cast.paysManaCost() && manaCost != null && manaCost.hasX();
         String xCost = paysOwnX ? gameData.baseManaCostOf(costed)
-                : SpellCastingService.priceIncludesX(cast.price()) ? cast.price() : null;
+                : SourceCastCheck.priceIncludesX(cast.price()) ? cast.price() : null;
         // An X only in an additional cost ("pay X life") is announced whatever pays the mana cost (CR 107.3a);
         // one also in a mana cost that isn't paid is 0 (CR 107.3b).
         XBounds costX = additionalCostX(gameData, playerId, physicalCard, face);

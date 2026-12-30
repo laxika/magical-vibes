@@ -28,14 +28,6 @@ public sealed interface CastSource {
     }
 
     /**
-     * Whether it is a player's own cast from a hand or from their command zone, which no permission attached to the card
-     * or to a zone is used up by.
-     */
-    default boolean fromHandOrCommandZone() {
-        return false;
-    }
-
-    /**
      * Whether it is a hand other than {@code casterId}'s own: "from your hand" isn't true of a spell cast from there, as
      * a card in a hand is in its owner's (CR 400.3).
      */
@@ -240,11 +232,6 @@ public sealed interface CastSource {
         public Zone zone() {
             return Zone.HAND;
         }
-
-        @Override
-        public boolean fromHandOrCommandZone() {
-            return true;
-        }
     }
 
     /**
@@ -259,11 +246,6 @@ public sealed interface CastSource {
         @Override
         public Zone zone() {
             return Zone.HAND;
-        }
-
-        @Override
-        public boolean fromHandOrCommandZone() {
-            return true;
         }
 
         @Override
@@ -384,11 +366,6 @@ public sealed interface CastSource {
         @Override
         public Zone zone() {
             return Zone.COMMAND;
-        }
-
-        @Override
-        public boolean fromHandOrCommandZone() {
-            return resolution == null;
         }
     }
 

@@ -122,7 +122,7 @@ public class CastLegality {
         if (!castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, face)) {
             return Optional.of(HAND_CASTS_RESTRICTED);
         }
-        if (!typeTimingAllows(gameData, candidate, xValue)) {
+        if (!timingAllows(gameData, candidate, xValue)) {
             return Optional.of(switch (candidate.zone()) {
                 case GRAVEYARD -> GRAVEYARD_TIMING;
                 case EXILE -> EXILE_TIMING;
@@ -139,7 +139,7 @@ public class CastLegality {
      * Whether the timing {@code candidate}'s card type sets, or a permission to cast it as though it had flash, lets it
      * be cast now with {@code xValue} chosen, unless what casts it ignores that timing ({@link #checkTiming}).
      */
-    private boolean typeTimingAllows(GameData gameData, CastCandidate candidate, int xValue) {
+    public boolean timingAllows(GameData gameData, CastCandidate candidate, int xValue) {
         UUID playerId = candidate.playerId();
         Card face = candidate.face();
         if (candidate.duringResolution() || castByWordOfCommand(gameData, playerId, face)

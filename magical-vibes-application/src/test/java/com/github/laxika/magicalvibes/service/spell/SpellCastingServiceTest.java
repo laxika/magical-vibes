@@ -452,7 +452,25 @@ class SpellCastingServiceTest {
         landPlayService = new LandPlayService(gameQueryService, castingPermissionService, landPlayLegality,
                 actionAvailabilityService, manaSpendRules, playPermissionUse, permanentRemovalService,
                 battlefieldEntryService, turnProgressionService, gameLogService);
-        svc = new SpellCastingService(cardRevealService, landPlayService, playPermissionUse,
+        com.github.laxika.magicalvibes.service.cost.OptionCosts optionCosts =
+                new com.github.laxika.magicalvibes.service.cost.OptionCosts(costHandlerRegistry, lifeSupport);
+        CastCosts castCosts = new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService);
+        PermissionCosts permissionCosts = new PermissionCosts(gameQueryService, castCosts, optionCosts,
+                costHandlerRegistry);
+        ResolutionCastRules resolutionCastRules = new ResolutionCastRules(gameQueryService, manaSpendRules);
+        LibraryTopCastRules libraryTopCastRules = new LibraryTopCastRules(gameQueryService, castingPermissionService,
+                manaSpendRules, permissionCosts);
+        ExileCastRules exileCastRules = new ExileCastRules(gameQueryService, castingPermissionService, manaSpendRules,
+                castCosts, permissionCosts, costHandlerRegistry, playPermissionUse, null, gameLogService);
+        GraveyardCastRules graveyardCastRules = new GraveyardCastRules(gameQueryService, castingPermissionService,
+                predicateEvaluationService, manaSpendRules, castCosts, permissionCosts, null, permanentRemovalService,
+                null);
+        CastSources castSources = new CastSources(new HandCastRules(gameQueryService),
+                new CommandCastRules(gameQueryService, resolutionCastRules), resolutionCastRules, libraryTopCastRules,
+                exileCastRules, new OutsideGameCastRules(gameQueryService, playPermissionUse), graveyardCastRules,
+                new BattlefieldCastRules(gameQueryService, permanentRemovalService));
+        svc = new SpellCastingService(cardRevealService, landPlayService, castSources, libraryTopCastRules,
+                exileCastRules, graveyardCastRules,
                 new PrePaymentQuestions(lifeSupport, departureService), null,
                 new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(gameQueryService,
                         predicateEvaluationService, amountEvaluationService),
@@ -470,10 +488,10 @@ class SpellCastingServiceTest {
                 permanentRemovalService, exileService, amountEvaluationService, conditionEvaluationService,
                 additionalSpellCostService,
                 costHandlerRegistry,
-                new com.github.laxika.magicalvibes.service.cost.OptionCosts(costHandlerRegistry, lifeSupport),
+                optionCosts,
                 handCardPaymentSupport,
                 graveyardCardPaymentSupport,
-                new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
+                castCosts,
                 mutationCoordinator, lifeSupport,
                 new SpellCastFinalizer(gameQueryService, predicateEvaluationService,
                         gameLogService, spellEvents, targetTriggers),
@@ -882,7 +900,7 @@ class SpellCastingServiceTest {
         Card front = setUpAdventurerInHand();
         AlternateHandCast alternative = new AlternateHandCast("{1}{R}");
         front.addCastingOption(alternative);
-        when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any()))
+        when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any(), eq(Zone.HAND)))
                 .thenReturn(List.of(HandAlternativeCost.printed(alternative)));
 
         svc.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true).namedWay(true).build());
@@ -1539,7 +1557,7 @@ class SpellCastingServiceTest {
             Card instant = createInstant("Test Charge", "{R}");
             AlternateHandCast overload = new AlternateHandCast("{2}{R}");
             instant.addCastingOption(overload);
-            when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any()))
+            when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any(), eq(Zone.HAND)))
                     .thenReturn(List.of(HandAlternativeCost.printed(overload)));
             instant.addSpellEffect(new ConditionalReplacementEffect(
                     new Overloaded(),
@@ -1736,7 +1754,7 @@ class SpellCastingServiceTest {
 
             verify(gameQueryService).handAlternativeCosts(eq(gd), eq(player1Id),
                     argThat(card -> card.getName().equals("Back Face") && card.getId().equals(front.getId())),
-                    eq(1));
+                    eq(1), eq(Zone.HAND));
         }
 
         @Test
@@ -2532,7 +2550,7 @@ class SpellCastingServiceTest {
 
     /** Has the mocked query service offer {@code alternate} as player 1's cast's printed alternative cost. */
     private void offersPrintedAlternativeCost(AlternateHandCast alternate) {
-        when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any()))
+        when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any(), eq(Zone.HAND)))
                 .thenReturn(List.of(HandAlternativeCost.printed(alternate)));
     }
 
