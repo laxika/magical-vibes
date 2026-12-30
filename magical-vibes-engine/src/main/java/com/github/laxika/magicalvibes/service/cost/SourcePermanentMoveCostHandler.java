@@ -59,6 +59,11 @@ public abstract class SourcePermanentMoveCostHandler<C extends CostEffect> imple
         return Optional.empty();
     }
 
+    @Override
+    public List<UUID> taken(CostContext context, C cost, CostObjects objects) {
+        return candidates(context, cost, 0).permanentIds();
+    }
+
     /** Moves the source; ignores {@code objects}. */
     @Override
     public PaidCost pay(CostContext context, C cost, int xValue, CostObjects objects) {

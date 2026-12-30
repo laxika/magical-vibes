@@ -76,6 +76,11 @@ public class ExileSourceEquipmentCostHandler implements CostHandler<ExileSourceE
     }
 
     @Override
+    public List<UUID> taken(CostContext context, ExileSourceEquipmentCost cost, CostObjects objects) {
+        return objects.permanentIds();
+    }
+
+    @Override
     public PaidCost pay(CostContext context, ExileSourceEquipmentCost cost, int xValue, CostObjects objects) {
         Permanent equipment = equipment(context, objects);
         return equipment == null ? PaidCost.NOTHING : support.move(context, List.of(equipment),

@@ -14,9 +14,15 @@ import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -24,12 +30,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What a cost's handler tells an activation about it: why it can't be paid, what it asks for, when it is paid. */
+/** What a cost's handler tells an activation about it: why it can't be paid, what it takes, when it is paid. */
 @CardUsed({Forest.class, GrizzlyBears.class, HillGiant.class, KarnsSylex.class})
 class ActivationCostAnswersTest extends BaseCardTest {
+
+    private static final PermanentIsCreaturePredicate CREATURE = new PermanentIsCreaturePredicate();
 
     private <C extends CostEffect> CostHandler<C> handler(C cost) {
         return GameTestEngineContext.get().getBean(CostHandlerRegistry.class).handlerFor(cost);
@@ -73,6 +83,41 @@ class ActivationCostAnswersTest extends BaseCardTest {
         assertThat(ability.maximum()).isEqualTo(Integer.MAX_VALUE);
         assertThat(spell.minimum()).isEqualTo(2);
         assertThat(spell.maximum()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Sacrificing, returning or exiling a permanent takes it from the battlefield, tapping it doesn't")
+    void saysWhatItTakes() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        CostContext context = activation(source);
+        CostObjects chosen = CostObjects.permanents(List.of(bears.getId()));
+
+        assertThat(taken(context, new SacrificeSelfCost(), CostObjects.NONE)).containsExactly(source.getId());
+        assertThat(taken(context, new ExileSelfCost(), CostObjects.NONE)).containsExactly(source.getId());
+        assertThat(taken(context, SacrificePermanentCost.creature(), chosen)).containsExactly(bears.getId());
+        assertThat(taken(context, new ReturnPermanentToHandCost(CREATURE), chosen)).containsExactly(bears.getId());
+        assertThat(taken(context, new TapMultiplePermanentsCost(1, CREATURE), chosen)).isEmpty();
+    }
+
+    private <C extends CostEffect> List<UUID> taken(CostContext context, C cost, CostObjects objects) {
+        return handler(cost).taken(context, cost, objects);
+    }
+
+    @Test
+    @DisplayName("A permanent another cost takes can't be sacrificed or returned for this one, but can still be tapped")
+    void leavesOutWhatAnotherCostTakes() {
+        Permanent giant = addCreatureReady(player1, new HillGiant());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        CostContext context = activation(giant).withTaken(Set.of(giant.getId()));
+        SacrificePermanentCost sacrifice = SacrificePermanentCost.of(1, CREATURE);
+        ReturnPermanentToHandCost toHand = new ReturnPermanentToHandCost(CREATURE);
+        TapMultiplePermanentsCost tap = new TapMultiplePermanentsCost(1, CREATURE);
+
+        assertThat(handler(sacrifice).candidates(context, sacrifice, 0).permanentIds()).containsExactly(bears.getId());
+        assertThat(handler(toHand).candidates(context, toHand, 0).permanentIds()).containsExactly(bears.getId());
+        assertThat(handler(tap).candidates(context, tap, 0).permanentIds())
+                .containsExactly(giant.getId(), bears.getId());
     }
 
     @Test

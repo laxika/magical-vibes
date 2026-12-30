@@ -158,6 +158,7 @@ public class SacrificePermanentsSequenceCostHandler implements SacrificeCostHand
     private boolean matches(CostContext context, Permanent permanent, PermanentPredicate filter) {
         GameData gameData = context.gameData();
         return support.matches(context, permanent, filter)
+                && !context.taken().contains(permanent.getId())
                 && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent, filter);
     }
 

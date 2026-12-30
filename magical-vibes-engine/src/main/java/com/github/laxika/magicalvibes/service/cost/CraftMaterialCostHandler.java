@@ -136,6 +136,11 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
     }
 
     @Override
+    public List<UUID> taken(CostContext context, CraftMaterialCost cost, CostObjects objects) {
+        return objects.permanentIds();
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, CraftMaterialCost cost, int xValue, CostObjects objects) {
         GameData gameData = context.gameData();
         int count = objects.permanentIds().size() + objects.graveyardCards().size();

@@ -67,6 +67,11 @@ public interface ChosenPermanentsCostHandler<C extends CostEffect> extends CostH
      */
     Optional<GameText> checkNext(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, Permanent chosen);
 
+    @Override
+    default List<UUID> taken(CostContext context, C cost, CostObjects objects) {
+        return permanentUse() == PermanentUse.MOVES ? objects.permanentIds() : List.of();
+    }
+
     /** How much of {@link #count} choosing {@code chosen} pays: one permanent, unless the cost counts otherwise. */
     default int weight(CostContext context, C cost, Permanent chosen) {
         return 1;

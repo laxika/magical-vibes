@@ -123,6 +123,14 @@ public interface CostHandler<C extends CostEffect> {
     }
 
     /**
+     * The permanents paying {@code cost} with {@code objects} takes from the battlefield, which can't pay another cost
+     * that takes them too (CR 118.3); without {@code objects}, those it takes whatever is chosen.
+     */
+    default List<UUID> taken(CostContext context, C cost, CostObjects objects) {
+        return sacrificed(context, cost, objects);
+    }
+
+    /**
      * Whether {@code cost} involves a random element or moves cards from a library to a public zone, so it is paid
      * after the costs that do neither (CR 601.2h).
      */

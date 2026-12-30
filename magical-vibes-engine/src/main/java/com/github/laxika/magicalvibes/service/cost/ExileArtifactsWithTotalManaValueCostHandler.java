@@ -105,6 +105,11 @@ public class ExileArtifactsWithTotalManaValueCostHandler implements CostHandler<
     }
 
     @Override
+    public List<UUID> taken(CostContext context, ExileArtifactsWithTotalManaValueCost cost, CostObjects objects) {
+        return objects.permanentIds();
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, ExileArtifactsWithTotalManaValueCost cost, int xValue,
                                     CostObjects objects) {
         List<UUID> permanentIds = objects.permanentIds();

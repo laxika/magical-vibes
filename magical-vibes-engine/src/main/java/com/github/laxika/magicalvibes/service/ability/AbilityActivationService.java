@@ -1624,8 +1624,11 @@ public class AbilityActivationService {
         List<ActivationCosts.KeyedCost> costs = new ArrayList<>(ActivationCosts.keyed(ActivationCosts.costsOf(ability)));
         costs.addAll(imposedCosts);
         activationCosts.requireListedPayments(costContext, request, costs);
-        GameActionException.throwIfPresent(
-                activationCosts.checkPayable(costContext, ability, ActivationCosts.costsOf(imposedCosts), permanentCostX));
+        if (!imposedCosts.isEmpty()) {
+            // With the ability's own costs: a permanent one of them takes can't pay an imposed one too.
+            GameActionException.throwIfPresent(activationCosts.checkPayable(costContext, ability,
+                    ActivationCosts.costsOf(costs), permanentCostX));
+        }
 
         // The variable X of a remove-X-counters cost is announced before targets are checked
         // (CR 601.2b announces X, CR 601.2c announces targets), so this prompt has to run ahead of

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -32,10 +33,12 @@ import java.util.UUID;
  *                          part of the same payment (an untap cost may then untap it, CR 601.2h)
  * @param ability           the activated ability whose cost it is, for a cost that reads what the ability's linked
  *                          abilities chose (CR 607.2d), or {@code null}
+ * @param taken             the permanents the other costs of the same payment take from the battlefield, which a cost
+ *                          that takes permanents can't be paid with (CR 118.3)
  */
 public record CostContext(GameData gameData, Player payer, Card source, UUID sourcePermanentId,
                           CostPurpose purpose, UUID causeControllerId, StackEntry entry, boolean sourceTapsToo,
-                          ActivatedAbility ability) {
+                          ActivatedAbility ability, Set<UUID> taken) {
 
     /** A context whose source is not tapped by the same payment. */
     public CostContext(GameData gameData, Player payer, Card source, UUID sourcePermanentId, CostPurpose purpose,
@@ -46,7 +49,8 @@ public record CostContext(GameData gameData, Player payer, Card source, UUID sou
     /** A context naming no activated ability. */
     public CostContext(GameData gameData, Player payer, Card source, UUID sourcePermanentId, CostPurpose purpose,
                        UUID causeControllerId, StackEntry entry, boolean sourceTapsToo) {
-        this(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry, sourceTapsToo, null);
+        this(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry, sourceTapsToo, null,
+                Set.of());
     }
 
     public CostContext {
@@ -56,6 +60,7 @@ public record CostContext(GameData gameData, Player payer, Card source, UUID sou
         if (causeControllerId == null) {
             causeControllerId = payer.getId();
         }
+        taken = Set.copyOf(taken);
     }
 
     /** The cost of casting {@code spell}, paid by its caster. */
@@ -92,13 +97,19 @@ public record CostContext(GameData gameData, Player payer, Card source, UUID sou
     /** This context, for an activated ability that also has {T} in its cost when {@code sourceTapsToo}. */
     public CostContext withSourceTapsToo(boolean sourceTapsToo) {
         return new CostContext(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry,
-                sourceTapsToo, ability);
+                sourceTapsToo, ability, taken);
     }
 
     /** This context, for a cost of {@code ability}, which may have {T} in its cost too. */
     public CostContext withAbility(ActivatedAbility ability) {
         return new CostContext(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry,
-                ability.isRequiresTap(), ability);
+                ability.isRequiresTap(), ability, taken);
+    }
+
+    /** This context, for a payment whose other costs take the permanents {@code taken}. */
+    public CostContext withTaken(Set<UUID> taken) {
+        return new CostContext(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry,
+                sourceTapsToo, ability, taken);
     }
 
     /** The paying player's id. */

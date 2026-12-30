@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.cost.ChosenPermanentsCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
@@ -35,7 +34,6 @@ import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.CostQuestion;
-import com.github.laxika.magicalvibes.service.cost.OptionCosts;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -62,10 +60,12 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntPredicate;
 import java.util.stream.Stream;
@@ -166,9 +166,12 @@ public class ActivationCosts {
     Optional<GameText> checkPayable(CostContext context, ActivatedAbility ability, List<CostEffect> costs,
                                     int xValue) {
         context = context.withAbility(ability);
-        for (CostEffect cost : costs) {
+        List<CostObjects> nothingChosen = Collections.nCopies(costs.size(), CostObjects.NONE);
+        for (int part = 0; part < costs.size(); part++) {
+            CostEffect cost = costs.get(part);
             if (paidByHandler(cost)) {
-                Optional<GameText> refusal = cannotPay(context, cost, xValue);
+                Optional<GameText> refusal = cannotPay(besideOthers(context, costs, nothingChosen, part), cost,
+                        xValue);
                 if (refusal.isPresent()) {
                     return refusal;
                 }
@@ -202,6 +205,26 @@ public class ActivationCosts {
     /** The cards of its payer's graveyard {@code cost} could exile. */
     List<Card> graveyardCardsFor(CostContext context, ExileCardsFromGraveyardCost cost, int xValue) {
         return costHandlerRegistry.handlerFor(cost).candidates(context, cost, xValue).graveyardCards();
+    }
+
+    /**
+     * {@code context} for the cost at {@code part} of {@code costs}, with the permanents the others take with the
+     * {@code objects} chosen for them so far: one permanent can't pay two costs that both take it (CR 118.3).
+     */
+    private CostContext besideOthers(CostContext context, List<CostEffect> costs, List<CostObjects> objects,
+                                     int part) {
+        Set<UUID> taken = new HashSet<>();
+        for (int other = 0; other < costs.size(); other++) {
+            if (other != part && paidWithObjects(costs.get(other))) {
+                taken.addAll(taken(context, costs.get(other),
+                        other < objects.size() ? objects.get(other) : CostObjects.NONE));
+            }
+        }
+        return taken.isEmpty() ? context : context.withTaken(taken);
+    }
+
+    private <C extends CostEffect> List<UUID> taken(CostContext context, C cost, CostObjects named) {
+        return costHandlerRegistry.handlerFor(cost).taken(context, cost, objectsFor(context, cost, named));
     }
 
     private <C extends CostEffect> Optional<GameText> cannotPay(CostContext context, C cost, int xValue) {
@@ -385,8 +408,8 @@ public class ActivationCosts {
      * first: the prompt is open and {@link GameData#pendingActivation} holds {@code request}, the answer making the
      * activation again with it added. Each cost is chosen in order: the objects {@code request} names for it, or those
      * chosen unasked where there is no choice; the objects of each are checked against it as soon as it has them all,
-     * before anything is paid (CR 601.2h via 602.2b), and no permanent is sacrificed for two costs. A cost whose objects
-     * the ability names itself, or that its route pays with the mana, takes {@link CostObjects#NONE} here.
+     * before anything is paid (CR 601.2h via 602.2b), and no permanent pays two costs that both take it. A cost
+     * whose objects the ability names itself, or that its route pays with the mana, takes {@link CostObjects#NONE} here.
      *
      * @param manaPayable whether the player can pay the ability's mana with that many of its generic mana paid by
      *                    waterbend taps
@@ -395,16 +418,28 @@ public class ActivationCosts {
                                     int xValue, IntPredicate manaPayable) {
         CounterKinds counterKinds = new CounterKinds(request.chosenCounterTypes());
         List<CostObjects> objects = new ArrayList<>(costs.size());
+        List<CostEffect> effects = costsOf(costs);
         for (KeyedCost keyed : costs) {
-            CostObjects chosen = choose(context, keyed.cost(), keyed.key(), request, xValue, counterKinds,
+            CostContext beside = besideOthers(context, effects, objects, objects.size());
+            requireFree(beside, keyed.cost(), request.payment(keyed.key()));
+            CostObjects chosen = choose(beside, keyed.cost(), keyed.key(), request, xValue, counterKinds,
                     manaPayable);
             if (chosen == null) {
                 return null;
             }
             objects.add(chosen);
         }
-        requireDistinctSacrifices(costsOf(costs), objects);
         return objects;
+    }
+
+    /** Refuses a permanent {@code payment} names for {@code cost} that both this cost and another one take. */
+    private <C extends CostEffect> void requireFree(CostContext context, C cost, CostPayment payment) {
+        if (!context.taken().isEmpty() && paidWithObjects(cost)
+                && costHandlerRegistry.handlerFor(cost).taken(context, cost,
+                CostObjects.permanents(payment.permanentIds())).stream()
+                .anyMatch(id -> payment.permanentIds().contains(id) && context.taken().contains(id))) {
+            throw new IllegalStateException("That permanent already pays another of the ability's costs");
+        }
     }
 
     private <C extends CostEffect> CostObjects choose(CostContext context, C cost, CostKey key,
@@ -1166,26 +1201,6 @@ public class ActivationCosts {
     /** The ability's X once a cost is paid as {@code payment}: the one the payment gives, else {@code xValue}. */
     private static int xAfter(PaidCost payment, int xValue) {
         return payment.xValue() != null ? payment.xValue() : xValue;
-    }
-
-    /**
-     * Refuses objects that pay two of {@code costs}' sacrifices with one permanent: once sacrificed it is in a
-     * graveyard, so it can't pay the other (CR 701.21a, 118.3). This is about an activation's costs only; what several
-     * of the costs a spell is cast for share is {@link OptionCosts}'s.
-     */
-    static void requireDistinctSacrifices(List<CostEffect> costs, List<CostObjects> objects) {
-        java.util.Set<UUID> sacrificed = new HashSet<>();
-        for (int part = 0; part < costs.size(); part++) {
-            CostEffect cost = costs.get(part);
-            if (cost instanceof SacrificePermanentCost || cost instanceof ForageCost
-                    || cost.sacrificesChosenPermanent()) {
-                for (UUID permanentId : objects.get(part).permanentIds()) {
-                    if (!sacrificed.add(permanentId)) {
-                        throw new IllegalStateException("That permanent is already being sacrificed");
-                    }
-                }
-            }
-        }
     }
 
     private <C extends CostEffect> PaidCost payWithHandler(CostContext context, C cost, int xValue,
