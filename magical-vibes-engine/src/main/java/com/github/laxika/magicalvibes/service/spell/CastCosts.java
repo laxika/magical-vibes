@@ -666,7 +666,7 @@ public class CastCosts {
         }
         int conspires = (face.getKeywords().contains(Keyword.CONSPIRE) ? 1 : 0)
                 + castingCostService.spellCastingAbilityGrantValues(gameData, playerId, face, Keyword.CONSPIRE,
-                Zone.HAND).size();
+                zone).size();
         for (int i = 0; i < conspires; i++) {
             costs.add(permanents(CostKey.of(CostKey.Group.CONSPIRE, i),
                     "Conspire: tap two untapped creatures you control that share a color with it", new ConspireTap(),

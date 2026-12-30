@@ -4395,7 +4395,8 @@ public class SpellCastingService {
         // becomes cast a "copy it, you may choose a new target for the copy" trigger per instance goes above it.
         if (!conspireCreatureIds.isEmpty()) {
             int conspireInstances = (card.getKeywords().contains(Keyword.CONSPIRE) ? 1 : 0)
-                    + castingCostService.spellCastingAbilityGrantValues(gameData, playerId, card, Keyword.CONSPIRE, Zone.HAND).size();
+                    + castingCostService.spellCastingAbilityGrantValues(gameData, playerId, card, Keyword.CONSPIRE,
+                    gameData.castingSourceZone(playerId)).size();
             if (conspireInstances == 0) {
                 throw new IllegalStateException(card.getName() + " doesn't have conspire");
             }
