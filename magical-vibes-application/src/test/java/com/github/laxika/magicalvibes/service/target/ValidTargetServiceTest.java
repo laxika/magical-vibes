@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -1944,7 +1945,7 @@ class ValidTargetServiceTest {
                     Arguments.of(
                             "A return of a creature card from an opponent's graveyard filters to creatures only",
                             ReturnCardFromGraveyardEffect.builder()
-                                    .destination(GraveyardChoiceDestination.BATTLEFIELD)
+                                    .destination(GraveyardChoiceDestination.HAND)
                                     .filter(new CardTypePredicate(CardType.CREATURE))
                                     .source(GraveyardSearchScope.OPPONENT_GRAVEYARD)
                                     .targetGraveyard(true)
@@ -1982,6 +1983,23 @@ class ValidTargetServiceTest {
                             .findFirst().map(Card::getName).orElse("unknown"))
                     .collect(Collectors.toSet());
             assertThat(resultNames).isEqualTo(expectedNames);
+        }
+
+        @Test
+        @DisplayName("The cards a spell is asked for as it is cast are among its possible targets only")
+        void cardsAskedForAreAmongThePossibleTargets() {
+            Card spell = createCard();
+            spell.setType(CardType.SORCERY);
+            spell.addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromAnOpponentsGraveyard(
+                    new CardTypePredicate(CardType.CREATURE)));
+
+            assertThat(validTargetService.computeValidTargetsForSpell(gameData, spell, player1Id, null)
+                    .validGraveyardCardIds()).isEmpty();
+
+            ValidTargetsResponse possible = validTargetService.computePossibleTargetsForSpell(gameData, spell, player1Id);
+            assertThat(possible.validGraveyardCardIds()).containsExactly(gyCreature.getId());
+            assertThat(possible.minTargets()).isEqualTo(1);
+            assertThat(possible.maxTargets()).isEqualTo(1);
         }
 
         static Stream<Arguments> targetCardCases() {
@@ -2114,7 +2132,7 @@ class ValidTargetServiceTest {
 
             Card spell = createCard();
             spell.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.BATTLEFIELD)
+                    .destination(GraveyardChoiceDestination.HAND)
                     .filter(new CardTypePredicate(CardType.CREATURE))
                     .source(GraveyardSearchScope.OPPONENT_GRAVEYARD)
                     .targetGraveyard(true)

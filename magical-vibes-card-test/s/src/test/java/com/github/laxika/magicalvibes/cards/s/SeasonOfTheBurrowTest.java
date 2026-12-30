@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import java.util.UUID;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BarkformHarvester;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -115,11 +117,10 @@ class SeasonOfTheBurrowTest extends BaseCardTest {
         assertThat(twoExiles.minTargets()).isEqualTo(2);
         assertThat(twoExiles.maxTargets()).isEqualTo(2);
 
-        var returnPermanent = harness.getValidTargetService().computeValidTargetsForSpell(
-                gd, gd.playerHands.get(player1.getId()).getFirst(), player1.getId(), List.of(), 12);
-        assertThat(returnPermanent.validGraveyardCardIds()).containsExactly(graveyardBear.getId());
-        assertThat(returnPermanent.minTargets()).isEqualTo(1);
-        assertThat(returnPermanent.maxTargets()).isEqualTo(1);
+        harness.addMana(player1, ManaColor.WHITE, 5);
+        harness.castSorcery(player1, 0, 12);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(graveyardBear.getId());
     }
 
     @Test

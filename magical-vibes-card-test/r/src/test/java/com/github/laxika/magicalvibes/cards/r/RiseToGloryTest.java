@@ -34,6 +34,7 @@ class RiseToGloryTest extends BaseCardTest {
     void returnedAuraCanEnchantCreatureReturnedByTheSameSpell() {
         Card creature = new GrizzlyBears();
         Card aura = new HolyStrength();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(creature, aura));
 
         cast(new int[]{0, 1}, List.of(creature.getId(), aura.getId()));
@@ -47,6 +48,7 @@ class RiseToGloryTest extends BaseCardTest {
     void returnedAuraCanEnchantAnOpponentsPermanent() {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         Card aura = new HolyStrength();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(aura));
 
         cast(new int[]{1}, List.of(aura.getId()));
@@ -108,6 +110,7 @@ class RiseToGloryTest extends BaseCardTest {
         Permanent host = addCreatureReady(player2, new GrizzlyBears());
         Card creature = new GrizzlyBears();
         Card aura = new HolyStrength();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(creature, aura));
 
         castWithoutResolving(new int[]{0, 1}, List.of(creature.getId(), aura.getId()));
@@ -141,7 +144,7 @@ class RiseToGloryTest extends BaseCardTest {
     void returnedGraveyardAuraOffersLegalCreatureCardAttachment() {
         Card creature = new GrizzlyBears();
         Card aura = new AnimateDead();
-        harness.setGraveyard(player1, List.of(creature, aura));
+        harness.setGraveyard(player1, List.of(creature, aura, new GrizzlyBears()));
 
         cast(new int[]{1}, List.of(aura.getId()));
 
@@ -152,7 +155,7 @@ class RiseToGloryTest extends BaseCardTest {
     void returnedGraveyardAuraReanimatesTheCreatureCardItEnchants() {
         Card creature = new GrizzlyBears();
         Card aura = new AnimateDead();
-        harness.setGraveyard(player1, List.of(creature, aura));
+        harness.setGraveyard(player1, List.of(creature, aura, new GrizzlyBears()));
 
         cast(new int[]{1}, List.of(aura.getId()));
         harness.handleGraveyardCardChosen(player1, 0);

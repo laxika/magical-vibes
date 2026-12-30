@@ -4,12 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.MayNotUntapDuringUntapStepEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedEventTriggerEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -30,12 +28,8 @@ public class CoffinQueen extends Card {
         // battlefield (CR 603.7a).
         addActivatedAbility(new ActivatedAbility(
                 true, "{2}{B}",
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .targetGraveyard(true)
-                        .build(),
+                List.of(PutCardsOntoBattlefieldEffect.targetFromAGraveyard(new CardTypePredicate(
+                        CardType.CREATURE)),
                         RegisterDelayedEventTriggerEffect.aboutWhenSourceUntapsOrControlLost(Subjects.returned(),
                                 ExileTargetPermanentEffect.ofTriggeringPermanent())),
                 "{2}{B}, {T}: Put target creature card from a graveyard onto the battlefield under your control."

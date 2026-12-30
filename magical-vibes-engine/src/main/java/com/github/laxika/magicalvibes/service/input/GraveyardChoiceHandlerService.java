@@ -122,13 +122,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (destination == GraveyardChoiceDestination.ENCHANT_GRAVEYARD_CARD) {
-            graveyardReturnSupport.putAuraOntoBattlefieldEnchantingGraveyardCard(gameData, playerId,
-                    graveyardChoice.mayAbilitySourceCard(), cardPool.get(cardIndex));
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
         int exileRemainingCount = graveyardChoice.exileRemainingCount();
         UUID trackWithSourcePermanentId = graveyardChoice.trackWithSourcePermanentId();
         UUID destinationControllerId = graveyardChoice.destinationControllerId();

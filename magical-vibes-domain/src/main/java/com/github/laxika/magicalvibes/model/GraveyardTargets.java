@@ -70,14 +70,18 @@ public record GraveyardTargets(Card card, UUID controllerId, List<CardSubject.Ta
     /** The targets of {@code card} with {@code effects}, before anything but X and its target player is announced. */
     public static GraveyardTargets of(Card card, UUID controllerId, List<CardEffect> effects, Integer xValue,
                                            UUID targetPlayerId) {
-        return of(card, controllerId, effects, xValue, targetPlayerId, false, false, null);
+        return of(card, controllerId, effects, xValue, targetPlayerId, false, false, null, null);
     }
 
-    /** The targets of {@code card} with {@code effects}, as it is cast with all of that announced. */
+    /**
+     * The targets of {@code card} with {@code effects}, as it is cast with all of that announced, its teamwork paid or
+     * not ({@code teamworkPaid}, {@code null} while that isn't known).
+     */
     public static GraveyardTargets of(Card card, UUID controllerId, List<CardEffect> effects, Integer xValue,
                                            UUID targetPlayerId, boolean kicked, boolean giftPromised,
-                                           CardSubtype creatureType) {
-        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(effects, kicked, giftPromised);
+                                           Boolean teamworkPaid, CardSubtype creatureType) {
+        List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(effects, kicked, giftPromised,
+                teamworkPaid);
         return groups.isEmpty() ? NONE : new GraveyardTargets(card, controllerId, groups, xValue, targetPlayerId,
                 kicked, giftPromised, creatureType, null);
     }
@@ -96,7 +100,7 @@ public record GraveyardTargets(Card card, UUID controllerId, List<CardSubject.Ta
      */
     public static GraveyardTargets of(StackEntry entry, List<CardEffect> effects) {
         List<CardSubject.TargetGraveyardCards> groups =
-                EffectResolution.graveyardTargets(effects, entry.isKicked(), null);
+                EffectResolution.graveyardTargets(effects, entry.isKicked(), null, entry.isTeamworkCostPaid());
         if (groups.isEmpty()) {
             return NONE;
         }
@@ -119,6 +123,12 @@ public record GraveyardTargets(Card card, UUID controllerId, List<CardSubject.Ta
     public GraveyardTargets ofPlayer(UUID playerId) {
         return groups.isEmpty() ? this : new GraveyardTargets(card, controllerId, groups, xValue, playerId, kicked,
                 giftPromised, creatureType, source);
+    }
+
+    /** The targets of {@code group} alone, one of these. */
+    public GraveyardTargets of(CardSubject.TargetGraveyardCards group) {
+        return groups.size() == 1 ? this : new GraveyardTargets(card, controllerId, List.of(group), xValue, targetPlayerId,
+                kicked, giftPromised, creatureType, source);
     }
 
     /** Whether one of the groups takes cards from the graveyard of the player the spell targets. */

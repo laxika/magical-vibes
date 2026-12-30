@@ -6,11 +6,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -32,12 +30,8 @@ public class AshiokSculptorOfFears extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -5,
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .targetGraveyard(true)
-                        .build()),
+                List.of(PutCardsOntoBattlefieldEffect.targetFromAGraveyard(new CardTypePredicate(
+                        CardType.CREATURE))),
                 "−5: Put target creature card from a graveyard onto the battlefield under your control."));
 
         addActivatedAbility(new ActivatedAbility(

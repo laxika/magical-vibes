@@ -6,10 +6,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
@@ -28,16 +27,11 @@ public class ZoralineCosmosCaller extends Card {
         addTrigger(Triggers.creatureYouControlAttacks() .withFilter(new PermanentHasSubtypePredicate(CardSubtype.BAT)),
                 new GainLifeEffect(1));
 
-        var returnPermanent = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAllOfPredicate(List.of(
-                        new CardIsPermanentPredicate(),
-                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
-                        new CardMaxManaValuePredicate(3))))
-                .targetGraveyard(true)
-                .enterWithCounter(CounterType.FINALITY)
-                .enterWithCounterCount(1)
-                .build();
+        var returnPermanent = PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                new CardIsPermanentPredicate(),
+                new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
+                new CardMaxManaValuePredicate(3))))
+                .withCounters(CounterType.FINALITY, 1);
         var mayReturnPermanent = UnlessPaysEffect.youMayPay("{W}{B}", 2, new QueueReflexiveAbilityEffect(returnPermanent))
                 .withPrompt("Pay {W}{B} and 2 life to return target nonland permanent card with mana value 3 or less from your graveyard to the battlefield with a finality counter on it?");
         addTrigger(Triggers.enters(ObjectRelation.THIS), mayReturnPermanent);

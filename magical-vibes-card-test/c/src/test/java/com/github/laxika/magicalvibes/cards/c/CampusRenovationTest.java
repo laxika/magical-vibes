@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import java.util.UUID;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.a.ArniMetalbrow;
 import com.github.laxika.magicalvibes.cards.l.LeylineImmersion;
@@ -64,7 +65,9 @@ class CampusRenovationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.setHand(player1, List.of(new CampusRenovation()));
         addMana();
-        harness.castAndResolveSorcery(player1, 0, List.of());
+        harness.castSorcery(player1, 0, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(optionalEnchantment);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);

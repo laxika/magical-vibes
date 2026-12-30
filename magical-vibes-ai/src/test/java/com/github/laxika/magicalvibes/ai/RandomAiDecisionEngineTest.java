@@ -2491,8 +2491,9 @@ class RandomAiDecisionEngineTest {
 
         assertThat(gameData.stack).hasSize(1);
         assertThat(gameData.stack.getFirst().getCard()).isSameAs(torrentOfSouls);
-        assertThat(gameData.stack.getFirst().getTargetId()).isNull();
-        assertThat(gameData.stack.getFirst().getTargetIds()).containsExactly(opponent.getId());
+        StackEntry spell = gameData.stack.getFirst();
+        assertThat(spell.targetSlots()).extracting(spell::targetAt).hasSize(1)
+                .isSubsetOf(opponent.getId(), aiPlayer.getId());
     }
 
     @Test

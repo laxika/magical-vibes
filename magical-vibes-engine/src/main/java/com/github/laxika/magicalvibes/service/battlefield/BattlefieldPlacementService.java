@@ -559,11 +559,6 @@ public class BattlefieldPlacementService {
         gameData.notedMana.remove(permanent.getCard().getId());
         gameData.playerBattlefields.get(controllerId).add(permanent);
         keepUnderNonOwnersControl(gameData, permanent, controllerId, puttingPlayerId);
-        for (StackEntry returning : new StackEntry[]{gameData.resolvingEntry, gameData.pendingEffectResolutionEntry}) {
-            if (returning != null) {
-                returning.completeAwaitedReturn(permanent.getOriginalCard().getId(), permanent.getId());
-            }
-        }
         Card enteredCharacteristics = gameQueryService.withQueryScope(gameData,
                 () -> characteristicsAsEntered(gameData, permanent));
         if (permanent.getPutOntoBattlefieldBy() == null) {

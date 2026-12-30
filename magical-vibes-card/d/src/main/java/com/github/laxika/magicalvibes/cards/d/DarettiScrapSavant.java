@@ -9,15 +9,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedReturnDyingCreatureUnderControlEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -25,6 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.DiscardAnyNumberEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 
 import java.util.List;
 
@@ -49,20 +46,15 @@ public class DarettiScrapSavant extends Card {
         ));
 
         // −2: Sacrifice an artifact. If you do, return target artifact card from your graveyard to the battlefield.
-        ReturnCardFromGraveyardEffect returnArtifact = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.ARTIFACT))
-                .targetGraveyard(true)
-                .build();
+        PutCardsOntoBattlefieldEffect returnArtifact = PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(
+                new CardTypePredicate(CardType.ARTIFACT));
         addActivatedAbility(new ActivatedAbility(
                 -2,
                 List.of(SequenceEffect.of(
                         new SacrificePermanentsEffect(1, new PermanentIsArtifactPredicate(), Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.sacrificed(), returnArtifact))),
                 "−2: Sacrifice an artifact. If you do, return target artifact card from your graveyard "
-                        + "to the battlefield.",
-                new GraveyardCardPredicateTargetFilter(
-                        new CardTypePredicate(CardType.ARTIFACT), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
+                        + "to the battlefield."
         ));
 
         // −10: You get an emblem with "Whenever an artifact is put into your graveyard from the battlefield,

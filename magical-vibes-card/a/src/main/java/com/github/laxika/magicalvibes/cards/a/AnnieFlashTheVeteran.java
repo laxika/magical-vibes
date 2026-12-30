@@ -2,10 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
@@ -21,15 +20,10 @@ public class AnnieFlashTheVeteran extends Card {
     public AnnieFlashTheVeteran() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardAllOfPredicate(List.of(
-                                new CardIsPermanentPredicate(),
-                                new CardMaxManaValuePredicate(3)
-                        )))
-                        .targetGraveyard(true)
-                        .enterTapped(true)
-                        .build());
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                        new CardIsPermanentPredicate(),
+                        new CardMaxManaValuePredicate(3))))
+                        .enteringTapped());
 
         addTrigger(Triggers.becomesTapped(), new ExileTopCardMayPlayThisTurnEffect(2, false));
     }

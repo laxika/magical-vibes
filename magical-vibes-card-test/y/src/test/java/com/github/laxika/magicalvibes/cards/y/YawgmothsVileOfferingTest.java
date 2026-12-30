@@ -370,12 +370,12 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(second.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(arvadId);
         harness.handlePermanentChosen(player1, arvadId);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(second.getId());
+        harness.handlePermanentChosen(player1, second.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.a.AngelsFeather;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
@@ -211,17 +213,19 @@ class BeaconOfUnrestTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot cast without choosing the mandatory graveyard target")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void rejectsMissingTarget() {
-        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        Card card = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new BeaconOfUnrest()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castSorcery(player1, 0, 0);
 
-        harness.assertInHand(player1, "Beacon of Unrest");
-        harness.assertInGraveyard(player1, "Grizzly Bears");
-        assertThat(gd.stack).isEmpty();
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

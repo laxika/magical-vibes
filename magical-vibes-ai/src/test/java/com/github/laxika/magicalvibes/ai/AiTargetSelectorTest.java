@@ -794,7 +794,7 @@ class AiTargetSelectorTest {
                 Arguments.of(
                         "A return of a creature card from an opponent's graveyard filters to creatures only",
                         ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
+                                .destination(GraveyardChoiceDestination.HAND)
                                 .filter(new CardTypePredicate(CardType.CREATURE))
                                 .source(GraveyardSearchScope.OPPONENT_GRAVEYARD)
                                 .targetGraveyard(true)
@@ -844,7 +844,7 @@ class AiTargetSelectorTest {
         spellCard.setName("Test Spell");
         spellCard.setType(CardType.SORCERY);
         spellCard.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
+                .destination(GraveyardChoiceDestination.HAND)
                 .filter(new CardTypePredicate(CardType.CREATURE))
                 .source(GraveyardSearchScope.OPPONENT_GRAVEYARD)
                 .targetGraveyard(true)

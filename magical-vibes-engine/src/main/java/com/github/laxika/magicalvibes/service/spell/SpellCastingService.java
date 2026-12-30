@@ -3412,6 +3412,9 @@ public class SpellCastingService {
                 targetId = targetsInGraveyards.contains(targetId) ? null : targetId;
                 targetIds = targetIds.stream().filter(Predicate.not(targetsInGraveyards::contains)).toList();
             }
+            if (ctx.request().graveyardTargets() != null) {
+                targetsInGraveyards = ctx.request().graveyardTargets().stream().flatMap(List::stream).toList();
+            }
         }
         validateCastTimeCreatureTypeChoice(gameData, playerId, targetId, targetIds,
                 targetingSpellEffects, chosenCreatureType);
@@ -3974,7 +3977,7 @@ public class SpellCastingService {
                     .orElse(targetId != null && gameData.playerIds.contains(targetId) ? targetId : null);
             targets.graveyardSpell = GraveyardTargets.of(card, playerId, filteredSpellEffects, effectiveXValue,
                     targetPlayerId, kicked && findKickerEffect(gameData, card) != null, giftPromised,
-                    chosenCreatureType);
+                    choices.teamworkCostPaid(), chosenCreatureType);
             targets.graveyardCardIds = chosenGraveyardTargets(gameData, targets.graveyardSpell, ctx.request(),
                     targets.namedGraveyardCardIds);
         }
@@ -4200,7 +4203,7 @@ public class SpellCastingService {
         int waterbend = isWaterbendCostPaid(additionalCosts, ctx.waterbendPaid())
                 ? additionalCosts.waterbendCost().effectiveAmount(choices.effectiveXValue()) : 0;
         int targetReduction = castingCostService.computeTargetBasedCostReduction(gameData, playerId, castFace,
-                !targets.targetIds.isEmpty() ? targets.targetIds
+                !targets.targetingCostTargetIds.isEmpty() ? targets.targetingCostTargetIds
                         : targets.targetId != null ? List.of(targets.targetId) : List.of());
         SpellManaCharge.AlternativePrice price = alternative.usingAlternateCost()
                 ? handAlternativePrice(gameData, playerId, alternative, face, prepared, castFace)

@@ -104,22 +104,26 @@ public final class EffectResolution {
      * bottom") have them once. Empty, and nothing allocated, for effects that take none.
      */
     public static List<CardSubject.TargetGraveyardCards> graveyardTargets(List<CardEffect> effects) {
-        return graveyardTargets(effects, null, null);
+        return graveyardTargets(effects, null, null, null);
     }
 
     /**
-     * {@link #graveyardTargets(List)} of a spell that was kicked or not and whose gift was promised or not ({@code kicked}
-     * and {@code giftPromised}, {@code null} while that isn't known): without the groups of what it does only in the
-     * other case.
+     * {@link #graveyardTargets(List)} of a spell that was kicked or not, whose gift was promised or not and whose teamwork
+     * was paid or not ({@code kicked}, {@code giftPromised} and {@code teamworkPaid}, {@code null} while that isn't
+     * known): without the groups of what it does only in the other case. Until it is known whether teamwork is paid, the
+     * targets are those it has when it is, which are the wider choice.
      */
     public static List<CardSubject.TargetGraveyardCards> graveyardTargets(List<CardEffect> effects, Boolean kicked,
-                                                                         Boolean giftPromised) {
+                                                                         Boolean giftPromised, Boolean teamworkPaid) {
         List<CardSubject.TargetGraveyardCards> groups = List.of();
         for (int i = 0; i < effects.size(); i++) {
             CardEffect effect = effects.get(i);
             if (kicked != null && effect instanceof ConditionalReplacementEffect replacement
                     && replacement.condition() instanceof Kicked) {
                 effect = kicked ? replacement.upgradedEffect() : replacement.baseEffect();
+            } else if (effect instanceof ConditionalReplacementEffect replacement
+                    && replacement.condition() instanceof TeamworkCostPaid) {
+                effect = Boolean.FALSE.equals(teamworkPaid) ? replacement.baseEffect() : replacement.upgradedEffect();
             }
             List<CardSubject.TargetGraveyardCards> own = effect == null ? List.of() : effect.graveyardTargets();
             if (own.isEmpty() || giftPromised != null && effect instanceof ConditionalEffect conditional
@@ -128,7 +132,7 @@ public final class EffectResolution {
             }
             if (groups.isEmpty()) {
                 groups = own;
-            } else if (Collections.indexOfSubList(groups, own) < 0) {
+            } else if (takesOwnTargets(own) || Collections.indexOfSubList(groups, own) < 0) {
                 groups = new ArrayList<>(groups);
                 groups.addAll(own);
             }
@@ -167,8 +171,22 @@ public final class EffectResolution {
                                                                        List<CardSubject.TargetGraveyardCards> groups,
                                                                        List<List<UUID>> chosen) {
         Map<CardEffect, List<UUID>> byEffect = new IdentityHashMap<>();
-        effects.forEach(effect -> addGraveyardTargets(effect, groups, chosen, byEffect));
+        int taken = 0;
+        for (CardEffect effect : effects) {
+            List<CardSubject.TargetGraveyardCards> own = effect == null ? List.of() : effect.graveyardTargets();
+            int from = 0;
+            if (takesOwnTargets(own)) {
+                from = taken + Math.max(0, Collections.indexOfSubList(groups.subList(taken, groups.size()), own));
+                taken = from + own.size();
+            }
+            addGraveyardTargets(effect, groups.subList(from, groups.size()), chosen.subList(from, chosen.size()), byEffect);
+        }
         return byEffect;
+    }
+
+    /** Whether an effect naming {@code groups} shares none of its targets with one that names the same. */
+    private static boolean takesOwnTargets(List<CardSubject.TargetGraveyardCards> groups) {
+        return !groups.isEmpty() && groups.getFirst().eachTimeChosen();
     }
 
     private static void addGraveyardTargets(CardEffect effect, List<CardSubject.TargetGraveyardCards> groups,

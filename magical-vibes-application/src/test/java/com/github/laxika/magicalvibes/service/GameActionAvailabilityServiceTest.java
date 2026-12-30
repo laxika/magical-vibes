@@ -386,7 +386,7 @@ class GameActionAvailabilityServiceTest {
             creatureCard.setType(CardType.CREATURE);
             Permanent creature = new Permanent(creatureCard);
             gd.playerBattlefields.get(player2Id).add(creature);
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(creature.getId()), List.of(), 1, 1,
                             "Target must be a nonland permanent"));
             when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
@@ -431,11 +431,11 @@ class GameActionAvailabilityServiceTest {
             ManaPool pool = new ManaPool();
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.RED);
 
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(other.getId()), List.of(), 1, 1, "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isFalse();
 
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(other.getId(), source.getId()), List.of(), 1, 1,
                             "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
@@ -465,11 +465,11 @@ class GameActionAvailabilityServiceTest {
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.WHITE);
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS);
 
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(untappedCreature.getId()), List.of(), 1, 1, "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isFalse();
 
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(untappedCreature.getId(), tappedCreature.getId()),
                             List.of(), 1, 1, "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
@@ -492,7 +492,7 @@ class GameActionAvailabilityServiceTest {
             lenient().when(predicateEvaluationService.matchesCardPredicate(buried, creatureCard, spell.getId(), gd))
                     .thenReturn(true);
             lenient().when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(), List.of(), List.of(buried.getId()), 1, 1,
                             "target"));
             gd.currentStep = TurnStep.PRECOMBAT_MAIN;
@@ -526,12 +526,12 @@ class GameActionAvailabilityServiceTest {
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.BLUE);
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS);
 
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(), List.of(), 1, 1, "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isFalse();
 
             gd.stack.add(boltEntry);
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(bolt.getId()), List.of(), 1, 1, "target"));
             assertThat(svc.isCardPlayable(gd, player1Id, spell, pool, 0)).isTrue();
         }
@@ -552,7 +552,7 @@ class GameActionAvailabilityServiceTest {
             gd.playerBattlefields.get(player1Id).add(yours);
             lenient().when(gameQueryService.findPermanentById(gd, yours.getId())).thenReturn(yours);
             lenient().when(validTargetService.hasValidTargetsForSpell(gd, spell, player1Id, null)).thenReturn(true);
-            when(validTargetService.computeValidTargetsForSpell(gd, spell, player1Id, List.of()))
+            when(validTargetService.computePossibleTargetsForSpell(gd, spell, player1Id))
                     .thenReturn(new ValidTargetsResponse(List.of(yours.getId()), List.of(), 2, 2, "target"));
             ManaPool pool = new ManaPool();
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);

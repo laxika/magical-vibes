@@ -5,14 +5,13 @@ import com.github.laxika.magicalvibes.cards.a.ArchitectOfRestoration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -38,14 +37,10 @@ public class TheRestorationOfEiganjo extends Card {
                 SequenceEffect.of(
                         new DiscardEffect(1, Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.discarded(), new QueueReflexiveAbilityEffect(
-                                ReturnCardFromGraveyardEffect.builder()
-                                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                        .filter(new CardAllOfPredicate(List.of(
-                                                new CardIsPermanentPredicate(),
-                                                new CardMaxManaValuePredicate(2))))
-                                        .targetGraveyard(true)
-                                        .enterTapped(true)
-                                        .build()))),
+                                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                                        new CardIsPermanentPredicate(),
+                                        new CardMaxManaValuePredicate(2))))
+                                        .enteringTapped()))),
                 "Discard a card to return target permanent card with mana value 2 or less from your graveyard to the battlefield tapped?"));
 
         addTrigger(Triggers.chapter(3), new ExileSelfAndReturnTransformedEffect(true));

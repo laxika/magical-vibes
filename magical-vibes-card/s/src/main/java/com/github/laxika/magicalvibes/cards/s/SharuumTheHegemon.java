@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -22,10 +21,7 @@ public class SharuumTheHegemon extends Card {
         // "When Sharuum enters, you may return target artifact card from your graveyard to the
         // battlefield." The target is chosen when the trigger goes on the stack (CR 603.3d); the
         // "may" is decided on resolution (CR 603.5).
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.ARTIFACT))
-                .targetGraveyard(true)
-                .build(), "Return the targeted artifact card to the battlefield?"));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardTypePredicate(CardType.ARTIFACT)), "Return the targeted artifact card to the battlefield?"));
     }
 }

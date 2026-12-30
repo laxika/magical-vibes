@@ -1284,7 +1284,7 @@ public class CastAnnouncer {
         GraveyardTargets targets = GraveyardTargets.of(prepared, playerId,
                 EffectResolution.resolveAlternateCostEffects(spell.effects(), ownAlternativeCost),
                 targetX(gameData, playerId, prepared, spell, request), targetPlayerId, request.kicked(),
-                request.giftPromised(), request.chosenCreatureType());
+                request.giftPromised(), null, request.chosenCreatureType());
         return targets.groups().isEmpty() ? request : request.toBuilder().graveyardTargets(
                 spellCastingService.chosenGraveyardTargets(gameData, targets, request,
                         graveyardTargetGroups.cardsInGraveyards(gameData, request.targetId(), request.targetIds())))
@@ -1348,7 +1348,7 @@ public class CastAnnouncer {
             boolean enoughTargets = true;
             if (fromGraveyard) {
                 anyTarget = graveyardTargetGroups.asks(gameData, GraveyardTargets.of(face, playerId, effects, xValue,
-                        null, request.kicked(), request.giftPromised(), type));
+                        null, request.kicked(), request.giftPromised(), null, type));
             } else {
                 Card ofType = prepared.createRuntimeCopy();
                 restrictToCreatureType(ofType, effects, type);

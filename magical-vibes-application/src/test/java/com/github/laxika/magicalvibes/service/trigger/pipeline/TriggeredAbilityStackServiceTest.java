@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtRandomEffect;
@@ -1107,23 +1108,25 @@ class TriggeredAbilityStackServiceTest {
     }
 
     @Test
-    @DisplayName("An opponent's graveyard of an ability about one player is that player's")
-    void opponentGraveyardOfAnAbilityAboutOnePlayerIsThatPlayers() {
+    @DisplayName("\"That player's graveyard\" is the damaged or defending player's; \"an opponent's\" is no one player's")
+    void thatPlayersGraveyardIsTheEventsPlayers() {
         Card card = createCreature("Raider", 2, 2);
-        var effect = ReturnCardFromGraveyardEffect.builder().targetGraveyard(true)
-                .destination(GraveyardChoiceDestination.BATTLEFIELD).source(GraveyardSearchScope.OPPONENT_GRAVEYARD)
-                .build();
+        var thatPlayers = new PutCardsOntoBattlefieldEffect(
+                Subjects.targetCard(null, GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD));
+        var anOpponents = PutCardsOntoBattlefieldEffect.targetFromAnOpponentsGraveyard(null);
 
-        stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), effect), card,
+        stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), thatPlayers), card,
                 new Permanent(card)));
-        stackService.put(gd, new TriggeredAbilityRequest(new TriggeredAbility(Triggers.attacks(), effect), card,
+        stackService.put(gd, new TriggeredAbilityRequest(new TriggeredAbility(Triggers.attacks(), thatPlayers), card,
                 new Permanent(card), PLAYER1_ID, "attack", ConditionContext.forCard(card, PLAYER1_ID),
                 entry -> entry.setDefendingPlayerId(PLAYER2_ID)));
+        stackService.put(gd, damageRequest(new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), anOpponents), card,
+                new Permanent(card)));
 
         assertThat(gd.pendingInteractions).extracting(waiting -> {
             StackEntry trigger = ((PermanentChoiceContext.TriggerTargetChoice) waiting).triggerRecord();
             return TriggerTargetLegality.graveyardOwner(gd, trigger, TriggerTargetLegality.nextInstructionOf(trigger));
-        }).containsExactly(PLAYER2_ID, null);
+        }).containsExactly(PLAYER2_ID, PLAYER2_ID, null);
     }
 
     @Test

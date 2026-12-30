@@ -3,12 +3,11 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -38,15 +37,11 @@ public class LoreholdCharm extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target artifact or creature card with mana value 2 or less "
                                 + "from your graveyard to the battlefield",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .targetGraveyard(true)
-                                .filter(new CardAllOfPredicate(List.of(
-                                        new CardAnyOfPredicate(List.of(
-                                                new CardTypePredicate(CardType.ARTIFACT),
-                                                new CardTypePredicate(CardType.CREATURE))),
-                                        new CardMaxManaValuePredicate(2))))
-                                .build()),
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                                new CardAnyOfPredicate(List.of(
+                                        new CardTypePredicate(CardType.ARTIFACT),
+                                        new CardTypePredicate(CardType.CREATURE))),
+                                new CardMaxManaValuePredicate(2))))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Creatures you control get +1/+1 and gain trample until end of turn",
                         List.of(

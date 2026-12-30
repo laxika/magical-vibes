@@ -98,6 +98,7 @@ class ArchonOfFallingStarsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(aura));
 
         destroyArchon();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         Permanent host = harness.addToBattlefieldAndReturn(player2, new ArchonOfFallingStars());
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
         harness.passBothPriorities();

@@ -4462,8 +4462,8 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(torrentOfSouls);
-        assertThat(gd.stack.getFirst().getTargetId()).isNull();
-        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(player2.getId());
+        StackEntry spell = gd.stack.getFirst();
+        assertThat(spell.targetSlots()).extracting(spell::targetAt).containsExactly(player2.getId());
     }
 
     @Test

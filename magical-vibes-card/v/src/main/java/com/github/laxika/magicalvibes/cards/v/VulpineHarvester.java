@@ -4,15 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.Comparison;
 import com.github.laxika.magicalvibes.model.amount.TargetCardsManaValueSum;
 import com.github.laxika.magicalvibes.model.amount.TotalPowerOfControlledCreatures;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -30,11 +28,7 @@ public class VulpineHarvester extends Card {
                 new ConditionalEffect(new AmountComparison(new TargetCardsManaValueSum(true), Comparison.AT_MOST,
                         TotalPowerOfControlledCreatures.declaredAttackers(
                                 new PermanentHasSubtypePredicate(CardSubtype.PHYREXIAN))),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardTypePredicate(CardType.ARTIFACT))
-                                .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                                .targetGraveyard(true)
-                                .build()));
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardTypePredicate(
+                                CardType.ARTIFACT))));
     }
 }

@@ -6,9 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -32,14 +31,9 @@ public class GrimReapersScythe extends Card {
                 "{3}{B}",
                 List.of(
                         SacrificePermanentCost.of(2, new PermanentIsCreaturePredicate()),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardTypePredicate(CardType.CREATURE))
-                                .targetGraveyard(true)
-                                .enterWithCounter(CounterType.FINALITY)
-                                .enterWithCounterCount(1)
-                                .build()
-                ),
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardTypePredicate(
+                                CardType.CREATURE))
+                                .withCounters(CounterType.FINALITY, 1)),
                 "{3}{B}, {T}, Sacrifice two creatures: Return target creature card from your graveyard "
                         + "to the battlefield with a finality counter on it. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

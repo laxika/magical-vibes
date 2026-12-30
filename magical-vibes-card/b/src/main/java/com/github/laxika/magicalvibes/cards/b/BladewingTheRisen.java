@@ -4,13 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -27,12 +26,10 @@ import java.util.List;
 public class BladewingTheRisen extends Card {
 
     public BladewingTheRisen() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAllOfPredicate(List.of(new CardSubtypePredicate(CardSubtype.DRAGON),
-                        new CardIsPermanentPredicate())))
-                .targetGraveyard(true)
-                .build(), "Return target Dragon permanent card from your graveyard to the battlefield?"));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                        new CardSubtypePredicate(CardSubtype.DRAGON),
+                        new CardIsPermanentPredicate()))), "Return target Dragon permanent card from your graveyard to the battlefield?"));
 
         // {B}{R}: Dragon creatures get +1/+1 until end of turn.
         addActivatedAbility(new ActivatedAbility(false, "{B}{R}",

@@ -83,7 +83,6 @@ class GlimmervoidBasinTest extends BaseCardTest {
 
         List<StackEntry> copies = gd.stack.stream().filter(StackEntry::isCopy).toList();
         assertThat(copies).hasSize(1);
-        assertThat(copies.getFirst().getTargetId()).isEqualTo(otherTarget.getId());
         assertThat(copies.getFirst().getTargetCardIds()).containsExactly(otherTarget.getId());
     }
 

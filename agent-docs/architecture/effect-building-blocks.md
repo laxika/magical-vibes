@@ -786,7 +786,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `ExileTargetSpellEffect` (`.triggeringSpellWithSource()`), `ExileTopCardOfOwnLibraryEffect.exiledFaceDown()` (`.exiledBy(p)`, `.lookedAtByExiler()`), `RevealCardsFromTopUntilEffect`,
   `RevealCardsFromHandEffect`, `RevealTopCardOfLibraryEffect` (shown to every player, CR 701.20a; `.wholeLibrary(p)` reveals all of it, the cards staying where they are, CR 701.20b), `DiscardCardsEffect`,
   `DiscardEffect.matching` / `.eachEvaluatedFor`, `DiscardHandEffectHandler.discardHand` (the one discard-hand primitive),
-  `ReturnCardFromGraveyardEffect` (records `returnedThisResolution()`), `PutCardsOntoBattlefieldEffect.fromGraveyardsOf`.
+  `PutCardsOntoBattlefieldEffect` (of cards in a graveyard; records `returnedThisResolution()`).
 - Planar deck (entry 16 C4): `RevealCardsFromTopUntilEffect.ofPlanarDeck(planeCard, n)` / `.topOfPlanarDeck(n)` record the planar
   deck's cards as REVEAL, still in it (command zone, CR 901.4; `SubjectResolutionService` locates them there); then
   `ChooseCardEffect`, `PutCardsIntoLibraryEffect` (back into the planar deck), `PlaneswalkEffect.to` / `.toWithoutDeparting` and

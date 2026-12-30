@@ -6,8 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -22,14 +21,9 @@ public class SoulcoilViper extends Card {
                 "{B}",
                 List.of(
                         new SacrificeSelfCost(),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardTypePredicate(CardType.CREATURE))
-                                .targetGraveyard(true)
-                                .enterWithCounter(CounterType.FINALITY)
-                                .enterWithCounterCount(1)
-                                .build()
-                ),
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardTypePredicate(
+                                CardType.CREATURE))
+                                .withCounters(CounterType.FINALITY, 1)),
                 "{B}, {T}, Sacrifice this creature: Return target creature card from your graveyard to the battlefield "
                         + "with a finality counter on it. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

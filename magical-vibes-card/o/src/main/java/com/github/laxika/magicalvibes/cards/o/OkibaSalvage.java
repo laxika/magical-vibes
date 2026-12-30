@@ -8,11 +8,10 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -33,11 +32,7 @@ public class OkibaSalvage extends Card {
                 new ControlsPermanent(new PermanentIsArtifactPredicate()),
                 new ControlsPermanent(new PermanentIsEnchantmentPredicate())));
 
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(creatureOrVehicle)
-                .targetGraveyard(true)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(creatureOrVehicle));
         addSpellEffect(new ConditionalEffect(controlsArtifactAndEnchantment,
                 new PutCountersEffect(Subjects.returned(), CounterType.PLUS_ONE_PLUS_ONE, 2)));
     }

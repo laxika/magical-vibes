@@ -15,7 +15,9 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.LearnEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardByIdFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.effect.ReturnFromGraveyardInsteadOfLearnEffect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -65,7 +67,8 @@ public class LearnEffectHandler implements NormalEffectHandlerBean {
             Set<UUID> excluded = new HashSet<>(learn.excludedReplacementCardIds());
             excluded.add(replacementCard.getId());
             MayEffect replacementChoice = new MayEffect(
-                    new ReturnCardByIdFromGraveyardToBattlefieldEffect(replacementCard.getId()),
+                    new PutCardsOntoBattlefieldEffect(Subjects.cardsInYourGraveyard(
+                            new CardIdSetPredicate(Set.of(replacementCard.getId())))),
                     "Return " + replacementCard.getName() + " to the battlefield instead of learning?",
                     new LearnEffect(true, Set.copyOf(excluded)));
             entry.replaceEffectToResolve(effectIndex, replacementChoice);

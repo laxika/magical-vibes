@@ -3,10 +3,10 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPowerAtMostPredicate;
@@ -28,13 +28,8 @@ public class GracefulRestoration extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target creature card from your graveyard to the battlefield with an additional +1/+1 counter on it",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(creature)
-                                .source(ownGraveyard)
-                                .targetGraveyard(true)
-                                .plusOneCounterCount(1)
-                                .build(),
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(creature)
+                                .withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1),
                         new GraveyardCardPredicateTargetFilter(creature, ownGraveyard)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return up to two target creature cards with power 2 or less from your graveyard to the battlefield",

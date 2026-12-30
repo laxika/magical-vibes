@@ -77,6 +77,7 @@ public class GraveyardTargetGroups {
                 return Optional.of(GameText.plain("Not enough matching cards in " + (group.ofTargetPlayer() ? "graveyard"
                         : group.singleGraveyard() ? "a single graveyard"
                         : group.scope() == GraveyardSearchScope.OPPONENT_GRAVEYARD ? "an opponent's graveyard"
+                        : group.scope() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD ? "your graveyard"
                         : "graveyard") + " (need " + needed + ", have " + most + ")"));
             }
             if (group.together() instanceof Together.CoveringEach(var types)) {

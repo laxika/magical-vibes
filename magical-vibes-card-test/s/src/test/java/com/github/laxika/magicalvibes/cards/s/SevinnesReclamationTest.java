@@ -64,7 +64,7 @@ class SevinnesReclamationTest extends BaseCardTest {
         StackEntry copy = gameData.stagedCopies.getFirst();
         assertThat(copy.isCopy()).isTrue();
         assertThat(copy.getControllerId()).isEqualTo(player1.getId());
-        assertThat(copy.getTargetId()).isEqualTo(bears.getId());
+        assertThat(copy.getTargetCardIds()).containsExactly(bears.getId());
 
         harness.handleMayAbilityChosen(player1, false);
         harness.assertOnBattlefield(player1, "Grizzly Bears");

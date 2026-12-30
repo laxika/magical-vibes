@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -15,10 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SilentSentinel extends Card {
 
     public SilentSentinel() {
-        addTrigger(Triggers.attacks(), new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.ENCHANTMENT))
-                .targetGraveyard(true)
-                .build(), "Return the targeted enchantment card to the battlefield?"));
+        addTrigger(Triggers.attacks(), new MayEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(
+                new CardTypePredicate(CardType.ENCHANTMENT)), "Return the targeted enchantment card to the battlefield?"));
     }
 }

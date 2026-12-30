@@ -4,9 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -18,11 +16,7 @@ public class TenebTheHarvester extends Card {
 
     public TenebTheHarvester() {
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                UnlessPaysEffect.youMayPay("{2}{B}", ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .targetGraveyard(true)
-                        .build()).withPrompt("Pay {2}{B} to return target creature card to the battlefield?"));
+                UnlessPaysEffect.youMayPay("{2}{B}", PutCardsOntoBattlefieldEffect.targetFromAGraveyard(
+                        new CardTypePredicate(CardType.CREATURE))).withPrompt("Pay {2}{B} to return target creature card to the battlefield?"));
     }
 }

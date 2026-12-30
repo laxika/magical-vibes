@@ -55,6 +55,7 @@ class TorrentOfSoulsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
 
         harness.castSorcery(player1, 0, List.of(player1.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
@@ -153,6 +154,7 @@ class TorrentOfSoulsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 4);
 
         harness.castSorcery(player1, 0, List.of(player1.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);

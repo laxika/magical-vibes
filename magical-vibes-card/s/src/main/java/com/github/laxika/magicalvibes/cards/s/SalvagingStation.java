@@ -4,9 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -25,15 +24,10 @@ public class SalvagingStation extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardAllOfPredicate(List.of(
-                                new CardTypePredicate(CardType.ARTIFACT),
-                                new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
-                                new CardMaxManaValuePredicate(1)
-                        )))
-                        .targetGraveyard(true)
-                        .build()),
+                List.of(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                        new CardTypePredicate(CardType.ARTIFACT),
+                        new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
+                        new CardMaxManaValuePredicate(1))))),
                 "{T}: Return target noncreature artifact card with mana value 1 or less from your graveyard to the battlefield."
         ));
 

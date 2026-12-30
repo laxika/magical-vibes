@@ -2,14 +2,15 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardManaValueAtLeast;
-import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardManaValueAtMost;
+import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardMatches;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
 
 @CardRegistration(set = "MAT", collectorNumber = "28")
 @CardRegistration(set = "MAT", collectorNumber = "78")
@@ -18,22 +19,16 @@ import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 public class CosmicRebirth extends Card {
 
     public CosmicRebirth() {
-        ReturnCardFromGraveyardEffect toBattlefield = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardIsPermanentPredicate())
-                .targetGraveyard(true)
-                .build();
-        ReturnCardFromGraveyardEffect toHand = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardIsPermanentPredicate())
-                .targetGraveyard(true)
-                .build();
+        PutCardsOntoBattlefieldEffect toBattlefield = PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(
+                new CardIsPermanentPredicate());
+        PutCardsIntoHandEffect toHand = PutCardsIntoHandEffect.targetFromYourGraveyard(
+                new CardIsPermanentPredicate());
 
         addSpellEffect(new ConditionalEffect(
-                new TargetGraveyardCardManaValueAtMost(3),
+                new TargetGraveyardCardMatches(new CardMaxManaValuePredicate(3), "a card with mana value 3 or less"),
                 new MayEffect(toBattlefield, "Put it onto the battlefield?", toHand)));
         addSpellEffect(new ConditionalEffect(
-                new TargetGraveyardCardManaValueAtLeast(4), toHand));
+                new TargetGraveyardCardMatches(new CardMinManaValuePredicate(4), "a card with mana value 4 or more"), toHand));
         addSpellEffect(new GainLifeEffect(3));
     }
 }

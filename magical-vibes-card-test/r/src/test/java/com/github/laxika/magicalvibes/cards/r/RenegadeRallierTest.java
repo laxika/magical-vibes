@@ -125,6 +125,7 @@ class RenegadeRallierTest extends BaseCardTest {
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, permanent));
         Card aura = new Conviction();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(aura));
 
         castRallier();

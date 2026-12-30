@@ -138,4 +138,36 @@ class NoOneLeftBehindTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "No One Left Behind");
     }
+
+    @Test
+    @DisplayName("Costs less for the qualifying card chosen as the spell asks for its target")
+    void reducesCostForACardChosenOnRequest() {
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature, new AirElemental()));
+        harness.setHand(player1, List.of(new NoOneLeftBehind()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castSorcery(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(creature.getId()));
+    }
+
+    @Test
+    @DisplayName("Is shown as castable with the reduced cost while there is a qualifying card to target")
+    void isPlayableForTheReducedCost() {
+        harness.setHand(player1, List.of(new NoOneLeftBehind()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.setGraveyard(player1, List.of(new AirElemental()));
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId())).isEmpty();
+
+        harness.setGraveyard(player1, List.of(new AirElemental(), new GrizzlyBears()));
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId()))
+                .containsExactly(0);
+    }
 }

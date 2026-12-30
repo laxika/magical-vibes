@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -35,7 +34,6 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -43,6 +41,8 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -118,13 +118,9 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         }
         CardEffect leadingEffect = e.wrapped() instanceof SequenceEffect leadingSequence && !leadingSequence.steps().isEmpty()
                 ? leadingSequence.steps().getFirst() : e.wrapped();
-        if (e.wrapped() instanceof ReturnCardFromGraveyardEffect battlefieldReturn
-                && battlefieldReturn.targetGraveyard()
-                && battlefieldReturn.destination() == GraveyardChoiceDestination.BATTLEFIELD
-                && declineBranch instanceof ReturnCardFromGraveyardEffect handReturn
-                && handReturn.destination() == GraveyardChoiceDestination.HAND) {
-            UUID graveyardTargetId = entry.getTargetId() != null ? entry.getTargetId()
-                    : entry.getTargetCardIds().isEmpty() ? null : entry.getTargetCardIds().getFirst();
+        if (e.wrapped() instanceof PutCardsOntoBattlefieldEffect put && !put.graveyardTargets().isEmpty()
+                && declineBranch instanceof PutCardsIntoHandEffect) {
+            UUID graveyardTargetId = entry.getTargetCardIdsForEffect(put).stream().findFirst().orElse(null);
             Card card = gameQueryService.findCardInGraveyardById(gameData, graveyardTargetId);
             if (card != null && (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)
                     || auraAttachmentService.hasNothingToEnchant(gameData, card, entry.getControllerId()))) {

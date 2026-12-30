@@ -784,12 +784,7 @@ class AuraAttachmentServiceTest {
             aura = createCard("Reanimating Aura");
             aura.setType(CardType.ENCHANTMENT);
             aura.setSubtypes(List.of(CardSubtype.AURA));
-            aura.addSpellEffect(com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect.builder()
-                    .destination(com.github.laxika.magicalvibes.model.GraveyardChoiceDestination.BATTLEFIELD)
-                    .source(com.github.laxika.magicalvibes.model.GraveyardSearchScope.ALL_GRAVEYARDS)
-                    .filter(creatureCard)
-                    .targetGraveyard(true)
-                    .build());
+            aura.addSpellEffect(new com.github.laxika.magicalvibes.model.effect.EnchantGraveyardCardEffect(creatureCard));
             gd.playerBattlefields.get(player2Id).add(new Permanent(createCard("Bear")));
         }
 

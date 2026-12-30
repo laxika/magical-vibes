@@ -1182,7 +1182,7 @@ class AiDecisionEngineTest {
         // AI should cast Unburial Rites targeting Air Elemental (highest MV)
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Unburial Rites");
-        assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(airElemental.getId());
+        assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(airElemental.getId());
     }
 
     @Test

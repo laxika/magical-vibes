@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.cards.k.KoalaSheep;
 import com.github.laxika.magicalvibes.cards.m.MobilizerMech;
 import com.github.laxika.magicalvibes.model.Card;
@@ -185,5 +186,23 @@ class FireNationSalvagersTest extends BaseCardTest {
     private void addSalvagerMana() {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
+    }
+
+    @Test
+    @DisplayName("With three players, only the damaged player's graveyard is offered")
+    void anotherOpponentsGraveyardIsNotOffered() {
+        Player player3 = harness.addOpponent("Charlie");
+        Card damagedPlayersCreature = new KoalaSheep();
+        harness.setGraveyard(player2, List.of(damagedPlayersCreature));
+        harness.setGraveyard(player3, List.of(new KoalaSheep()));
+        addCreatureReady(player1, new FireNationSalvagers());
+        Permanent attacker = addCreatureReady(player1, new KoalaSheep());
+        attacker.setCounterCount(CounterType.CHARGE, 1);
+        attacker.setAttacking(true);
+
+        resolveCombat();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(damagedPlayersCreature.getId());
     }
 }

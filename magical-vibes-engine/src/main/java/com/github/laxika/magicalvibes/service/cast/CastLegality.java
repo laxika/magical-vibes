@@ -874,16 +874,14 @@ public class CastLegality {
                 + (card.getId().equals(gameData.flashSurchargeCardId()) ? 0
                 : castingPermissionService.flashSurcharge(gameData, playerId, card));
         if (castingCostService.hasTargetBasedCostIncrease(card)) {
-            ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
-                    gameData, card, playerId, List.of());
+            ValidTargetsResponse validTargets = validTargetService.computePossibleTargetsForSpell(gameData, card, playerId);
             if (validTargets != null) {
                 changeOutsideModifiers += castingCostService.getMinimumTargetBasedCostIncrease(
                         gameData, playerId, card, targetCandidates(validTargets));
             }
         }
         if (castingCostService.hasPerTargetCastCostIncrease(gameData, playerId)) {
-            ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
-                    gameData, card, playerId, List.of());
+            ValidTargetsResponse validTargets = validTargetService.computePossibleTargetsForSpell(gameData, card, playerId);
             if (validTargets != null) {
                 changeOutsideModifiers += castingCostService.getMinimumPerTargetCastCostIncrease(
                         gameData, playerId, validTargets.minTargets());
@@ -1109,8 +1107,8 @@ public class CastLegality {
         }
         List<HandAlternativeCost> alternativeCosts = gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, card,
                 null, sourceZone).stream().filter(cost -> cost.source() != HandAlternativeCost.Source.BESTOW).toList();
-        if (!alternativeCosts.isEmpty() && anyTargetChoice(card, validTargetService.computeValidTargetsForSpell(
-                gameData, card, playerId, List.of()), targets -> {
+        if (!alternativeCosts.isEmpty() && anyTargetChoice(card, validTargetService.computePossibleTargetsForSpell(
+                gameData, card, playerId), targets -> {
             int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, card, targets)
                     + castingCostService.computeTargetBasedCostReduction(gameData, playerId, card, targets);
             return reduction > 0 && alternativeCosts.stream().anyMatch(cost ->
@@ -1143,8 +1141,7 @@ public class CastLegality {
     private boolean canAffordWithTargetingReduction(GameData gameData, UUID playerId, Card card, ManaCost cost,
                                                     ManaPool paymentPool, ManaSpendContext context,
                                                     int additionalCost) {
-        ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
-                gameData, card, playerId, List.of());
+        ValidTargetsResponse validTargets = validTargetService.computePossibleTargetsForSpell(gameData, card, playerId);
         if (anyTargetChoice(card, validTargets, targets ->
                 affordableWithTargets(gameData, playerId, card, cost, paymentPool, context, additionalCost, targets,
                         true))) {

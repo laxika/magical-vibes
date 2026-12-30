@@ -186,6 +186,27 @@ public class ValidTargetService {
     }
 
     /**
+     * What {@code card} could be cast with as its targets, for the costs that depend on them: those a cast is made with,
+     * and the cards in graveyards it is asked for as it is cast ({@link GraveyardTargetGroups}).
+     */
+    public ValidTargetsResponse computePossibleTargetsForSpell(GameData gameData, Card card, UUID playerId) {
+        ValidTargetsResponse named = computeValidTargetsForSpell(gameData, card, playerId, List.of());
+        List<GraveyardTargets.TargetQuestion> asked = graveyardTargetGroups.questions(gameData,
+                GraveyardTargets.asCastBegins(gameData, card, playerId, EffectResolution.resolveEffects(
+                        card.getCastingCostsAndSpellEffects(), false, null)));
+        if (asked.isEmpty()) {
+            return named;
+        }
+        List<UUID> graveyardCardIds = Stream.concat(named.validGraveyardCardIds().stream(),
+                asked.stream().flatMap(question -> question.cards().stream()).map(Card::getId)).distinct().toList();
+        long most = named.maxTargets() + asked.stream().mapToLong(GraveyardTargets.TargetQuestion::max).sum();
+        return new ValidTargetsResponse(named.validPermanentIds(), named.validPlayerIds(), graveyardCardIds,
+                named.validExiledCardIds(), named.validHandCardIds(),
+                named.minTargets() + asked.stream().mapToInt(GraveyardTargets.TargetQuestion::min).sum(),
+                (int) Math.min(Integer.MAX_VALUE, most), named.prompt());
+    }
+
+    /**
      * As {@link #computeValidTargetsForSpell(GameData, Card, UUID, List, Integer, Boolean)}, for a modal spell that
      * announces {@code modalXValue} as its X beside the mode selection {@code xValue} carries: an "X target" mode
      * takes that many targets, or none when it announces no X (CR 601.2b, 601.2c).
@@ -1169,16 +1190,24 @@ public class ValidTargetService {
         String prompt = "Select a target for " + sourceCard.getName() + " ability";
 
         if (targetsGraveyardCards) {
-            // An ability whose cards belong to several groups is offered those of the first of them.
-            GraveyardTargets.TargetQuestion asked =
-                    graveyardTargetGroups.questions(gameData, groups).getFirst();
+            // An ability whose cards belong to several groups is offered those of the first that isn't full yet, and takes
+            // those of all of them.
             List<UUID> selected = alreadySelectedIds == null ? List.of() : alreadySelectedIds;
+            List<GraveyardTargets.TargetQuestion> questions = graveyardTargetGroups.questions(gameData, groups);
+            int current = 0;
+            while (current < questions.size() - 1 && selected.size() >= questions.get(current).max()) {
+                selected = selected.subList(questions.get(current).max(), selected.size());
+                current++;
+            }
+            GraveyardTargets.TargetQuestion asked = questions.get(current);
+            GraveyardTargets ofGroup = groups.of(asked.group());
+            List<UUID> selectedOfGroup = selected;
             asked.cards().stream().map(Card::getId).filter(id -> !excludeIds.contains(id))
-                    .filter(id -> selected.isEmpty() || graveyardTargetGroups.refusalOfNewTargets(gameData, groups,
-                            Stream.concat(selected.stream(), Stream.of(id)).toList()).isEmpty())
+                    .filter(id -> selectedOfGroup.isEmpty() || graveyardTargetGroups.refusalOfNewTargets(gameData, ofGroup,
+                            Stream.concat(selectedOfGroup.stream(), Stream.of(id)).toList()).isEmpty())
                     .forEach(validGraveyardCardIds::add);
-            minTargets = asked.min();
-            maxTargets = Math.min(asked.max(), asked.cards().size());
+            minTargets = questions.stream().mapToInt(GraveyardTargets.TargetQuestion::min).sum();
+            maxTargets = questions.stream().mapToInt(question -> Math.min(question.max(), question.cards().size())).sum();
             prompt = graveyardTargetGroups.prompt(gameData, groups, asked);
         }
 

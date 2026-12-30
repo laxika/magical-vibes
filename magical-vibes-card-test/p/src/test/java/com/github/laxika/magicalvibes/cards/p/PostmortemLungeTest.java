@@ -98,7 +98,7 @@ class PostmortemLungeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 2, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough matching cards in graveyard");
+                .hasMessageContaining("Not enough matching cards in your graveyard");
     }
 
     @Test

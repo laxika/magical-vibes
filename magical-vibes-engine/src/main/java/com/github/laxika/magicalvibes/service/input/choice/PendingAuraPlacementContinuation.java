@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
@@ -98,23 +97,12 @@ public class PendingAuraPlacementContinuation
         UUID auraOwnerId = gameData.interaction.consumePendingAuraOwnerId();
         // If an explicit aura owner was set (e.g. Necrotic Plague), use it instead of the chooser
         UUID auraControllerId = auraOwnerId != null ? auraOwnerId : player.getId();
-        ReturnCardFromGraveyardEffect auraGraveyardReturn = gameData.interaction.consumePendingAuraGraveyardReturn();
         Permanent enchantTarget = gameQueryService.findPermanentById(gameData, permanentId);
 
         Permanent auraPerm = pausedEntry != null ? pausedEntry.permanent()
                 : new Permanent(auraOriginalCard != null ? auraOriginalCard : auraCard);
         auraPerm.setCard(auraCard);
         auraPerm.setAttachedTo(permanentId);
-        if (auraGraveyardReturn != null && auraGraveyardReturn.enterTapped()) {
-            auraPerm.tap();
-        }
-        if (auraGraveyardReturn != null) {
-            // The return's counters are put on it as it enters, with its other entry counters (CR 122.6).
-            if (auraGraveyardReturn.enterWithCounter() != null && auraGraveyardReturn.enterWithCounterCount() > 0) {
-                auraPerm.enterWithCounters(auraGraveyardReturn.enterWithCounter(),
-                        auraGraveyardReturn.enterWithCounterCount());
-            }
-        }
         if (pausedEntry != null) {
             battlefieldEntryService.resumeEntry(gameData, pausedEntry);
         } else {

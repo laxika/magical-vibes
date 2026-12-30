@@ -3,16 +3,13 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasGreatestPowerAmongControllerCreaturesPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -34,8 +31,6 @@ public class WillOfTheAbzan extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentHasGreatestPowerAmongControllerCreaturesPredicate()));
         var creatureCard = new CardTypePredicate(CardType.CREATURE);
-        var ownGraveyardCreature = new GraveyardCardPredicateTargetFilter(
-                creatureCard, GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
 
         addSpellEffect(ChooseOneEffect.oneOrMoreWhen(List.of(
                 new ChooseOneEffect.ChooseOneOption(
@@ -45,13 +40,7 @@ public class WillOfTheAbzan extends Card {
                         opponents, null, 0, 99, false, null),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target creature card from your graveyard to the battlefield",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(creatureCard)
-                                .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                                .targetGraveyard(true)
-                                .build(),
-                        ownGraveyardCreature)
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(creatureCard))
         ), new ControlledCommanderAsCast()));
     }
 }

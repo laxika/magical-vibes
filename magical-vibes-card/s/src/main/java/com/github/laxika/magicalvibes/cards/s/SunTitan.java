@@ -2,9 +2,8 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
@@ -45,14 +44,9 @@ public class SunTitan extends Card {
         // from your graveyard to the battlefield. The target is chosen when the trigger goes on the
         // stack (CR 603.3d); the "may" is decided on resolution (CR 603.5).
         MayEffect returnEffect = new MayEffect(
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardAllOfPredicate(List.of(
-                                new CardIsPermanentPredicate(),
-                                new CardMaxManaValuePredicate(3)
-                        )))
-                        .targetGraveyard(true)
-                        .build(),
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                        new CardIsPermanentPredicate(),
+                        new CardMaxManaValuePredicate(3)))),
                 "Return the targeted permanent card to the battlefield?"
         );
         addTrigger(Triggers.enters(ObjectRelation.THIS), returnEffect);

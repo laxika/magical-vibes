@@ -3,11 +3,10 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AttacksAlone;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCommanderPredicate;
@@ -25,11 +24,8 @@ public class IronsoulEnforcer extends Card {
         var thisCreatureOrCommander = new PermanentAnyOfPredicate(List.of(
                 new PermanentIsSourceCardPredicate(),
                 new PermanentIsCommanderPredicate()));
-        var returnArtifact = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.ARTIFACT))
-                .targetGraveyard(true)
-                .build();
+        var returnArtifact = PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardTypePredicate(
+                CardType.ARTIFACT));
 
         // Whenever this creature or a commander you control attacks alone, return target artifact
         // card from your graveyard to the battlefield. The Enforcer itself is the ability's source,

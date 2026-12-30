@@ -101,6 +101,7 @@ class CosmicRebirthTest extends BaseCardTest {
     @DisplayName("A returned Aura chooses a legal creature to enchant")
     void returnedAuraEnchantsChosenCreature() {
         var creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
         cast(new Pacifism());
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction()).isNotNull();

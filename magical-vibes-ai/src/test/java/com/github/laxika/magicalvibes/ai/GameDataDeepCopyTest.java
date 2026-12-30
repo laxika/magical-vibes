@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
@@ -112,8 +113,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GraveyardReturnRiders;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.TriggeringSpellExile;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -2135,8 +2134,7 @@ class GameDataDeepCopyTest {
         UUID playerId = UUID.randomUUID();
         Card card = new GrizzlyBears();
         Permanent prepared = new Permanent(card);
-        GraveyardReturnRiders riders = GraveyardReturnRiders.of(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD).targetGraveyard(true).build())
+        GraveyardReturnRiders riders = GraveyardReturnRiders.of(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(null))
                 .given();
         gd.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(List.of(
                 new BattlefieldEntryCard(playerId, playerId, card, Zone.GRAVEYARD, null)

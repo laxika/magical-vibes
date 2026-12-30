@@ -6,9 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -30,13 +29,9 @@ public class SeedshipBroodtender extends Card {
                 "{3}{B}{G}",
                 List.of(
                         new SacrificeSelfCost(),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardAnyOfPredicate(List.of(
-                                        new CardTypePredicate(CardType.CREATURE),
-                                        new CardSubtypePredicate(CardSubtype.SPACECRAFT))))
-                                .targetGraveyard(true)
-                                .build()),
+                        PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAnyOfPredicate(List.of(
+                                new CardTypePredicate(CardType.CREATURE),
+                                new CardSubtypePredicate(CardSubtype.SPACECRAFT))))),
                 "{3}{B}{G}, Sacrifice this creature: Return target creature or Spacecraft card from your graveyard to the battlefield. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED));
     }

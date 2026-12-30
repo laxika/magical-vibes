@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -28,7 +29,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({CopperHostCrusher.class, InvasionOfTolvada.class, Plains.class,
+@CardUsed({GrizzlyBears.class, CopperHostCrusher.class, InvasionOfTolvada.class, Plains.class,
         RealmbreakersGrasp.class, VolcanicSpite.class, TheBrokenSky.class})
 class InvasionOfTolvadaTest extends BaseCardTest {
 
@@ -160,6 +161,7 @@ class InvasionOfTolvadaTest extends BaseCardTest {
     void returnsAuraAttachedToChosenPermanent() {
         RealmbreakersGrasp aura = new RealmbreakersGrasp();
         Permanent host = harness.addToBattlefieldAndReturn(player1, new CopperHostCrusher());
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(aura));
         castInvasion();
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));

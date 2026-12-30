@@ -185,6 +185,6 @@ class DiregrafRebirthTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, noncreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("creature");
+                .hasMessageContaining("Not enough matching cards in your graveyard");
     }
 }

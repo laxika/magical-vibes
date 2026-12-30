@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreatureCardThenConjureSkeletonDuplicateEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
@@ -40,10 +39,7 @@ public class LegionReconsecrator extends Card {
                 new CardNotPredicate(new CardIsSelfPredicate()),
                 powerOrToughnessOne));
 
-        addTrigger(Triggers.dies(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(returnFilter)
-                .targetGraveyard(true)
-                .build());
+        addTrigger(Triggers.dies(ObjectRelation.THIS), PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(
+                returnFilter));
     }
 }

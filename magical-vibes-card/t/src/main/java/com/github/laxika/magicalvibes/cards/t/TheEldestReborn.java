@@ -3,10 +3,8 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -46,14 +44,9 @@ public class TheEldestReborn extends Card {
 
         // Chapter III: Put target creature or planeswalker card from a graveyard
         // onto the battlefield under your control
-        addTrigger(Triggers.chapter(3), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .filter(new CardAnyOfPredicate(List.of(
+        addTrigger(Triggers.chapter(3), PutCardsOntoBattlefieldEffect.targetFromAGraveyard(
+                new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardTypePredicate(CardType.PLANESWALKER)
-                )))
-                .targetGraveyard(true)
-                .build());
+                        new CardTypePredicate(CardType.PLANESWALKER)))));
     }
 }

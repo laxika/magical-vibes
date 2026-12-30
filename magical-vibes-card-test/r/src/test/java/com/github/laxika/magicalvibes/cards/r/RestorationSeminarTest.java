@@ -142,6 +142,7 @@ class RestorationSeminarTest extends BaseCardTest {
     @Test
     void returnedAuraChoosesOpponentsCreatureToEnchant() {
         HolyStrength aura = new HolyStrength();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(aura));
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID hostId = harness.getPermanentId(player2, "Grizzly Bears");
@@ -173,7 +174,7 @@ class RestorationSeminarTest extends BaseCardTest {
         advanceToFirstMainPhase();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -270,7 +271,7 @@ class RestorationSeminarTest extends BaseCardTest {
         advanceToFirstMainPhase();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, third.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(third.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

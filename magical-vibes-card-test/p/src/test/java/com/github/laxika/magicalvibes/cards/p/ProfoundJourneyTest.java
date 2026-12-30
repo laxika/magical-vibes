@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DromokaWarrior;
 import com.github.laxika.magicalvibes.cards.a.ArtfulManeuver;
 import com.github.laxika.magicalvibes.model.Card;
@@ -14,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ProfoundJourney.class, DromokaWarrior.class, ArtfulManeuver.class, Pacifism.class})
+@CardUsed({GrizzlyBears.class, ProfoundJourney.class, DromokaWarrior.class, ArtfulManeuver.class, Pacifism.class})
 class ProfoundJourneyTest extends BaseCardTest {
 
     @Test
@@ -58,7 +59,7 @@ class ProfoundJourneyTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, secondTarget.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(secondTarget.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(card.getId())).isNull();
@@ -127,6 +128,7 @@ class ProfoundJourneyTest extends BaseCardTest {
     void returningAnAuraOffersALegalAttachmentChoice() {
         Pacifism aura = new Pacifism();
         harness.addToBattlefield(player2, new DromokaWarrior());
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(aura));
         harness.setHand(player1, List.of(new ProfoundJourney()));
         addProfoundJourneyMana();

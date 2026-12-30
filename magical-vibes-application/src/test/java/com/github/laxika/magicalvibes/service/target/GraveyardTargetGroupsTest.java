@@ -110,7 +110,7 @@ class GraveyardTargetGroupsTest {
         put(opponent, card("Foreign", CardType.CREATURE));
 
         assertThat(groups.refusal(gd, spell(two)).map(GameText::renderPublic))
-                .contains("Not enough matching cards in graveyard (need 2, have 1)");
+                .contains("Not enough matching cards in your graveyard (need 2, have 1)");
 
         put(caster, card("Own", CardType.CREATURE));
 
@@ -306,9 +306,9 @@ class GraveyardTargetGroupsTest {
                 TargetGraveyardCards.upTo(CREATURE, OWN, new Fixed(2))));
         put(caster, card("A", CardType.CREATURE));
 
-        assertThat(groups.refusal(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, false, null)))
+        assertThat(groups.refusal(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, false, null, null)))
                 .isEmpty();
-        assertThat(groups.refusal(gd, GraveyardTargets.of(spell, caster, effects, 0, null, true, false, null)))
+        assertThat(groups.refusal(gd, GraveyardTargets.of(spell, caster, effects, 0, null, true, false, null, null)))
                 .isPresent();
     }
 
@@ -323,9 +323,9 @@ class GraveyardTargetGroupsTest {
                 new ConditionalEffect(new NotCondition(new GiftPromised()), new PutCardsIntoHandEffect(
                         TargetGraveyardCards.upTo(CREATURE, OWN, new Fixed(2)))));
 
-        assertThat(groups.questions(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, true, null)))
+        assertThat(groups.questions(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, true, null, null)))
                 .extracting(TargetQuestion::max).containsExactly(3);
-        assertThat(groups.questions(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, false, null)))
+        assertThat(groups.questions(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, false, null, null)))
                 .extracting(TargetQuestion::max).containsExactly(2);
     }
 
@@ -340,7 +340,7 @@ class GraveyardTargetGroupsTest {
         List<CardEffect> effects = List.of(new PutCardsIntoHandEffect(
                 TargetGraveyardCards.upTo(CREATURE, OWN, new Fixed(3))));
 
-        assertThat(groups.questions(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, false,
+        assertThat(groups.questions(gd, GraveyardTargets.of(spell, caster, effects, 0, null, false, false, null,
                 CardSubtype.ELF)).getFirst().cards()).containsExactly(elf);
     }
 

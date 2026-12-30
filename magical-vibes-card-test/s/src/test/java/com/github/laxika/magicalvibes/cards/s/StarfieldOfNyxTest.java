@@ -204,6 +204,7 @@ class StarfieldOfNyxTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarfieldOfNyx());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card pacifism = new Pacifism();
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(pacifism));
 
         advanceToUpkeep(player1);

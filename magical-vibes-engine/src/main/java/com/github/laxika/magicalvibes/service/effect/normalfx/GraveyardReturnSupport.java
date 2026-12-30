@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -30,7 +29,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
@@ -130,52 +128,6 @@ public class GraveyardReturnSupport {
             return;
         }
 
-        // Grafdigger's Cage etc.: a card that can't enter the battlefield from a graveyard is never removed
-        // from it, so the target stays in the graveyard it is in.
-        if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD
-                && isCardBlockedFromEnteringFromZone(gameData, targetCard, Zone.GRAVEYARD)) {
-            gameLogService.append(gameData, GameLog.cardThen(targetCard,
-                    " can't enter the battlefield from a graveyard; it stays in the graveyard."));
-            return;
-        }
-
-        // What an Aura enchants as it enters is its controller's choice by a game rule (CR 303.4f).
-        if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD
-                && targetCard.isAura() && !targetCard.isEnchantZone()) {
-            if (beginGraveyardCardAuraAttachment(gameData, entry, effect, targetCard, targetOwnerId, controllerId)) {
-                return;
-            }
-            UUID auraControllerId = effect.underOwnersControl() && targetOwnerId != null
-                    ? targetOwnerId : controllerId;
-            AuraAttachmentService.EnchantableObjects enchantable =
-                    auraAttachmentService.enchantableObjects(gameData, targetCard, auraControllerId);
-            List<UUID> attachTargetIds = enchantable.permanentIds();
-            List<UUID> attachPlayerIds = enchantable.playerIds();
-
-            if (attachTargetIds.isEmpty() && attachPlayerIds.isEmpty()) {
-                gameLogService.append(gameData, GameLog.textCardText(entry.getDescription() + " leaves ",
-                        targetCard, " in the graveyard because it cannot legally enchant anything."));
-                return;
-            }
-
-            permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
-            gameData.interaction.setPendingAuraCard(targetCard);
-            gameData.interaction.setPendingAuraOwnerId(auraControllerId);
-            gameData.interaction.setPendingAuraGraveyardReturn(effect);
-            // What an Aura put onto the battlefield this way enchants is a game rule's choice (CR 303.4f), so a
-            // permanent that can't be chosen is still offered.
-            if (attachPlayerIds.isEmpty()) {
-                playerInputService.beginRulePermanentChoice(gameData, auraControllerId, attachTargetIds,
-                        new PermanentChoiceContext.PendingAuraPlacement(),
-                        "Choose a permanent or player for " + targetCard.getName() + " to enchant.");
-            } else {
-                playerInputService.beginRuleAnyTargetChoice(gameData, auraControllerId, attachTargetIds, attachPlayerIds,
-                        new PermanentChoiceContext.PendingAuraPlacement(),
-                        "Choose a permanent or player for " + targetCard.getName() + " to enchant.");
-            }
-            return;
-        }
-
         if (effect.destination() == GraveyardChoiceDestination.EXILE) {
             exileCardFromAnyGraveyard(gameData, targetCard.getId(), targetCard);
             gameLogService.append(gameData, GameLog.textCardText(
@@ -183,52 +135,10 @@ public class GraveyardReturnSupport {
             return;
         }
 
-        // A card returned to HAND or to the top of a library always goes to its owner's zone
-        // (only BATTLEFIELD returns can put a card under a non-owner's control). Battlefield
-        // returns also use the owner when requested. Resolve the graveyard owner before removal.
-        UUID destinationPlayerId = controllerId;
-        if (effect.destination() == GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY
-                || effect.destination() == GraveyardChoiceDestination.BOTTOM_OF_OWNERS_LIBRARY
-                || effect.destination() == GraveyardChoiceDestination.HAND
-                || (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD && effect.underOwnersControl())) {
-            if (targetOwnerId != null) {
-                destinationPlayerId = targetOwnerId;
-            }
-        }
-
-        // A card that returns to the battlefield leaves the graveyard as that move happens, so the
-        // "leaves your graveyard" notifications wait until it has entered (it is then a new object that may be
-        // judged against effects such as Hushbringer's).
-        boolean returningToBattlefield = effect.destination() == GraveyardChoiceDestination.BATTLEFIELD;
-        if (returningToBattlefield) {
-            graveyardService.beginGraveyardLeaveBatch(gameData);
-        }
-        try {
-            permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
-
-            if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD) {
-                UUID enteringControllerId = destinationPlayerId;
-                putCardOntoBattlefield(gameData, destinationPlayerId, targetCard, effect.enterTapped(), null, 0,
-                        permanent -> {
-                            permanent.setEnteredFromGraveyardOwnerId(targetOwnerId);
-                            if (effect.underOwnersControl()) {
-                                permanent.setPutOntoBattlefieldBy(entry.getControllerId());
-                            }
-                            instructReturnCounters(gameData, permanent, effect, entry, enteringControllerId);
-                            if (targetOwnerId != null && !targetOwnerId.equals(enteringControllerId)) {
-                                // It must go to its owner's graveyard when it dies.
-                                trackStolenCreature(gameData, permanent.getId(), enteringControllerId, targetOwnerId);
-                            }
-                        });
-            } else {
-                moveCardToDestination(gameData, destinationPlayerId, targetCard, effect.destination(),
-                        effect.enterTapped());
-            }
-        } finally {
-            if (returningToBattlefield) {
-                graveyardService.endGraveyardLeaveBatch(gameData);
-            }
-        }
+        // A card returned to a hand or a library goes to its owner's.
+        permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
+        moveCardToDestination(gameData, targetOwnerId != null ? targetOwnerId : controllerId, targetCard,
+                effect.destination(), false);
     }
 
     private boolean matchesReturnCardFilter(GameData gameData, StackEntry entry,
@@ -260,77 +170,6 @@ public class GraveyardReturnSupport {
                 entry.getXValue(), entry.getSourcePermanentSnapshot(),
                 entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,
                 entry.getGainLink());
-    }
-
-    /**
-     * Instructs {@code permanent}, before it enters, to enter with every counter {@code effect} returns it with: its
-     * {@code enterWithCounter} and its +1/+1 counters. They join the other counters it enters
-     * with as one event (CR 122.6), so each kind's counter replacements apply once.
-     */
-    private void instructReturnCounters(GameData gameData, Permanent permanent, ReturnCardFromGraveyardEffect effect,
-                                        StackEntry entry, UUID controllerId) {
-        if (effect.enterWithCounter() != null && effect.enterWithCounterCount() > 0) {
-            permanent.enterWithCounters(effect.enterWithCounter(), effect.enterWithCounterCount());
-        }
-        if (effect.plusOneCounterCount() != null) {
-            permanent.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE,
-                    plusOneCounterCount(gameData, controllerId, effect, entry));
-        }
-    }
-
-    /** {@code effect}'s number of +1/+1 counters, counted for the resolving {@code entry} (its X), if there is one. */
-    private int plusOneCounterCount(GameData gameData, UUID controllerId, ReturnCardFromGraveyardEffect effect,
-                                    StackEntry entry) {
-        return Math.max(0, amountEvaluationService.evaluate(gameData, effect.plusOneCounterCount(), entry != null
-                ? AmountContext.forStackEntry(entry, gameQueryService.findPermanentById(gameData,
-                        entry.getSourcePermanentId()))
-                : new AmountContext(controllerId, null, null, 0, 0)));
-    }
-
-    /**
-     * An Aura that enchants a card in a graveyard (Animate Dead) returned to the battlefield enters
-     * attached to a card of its controller's choice that it could have enchanted as a spell.
-     *
-     * @return {@code true} if {@code auraCard} enchants a graveyard card, so the usual permanent or
-     *         player attachment doesn't apply (the Aura stays in the graveyard when no card qualifies)
-     */
-    private boolean beginGraveyardCardAuraAttachment(GameData gameData, StackEntry entry,
-                                                     ReturnCardFromGraveyardEffect effect, Card auraCard,
-                                                     UUID auraOwnerId, UUID controllerId) {
-        if (!auraAttachmentService.enchantsGraveyardCard(auraCard)) {
-            return false;
-        }
-        UUID auraControllerId = effect.underOwnersControl() && auraOwnerId != null ? auraOwnerId : controllerId;
-        List<Card> candidates = auraAttachmentService.enchantableObjects(gameData, auraCard, auraControllerId)
-                .graveyardCards();
-        if (candidates.isEmpty()) {
-            gameLogService.append(gameData, GameLog.textCardText(entry.getDescription() + " leaves ",
-                    auraCard, " in the graveyard because it cannot legally enchant anything."));
-            return true;
-        }
-        permanentRemovalService.removeCardFromGraveyardById(gameData, auraCard.getId());
-        interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice
-                .builder(auraControllerId, IntStream.range(0, candidates.size()).boxed().toList(),
-                        GraveyardChoiceDestination.ENCHANT_GRAVEYARD_CARD,
-                        "Choose a card in a graveyard for " + auraCard.getName() + " to enchant.")
-                .cardPool(candidates)
-                .mandatory(true)
-                .mayAbilityContext(auraCard, auraControllerId, List.of(), null)
-                .build());
-        return true;
-    }
-
-    /** Puts an Aura onto the battlefield attached to the chosen graveyard card; its enter ability does the rest. */
-    public void putAuraOntoBattlefieldEnchantingGraveyardCard(GameData gameData, UUID controllerId, Card auraCard,
-                                                              Card enchantedCard) {
-        Permanent auraPermanent = new Permanent(auraCard);
-        auraPermanent.setAttachedTo(enchantedCard.getId());
-        auraPermanent.setEnteredFromZone(Zone.GRAVEYARD);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, auraPermanent);
-        gameLogService.append(gameData, GameLog.builder().card(auraCard)
-                .text(" enters the battlefield attached to ").card(enchantedCard)
-                .text(" under " + gameData.playerIdToName.get(controllerId) + "'s control.").build());
-        handleCreatureEtbAndLegendRule(gameData, controllerId, auraPermanent, auraCard);
     }
 
     /**

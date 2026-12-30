@@ -6,9 +6,8 @@ import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetF
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -29,11 +28,7 @@ public class RagnarokDivineDeliverance extends Card {
                 new CardIsPermanentPredicate(),
                 new CardNotPredicate(new CardSupertypePredicate(CardSupertype.LEGENDARY))));
         CardEffect destroy = new DestroyTargetPermanentEffect();
-        CardEffect returnCard = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(nonlegendaryPermanentCard)
-                .targetGraveyard(true)
-                .build();
+        CardEffect returnCard = PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(nonlegendaryPermanentCard);
         addTrigger(Triggers.dies(ObjectRelation.THIS), destroy, returnCard);
         target(TargetFilters.permanent()).bindEffect(destroy);
         target(new GraveyardCardPredicateTargetFilter(nonlegendaryPermanentCard,

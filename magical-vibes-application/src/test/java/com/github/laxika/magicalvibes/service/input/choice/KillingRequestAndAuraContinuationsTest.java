@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
@@ -366,7 +365,6 @@ class KillingRequestAndAuraContinuationsTest {
         private PendingAuraPlacementContinuation continuation;
         private Card aura;
         private Permanent host;
-        private ReturnCardFromGraveyardEffect graveyardReturn;
         private Card original;
 
         @BeforeEach
@@ -381,11 +379,9 @@ class KillingRequestAndAuraContinuationsTest {
             original = card("Pacifism");
             host = new Permanent(card("Bear"));
             when(gameQueryService.findPermanentById(gameData, host.getId())).thenReturn(host);
-            graveyardReturn = mock(ReturnCardFromGraveyardEffect.class);
             gameData.interaction.setPendingAuraCard(aura);
             gameData.interaction.setPendingAuraOriginalCard(original);
             gameData.interaction.setPendingAuraOwnerId(bob.getId());
-            gameData.interaction.setPendingAuraGraveyardReturn(graveyardReturn);
         }
 
         @Test
@@ -401,7 +397,6 @@ class KillingRequestAndAuraContinuationsTest {
             assertThat(gameData.interaction.pendingAuraCard()).isSameAs(aura);
             assertThat(gameData.interaction.pendingAuraOwnerId()).isEqualTo(bob.getId());
             assertThat(gameData.interaction.consumePendingAuraOriginalCard()).isSameAs(original);
-            assertThat(gameData.interaction.consumePendingAuraGraveyardReturn()).isSameAs(graveyardReturn);
         }
 
         @Test
@@ -454,7 +449,6 @@ class KillingRequestAndAuraContinuationsTest {
             assertThat(gameData.interaction.pendingAuraCard()).isNull();
             assertThat(gameData.interaction.pendingAuraOwnerId()).isNull();
             assertThat(gameData.interaction.consumePendingAuraOriginalCard()).isNull();
-            assertThat(gameData.interaction.consumePendingAuraGraveyardReturn()).isNull();
             assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
     }

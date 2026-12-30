@@ -117,7 +117,7 @@ class RestlessDreamsTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castSorceryWithDiscards(player1, 0, 2, List.of(), List.of(1, 2)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough matching cards in graveyard");
+                .hasMessageContaining("Not enough matching cards in your graveyard");
     }
 
     @Test

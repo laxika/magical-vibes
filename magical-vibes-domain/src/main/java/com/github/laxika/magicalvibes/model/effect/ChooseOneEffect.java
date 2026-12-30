@@ -640,6 +640,11 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
                     1, 1, false, null, () -> List.of(factory.get()));
         }
 
+        /** {@link #withEffectFactory(String, Supplier, TargetFilter)} of an effect that says itself what it targets. */
+        public static ChooseOneOption withEffectFactory(String label, Supplier<? extends CardEffect> factory) {
+            return withEffectFactory(label, factory, null);
+        }
+
         /**
          * Mode whose target count scales with the spell's paid X ("up to X target creatures …").
          * {@code cap} is only a sanity ceiling; the effective max is {@code min(X, cap)}.

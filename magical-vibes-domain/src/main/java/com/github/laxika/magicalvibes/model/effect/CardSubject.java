@@ -637,10 +637,13 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay,
      * @param ofTargetPlayer  whether they come from the graveyard of the player the spell targets
      * @param other           "other target card": whether they differ from the cards the target groups before this one
      *                        chose. Without it a card may be chosen for each of several groups (CR 115.3)
+     * @param eachTimeChosen  whether every effect naming it takes cards of its own, though another names the same ones:
+     *                        the effect of a mode that may be chosen more than once (CR 700.2d)
      * @param together        what the cards chosen have to be together; {@code null} for nothing
      */
     record TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, DynamicAmount min, DynamicAmount max,
-                                boolean singleGraveyard, boolean ofTargetPlayer, boolean other, Together together)
+                                boolean singleGraveyard, boolean ofTargetPlayer, boolean other,
+                                boolean eachTimeChosen, Together together)
             implements CardSubject {
 
         /** "Any number of target cards": as many as there are. */
@@ -708,13 +711,13 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay,
 
         /** Up to {@code max} target cards in the graveyards of {@code scope}. */
         public static TargetGraveyardCards upTo(CardPredicate filter, GraveyardSearchScope scope, DynamicAmount max) {
-            return new TargetGraveyardCards(filter, scope, NONE, max, false, false, false, null);
+            return new TargetGraveyardCards(filter, scope, NONE, max, false, false, false, false, null);
         }
 
         /** Up to {@code max} target cards in the graveyard of the player the spell targets. */
         public static TargetGraveyardCards upToOfTargetPlayer(CardPredicate filter, DynamicAmount max) {
             return new TargetGraveyardCards(filter, GraveyardSearchScope.ALL_GRAVEYARDS, NONE, max, true, true, false,
-                    null);
+                    false, null);
         }
 
         /** "X target [filter] cards from target player's graveyard"; {@code null} for any card. */
@@ -724,7 +727,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay,
 
         /** "From a single graveyard". */
         public TargetGraveyardCards fromASingleGraveyard() {
-            return new TargetGraveyardCards(filter, scope, min, max, true, ofTargetPlayer, other, together);
+            return new TargetGraveyardCards(filter, scope, min, max, true, ofTargetPlayer, other, eachTimeChosen, together);
         }
 
         /** "With total power {@code max} or less": the chosen cards' powers add up to no more than that. */
@@ -734,7 +737,8 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay,
 
         /** The cards chosen have to be {@code together}. */
         public TargetGraveyardCards choosing(Together together) {
-            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, other, together);
+            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, other, eachTimeChosen,
+                    together);
         }
 
         /** "Two target creature cards": exactly as many as {@code max}, not up to that many (CR 601.2c). */
@@ -744,12 +748,19 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay,
 
         /** "One or two target cards": at least {@code least} of them (CR 601.2c). */
         public TargetGraveyardCards atLeast(DynamicAmount least) {
-            return new TargetGraveyardCards(filter, scope, least, max, singleGraveyard, ofTargetPlayer, other, together);
+            return new TargetGraveyardCards(filter, scope, least, max, singleGraveyard, ofTargetPlayer, other,
+                    eachTimeChosen, together);
         }
 
         /** "Other target card": none that a target group before this one chose. */
         public TargetGraveyardCards otherThanEarlierTargets() {
-            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, true, together);
+            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, true, eachTimeChosen,
+                    together);
+        }
+
+        /** Of a mode that may be chosen more than once: each time it is, the effect takes targets of its own (CR 700.2d). */
+        public TargetGraveyardCards eachTimeItsModeIsChosen() {
+            return new TargetGraveyardCards(filter, scope, min, max, singleGraveyard, ofTargetPlayer, other, true, together);
         }
 
         /** The most that may be chosen where the text fixes it, and no bound where it is counted. */

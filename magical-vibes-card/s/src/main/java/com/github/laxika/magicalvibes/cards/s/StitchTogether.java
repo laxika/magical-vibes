@@ -3,12 +3,12 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 @CardRegistration(set = "JUD", collectorNumber = "72")
@@ -23,16 +23,8 @@ public class StitchTogether extends Card {
         CardTypePredicate creature = new CardTypePredicate(CardType.CREATURE);
 
         addSpellEffect(new ConditionalEffect(threshold,
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(creature)
-                        .targetGraveyard(true)
-                        .build()));
+                PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(creature)));
         addSpellEffect(new ConditionalEffect(new NotCondition(threshold),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .filter(creature)
-                        .targetGraveyard(true)
-                        .build()));
+                PutCardsIntoHandEffect.targetFromYourGraveyard(creature)));
     }
 }

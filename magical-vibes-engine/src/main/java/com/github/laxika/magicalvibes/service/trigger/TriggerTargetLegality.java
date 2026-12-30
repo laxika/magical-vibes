@@ -192,15 +192,7 @@ public class TriggerTargetLegality {
         if (instruction.graveyardCards().scope() == GraveyardSearchScope.THAT_PLAYERS_GRAVEYARD) {
             return trigger.eventPlayerId();
         }
-        UUID player = null;
-        for (CardEffect effect : instruction.effects()) {
-            GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElse(null);
-            if (scope == GraveyardSearchScope.OPPONENT_GRAVEYARD && trigger.getTriggeringPlayerId() != null) {
-                player = trigger.getTriggeringPlayerId();
-            }
-        }
-        return player != null && gameData.playerIds.contains(player) && !player.equals(trigger.getControllerId())
-                ? player : null;
+        return null;
     }
 
     /**

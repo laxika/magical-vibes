@@ -2339,8 +2339,8 @@ class EasyAiDecisionEngineTest {
 
             assertThat(testGd.stack).hasSize(1);
             assertThat(testGd.stack.getFirst().getCard()).isSameAs(torrentOfSouls);
-            assertThat(testGd.stack.getFirst().getTargetId()).isNull();
-            assertThat(testGd.stack.getFirst().getTargetIds()).containsExactly(human.getId());
+            StackEntry spell = testGd.stack.getFirst();
+            assertThat(spell.targetSlots()).extracting(spell::targetAt).containsExactly(human.getId());
         }
 
         @Test
