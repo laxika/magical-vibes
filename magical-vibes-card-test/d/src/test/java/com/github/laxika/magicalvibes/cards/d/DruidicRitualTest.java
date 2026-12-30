@@ -29,12 +29,13 @@ class DruidicRitualTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(creature));
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(land));
+        assertThat(choice.validCardIds()).containsExactly(creature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrderElementsOf(
@@ -53,7 +54,7 @@ class DruidicRitualTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature, spell);
@@ -72,12 +73,13 @@ class DruidicRitualTest extends BaseCardTest {
         harness.castFromHand(player1, spell, "{2}{G}");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(creature));
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(land));
+        assertThat(choice.validCardIds()).containsExactly(creature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(creature, land);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(other, spell);
@@ -98,8 +100,8 @@ class DruidicRitualTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(creature));
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(land, spell);

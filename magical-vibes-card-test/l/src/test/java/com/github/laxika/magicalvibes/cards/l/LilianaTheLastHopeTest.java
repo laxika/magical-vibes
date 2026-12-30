@@ -71,16 +71,10 @@ class LilianaTheLastHopeTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
         assertThat(liliana.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        int creatureIndex = choice.validIndices().stream()
-                .filter(index -> gd.playerGraveyards.get(player1.getId()).get(index).getId().equals(bears.getId()))
-                .findFirst()
-                .orElseThrow();
-        harness.handleGraveyardCardChosen(player1, creatureIndex);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).contains(bears.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Forest");
@@ -94,7 +88,7 @@ class LilianaTheLastHopeTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
         harness.assertNotInHand(player1, "Grizzly Bears");
@@ -169,12 +163,11 @@ class LilianaTheLastHopeTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(gd.playerGraveyards.get(player1.getId()).get(0).getId());
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Forest");

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.z.Zombify;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -32,13 +31,12 @@ class MycoidResurrectionTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, List.of());
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        List<Card> graveyard = gd.playerGraveyards.get(player1.getId());
-        assertThat(choice.validIndices()).map(graveyard::get).extracting(Card::getId)
+        assertThat(choice.validCardIds())
                 .containsExactlyInAnyOrder(firstBear.getId(), secondBear.getId());
-        harness.handleGraveyardCardChosen(player1, graveyard.indexOf(firstBear));
+        harness.handleMultipleCardsChosen(player1, List.of(firstBear.getId()));
 
         Permanent returnedFirst = findPermanent(player1, "Grizzly Bears");
         assertThat(gqs.getEffectivePower(gd, returnedFirst)).isEqualTo(5);
@@ -64,7 +62,7 @@ class MycoidResurrectionTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, List.of());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.assertInGraveyard(player1, "Mycoid Resurrection");
     }
 
@@ -81,9 +79,8 @@ class MycoidResurrectionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         harness.castAndResolveSorcery(player1, 0, List.of());
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(firstBear));
+        harness.handleMultipleCardsChosen(player1, List.of(firstBear.getId()));
         harness.castAndResolveSorcery(player1, 0, List.of());
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(secondBear));
 
         List<Permanent> returned = findPermanents(player1, "Grizzly Bears");
         assertThat(returned).hasSize(2);
@@ -110,7 +107,6 @@ class MycoidResurrectionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.castAndResolveSorcery(player1, 0, List.of());
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(bear));
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");
         harness.addMana(player1, ManaColor.RED, 2);

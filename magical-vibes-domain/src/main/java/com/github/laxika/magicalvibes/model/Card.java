@@ -772,6 +772,11 @@ public class Card {
     public void setCombinedManaValue(Integer combinedManaValue) { assertMutable(); this.combinedManaValue = combinedManaValue; }
     public void setSplitHalves(List<OracleData> splitHalves) { assertMutable(); this.splitHalves = List.copyOf(splitHalves); }
     public void setBedtimeStory(boolean bedtimeStory) { assertMutable(); this.bedtimeStory = bedtimeStory; }
+    /** Whether this is a token and not also a card (CR 108.2b), as a token card that a digital-only card creates is. */
+    public boolean isPlainToken() {
+        return token && !tokenCard;
+    }
+
     public void setTokenCard(boolean tokenCard) { assertMutable(); this.tokenCard = tokenCard; }
     public void setConjured(boolean conjured) { assertMutable(); this.conjured = conjured; }
     public void setCantBeCopied(boolean cantBeCopied) { assertMutable(); this.cantBeCopied = cantBeCopied; }

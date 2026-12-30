@@ -3,10 +3,8 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MiracleCast;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -20,14 +18,8 @@ public class RedressFate extends Card {
         // Return all artifact and enchantment cards from your graveyard to the battlefield.
         // Miracle {3}{W}
         addCastingOption(new MiracleCast("{3}{W}"));
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardAnyOfPredicate(List.of(
-                        new CardTypePredicate(CardType.ARTIFACT),
-                        new CardTypePredicate(CardType.ENCHANTMENT)
-                )))
-                .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                .returnAll(true)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.allFromYourGraveyard(new CardAnyOfPredicate(List.of(
+                new CardTypePredicate(CardType.ARTIFACT),
+                new CardTypePredicate(CardType.ENCHANTMENT)))));
     }
 }

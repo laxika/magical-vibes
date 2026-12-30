@@ -13,9 +13,28 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TravelThroughCaradhras.class, Forest.class, GrizzlyBears.class, TheValeyard.class})
 class TravelThroughCaradhrasTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A Mines of Moria vote has to return a card if there is one")
+    void minesOfMoriaReturnIsNotOptional() {
+        Card first = new GrizzlyBears();
+        Card second = new GrizzlyBears();
+        cast(List.of(new Forest()), List.of(first, second));
+        harness.handleListChoice(player1, TravelThroughCaradhras.MINES_OF_MORIA);
+        harness.handleListChoice(player2, TravelThroughCaradhras.REDHORN_PASS);
+        harness.handleCardChosen(player1, 0);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first);
+    }
 
     @Test
     @DisplayName("Each Redhorn Pass vote searches for a basic land tapped")
@@ -44,9 +63,7 @@ class TravelThroughCaradhrasTest extends BaseCardTest {
 
         harness.handleListChoice(player1, TravelThroughCaradhras.MINES_OF_MORIA);
         harness.handleListChoice(player2, TravelThroughCaradhras.MINES_OF_MORIA);
-
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(firstCard.getId()));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstCard, secondCard);
@@ -65,7 +82,6 @@ class TravelThroughCaradhrasTest extends BaseCardTest {
         harness.handleListChoice(player1, TravelThroughCaradhras.MINES_OF_MORIA);
         harness.handleListChoice(player2, TravelThroughCaradhras.REDHORN_PASS);
         harness.handleCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(findPermanents(player1, "Forest")).hasSize(1).allMatch(permanent -> permanent.isTapped());
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(recovered);

@@ -33,16 +33,12 @@ class FellGravshipTest extends BaseCardTest {
 
         castFellGravship();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        List<Card> graveyard = gd.playerGraveyards.get(player1.getId());
-        assertThat(choice.validIndices().stream().map(graveyard::get))
-                .extracting(Card::getId)
+        assertThat(choice.validCardIds())
                 .containsExactlyInAnyOrder(creature.getId(), spacecraft.getId());
-        int spacecraftIndex = graveyard.indexOf(spacecraft);
-
-        harness.handleGraveyardCardChosen(player1, spacecraftIndex);
+        harness.handleMultipleCardsChosen(player1, List.of(spacecraft.getId()));
 
         harness.assertInHand(player1, "Lumen-Class Frigate");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -93,14 +89,14 @@ class FellGravshipTest extends BaseCardTest {
     @Test
     void returnCannotBeDeclinedWhenAnEligibleCardExists() {
         GravpackMonoist creature = new GravpackMonoist();
-        harness.setGraveyard(player1, List.of(creature));
+        harness.setGraveyard(player1, List.of(creature, new GravpackMonoist()));
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
         castFellGravship();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(creature));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.assertInHand(player1, "Gravpack Monoist");
     }
 
@@ -108,16 +104,15 @@ class FellGravshipTest extends BaseCardTest {
     @DisplayName("The return is part of the enters trigger's resolution, not a reflexive ability (\"then\")")
     void millingAndReturningOccurDuringTheSameTriggerResolution() {
         GravpackMonoist creature = new GravpackMonoist();
-        harness.setLibrary(player1, List.of(creature, new Forest(), new Forest()));
+        harness.setLibrary(player1, List.of(creature, new GravpackMonoist(), new Forest()));
         harness.forceActivePlayer(player1);
         harness.castFromHand(player1, new FellGravship(), "{2}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
         // Only the enters trigger itself, still resolving while the card is chosen (CR 608.2n).
         assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Fell Gravship");
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(creature));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.assertInHand(player1, "Gravpack Monoist");
         assertThat(gd.stack).isEmpty();
     }
@@ -129,7 +124,6 @@ class FellGravshipTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(creature, new Forest()));
 
         castFellGravship();
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(creature));
 
         harness.assertInHand(player1, "Gravpack Monoist");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

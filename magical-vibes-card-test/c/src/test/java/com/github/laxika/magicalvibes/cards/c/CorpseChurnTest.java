@@ -27,10 +27,9 @@ class CorpseChurnTest extends BaseCardTest {
         cast(List.of(firstMilled, secondMilled, creature));
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, indexOfCard(creature));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(creature);
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -41,12 +40,12 @@ class CorpseChurnTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the return leaves the milled cards in the graveyard")
     void decliningReturnLeavesMilledCardsInGraveyard() {
-        Card firstMilled = new Wastes();
+        Card firstMilled = new StalkingDrone();
         Card secondMilled = new Wastes();
         Card thirdMilled = new Wastes();
         cast(List.of(firstMilled, secondMilled, thirdMilled));
 
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -62,12 +61,10 @@ class CorpseChurnTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(nonCreature, creature));
         cast(List.of(new Wastes(), new Wastes(), new Wastes()));
 
-        harness.handleMayAbilityChosen(player1, true);
-
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(indexOfCard(creature));
+        assertThat(choice.validCardIds()).containsExactly(creature.getId());
     }
 
     private void cast(List<Card> library) {
@@ -79,15 +76,6 @@ class CorpseChurnTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
     }
 
-    private int indexOfCard(Card card) {
-        List<Card> graveyard = gd.playerGraveyards.get(player1.getId());
-        for (int i = 0; i < graveyard.size(); i++) {
-            if (graveyard.get(i).getId().equals(card.getId())) {
-                return i;
-            }
-        }
-        throw new AssertionError("Card not found in graveyard: " + card.getId());
-    }
     @Test
     void millsThreeThenReturnsCreatureFromGraveyard() {
         StalkingDrone creature = new StalkingDrone();
@@ -96,16 +84,10 @@ class CorpseChurnTest extends BaseCardTest {
         castAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        int creatureIndex = choice.validIndices().stream()
-                .filter(index -> gd.playerGraveyards.get(player1.getId()).get(index).getId().equals(creature.getId()))
-                .findFirst()
-                .orElseThrow();
-        harness.handleGraveyardCardChosen(player1, creatureIndex);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).contains(creature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         harness.assertInHand(player1, "Stalking Drone");
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
@@ -118,7 +100,7 @@ class CorpseChurnTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Wastes(), new Wastes(), new Wastes()));
         castAndResolve();
 
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5);
         harness.assertNotInHand(player1, "Stalking Drone");
@@ -129,7 +111,6 @@ class CorpseChurnTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Wastes(), new Wastes(), new Wastes()));
         castAndResolve();
 
-        harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
     }
@@ -142,8 +123,7 @@ class CorpseChurnTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land, creature);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, indexOfCard(creature));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(land).doesNotContain(creature);
@@ -156,8 +136,7 @@ class CorpseChurnTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         cast(List.of());
 
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, indexOfCard(creature));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature);
@@ -178,12 +157,10 @@ class CorpseChurnTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(fourthCard);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentLibraryCard);
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices()).containsExactly(
-                indexOfCard(existingCreature), indexOfCard(milledCreature));
-        harness.handleGraveyardCardChosen(player1, indexOfCard(existingCreature));
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(existingCreature.getId(), milledCreature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(existingCreature.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(existingCreature);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(milledCreature);

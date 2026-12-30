@@ -4,14 +4,14 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.l.LivingBreakthrough;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -35,18 +35,10 @@ public class InventiveIteration extends Card {
         target(creatureOrPlaneswalker, 0, 1)
                 .addTrigger(Triggers.chapter(1), ReturnToHandEffect.target());
 
-        var artifactInGraveyard = Conditions.cardsInGraveyardAtLeast(1, new CardTypePredicate(CardType.ARTIFACT));
-        // "If you can't, draw a card" is decided before the return, so the draw comes first and the
-        // two branches stay mutually exclusive.
         addTrigger(Triggers.chapter(2),
-                new ConditionalEffect(new NotCondition(artifactInGraveyard),
-                        new DrawCardEffect()),
-                new ConditionalEffect(artifactInGraveyard,
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(new CardTypePredicate(CardType.ARTIFACT))
-                                .mandatory(true)
-                                .build()));
+                PutCardsIntoHandEffect.fromYourGraveyard(new Fixed(1), new CardTypePredicate(CardType.ARTIFACT),
+                        "an artifact card"),
+                new ConditionalEffect(new NotCondition(HappenedThisWay.returned()), new DrawCardEffect()));
 
         addTrigger(Triggers.chapter(3), new ExileSelfAndReturnTransformedEffect(true));
     }

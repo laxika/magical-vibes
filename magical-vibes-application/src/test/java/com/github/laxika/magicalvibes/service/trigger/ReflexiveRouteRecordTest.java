@@ -41,6 +41,7 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
@@ -628,11 +629,7 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
         fixture.setType(CardType.ENCHANTMENT);
         fixture.setManaCost("{1}");
         fixture.addTrigger(Triggers.youCastSpell(), SequenceEffect.of(
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .returnAll(true)
-                        .build(),
+                PutCardsOntoBattlefieldEffect.allFromYourGraveyard(new CardTypePredicate(CardType.CREATURE)),
                 QueueReflexiveAbilityEffect.whenEnters(new GainLifeEffect(1), Subjects.returnedThisResolution(),
                         null)));
         harness.addToBattlefield(player1, fixture);

@@ -4,14 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByCreaturesMatchingPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostPredicate;
@@ -39,11 +38,7 @@ public class GateColossus extends Card {
                                 ObjectRelation.YOU_CONTROL),
                         AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,
-                new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY)
-                        .filter(new CardIsSelfPredicate())
-                        .returnAll(true)
-                        .build(),
+                new MayEffect(PutCardsIntoLibraryEffect.onTop(Subjects.sourceCard()),
                         "Put Gate Colossus from your graveyard on top of your library?"));
     }
 }

@@ -2,11 +2,10 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantNoMaximumHandSizeEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 
 @CardRegistration(set = "MBS", collectorNumber = "88")
 @CardRegistration(set = "C14", collectorNumber = "209")
@@ -15,10 +14,7 @@ public class PraetorsCounsel extends Card {
 
     public PraetorsCounsel() {
         // Return all cards from your graveyard to your hand.
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .returnAll(true)
-                .build());
+        addSpellEffect(PutCardsIntoHandEffect.allFromYourGraveyard(null));
         // Exile Praetor's Counsel. (handled by StackResolutionService as spell disposition)
         addSpellEffect(new ExileSpellEffect());
         // You have no maximum hand size for the rest of the game.

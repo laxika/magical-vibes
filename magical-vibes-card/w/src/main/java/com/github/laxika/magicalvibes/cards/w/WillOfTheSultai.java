@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
@@ -12,8 +11,8 @@ import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -40,12 +39,9 @@ public class WillOfTheSultai extends Card {
                         "Target player mills three cards. Return all land cards from your graveyard to the battlefield tapped",
                         List.of(
                                 new MillEffect(3, Subjects.targetPlayer()),
-                                ReturnCardFromGraveyardEffect.builder()
-                                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                        .filter(new CardTypePredicate(CardType.LAND))
-                                        .returnAll(true)
-                                        .enterTapped(true)
-                                        .build()),
+                                PutCardsOntoBattlefieldEffect.allFromYourGraveyard(new CardTypePredicate(
+                                        CardType.LAND))
+                                        .enteringTapped()),
                         anyPlayer),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put X +1/+1 counters on target creature, where X is the number of lands you control. It gains trample until end of turn",

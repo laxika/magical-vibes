@@ -5,12 +5,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -24,20 +23,15 @@ public class SilvanReveler extends Card {
     public SilvanReveler() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new DrawCardEffect(1),
                 new DiscardEffect(1, Subjects.you()),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardTypePredicate(CardType.LAND))
-                        .returnAll(true)
-                        .enterTapped(true)
-                        .cards(Subjects.cardsThisWay(StepKind.DISCARD))
-                        .build());
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(
+                        StepKind.DISCARD,
+                        new CardTypePredicate(CardType.LAND)))
+                        .underControlOf(Subjects.you())
+                        .enteringTapped());
 
         addTrigger(new TriggerCondition(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
                 AbilityZones.GRAVEYARD), TriggerOptions.DEFAULT,
-                UnlessPaysEffect.youMayPay("{1}{G}{U}", ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(new CardIsSelfPredicate())
-                                .returnAll(true)
-                                .build()).withPrompt("Pay {1}{G}{U} to return Silvan Reveler from your graveyard to your hand?"));
+                UnlessPaysEffect.youMayPay("{1}{G}{U}", new PutCardsIntoHandEffect(Subjects.sourceCard()))
+                        .withPrompt("Pay {1}{G}{U} to return Silvan Reveler from your graveyard to your hand?"));
     }
 }

@@ -75,16 +75,11 @@ class TyvarJubilantBrawlerTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5);
         assertThat(tyvar.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
-        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        int qualifyingIndex = choice.validIndices().stream()
-                .filter(index -> gd.playerGraveyards.get(player1.getId()).get(index).getId()
-                        .equals(qualifyingCreature.getId()))
-                .findFirst()
-                .orElseThrow();
-        harness.handleGraveyardCardChosen(player1, qualifyingIndex);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).contains(qualifyingCreature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(qualifyingCreature.getId()));
 
         assertThat(findPermanent(player1, "Grizzly Bears")).isNotNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(expensiveCreature);
@@ -134,9 +129,7 @@ class TyvarJubilantBrawlerTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature).hasSize(3);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(creature));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");
         harness.assertNotInGraveyard(player1, "Llanowar Elves");
@@ -154,7 +147,7 @@ class TyvarJubilantBrawlerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature).hasSize(4);
@@ -172,9 +165,7 @@ class TyvarJubilantBrawlerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(creature));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -194,13 +185,11 @@ class TyvarJubilantBrawlerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        int eligibleIndex = gd.playerGraveyards.get(player1.getId()).indexOf(eligibleCreature);
-        assertThat(choice.validIndices()).containsExactly(eligibleIndex);
-        harness.handleGraveyardCardChosen(player1, eligibleIndex);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(eligibleCreature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(eligibleCreature.getId()));
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(expensiveCreature);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opposingCreature);
@@ -218,9 +207,7 @@ class TyvarJubilantBrawlerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Tyvar, Jubilant Brawler");
         harness.assertInGraveyard(player1, "Tyvar, Jubilant Brawler");
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(creature));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");
         assertThatThrownBy(() -> harness.tapPermanent(player1, 0))

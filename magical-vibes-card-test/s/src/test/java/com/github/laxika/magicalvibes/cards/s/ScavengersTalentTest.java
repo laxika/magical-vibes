@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import java.util.UUID;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,6 +20,32 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ScavengersTalent.class, GrizzlyBears.class, Shock.class})
 class ScavengersTalentTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("After the level 3 sacrifice a creature card has to be returned")
+    void levelThreeReturnIsNotOptionalAfterTheSacrifice() {
+        Permanent talent = harness.addToBattlefieldAndReturn(player1, new ScavengersTalent());
+        List<UUID> sacrificed = List.of(
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId(),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId(),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId());
+        GrizzlyBears returned = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(returned));
+        levelUp(talent, 0, 1);
+        levelUp(talent, 1, 2);
+        advanceToEndStep(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MultiPermanentChoice) {
+            harness.handleMultiplePermanentsChosen(player1, sacrificed);
+        }
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
+
+        assertThat(findPermanent(player1, "Grizzly Bears").getCard()).isSameAs(returned);
+    }
 
     @Test
     @DisplayName("Creates only one Food token for multiple creature deaths in a turn")
@@ -111,9 +138,9 @@ class ScavengersTalentTest extends BaseCardTest {
 
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId(), third.getId()));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.GraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         int graveyardIndex = gd.playerGraveyards.get(player1.getId()).indexOf(graveyardCreature);
-        harness.handleGraveyardCardChosen(player1, graveyardIndex);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(graveyardIndex).getId()));
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(graveyardCreature.getId()))

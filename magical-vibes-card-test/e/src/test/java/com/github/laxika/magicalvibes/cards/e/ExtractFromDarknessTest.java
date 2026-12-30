@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ExtractFromDarkness.class, Forest.class, GrizzlyBears.class, HolyDay.class})
+@CardUsed({LlanowarElves.class, ExtractFromDarkness.class, Forest.class, GrizzlyBears.class, HolyDay.class})
 class ExtractFromDarknessTest extends BaseCardTest {
 
     @Test
@@ -36,14 +37,10 @@ class ExtractFromDarknessTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(Card::getId)
-                .containsExactlyInAnyOrder(ownMilledCard.getId(), ownSecondMilledCard.getId());
+                .contains(ownMilledCard.getId(), ownSecondMilledCard.getId());
         assertThat(gd.playerGraveyards.get(player2.getId()))
                 .extracting(Card::getId)
-                .containsExactlyInAnyOrder(
-                        creature.getId(), opponentMilledCard.getId(), opponentSecondMilledCard.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-
-        harness.handleGraveyardCardChosen(player1, 0);
+                .containsExactlyInAnyOrder(opponentMilledCard.getId(), opponentSecondMilledCard.getId());
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
@@ -78,7 +75,6 @@ class ExtractFromDarknessTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), new HolyDay()));
 
         castExtractFromDarkness();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
@@ -98,7 +94,6 @@ class ExtractFromDarknessTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(creature, new Forest()));
 
         castExtractFromDarkness();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -117,7 +112,6 @@ class ExtractFromDarknessTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of());
 
         castExtractFromDarkness();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
@@ -129,19 +123,22 @@ class ExtractFromDarknessTest extends BaseCardTest {
     @Test
     @DisplayName("Reanimation cannot be declined when a creature card is available")
     void cannotDeclineReanimation() {
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
         harness.setLibrary(player1, List.of());
         harness.setLibrary(player2, List.of());
-        harness.setGraveyard(player2, List.of(new GrizzlyBears()));
+        harness.setGraveyard(player2, List.of(bears, elves));
 
         castExtractFromDarkness();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryRevealChoice.class);
         harness.assertInGraveyard(player2, "Grizzly Bears");
 
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Llanowar Elves");
     }
 
     private void castExtractFromDarkness() {

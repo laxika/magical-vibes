@@ -2,14 +2,12 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnFrontEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -42,12 +40,10 @@ public class TheTrueScriptures extends Card {
                 new MillEffect(3, Subjects.eachOpponent()));
 
         addTrigger(Triggers.chapter(3),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                        .returnAll(true)
-                        .build(),
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsInGraveyards(
+                        Subjects.eachPlayer(),
+                        new CardTypePredicate(CardType.CREATURE)))
+                        .underControlOf(Subjects.you()),
                 new ExileSelfAndReturnFrontEffect());
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.j.JukaiPreserver;
 import com.github.laxika.magicalvibes.cards.k.KaitoShizuki;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,6 +18,25 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({TakenumaAbandonedMire.class, Forest.class, JukaiPreserver.class,
         TatsunariToadRider.class, KaitoShizuki.class})
 class TakenumaAbandonedMireTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Channel has to return a creature or planeswalker card if there is one")
+    void channelReturnIsNotOptional() {
+        Card creature = new JukaiPreserver();
+        Card planeswalker = new KaitoShizuki();
+        harness.setGraveyard(player1, List.of(creature, planeswalker));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+        prepareChannel();
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(planeswalker.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(planeswalker);
+        harness.assertInGraveyard(player1, "Jukai Preserver");
+    }
 
     @Test
     @DisplayName("Adds black mana")
@@ -43,7 +61,6 @@ class TakenumaAbandonedMireTest extends BaseCardTest {
 
         harness.activateHandAbility(player1, 0, null);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(target);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -65,9 +82,6 @@ class TakenumaAbandonedMireTest extends BaseCardTest {
         harness.activateHandAbility(player1, 0, null);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 1);
         harness.assertInGraveyard(player1, "Forest");
         harness.assertInHand(player1, "Jukai Preserver");
     }
@@ -83,8 +97,6 @@ class TakenumaAbandonedMireTest extends BaseCardTest {
         harness.activateHandAbility(player1, 0, null);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(creature));
         assertThat(gd.playerHands.get(player1.getId())).contains(creature);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
@@ -99,7 +111,6 @@ class TakenumaAbandonedMireTest extends BaseCardTest {
 
         harness.activateHandAbility(player1, 0, null);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(planeswalker);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

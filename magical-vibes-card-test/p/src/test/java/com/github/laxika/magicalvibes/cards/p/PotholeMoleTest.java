@@ -36,7 +36,7 @@ class PotholeMoleTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.assertOnBattlefield(player1, "Pothole Mole");
     }
 
@@ -46,10 +46,9 @@ class PotholeMoleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Forest");
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
@@ -61,7 +60,7 @@ class PotholeMoleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -75,11 +74,10 @@ class PotholeMoleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new PotholeMole(), new PotholeMole(), new PotholeMole()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid card index");
+                .hasMessageContaining("Invalid card");
     }
 
     @Test
@@ -90,8 +88,7 @@ class PotholeMoleTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Forest");
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -107,8 +104,7 @@ class PotholeMoleTest extends BaseCardTest {
         castAndResolveToMay();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(1).getId()));
 
         harness.assertInHand(player1, "Forest");
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
@@ -120,8 +116,7 @@ class PotholeMoleTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Forest");
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -132,7 +127,6 @@ class PotholeMoleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new PotholeMole(), new PotholeMole(), new PotholeMole()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();

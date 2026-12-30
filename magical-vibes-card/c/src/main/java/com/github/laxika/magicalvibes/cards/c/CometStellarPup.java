@@ -7,15 +7,15 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToTargetCreatureOrPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantExtraLoyaltyActivationToSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
@@ -34,11 +34,10 @@ public class CometStellarPup extends Card {
 
         CardEffect returnCard = SequenceEffect.of(
                 RemoveCountersEffect.fromSelf(CounterType.LOYALTY, 1),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .filter(new CardMaxManaValuePredicate(2))
-                        .mandatory(true)
-                        .build());
+                PutCardsIntoHandEffect.fromYourGraveyard(
+                        new Fixed(1),
+                        new CardMaxManaValuePredicate(2),
+                        "a card with mana value 2 or less"));
 
         CardEffect damage = SequenceEffect.of(
                 DealDamageToTargetCreatureOrPlayerEffect.chooseDuringResolution(new CountersOnSource(CounterType.LOYALTY)),

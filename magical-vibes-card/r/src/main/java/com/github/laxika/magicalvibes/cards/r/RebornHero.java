@@ -3,14 +3,12 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -22,11 +20,10 @@ public class RebornHero extends Card {
                 Conditions.cardsInGraveyardAtLeast(7),
                 new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
-                        UnlessPaysEffect.youMayPay("{W}{W}", ReturnCardFromGraveyardEffect.builder()
-                                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                        .filter(new CardIsSelfPredicate())
-                                        .returnAll(true)
-                                        .build()).withPrompt("Pay {W}{W} to return Reborn Hero to the battlefield?")),
+                        UnlessPaysEffect.youMayPay("{W}{W}", new PutCardsOntoBattlefieldEffect(
+                                Subjects.sourceObjectCard())
+                                .underControlOf(Subjects.you()))
+                                        .withPrompt("Pay {W}{W} to return Reborn Hero to the battlefield?")),
                         Subjects.source())));
     }
 }

@@ -30,15 +30,11 @@ class AcolyteOfAfflictionTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        harness.handleMayAbilityChosen(player1, true);
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 1))
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(1).getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid card index");
-        harness.handleGraveyardCardChosen(player1, 0);
+                .hasMessageContaining("Invalid card");
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -50,7 +46,7 @@ class AcolyteOfAfflictionTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Shock()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
@@ -68,8 +64,7 @@ class AcolyteOfAfflictionTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(milledSpell);
@@ -87,8 +82,7 @@ class AcolyteOfAfflictionTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(land));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -105,7 +99,6 @@ class AcolyteOfAfflictionTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentsLand));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
@@ -124,8 +117,7 @@ class AcolyteOfAfflictionTest extends BaseCardTest {
         castAndResolveToMay();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land);
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -154,12 +146,11 @@ class AcolyteOfAfflictionTest extends BaseCardTest {
 
         resolveAllTriggers();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        harness.handleMayAbilityChosen(player1, true);
         int acolyteIndex = gd.playerGraveyards.get(player1.getId()).stream()
                 .map(card -> card.getName())
                 .toList()
                 .indexOf("Acolyte of Affliction");
-        harness.handleGraveyardCardChosen(player1, acolyteIndex);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(acolyteIndex).getId()));
 
         harness.assertInHand(player1, "Acolyte of Affliction");
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);

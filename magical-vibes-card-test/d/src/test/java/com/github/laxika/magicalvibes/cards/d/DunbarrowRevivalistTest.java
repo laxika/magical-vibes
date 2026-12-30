@@ -45,8 +45,6 @@ class DunbarrowRevivalistTest extends BaseCardTest {
         harness.castKickedCreatureWithPermanent(player1, 0, sacrifice.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Grizzly Bears");

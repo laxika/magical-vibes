@@ -5,10 +5,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -31,10 +30,7 @@ public class MaskedAdmirers extends Card {
         // return this card from your graveyard to your hand.
         addTrigger(new TriggerCondition(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.CREATURE)), AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,
-                UnlessPaysEffect.youMayPay("{G}{G}", ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .filter(new CardIsSelfPredicate())
-                        .returnAll(true)
-                        .build()).withPrompt("Pay {G}{G} to return Masked Admirers from your graveyard to your hand?"));
+                UnlessPaysEffect.youMayPay("{G}{G}", new PutCardsIntoHandEffect(Subjects.sourceCard()))
+                        .withPrompt("Pay {G}{G} to return Masked Admirers from your graveyard to your hand?"));
     }
 }

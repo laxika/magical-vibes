@@ -438,6 +438,12 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
                 ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(filter), max, fromGraveyard(what)));
     }
 
+    /** {@link #upToFromYourGraveyard(DynamicAmount, CardPredicate, String)}, the cards entering as {@code how} says. */
+    public static SequenceEffect upToFromYourGraveyard(DynamicAmount max, CardPredicate filter, String what,
+                                                       UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        return chosen(ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(filter), max, fromGraveyard(what)), how);
+    }
+
     /**
      * "Return {@code count} [cards] from your graveyard to the battlefield": {@link #upToFromYourGraveyard} that many,
      * all of them unasked when there are no more.

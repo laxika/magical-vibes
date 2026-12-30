@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.t.TezzeretBetrayerOfFlesh;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -50,15 +49,6 @@ class InventiveIterationTest extends BaseCardTest {
 
         advanceToNextChapter();
         harness.passBothPriorities();
-
-        PendingInteraction.GraveyardChoice choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice)
-                .as("hand=%s graveyard=%s stack=%s pending=%s",
-                        gd.playerHands.get(player1.getId()), gd.playerGraveyards.get(player1.getId()),
-                        gd.stack, gd.pendingInteractions)
-                .isNotNull();
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         harness.assertInHand(player1, "Nuisance Engine");
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -154,7 +144,6 @@ class InventiveIterationTest extends BaseCardTest {
 
         advanceToNextChapter();
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(artifact);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
@@ -162,15 +151,14 @@ class InventiveIterationTest extends BaseCardTest {
 
     @Test
     void chapterIICannotDeclineReturningAnAvailableArtifact() {
-        harness.setGraveyard(player1, List.of(new NuisanceEngine()));
+        harness.setGraveyard(player1, List.of(new NuisanceEngine(), new NuisanceEngine()));
         addSaga(1);
 
         advanceToNextChapter();
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot decline forced graveyard choice");
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
@@ -185,7 +173,7 @@ class InventiveIterationTest extends BaseCardTest {
 
         advanceToNextChapter();
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(1).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first);

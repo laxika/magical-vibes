@@ -57,7 +57,7 @@ public final class ZoneMoveHistory {
 
         /** Whether the card is a token that isn't also a card (CR 111.7); a token is not a card in any zone. */
         public boolean isToken() {
-            return leftAsToken || card.isToken() && !card.isTokenCard();
+            return leftAsToken || card.isPlainToken();
         }
 
         /** Whether the card is a permanent card: an artifact, battle, creature, enchantment, land or planeswalker. */

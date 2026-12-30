@@ -38,11 +38,7 @@ class VanilleCheerfulLCieTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.mandatory()).isTrue();
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(returned));
+        harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(returned);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(milledFirst, milledSecond);
@@ -180,14 +176,7 @@ class VanilleCheerfulLCieTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(
-                gd.playerGraveyards.get(player1.getId()).indexOf(returned));
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(returned));
-
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).contains(returned);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(nonpermanent);
     }
@@ -205,8 +194,6 @@ class VanilleCheerfulLCieTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(returned));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(returned);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(milled);

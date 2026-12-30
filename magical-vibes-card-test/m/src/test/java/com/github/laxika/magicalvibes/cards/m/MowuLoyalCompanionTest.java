@@ -110,7 +110,7 @@ class MowuLoyalCompanionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
         harness.passBothPriorities();
 
         Permanent mowu = findPermanent(player1, "Mowu, Loyal Companion");

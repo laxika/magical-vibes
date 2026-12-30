@@ -3,12 +3,10 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -27,12 +25,9 @@ public class VictorValgavothsSeneschal extends Card {
                 new ConditionalEffect(Conditions.nthResolutionThisTurn(2),
                         new DiscardEffect(1, Subjects.eachOpponent())),
                 new ConditionalEffect(Conditions.nthResolutionThisTurn(3),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                                .filter(new CardTypePredicate(CardType.CREATURE))
-                                .mandatory(true)
-                                .build())
+                        PutCardsOntoBattlefieldEffect.oneOf(Subjects.cardsInGraveyards(
+                                Subjects.eachPlayer(),
+                                new CardTypePredicate(CardType.CREATURE))))
         );
         addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), eerie);

@@ -1019,8 +1019,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * drives the message's all-graveyards flag). {@code prompt} is the exact begin-time text
      * (also re-sent on reconnect). The remaining components mirror the auxiliary fields of the
      * deleted {@code GraveyardChoiceState}, all pre-seeded by the begin sites and consumed by
-     * the answer handler; {@code enterTapped} is used by resolution-time returns that explicitly
-     * enter tapped. {@code auraHostContext}, set when the choice is what an entering Aura enchants, is what goes on with
+     * the answer handler; {@code auraHostContext}, set when the choice is what an entering Aura enchants, is what goes on with
      * the chosen card, as for a choice among permanents. {@code draw} is the draw a
      * dredge would replace. Build instances via {@link #builder}.
      */
@@ -1030,9 +1029,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                            UUID trackWithSourcePermanentId, Card mayAbilitySourceCard,
                            UUID mayAbilityControllerId, java.util.List<CardEffect> mayAbilityEffects,
                            UUID mayAbilitySourcePermanentId,
-                           boolean enterTapped, CounterType enterWithCounter, int enterWithCounterCount,
                            UUID destinationControllerId, boolean mandatory, String prompt,
-                           com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect returnEffect,
                            PermanentChoiceContext auraHostContext, DrawEvent draw)
             implements PendingInteraction {
 
@@ -1069,23 +1066,14 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             private UUID mayAbilityControllerId;
             private java.util.List<CardEffect> mayAbilityEffects;
             private UUID mayAbilitySourcePermanentId;
-            private boolean enterTapped;
-            private CounterType enterWithCounter;
-            private int enterWithCounterCount;
             private UUID destinationControllerId;
             private boolean mandatory;
-            private com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect returnEffect;
             private PermanentChoiceContext auraHostContext;
             private DrawEvent draw;
 
             /** The draw a dredge would replace ({@code DREDGE}). */
             public Builder draw(DrawEvent draw) {
                 this.draw = draw;
-                return this;
-            }
-
-            public Builder returnEffect(com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect effect) {
-                this.returnEffect = effect;
                 return this;
             }
 
@@ -1127,17 +1115,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return this;
             }
 
-            public Builder enterTapped(boolean enterTapped) {
-                this.enterTapped = enterTapped;
-                return this;
-            }
-
-            public Builder enterWithCounter(CounterType counterType, int count) {
-                this.enterWithCounter = counterType;
-                this.enterWithCounterCount = count;
-                return this;
-            }
-
             public Builder destinationControllerId(UUID destinationControllerId) {
                 this.destinationControllerId = destinationControllerId;
                 return this;
@@ -1152,8 +1129,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return new GraveyardChoice(playerId, validIndices, destination, cardPool,
                         exileRemainingCount, trackWithSourcePermanentId, mayAbilitySourceCard, mayAbilityControllerId,
                         mayAbilityEffects, mayAbilitySourcePermanentId,
-                        enterTapped, enterWithCounter, enterWithCounterCount,
-                        destinationControllerId, mandatory, prompt, returnEffect,
+                        destinationControllerId, mandatory, prompt,
                         auraHostContext, draw);
             }
         }

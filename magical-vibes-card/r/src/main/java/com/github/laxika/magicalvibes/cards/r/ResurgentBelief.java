@@ -6,8 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -16,11 +15,8 @@ import java.util.List;
 public class ResurgentBelief extends Card {
 
     public ResurgentBelief() {
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.ENCHANTMENT))
-                .returnAll(true)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.allFromYourGraveyard(new CardTypePredicate(
+                CardType.ENCHANTMENT)));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,

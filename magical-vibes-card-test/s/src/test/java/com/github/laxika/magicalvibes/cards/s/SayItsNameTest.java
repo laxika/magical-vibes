@@ -29,7 +29,7 @@ class SayItsNameTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     @Test
@@ -42,8 +42,7 @@ class SayItsNameTest extends BaseCardTest {
 
         harness.castFromHand(player1, new SayItsName(), "{1}{G}");
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Forest");
     }
@@ -94,7 +93,7 @@ class SayItsNameTest extends BaseCardTest {
 
         harness.castFromHand(player1, new SayItsName(), "{1}{G}");
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(land, creature).hasSize(4);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -111,8 +110,7 @@ class SayItsNameTest extends BaseCardTest {
 
         harness.castFromHand(player1, new SayItsName(), "{1}{G}");
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature).hasSize(4);
@@ -127,8 +125,7 @@ class SayItsNameTest extends BaseCardTest {
 
         harness.castFromHand(player1, new SayItsName(), "{1}{G}");
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
@@ -143,9 +140,6 @@ class SayItsNameTest extends BaseCardTest {
 
         harness.castFromHand(player1, new SayItsName(), "{1}{G}");
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, true);
-        }
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
@@ -267,8 +261,7 @@ class SayItsNameTest extends BaseCardTest {
 
         harness.castFromHand(player1, new SayItsName(), "{1}{G}");
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(1).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature).hasSize(3);

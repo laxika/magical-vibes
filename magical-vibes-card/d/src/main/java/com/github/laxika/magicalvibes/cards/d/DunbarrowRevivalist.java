@@ -4,10 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateBoonEffect;
@@ -15,8 +15,8 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToTargetEf
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -35,11 +35,10 @@ public class DunbarrowRevivalist extends Card {
                 new CreateBoonEffect(1, new TriggeredAbility(
                         Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL), TriggerOptions.ONE_OR_MORE,
                         CreateTokenAttachedToTargetEffect.attachedToOneOfTriggeringCreatures(wickedRoleToken()))),
-                new ConditionalEffect(new Kicked(), ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .filter(new CardTypePredicate(CardType.CREATURE))
-                        .mandatory(true)
-                        .build()));
+                new ConditionalEffect(new Kicked(), PutCardsIntoHandEffect.fromYourGraveyard(
+                        new Fixed(1),
+                        new CardTypePredicate(CardType.CREATURE),
+                        "a creature card")));
     }
 
     private static CreateTokenEffect wickedRoleToken() {

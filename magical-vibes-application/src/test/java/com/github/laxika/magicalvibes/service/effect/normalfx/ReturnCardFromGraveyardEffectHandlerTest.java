@@ -1,22 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
-import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
-import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardReturnRiders;
-import org.mockito.ArgumentCaptor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -51,7 +43,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -60,157 +51,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 
 @ExtendWith(MockitoExtension.class)
 class ReturnCardFromGraveyardEffectHandlerTest {
-
-    @Test
-    @DisplayName("An all-graveyards choice carries the return with it, mandatory as it says")
-    void allGraveyardsChoiceCarriesTheReturn() {
-        Card creature = createCard("Chosen creature");
-        gd.playerGraveyards.get(player2Id).add(creature);
-        CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .filter(filter)
-                .mandatory(true)
-                .build();
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Return spell"),
-                player1Id, "Return spell", new ArrayList<>(List.of(effect)));
-        when(predicateEvaluationService.matchesCardPredicate(
-                eq(creature), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
-
-        returnCardFromGraveyardHandler.resolve(gd, entry, effect);
-
-        verify(interactionHandlerRegistry).begin(eq(gd), argThat(interaction ->
-                interaction instanceof PendingInteraction.GraveyardChoice choice
-                        && choice.cardPool().equals(List.of(creature))
-                && choice.mandatory() && choice.returnEffect().equals(effect)));
-    }
-
-    @Test
-    @DisplayName("A return of all cards in all graveyards puts each onto the battlefield under the spell controller's control")
-    void allGraveyardsReturnUnderControllerControl() {
-        Card player1Card = createCard("Player 1 creature");
-        player1Card.setOwnerId(player1Id);
-        Card player2Card = createCard("Player 2 creature");
-        player2Card.setOwnerId(player2Id);
-        gd.playerGraveyards.get(player1Id).add(player1Card);
-        gd.playerGraveyards.get(player2Id).add(player2Card);
-
-        CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .filter(filter)
-                .returnAll(true)
-                .build();
-        Card source = createCard("Return spell");
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, source,
-                player1Id, "Return spell", new ArrayList<>(List.of(effect)));
-        when(predicateEvaluationService.matchesCardPredicate(
-                any(Card.class), eq(filter), eq(source.getId()), eq(gd), any(UUID.class),
-                isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
-
-        support.resolveReturnAll(gd, entry, effect, player1Id, source.getId());
-
-        assertThat(enteringBatch()).allSatisfy(entering -> {
-            assertThat(entering.controllerId()).isEqualTo(player1Id);
-            assertThat(entering.origin()).isEqualTo(Zone.GRAVEYARD);
-            assertThat(entering.returnRiders().effect()).isEqualTo(effect);
-        }).extracting(BattlefieldEntryCard::card).containsExactlyInAnyOrder(player1Card, player2Card);
-        verifyNoInteractions(battlefieldEntryService);
-    }
-
-    @Test
-    @DisplayName("A tapped return-all hands every card to one entry batch, each entering tapped, moving none")
-    void returnAllEntersAsOneBatch() {
-        Card first = createCard("First creature");
-        first.setOwnerId(player1Id);
-        Card second = createCard("Second creature");
-        second.setOwnerId(player1Id);
-        gd.playerGraveyards.get(player1Id).addAll(List.of(first, second));
-        CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(filter)
-                .returnAll(true)
-                .enterTapped(true)
-                .build();
-        Card source = createCard("Return spell");
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, source,
-                player1Id, "Return spell", new ArrayList<>(List.of(effect)));
-        when(predicateEvaluationService.matchesCardPredicate(
-                any(Card.class), eq(filter), eq(source.getId()), eq(gd), any(UUID.class),
-                isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
-
-        support.resolveReturnAll(gd, entry, effect, player1Id, source.getId());
-
-        assertThat(enteringBatch()).allSatisfy(entering -> {
-            assertThat(entering.controllerId()).isEqualTo(player1Id);
-            assertThat(entering.zoneOwnerId()).isEqualTo(player1Id);
-            assertThat(entering.tapped()).isTrue();
-            assertThat(entering.returnRiders()).isEqualTo(GraveyardReturnRiders.of(effect));
-        }).extracting(BattlefieldEntryCard::card).containsExactly(first, second);
-        assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(first, second);
-        verifyNoInteractions(battlefieldEntryService);
-    }
-
-    @Test
-    @DisplayName("A return under its owners' control puts each card under its owner's control")
-    void returnUnderOwnersControlUsesEachCardsOwner() {
-        Card mine = createCard("My creature");
-        mine.setOwnerId(player1Id);
-        Card theirs = createCard("Their creature");
-        theirs.setOwnerId(player2Id);
-        gd.playerGraveyards.get(player1Id).add(mine);
-        gd.playerGraveyards.get(player2Id).add(theirs);
-        CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .filter(filter)
-                .returnAll(true)
-                .underOwnersControl(true)
-                .build();
-        Card source = createCard("Return spell");
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, source,
-                player1Id, "Return spell", new ArrayList<>(List.of(effect)));
-        when(predicateEvaluationService.matchesCardPredicate(
-                any(Card.class), eq(filter), eq(source.getId()), eq(gd), any(UUID.class),
-                isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
-
-        support.resolveReturnAll(gd, entry, effect, player1Id, source.getId());
-
-        assertThat(enteringBatch()).extracting(BattlefieldEntryCard::card, BattlefieldEntryCard::controllerId)
-                .containsExactlyInAnyOrder(tuple(mine, player1Id), tuple(theirs, player2Id));
-    }
-
-    @Test
-    @DisplayName("Before entry, a returning permanent gets the return's counters")
-    void prepareReturnedEntryGivesCounters() {
-        Card card = createCard("Returning creature");
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .returnAll(true)
-                .enterWithCounter(CounterType.STUN)
-                .enterWithCounterCount(2)
-                .build();
-        Permanent permanent = new Permanent(card);
-        BattlefieldEntryCard entering = new BattlefieldEntryCard(player1Id, player1Id, card, Zone.GRAVEYARD, null)
-                .withReturnRiders(GraveyardReturnRiders.of(effect));
-
-        GraveyardReturnRiders riders = support.prepareReturnedEntry(gd, entering, permanent);
-
-        assertThat(riders.prepared()).isTrue();
-        assertThat(permanent.takeInstructedEntryCounters()).containsEntry(CounterType.STUN, 2);
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<BattlefieldEntryCard> enteringBatch() {
-        ArgumentCaptor<List<BattlefieldEntryCard>> batch = ArgumentCaptor.forClass(List.class);
-        verify(battlefieldEntryBatchSupport).begin(eq(gd), batch.capture());
-        return batch.getValue();
-    }
 
     @Mock
     private BattlefieldEntryService battlefieldEntryService;
@@ -374,7 +214,6 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                         .isEqualTo("creature or Aura card");
             }
 
-
     @Test
             @DisplayName("Returns pre-targeted creature card from graveyard to hand")
             void returnsPreTargetedCreatureToHand() {
@@ -421,138 +260,4 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                         logEntry.plainText().contains("fizzles")));
             }
 
-
-    @Test
-            @DisplayName("Prompts graveyard choice when matching cards exist in any graveyard")
-            void promptsChoiceWhenMatchingCardsExist() {
-                Card creature = createCard("Grizzly Bears");
-                Card artifact = createCard("Leonin Scimitar");
-                gd.playerGraveyards.get(player1Id).add(creature);
-                gd.playerGraveyards.get(player2Id).add(artifact);
-
-                CardPredicate filter = new CardAnyOfPredicate(List.of(
-                        new CardTypePredicate(CardType.ARTIFACT),
-                        new CardTypePredicate(CardType.CREATURE)
-                ));
-                ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                        .filter(filter)
-                        .build();
-                StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Beacon of Unrest"),
-                        player1Id, "Beacon of Unrest", new ArrayList<>(List.of(effect)));
-
-                when(predicateEvaluationService.matchesCardPredicate(
-                        eq(creature), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
-                when(predicateEvaluationService.matchesCardPredicate(
-                        eq(artifact), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
-
-                returnCardFromGraveyardHandler.resolve(gd, entry, effect);
-
-                verify(interactionHandlerRegistry).begin(eq(gd), argThat(i ->
-                        i instanceof PendingInteraction.GraveyardChoice gc
-                                && gc.playerId().equals(player1Id)));
-            }
-
-            @Test
-            @DisplayName("Marks mandatory resolution-time graveyard choices as mandatory")
-            void marksMandatoryChoiceAsMandatory() {
-                Card creature = createCard("Grizzly Bears");
-                gd.playerGraveyards.get(player1Id).add(creature);
-
-                CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
-                ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .filter(filter)
-                        .mandatory(true)
-                        .build();
-                StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Beacon of Unrest"),
-                        player1Id, "Beacon of Unrest", new ArrayList<>(List.of(effect)));
-
-                when(predicateEvaluationService.matchesCardPredicate(
-                        eq(creature), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
-
-                returnCardFromGraveyardHandler.resolve(gd, entry, effect);
-
-                verify(interactionHandlerRegistry).begin(eq(gd), argThat(i ->
-                        i instanceof PendingInteraction.GraveyardChoice gc && gc.mandatory()));
-            }
-
-            @Test
-            @DisplayName("Logs a message when no matching cards in any graveyard")
-            void logsMessageWhenNoMatchingCards() {
-                CardPredicate filter = new CardAnyOfPredicate(List.of(
-                        new CardTypePredicate(CardType.ARTIFACT),
-                        new CardTypePredicate(CardType.CREATURE)
-                ));
-                ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                        .filter(filter)
-                        .build();
-                StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Beacon of Unrest"),
-                        player1Id, "Beacon of Unrest", new ArrayList<>(List.of(effect)));
-
-                returnCardFromGraveyardHandler.resolve(gd, entry, effect);
-
-                verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                        logEntry.plainText().contains("no ") && logEntry.plainText().contains("in any graveyard")));
-            }
-
-            @Test
-            @DisplayName("Does not prompt when all graveyard cards fail predicate")
-            void doesNotPromptWhenNoCardsMatchPredicate() {
-                Card creature = createCard("Grizzly Bears");
-                gd.playerGraveyards.get(player1Id).add(creature);
-
-                CardPredicate filter = new CardTypePredicate(CardType.ARTIFACT);
-                ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                        .filter(filter)
-                        .build();
-                StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Beacon of Unrest"),
-                        player1Id, "Beacon of Unrest", new ArrayList<>(List.of(effect)));
-
-                when(predicateEvaluationService.matchesCardPredicate(
-                        eq(creature), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(false);
-
-                returnCardFromGraveyardHandler.resolve(gd, entry, effect);
-
-                verify(interactionHandlerRegistry, never()).begin(any(), any());
-                verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                        logEntry.plainText().contains("no ") && logEntry.plainText().contains("in any graveyard")));
-            }
-
-    @Test
-    @DisplayName("Preserves mandatory and tapped flags on a resolution-time graveyard choice")
-    void preservesMandatoryAndTappedFlagsOnResolutionTimeChoice() {
-        Card land = createCard("Forest");
-        gd.playerGraveyards.get(player1Id).add(land);
-        CardPredicate filter = new CardTypePredicate(CardType.LAND);
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(filter)
-                .mandatory(true)
-                .enterTapped(true)
-                .build();
-        StackEntry entry = TestStackDoor.triggered(createCard("Test source"),
-                player1Id, "Test source", new ArrayList<>(List.of(effect)));
-
-        when(predicateEvaluationService.matchesCardPredicate(
-                eq(land), eq(filter), eq(entry.getCard().getId()), eq(gd),
-                isNull(), isNull(), isNull(), eq(0), isNull(), any(), isNull())).thenReturn(true);
-
-        returnCardFromGraveyardHandler.resolve(gd, entry, effect);
-
-        verify(interactionHandlerRegistry).begin(eq(gd), argThat(interaction ->
-                interaction instanceof PendingInteraction.GraveyardChoice choice
-                        && choice.mandatory()
-                        && choice.enterTapped()
-                        && choice.validIndices().equals(List.of(0))));
-    }
 }

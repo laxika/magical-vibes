@@ -7,16 +7,14 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromAttachedPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -40,16 +38,14 @@ public class OverlordOfTheBalemurk extends Card {
 
         SequenceEffect millThenReturn = SequenceEffect.of(
                 new MillEffect(4, Subjects.you()),
-                new MayEffect(
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(new CardAnyOfPredicate(List.of(
-                                        new CardAllOfPredicate(List.of(
-                                                new CardTypePredicate(CardType.CREATURE),
-                                                new CardNotPredicate(new CardSubtypePredicate(CardSubtype.AVATAR)))),
-                                        new CardTypePredicate(CardType.PLANESWALKER))))
-                                .build(),
-                        "Return a non-Avatar creature card or a planeswalker card from your graveyard to your hand?"));
+                PutCardsIntoHandEffect.upToFromYourGraveyard(
+                        new Fixed(1),
+                        new CardAnyOfPredicate(List.of(
+                                new CardAllOfPredicate(List.of(
+                                        new CardTypePredicate(CardType.CREATURE),
+                                        new CardNotPredicate(new CardSubtypePredicate(CardSubtype.AVATAR)))),
+                                new CardTypePredicate(CardType.PLANESWALKER))),
+                        "a non-Avatar creature card or a planeswalker card"));
         addTrigger(Triggers.enters(ObjectRelation.THIS), millThenReturn);
         addTrigger(Triggers.attacks(), millThenReturn);
 

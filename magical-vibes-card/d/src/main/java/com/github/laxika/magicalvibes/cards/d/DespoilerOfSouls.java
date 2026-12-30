@@ -5,10 +5,10 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 
@@ -29,11 +29,7 @@ public class DespoilerOfSouls extends Card {
                 "{B}{B}",
                 List.of(new ExileCardsFromGraveyardCost(2, CardType.CREATURE,
                                 new CardNotPredicate(new CardIsSelfPredicate())),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardIsSelfPredicate())
-                                .returnAll(true)
-                                .build()),
+                        new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard())),
                 "{B}{B}, Exile two other creature cards from your graveyard: Return Despoiler of Souls "
                         + "from your graveyard to the battlefield."));
     }

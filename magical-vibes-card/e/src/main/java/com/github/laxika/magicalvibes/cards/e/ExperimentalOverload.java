@@ -5,15 +5,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -34,15 +32,12 @@ public class ExperimentalOverload extends Card {
                 CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED), List.of(CardSubtype.WEIRD), Set.of(), Set.of(),
                 false, false, List.of(), List.of(), false, false, false, 0, Set.of()));
 
-        addSpellEffect(new MayEffect(
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .filter(new CardAnyOfPredicate(List.of(
-                                new CardTypePredicate(CardType.INSTANT),
-                                new CardTypePredicate(CardType.SORCERY)
-                        )))
-                        .build(),
-                "Return an instant or sorcery card from your graveyard to your hand?"));
+        addSpellEffect(PutCardsIntoHandEffect.upToFromYourGraveyard(
+                new Fixed(1),
+                new CardAnyOfPredicate(List.of(
+                        new CardTypePredicate(CardType.INSTANT),
+                        new CardTypePredicate(CardType.SORCERY))),
+                "an instant or sorcery card"));
 
         addSpellEffect(new ExileSpellEffect());
     }

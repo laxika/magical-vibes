@@ -49,7 +49,6 @@ class TombFortressTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second, third, fourth);
@@ -74,10 +73,6 @@ class TombFortressTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Tomb Fortress");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land, creature);
         harness.passBothPriorities();
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 1);
-
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land);
         harness.assertOnBattlefield(player1, "Sanguinary Priest");
@@ -89,16 +84,16 @@ class TombFortressTest extends BaseCardTest {
     void cannotDeclineCreatureReturn() {
         harness.addToBattlefield(player1, new TombFortress());
         harness.setLibrary(player1, List.of());
-        harness.setGraveyard(player1, List.of(new SanguinaryPriest()));
+        harness.setGraveyard(player1, List.of(new SanguinaryPriest(), new SanguinaryPriest()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
         harness.assertOnBattlefield(player1, "Sanguinary Priest");
     }
 

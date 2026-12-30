@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -63,10 +62,6 @@ class PortOfKarfellTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(Card::getName)
                 .contains("Port of Karfell", "Holy Day", "Lightning Bolt", "Opt", "Shock");
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(creature));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(p -> p.getCard().getId().equals(creature.getId()))
@@ -116,8 +111,6 @@ class PortOfKarfellTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(creature));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .singleElement()
@@ -140,8 +133,6 @@ class PortOfKarfellTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(creature));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .singleElement()
@@ -154,27 +145,26 @@ class PortOfKarfellTest extends BaseCardTest {
     void returnsExistingCreatureWithEmptyLibrary() {
         harness.addToBattlefield(player1, new PortOfKarfell());
         Card creature = new FearlessPup();
+        Card otherCreature = new FearlessPup();
         Card noncreature = new PortOfKarfell();
-        harness.setGraveyard(player1, List.of(creature, noncreature));
+        harness.setGraveyard(player1, List.of(creature, otherCreature, noncreature));
         harness.setLibrary(player1, List.of());
         addActivationMana();
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(noncreature)))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(noncreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(creature));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .singleElement()
                 .matches(p -> p.getCard().getId().equals(creature.getId()) && p.isTapped());
-        assertThat(gd.playerGraveyards.get(player1.getId())).contains(noncreature).doesNotContain(creature);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(otherCreature, noncreature).doesNotContain(creature);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

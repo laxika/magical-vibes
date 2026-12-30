@@ -5,13 +5,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -28,11 +27,9 @@ public class PyreZombie extends Card {
         // {1}{B}{B}. If you do, return it to your hand.
         addTrigger(new TriggerCondition(Triggers.upkeep(ActivePlayer.YOU), AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,
-                new ConditionalEffect(new SourceCardInGraveyard(), UnlessPaysEffect.youMayPay("{1}{B}{B}", ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(new CardIsSelfPredicate())
-                                .returnAll(true)
-                                .build()).withPrompt("Pay {1}{B}{B} to return Pyre Zombie from your graveyard to your hand?")));
+                new ConditionalEffect(new SourceCardInGraveyard(), UnlessPaysEffect.youMayPay("{1}{B}{B}",
+                        new PutCardsIntoHandEffect(Subjects.sourceCard()))
+                                .withPrompt("Pay {1}{B}{B} to return Pyre Zombie from your graveyard to your hand?")));
 
         // {1}{R}{R}, Sacrifice this creature: It deals 2 damage to any target.
         addActivatedAbility(new ActivatedAbility(

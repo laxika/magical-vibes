@@ -40,7 +40,7 @@ class EccentricFarmerTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.assertOnBattlefield(player1, "Eccentric Farmer");
     }
 
@@ -53,10 +53,9 @@ class EccentricFarmerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(f1, f2, f3));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         harness.assertInHand(player1, "Forest");
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
@@ -69,7 +68,7 @@ class EccentricFarmerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land, new Forest(), new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -83,11 +82,10 @@ class EccentricFarmerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new EccentricFarmer(), new EccentricFarmer(), new EccentricFarmer()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid card index");
+                .hasMessageContaining("Invalid card");
     }
 
     @Test
@@ -98,8 +96,7 @@ class EccentricFarmerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -117,8 +114,7 @@ class EccentricFarmerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(1).getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
@@ -134,7 +130,6 @@ class EccentricFarmerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new Forest()));
 
         castAndResolveToMay();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

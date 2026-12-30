@@ -2,21 +2,18 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,9 +48,7 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
     /**
      * The step's result: the cards that were in a graveyard before it and are now in a hand (the card) or on the
      * battlefield (the permanent it became, also one of the entry's permanents returned this resolution, read by
-     * {@code Subjects.returnedThisResolution()}), and their owners. A return that waits for its player's choice of card
-     * records none: the choice's completion returns the card, so this handler is not an earlier step that may be read.
-     * A card already taken that waits for a choice about its entry is added to the step as it enters.
+     * {@code Subjects.returnedThisResolution()}), and their owners. A card already taken that waits for a choice about its entry is added to the step as it enters.
      */
     private void recordReturned(GameData gameData, StackEntry entry, Map<UUID, UUID> before) {
         Set<UUID> inGraveyards = new HashSet<>();
@@ -109,41 +104,18 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
 
     private void returnCard(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect e) {
         CardEffect effect = e;
-        if (e.filter() instanceof CardIsSelfPredicate
-                && entry.sourceCardGraveyardEntryVersion() >= 0
-                && gameData.graveyardEntryVersion(entry.getSourceObjectCardId())
-                != entry.sourceCardGraveyardEntryVersion()) {
-            return;
-        }
-
         UUID controllerId = entry.getControllerId();
         UUID sourceCardId = entry.getSourceObjectCardId();
 
-        if (e.cards() != null) {
-            Map<UUID, Set<UUID>> cardIdsByGraveyard = new LinkedHashMap<>();
-            for (SubjectResolutionService.LocatedCard card
-                    : subjectResolutionService.locatedCards(gameData, entry, e, e.cards())) {
-                if (card.zone() == Zone.GRAVEYARD && card.ownerId() != null) {
-                    cardIdsByGraveyard.computeIfAbsent(card.ownerId(), ignored -> new LinkedHashSet<>())
-                            .add(card.card().getId());
-                }
-            }
-            graveyardReturnSupport.resolveReturnOfCards(gameData, entry, e, controllerId, sourceCardId,
-                    cardIdsByGraveyard);
-            return;
-        }
-
-        // Skip if targeted graveyard e but no target was provided ("up to one" with 0 chosen)
-        if (e.targetGraveyard() && entry.getTargetId() == null
+        // No target was chosen for "up to one".
+        if (entry.getTargetId() == null
                 && (entry.getTargetCardIds() == null || entry.getTargetCardIds().isEmpty())) {
             return;
         }
 
-        if (e.targetGraveyard()) {
-            graveyardReturnSupport.recordTargetPowerToughnessBeforeReturn(gameData, entry, effect);
-        }
+        graveyardReturnSupport.recordTargetPowerToughnessBeforeReturn(gameData, entry, effect);
 
-        if (e.targetGraveyard() && e.targetGroup() >= 0) {
+        if (e.targetGroup() >= 0) {
             UUID targetCardId = entry.getTargetCardIdsForEffect(effect).stream().findFirst().orElse(null);
             if (targetCardId == null) {
                 return;
@@ -152,25 +124,23 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
             return;
         }
 
-        if (e.targetGraveyard()) {
-            List<UUID> boundTargets = entry.targetsForBoundEffectGroup(effect);
-            // A sequence bound to a permanent's target group (Ragnarok: destroy target permanent and
-            // return target card) has its card chosen separately as targetCardIds.
-            boolean boundToOtherTarget = boundTargets != null && !boundTargets.isEmpty()
-                    && entry.getTargetCardIds() != null && !entry.getTargetCardIds().isEmpty()
-                    && !entry.getTargetCardIds().contains(boundTargets.getFirst())
-                    && gameQueryService.findCardInGraveyardById(gameData, boundTargets.getFirst()) == null;
-            if (boundTargets != null && !boundTargets.isEmpty() && !boundToOtherTarget) {
-                graveyardReturnSupport.resolvePreTargetedById(
-                        gameData, entry, e, controllerId, sourceCardId, boundTargets.getFirst());
-                return;
-            }
+        List<UUID> boundTargets = entry.targetsForBoundEffectGroup(effect);
+        // A sequence bound to a permanent's target group (Ragnarok: destroy target permanent and
+        // return target card) has its card chosen separately as targetCardIds.
+        boolean boundToOtherTarget = boundTargets != null && !boundTargets.isEmpty()
+                && entry.getTargetCardIds() != null && !entry.getTargetCardIds().isEmpty()
+                && !entry.getTargetCardIds().contains(boundTargets.getFirst())
+                && gameQueryService.findCardInGraveyardById(gameData, boundTargets.getFirst()) == null;
+        if (boundTargets != null && !boundTargets.isEmpty() && !boundToOtherTarget) {
+            graveyardReturnSupport.resolvePreTargetedById(
+                    gameData, entry, e, controllerId, sourceCardId, boundTargets.getFirst());
+            return;
         }
 
         // Pre-targeted via targetCardIds (from triggered abilities, e.g. Teshar).
         // Combat-damage triggers also use targetId for the damaged player, so the graveyard card
         // target must take precedence when both target fields are present.
-        if (e.targetGraveyard() && entry.getTargetCardIds() != null && !entry.getTargetCardIds().isEmpty()) {
+        if (entry.getTargetCardIds() != null && !entry.getTargetCardIds().isEmpty()) {
             UUID targetCardId = entry.getTargetCardIdsForEffect(effect).stream().findFirst().orElse(null);
             if (targetCardId == null) {
                 return;
@@ -180,28 +150,8 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
         }
 
         // Pre-targeted from a spell cast or activated ability.
-        if (e.targetGraveyard() && entry.getTargetId() != null) {
+        if (entry.getTargetId() != null) {
             graveyardReturnSupport.resolvePreTargetedById(gameData, entry, e, controllerId, sourceCardId, entry.getTargetId());
-            return;
-        }
-
-        // Case 2: Return all matching cards (no choice)
-        if (e.returnAll()) {
-            graveyardReturnSupport.resolveReturnAll(gameData, entry, e, controllerId, sourceCardId);
-            return;
-        }
-
-        // Case 3: Return a random matching card (no choice)
-        if (e.returnAtRandom()) {
-            graveyardReturnSupport.resolveReturnAtRandom(gameData, entry, e, controllerId, sourceCardId);
-            return;
-        }
-
-        // Case 4: Search and choose at resolution
-        if (e.source() == GraveyardSearchScope.ALL_GRAVEYARDS) {
-            graveyardReturnSupport.resolveFromAllGraveyards(gameData, entry, e, controllerId, sourceCardId);
-        } else {
-            graveyardReturnSupport.resolveFromControllersGraveyard(gameData, entry, e, controllerId, sourceCardId);
         }
     }
 }

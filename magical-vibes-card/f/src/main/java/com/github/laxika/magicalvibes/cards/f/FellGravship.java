@@ -7,14 +7,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -24,6 +23,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
 import java.util.List;
@@ -34,13 +34,12 @@ public class FellGravship extends Card {
 
     public FellGravship() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(new MillEffect(3, Subjects.you()),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .mandatory(true)
-                        .filter(new CardAnyOfPredicate(List.of(
+                PutCardsIntoHandEffect.fromYourGraveyard(
+                        new Fixed(1),
+                        new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
-                                new CardSubtypePredicate(CardSubtype.SPACECRAFT))))
-                        .build()));
+                                new CardSubtypePredicate(CardSubtype.SPACECRAFT))),
+                        "a creature or Spacecraft card")));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

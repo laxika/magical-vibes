@@ -4,16 +4,14 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.ActivateCreatureAbilitiesAsThoughHasteEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -39,14 +37,12 @@ public class TyvarJubilantBrawler extends Card {
                 -2,
                 List.of(SequenceEffect.of(
                         new MillEffect(3, Subjects.you()),
-                        new MayEffect(
-                                ReturnCardFromGraveyardEffect.builder()
-                                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                        .filter(new CardAllOfPredicate(List.of(
-                                                new CardTypePredicate(CardType.CREATURE),
-                                                new CardMaxManaValuePredicate(2))))
-                                        .build(),
-                                "Return a creature card with mana value 2 or less from your graveyard to the battlefield?"))),
+                        PutCardsOntoBattlefieldEffect.upToFromYourGraveyard(
+                                new Fixed(1),
+                                new CardAllOfPredicate(List.of(
+                                        new CardTypePredicate(CardType.CREATURE),
+                                        new CardMaxManaValuePredicate(2))),
+                                "a creature card with mana value 2 or less"))),
                 "−2: Mill three cards, then you may return a creature card with mana value 2 or less "
                         + "from your graveyard to the battlefield."));
     }

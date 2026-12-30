@@ -52,10 +52,9 @@ class TayamLuminousEnigmaTest extends BaseCardTest {
 
         assertThat(tayam.getCounterCount(CounterType.VIGILANCE)).isZero();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(returned));
+        harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(returned.getId()));
@@ -97,7 +96,6 @@ class TayamLuminousEnigmaTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -172,7 +170,6 @@ class TayamLuminousEnigmaTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(findPermanent(player1, "Sol Ring")
                 .getCounterCount(CounterType.VIGILANCE)).isZero();

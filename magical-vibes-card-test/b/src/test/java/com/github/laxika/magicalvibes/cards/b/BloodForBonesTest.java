@@ -35,11 +35,11 @@ class BloodForBonesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sacrifice.getCard());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
 
-        harness.handleGraveyardCardChosen(player1, 0);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(battlefieldCard.getId()));
@@ -71,9 +71,8 @@ class BloodForBonesTest extends BaseCardTest {
         harness.castSorceryWithSacrifice(player1, 0, sacrifice.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sacrifice);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 1);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(creature.getId())
@@ -94,11 +93,7 @@ class BloodForBonesTest extends BaseCardTest {
 
         harness.castSorceryWithSacrifice(player1, 0, sacrifice.getId());
         harness.passBothPriorities();
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 1))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 1);
-
+        harness.handleMultipleCardsChosen(player1, List.of(returnedCard.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(returnedCard.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(sacrificedCard);
@@ -108,33 +103,32 @@ class BloodForBonesTest extends BaseCardTest {
     @Test
     void cannotDeclineReturningACreatureToBattlefield() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
-        harness.setHand(player1, List.of(new BloodForBones()));
-        harness.addMana(player1, ManaColor.BLACK, 4);
-
-        harness.castSorceryWithSacrifice(player1, 0, sacrifice.getId());
-        harness.passBothPriorities();
-
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot decline");
-        harness.handleGraveyardCardChosen(player1, 0);
-    }
-
-    @Test
-    void cannotDeclineReturningAnotherCreatureToHand() {
-        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
         harness.setGraveyard(player1, List.of(new GreenwoodSentinel()));
         harness.setHand(player1, List.of(new BloodForBones()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         harness.castSorceryWithSacrifice(player1, 0, sacrifice.getId());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot decline");
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
+    }
+
+    @Test
+    void cannotDeclineReturningAnotherCreatureToHand() {
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new GreenwoodSentinel());
+        harness.setGraveyard(player1, List.of(new GreenwoodSentinel(), new GreenwoodSentinel()));
+        harness.setHand(player1, List.of(new BloodForBones()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        harness.castSorceryWithSacrifice(player1, 0, sacrifice.getId());
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
     }
 
     @Test
@@ -148,11 +142,8 @@ class BloodForBonesTest extends BaseCardTest {
 
         harness.castSorceryWithSacrifice(player1, 0, sacrifice.getId());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(angel.getId()));
 
-        harness.assertLife(player1, lifeBefore);
-        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        harness.handleGraveyardCardChosen(player1, 0);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(sacrifice.getCard());
         harness.assertLife(player1, lifeBefore);
 

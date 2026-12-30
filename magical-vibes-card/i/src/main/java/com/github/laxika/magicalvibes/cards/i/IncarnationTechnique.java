@@ -3,11 +3,11 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DemonstrateEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -20,10 +20,9 @@ public class IncarnationTechnique extends Card {
         addTrigger(Triggers.youCastThisSpell(),
                 new MayEffect(new DemonstrateEffect(), "Copy Incarnation Technique for an opponent?"));
         addSpellEffect(new MillEffect(5, Subjects.you()));
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .mandatory(true)
-                .build());
+        addSpellEffect(PutCardsOntoBattlefieldEffect.fromYourGraveyard(
+                new Fixed(1),
+                new CardTypePredicate(CardType.CREATURE),
+                "a creature card"));
     }
 }

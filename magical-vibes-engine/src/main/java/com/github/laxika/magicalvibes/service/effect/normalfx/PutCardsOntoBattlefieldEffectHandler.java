@@ -93,7 +93,7 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
                 // "This card" named while it is still a permanent (sourceObjectCard()) is already there.
                 continue;
             }
-            if (located.card().isToken()) {
+            if (located.card().isPlainToken()) {
                 // A token that has left the battlefield can't come back onto it (CR 111.8).
                 continue;
             }

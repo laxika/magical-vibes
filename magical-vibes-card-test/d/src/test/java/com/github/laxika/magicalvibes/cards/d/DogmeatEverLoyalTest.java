@@ -34,7 +34,6 @@ class DogmeatEverLoyalTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -70,8 +69,6 @@ class DogmeatEverLoyalTest extends BaseCardTest {
                 new GrizzlyBears(), new GrizzlyBears()));
         castDogmeatAndResolveTriggers();
 
-        harness.handleGraveyardCardChosen(player1, 0);
-
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(equipment);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4).doesNotContain(equipment);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -101,7 +98,6 @@ class DogmeatEverLoyalTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
 
         castDogmeatAndResolveTriggers();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(aura);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();

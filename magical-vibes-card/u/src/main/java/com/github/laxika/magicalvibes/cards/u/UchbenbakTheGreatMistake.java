@@ -6,11 +6,10 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 
 import java.util.List;
 
@@ -23,14 +22,8 @@ public class UchbenbakTheGreatMistake extends Card {
                 false,
                 "{4}{U}{B}",
                 List.of(
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardIsSelfPredicate())
-                                .returnAll(true)
-                                .enterWithCounter(CounterType.FINALITY)
-                                .enterWithCounterCount(1)
-                                .build()
-                ),
+                        new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard())
+                                .withCounters(CounterType.FINALITY, 1)),
                 "{4}{U}{B}: Return this card from your graveyard to the battlefield with a finality counter on it. "
                         + "Activate only if there are eight or more permanent cards in your graveyard and only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

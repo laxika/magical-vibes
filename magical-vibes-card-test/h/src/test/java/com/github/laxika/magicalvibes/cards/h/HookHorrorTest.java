@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.m.MakeshiftMannequin;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -17,6 +18,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({HookHorror.class, Murder.class, MakeshiftMannequin.class})
 class HookHorrorTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A Hook Horror that left the graveyard and came back is another object and isn't returned")
+    void doesNotReturnAfterLeavingAndReenteringTheGraveyard() {
+        HookHorror card = new HookHorror();
+        Permanent hookHorror = harness.addToBattlefieldAndReturn(player1, card);
+        harness.setHand(player2, List.of(new Murder()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+        harness.castAndResolveInstant(player2, 0, hookHorror.getId());
+        gd.playerGraveyards.get(player1.getId()).remove(card);
+        gd.playerGraveyards.get(player1.getId()).add(card);
+        gd.markGraveyardEntry(card);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Hook Horror");
+        harness.assertNotOnBattlefield(player1, "Hook Horror");
+    }
 
     @Test
     void perpetuallyShrinksAndReturnsUntilItsToughnessIsZero() {

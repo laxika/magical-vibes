@@ -41,9 +41,6 @@ class DarkIntimationsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player2, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
-
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertInHand(player1, "Grizzly Bears");
@@ -89,15 +86,15 @@ class DarkIntimationsTest extends BaseCardTest {
     void cannotDeclineReturningAnEligibleCard() {
         harness.setHand(player1, List.of(new DarkIntimations()));
         harness.setHand(player2, List.of());
-        harness.setGraveyard(player1, List.of(new NicolBolasGodPharaoh()));
+        harness.setGraveyard(player1, List.of(new NicolBolasGodPharaoh(), new NicolBolasGodPharaoh()));
         harness.setLibrary(player1, List.of(new Shock()));
         addDarkIntimationsMana();
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
         harness.assertInHand(player1, "Nicol Bolas, God-Pharaoh");
         harness.assertInHand(player1, "Shock");
     }
@@ -116,10 +113,6 @@ class DarkIntimationsTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultiplePermanentsChosen(player2, List.of(bolas.getId()));
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 1))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 0);
-
         harness.assertNotOnBattlefield(player2, "Nicol Bolas, God-Pharaoh");
         harness.assertInGraveyard(player2, "Nicol Bolas, God-Pharaoh");
         harness.assertOnBattlefield(player2, "Grizzly Bears");

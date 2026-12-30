@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.s.SummonUndead;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.e.ElixirOfImmortality;
 import com.github.laxika.magicalvibes.cards.t.TomeScour;
 import com.github.laxika.magicalvibes.model.Card;
@@ -14,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BoneRattler.class, ElixirOfImmortality.class, TomeScour.class})
+@CardUsed({SummonUndead.class, BoneRattler.class, ElixirOfImmortality.class, TomeScour.class})
 @DisplayName("Bone Rattler")
 class BoneRattlerTest extends BaseCardTest {
 
@@ -46,6 +48,21 @@ class BoneRattlerTest extends BaseCardTest {
 
         Permanent skeleton = findPermanent(player1, "Reassembling Skeleton");
         assertThat(skeleton.isTapped()).isTrue();
+        assertThat(graveyardCardsNamed("Reassembling Skeleton")).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("A Reassembling Skeleton token card is a creature card another spell can return")
+    void tokenCardIsReturnedByASpell() {
+        resolveDeathTrigger();
+        Card skeletonCard = graveyardCardsNamed("Reassembling Skeleton").getLast();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new SummonUndead(), "{4}{B}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(skeletonCard.getId()));
+
+        assertThat(findPermanent(player1, "Reassembling Skeleton").getCard()).isSameAs(skeletonCard);
         assertThat(graveyardCardsNamed("Reassembling Skeleton")).hasSize(3);
     }
 

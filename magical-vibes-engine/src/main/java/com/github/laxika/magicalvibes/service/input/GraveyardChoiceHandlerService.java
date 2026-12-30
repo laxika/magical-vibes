@@ -129,19 +129,8 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (graveyardChoice.returnEffect() != null) {
-            if (cardIndex >= 0) {
-                StackEntry entry = gameData.pendingEffectResolutionEntry;
-                graveyardReturnSupport.resolvePreTargetedById(gameData, entry, graveyardChoice.returnEffect(),
-                        entry.getControllerId(), entry.getSourceObjectCardId(), cardPool.get(cardIndex).getId());
-            }
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
         int exileRemainingCount = graveyardChoice.exileRemainingCount();
         UUID trackWithSourcePermanentId = graveyardChoice.trackWithSourcePermanentId();
-        boolean enterTapped = graveyardChoice.enterTapped();
         UUID destinationControllerId = graveyardChoice.destinationControllerId();
         // May ability graveyard targeting context
         Card mayAbilitySourceCard = graveyardChoice.mayAbilitySourceCard();
@@ -249,16 +238,8 @@ public class GraveyardChoiceHandlerService {
                     }
                     Permanent perm = new Permanent(card);
                     perm.setEnteredFromGraveyardOwnerId(cardGraveyardOwnerId);
-                    if (enterTapped) {
-                        perm.tap();
-                    }
                     UUID battlefieldControllerId = destinationControllerId != null
                             ? destinationControllerId : playerId;
-                    if (graveyardChoice.enterWithCounter() != null
-                            && graveyardChoice.enterWithCounterCount() > 0) {
-                        perm.enterWithCounters(graveyardChoice.enterWithCounter(),
-                                graveyardChoice.enterWithCounterCount());
-                    }
                     battlefieldEntryService.putPermanentOntoBattlefield(gameData, battlefieldControllerId, perm);
                     if (cardGraveyardOwnerId != null && !cardGraveyardOwnerId.equals(battlefieldControllerId)) {
                         graveyardReturnSupport.trackStolenCreature(
@@ -273,26 +254,6 @@ public class GraveyardChoiceHandlerService {
                     if (!gameData.interaction.isAwaitingInput()) {
                         legendRuleService.checkLegendRule(gameData, battlefieldControllerId);
                     }
-                }
-                case SHUFFLE_INTO_OWNERS_LIBRARY -> {
-                    // Card already removed from the graveyard above; shuffle it into the owner's library.
-                    gameData.playerDecks.get(playerId).add(card);
-                    com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper
-                            .shuffleLibrary(gameData, playerId);
-
-                    
-                    gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " shuffles ").card(card).text(" from their graveyard into their library.").build());
-                    log.info("Game {} - {} shuffles {} from graveyard into library", gameData.id,
-                            player.getUsername(), card.getName());
-                }
-                case TOP_OF_OWNERS_LIBRARY -> {
-                    UUID libraryOwnerId = cardGraveyardOwnerId != null ? cardGraveyardOwnerId : playerId;
-                    gameData.playerDecks.get(libraryOwnerId).addFirst(card);
-
-                    
-                    gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " puts ").card(card).text(" on top of their library from their graveyard.").build());
-                    log.info("Game {} - {} puts {} on top of library from graveyard", gameData.id,
-                            player.getUsername(), card.getName());
                 }
                 case BOTTOM_OF_OWNERS_LIBRARY -> {
                     UUID libraryOwnerId = cardGraveyardOwnerId != null ? cardGraveyardOwnerId : playerId;

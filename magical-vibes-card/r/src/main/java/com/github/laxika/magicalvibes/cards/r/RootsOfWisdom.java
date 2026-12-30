@@ -4,13 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -28,13 +28,8 @@ public class RootsOfWisdom extends Card {
                 new CardSubtypePredicate(CardSubtype.ELF)));
 
         addSpellEffect(new MillEffect(3, Subjects.you()));
-        addSpellEffect(new ConditionalEffect(
-                new NotCondition(Conditions.cardsInGraveyardAtLeast(1, returnableCard)),
-                new DrawCardEffect()));
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(returnableCard)
-                .mandatory(true)
-                .build());
+        addSpellEffect(PutCardsIntoHandEffect.fromYourGraveyard(new Fixed(1), returnableCard,
+                "a land card or Elf card"));
+        addSpellEffect(new ConditionalEffect(new NotCondition(HappenedThisWay.returned()), new DrawCardEffect()));
     }
 }

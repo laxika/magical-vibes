@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.t.TreetopVillage;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,10 +16,28 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BlossomingTortoise.class, Forest.class, GrizzlyBears.class, Opt.class, TreetopVillage.class,
         AshayaSoulOfTheWild.class})
 class BlossomingTortoiseTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A land card has to be returned if there is one")
+    void landReturnIsNotOptional() {
+        Forest first = new Forest();
+        Forest second = new Forest();
+        harness.setGraveyard(player1, List.of(first, second));
+        harness.setLibrary(player1, List.of());
+        castTortoise();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+
+        assertThat(findPermanent(player1, "Forest").getCard()).isSameAs(second);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first);
+    }
 
     @Test
     @DisplayName("When it enters, it mills three cards and returns a land tapped")
@@ -34,13 +51,6 @@ class BlossomingTortoiseTest extends BaseCardTest {
 
         castTortoise();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices()).containsExactly(0);
-        assertThat(choice.mandatory()).isFalse();
-        assertThat(choice.enterTapped()).isTrue();
-
-        harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
         Permanent returnedLand = gd.playerBattlefields.get(player1.getId()).stream()
@@ -65,9 +75,6 @@ class BlossomingTortoiseTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)
-                .validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
         Permanent returnedLand = gd.playerBattlefields.get(player1.getId()).stream()
@@ -111,12 +118,7 @@ class BlossomingTortoiseTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land, otherOne, otherTwo);
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(otherOne, otherTwo);
@@ -132,7 +134,6 @@ class BlossomingTortoiseTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(milled));
 
         castTortoise();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(milled);

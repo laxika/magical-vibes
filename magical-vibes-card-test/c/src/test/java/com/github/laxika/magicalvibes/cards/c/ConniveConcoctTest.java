@@ -74,11 +74,6 @@ class ConniveConcoctTest extends BaseCardTest {
         harness.getGameService().handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(0, 1, 2), List.of()));
 
-        PendingInteraction.GraveyardChoice graveyardChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(graveyardChoice).isNotNull();
-        harness.handleGraveyardCardChosen(player1, 0);
-
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .map(Permanent::getCard)).contains(creature);
         harness.assertNotInGraveyard(player1, "Veiled Shade");
@@ -146,12 +141,6 @@ class ConniveConcoctTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(1), List.of(0)));
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
-
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .map(Permanent::getCard)).contains(creature);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
@@ -161,7 +150,7 @@ class ConniveConcoctTest extends BaseCardTest {
     @DisplayName("Concoct cannot decline returning an available creature")
     void concoctMustReturnAvailableCreature() {
         harness.setLibrary(player1, List.of());
-        harness.setGraveyard(player1, List.of(new VeiledShade()));
+        harness.setGraveyard(player1, List.of(new VeiledShade(), new VeiledShade()));
         harness.setHand(player1, List.of(new ConniveConcoct()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -170,8 +159,8 @@ class ConniveConcoctTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -192,7 +181,7 @@ class ConniveConcoctTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(), List.of(0)));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(land);
         harness.assertNotOnBattlefield(player1, "Veiled Shade");

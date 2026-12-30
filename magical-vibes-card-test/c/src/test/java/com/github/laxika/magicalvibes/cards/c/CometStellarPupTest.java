@@ -191,8 +191,8 @@ class CometStellarPupTest extends BaseCardTest {
         beginActivation();
 
         PendingInteraction pending = gd.interaction.activeInteraction();
-        if (pending instanceof PendingInteraction.GraveyardChoice choice) {
-            harness.handleGraveyardCardChosen(player1, choice.validIndices().getFirst());
+        if (pending instanceof PendingInteraction.MultiGraveyardChoice choice) {
+            harness.handleMultipleCardsChosen(player1, List.of(choice.validCardIds().getFirst()));
         }
     }
 

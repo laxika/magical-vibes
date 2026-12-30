@@ -33,9 +33,6 @@ class CarrionCruiserTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
-
         harness.assertInHand(player1, "Dusk Legion Dreadnought");
         harness.assertInGraveyard(player1, "Darksteel Relic");
         harness.assertInGraveyard(player1, "Forest");
@@ -51,7 +48,6 @@ class CarrionCruiserTest extends BaseCardTest {
         castAndResolve();
 
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 1);
 
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Darksteel Relic");
@@ -79,7 +75,7 @@ class CarrionCruiserTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.assertInGraveyard(player1, "Darksteel Relic");
         harness.assertInGraveyard(player1, "Forest");
         harness.assertInGraveyard(player1, "Island");
@@ -93,8 +89,6 @@ class CarrionCruiserTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), new Island()));
         castAndResolve();
         harness.passBothPriorities();
-
-        harness.handleGraveyardCardChosen(player1, 0);
 
         harness.assertInHand(player1, "Carrion Cruiser");
         harness.assertInGraveyard(player1, "Forest");
@@ -110,8 +104,6 @@ class CarrionCruiserTest extends BaseCardTest {
         castAndResolve();
         harness.passBothPriorities();
 
-        harness.handleGraveyardCardChosen(player1, 0);
-
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -125,8 +117,6 @@ class CarrionCruiserTest extends BaseCardTest {
         castAndResolve();
         harness.passBothPriorities();
 
-        harness.handleGraveyardCardChosen(player1, 0);
-
         harness.assertInHand(player1, "Carrion Cruiser");
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
@@ -134,14 +124,14 @@ class CarrionCruiserTest extends BaseCardTest {
     @Test
     @DisplayName("Returning an eligible graveyard card cannot be declined")
     void etbReturnIsMandatory() {
-        harness.setGraveyard(player1, List.of(new CarrionCruiser()));
+        harness.setGraveyard(player1, List.of(new CarrionCruiser(), new CarrionCruiser()));
         harness.setLibrary(player1, List.of(new Forest(), new Island()));
         castAndResolve();
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
         harness.assertInHand(player1, "Carrion Cruiser");
     }
 
@@ -152,10 +142,6 @@ class CarrionCruiserTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Island()));
         castAndResolve();
         harness.passBothPriorities();
-
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 1);
 
         harness.assertInHand(player1, "Carrion Cruiser");
         harness.assertInGraveyard(player1, "Darksteel Relic");

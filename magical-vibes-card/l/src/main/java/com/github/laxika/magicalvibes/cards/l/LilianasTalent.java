@@ -3,12 +3,10 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
@@ -31,12 +29,10 @@ public class LilianasTalent extends Card {
         addStaticEffect(new GrantActivatedAbilityEffect(
                 new ActivatedAbility(
                         -8,
-                        List.of(ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardTypePredicate(CardType.CREATURE))
-                                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                                .returnAll(true)
-                                .build()),
+                        List.of(new PutCardsOntoBattlefieldEffect(Subjects.cardsInGraveyards(
+                                Subjects.eachPlayer(),
+                                new CardTypePredicate(CardType.CREATURE)))
+                                .underControlOf(Subjects.you())),
                         "-8: Put all creature cards from all graveyards onto the battlefield under your control."),
                 Subjects.attached(),
                 new PermanentIsPlaneswalkerPredicate()));

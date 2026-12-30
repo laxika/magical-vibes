@@ -48,8 +48,6 @@ class VictorValgavothsSeneschalTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(discarded);
 
         castEnchantmentAndResolveSpell();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(
                 permanent -> permanent.getCard() == reanimated);
@@ -113,8 +111,6 @@ class VictorValgavothsSeneschalTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(discarded);
 
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        harness.handleGraveyardCardChosen(player1, 0);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == reanimated);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(reanimated);
@@ -201,7 +197,6 @@ class VictorValgavothsSeneschalTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.enterBattlefieldAndReturn(player1, new ClammyProwler());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == reanimated);

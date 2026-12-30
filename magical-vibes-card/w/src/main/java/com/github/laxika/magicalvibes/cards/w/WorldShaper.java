@@ -3,10 +3,9 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -22,11 +21,8 @@ public class WorldShaper extends Card {
     public WorldShaper() {
         addTrigger(Triggers.attacks(),
                 new MayEffect(new MillEffect(3, Subjects.you()), "Mill three cards?"));
-        addTrigger(Triggers.dies(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.LAND))
-                .returnAll(true)
-                .enterTapped(true)
-                .build());
+        addTrigger(Triggers.dies(ObjectRelation.THIS), PutCardsOntoBattlefieldEffect.allFromYourGraveyard(
+                new CardTypePredicate(CardType.LAND))
+                .enteringTapped());
     }
 }

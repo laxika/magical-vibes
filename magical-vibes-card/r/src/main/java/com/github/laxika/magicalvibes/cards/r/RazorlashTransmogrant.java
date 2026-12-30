@@ -5,13 +5,13 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -35,12 +35,8 @@ public class RazorlashTransmogrant extends Card {
                 List.of(
                         new ReduceActivationCostEffect(new FixedIfCondition(
                                 Conditions.anOpponent(Conditions.controlsAtLeast(4, nonbasicLand)), 4, 0)),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(new CardIsSelfPredicate())
-                                .returnAll(true)
-                                .plusOneCounterCount(1)
-                                .build()),
+                        new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard())
+                                .withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)),
                 "{4}{B}{B}: Return this card from your graveyard to the battlefield with a +1/+1 counter on it. "
                         + "This ability costs {4} less to activate if an opponent controls four or more nonbasic lands."
         ));

@@ -72,7 +72,7 @@ class IncarnationTechniqueTest extends BaseCardTest {
     @Test
     void returningAnAvailableCreatureCannotBeDeclined() {
         Card creature = new GrizzlyBears();
-        harness.setGraveyard(player1, List.of(creature));
+        harness.setGraveyard(player1, List.of(creature, new GrizzlyBears()));
         harness.setLibrary(player1, fiveShocks());
         giveIncarnationTechnique();
 
@@ -81,10 +81,10 @@ class IncarnationTechniqueTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getCard).contains(creature);
     }
@@ -100,12 +100,6 @@ class IncarnationTechniqueTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
-        resolveAllTriggers();
-
-        var choice = (PendingInteraction.GraveyardChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validIndices()).hasSize(1);
-        assertThat(gd.playerGraveyards.get(player1.getId()).get(choice.validIndices().getFirst())).isSameAs(creature);
-        harness.handleGraveyardCardChosen(player1, choice.validIndices().getFirst());
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -152,23 +146,14 @@ class IncarnationTechniqueTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
-        var opponentChoice = (PendingInteraction.GraveyardChoice) gd.interaction.activeInteraction();
-        assertThat(opponentChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(gd.playerDecks.get(player1.getId())).hasSize(11);
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
-        harness.handleGraveyardCardChosen(player2, opponentChoice.validIndices().getFirst());
-        resolveAllTriggers();
-
-        var casterChoice = (PendingInteraction.GraveyardChoice) gd.interaction.activeInteraction();
-        assertThat(casterChoice.playerId()).isEqualTo(player1.getId());
+        assertThat(gd.playerBattlefields.get(player2.getId())).extracting(Permanent::getCard)
+                .containsExactly(opponentCreature);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(6);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(firstCreature.getId()));
         resolveAllTriggers();
 
-        var originalChoice = (PendingInteraction.GraveyardChoice) gd.interaction.activeInteraction();
-        assertThat(originalChoice.playerId()).isEqualTo(player1.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingCard);
-        harness.handleGraveyardCardChosen(player1, 0);
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getCard)
@@ -217,9 +202,9 @@ class IncarnationTechniqueTest extends BaseCardTest {
     }
 
     private void resolveGraveyardChoices() {
-        while (gd.interaction.activeInteraction() instanceof PendingInteraction.GraveyardChoice choice) {
+        while (gd.interaction.activeInteraction() instanceof PendingInteraction.MultiGraveyardChoice choice) {
             var player = choice.playerId().equals(player1.getId()) ? player1 : player2;
-            harness.handleGraveyardCardChosen(player, choice.validIndices().getFirst());
+            harness.handleMultipleCardsChosen(player, List.of(choice.validCardIds().getFirst()));
             resolveAllTriggers();
         }
     }

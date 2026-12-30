@@ -16,6 +16,6 @@ public class AngelOfFlightAlabaster extends Card {
 
     public AngelOfFlightAlabaster() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                ReturnCardFromGraveyardEffect.builder().destination(GraveyardChoiceDestination.HAND).filter(new CardSubtypePredicate(CardSubtype.SPIRIT)).targetGraveyard(true).mandatory(true).build());
+                ReturnCardFromGraveyardEffect.builder().destination(GraveyardChoiceDestination.HAND).filter(new CardSubtypePredicate(CardSubtype.SPIRIT)).targetGraveyard(true).build());
     }
 }
