@@ -72,7 +72,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -233,7 +232,8 @@ public class AdditionalSpellCostService {
                 .filter(ExileCardFromHandCost.class::isInstance).map(ExileCardFromHandCost.class::cast)
                 .filter(exile -> exile.genericReductionPerCard() > 0)
                 .mapToInt(exile -> exile.genericReductionPerCard()
-                        * costCardCandidates(gameData, playerId, castCardId, exile).size())
+                        * (int) candidates(gameData, playerId, exile).handCards().stream()
+                        .filter(card -> !card.getId().equals(castCardId)).count())
                 .sum();
     }
 
@@ -865,14 +865,11 @@ public class AdditionalSpellCostService {
     }
 
     private boolean satisfiable(GameData gameData, UUID playerId, Card card,
-                                boolean includeFlashbackOnlyCosts, boolean withoutManaCost, ManaPool pool,
+                                boolean fromGraveyard, boolean withoutManaCost, ManaPool pool,
                                 Zone sourceZone) {
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
-        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (!costSatisfiable(gameData, playerId, card, effect, includeFlashbackOnlyCosts, withoutManaCost,
-                    battlefield, graveyard, hand, pool, sourceZone)) {
+            if (!costSatisfiable(gameData, playerId, card, effect, fromGraveyard, withoutManaCost, pool,
+                    sourceZone)) {
                 return false;
             }
         }
@@ -886,172 +883,54 @@ public class AdditionalSpellCostService {
     public boolean alternativeSatisfiable(GameData gameData, UUID playerId, Card card, CostEffect alternative,
                                           boolean withoutManaCost) {
         return costSatisfiable(gameData, playerId, card, alternative, false, withoutManaCost,
-                gameData.playerBattlefields.getOrDefault(playerId, List.of()),
-                gameData.playerGraveyards.getOrDefault(playerId, List.of()),
-                gameData.playerHands.getOrDefault(playerId, List.of()), gameData.playerManaPools.get(playerId),
+                gameData.playerManaPools.get(playerId),
                 gameData.castingSourceZone(playerId));
     }
 
     private boolean costSatisfiable(GameData gameData, UUID playerId, Card card, CardEffect effect,
-                                    boolean includeFlashbackOnlyCosts, boolean withoutManaCost,
-                                    List<Permanent> battlefield, List<Card> graveyard, List<Card> hand,
-                                    ManaPool pool, Zone sourceZone) {
-        switch (effect) {
-            case AnyOfCost cost -> {
-                return cost.alternatives().stream().anyMatch(alternative -> costSatisfiable(gameData, playerId,
-                        card, alternative, includeFlashbackOnlyCosts, withoutManaCost, battlefield, graveyard,
-                        hand, pool, sourceZone));
-            }
+                                    boolean fromGraveyard, boolean withoutManaCost, ManaPool pool,
+                                    Zone sourceZone) {
+        return switch (effect) {
+            case AnyOfCost cost -> cost.alternatives().stream().anyMatch(alternative -> costSatisfiable(gameData,
+                    playerId, card, alternative, fromGraveyard, withoutManaCost, pool, sourceZone));
             // A mode's own costs are owed only when that mode is chosen (CR 601.2b), so some mode's have to be payable.
             // Of a modal double-faced card the first mode stands for the front face, the only one judged as the card
             // itself (CR 712.8c); its back face is judged by its own characteristics.
             case ChooseOneEffect modal when modal.chosenByCaster() -> {
                 List<ChooseOneEffect.ChooseOneOption> modes = CastAnnouncer.selectsFace(card)
                         ? modal.options().subList(0, 1) : modal.options();
-                return modes.stream().anyMatch(mode -> mode.effectsForSelection().stream()
+                yield modes.stream().anyMatch(mode -> mode.effectsForSelection().stream()
                         .filter(CostEffect.class::isInstance)
-                        .allMatch(cost -> costSatisfiable(gameData, playerId, card, cost, includeFlashbackOnlyCosts,
-                                withoutManaCost, battlefield, graveyard, hand, pool, sourceZone)));
+                        .allMatch(cost -> costSatisfiable(gameData, playerId, card, cost, fromGraveyard,
+                                withoutManaCost, pool, sourceZone)));
             }
-            case LandDropCost cost -> {
-                if (playerId == null
-                        || !costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
-                    return false;
-                }
-            }
-            // Casualty is optional, so it never makes a spell uncastable by itself.
-            case CasualtyCost ignored -> { }
-            case ForageCost cost -> {
-                if (!canPayForageCost(gameData, playerId, card, cost)) {
-                    return false;
-                }
-            }
-            case ExilePermanentCost cost -> {
-                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
-                    return false;
-                }
-            }
-            case PayManaCost cost -> {
-                if (!canAffordManaOption(gameData, playerId, card, cost.manaCost(), pool, withoutManaCost,
-                        sourceZone)) {
-                    return false;
-                }
-            }
-            case ReturnPermanentToHandCost cost -> {
-                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
-                    return false;
-                }
-            }
-            case PutCounterOnControlledCreatureCost cost -> {
-                if (!cost.optional()
-                        && !costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
-                    return false;
-                }
-            }
-            case SacrificePermanentCost cost when cost.xForm() ->
-                    throw new IllegalStateException("Sacrificing X permanents is an activated ability's cost only");
-            case SacrificePermanentCost cost -> {
-                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
-                    return false;
-                }
-            }
-            case TapMultiplePermanentsCost cost -> {
-                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
-                    return false;
-                }
-            }
-            // Teamwork is optional, so declining it is always legal.
-            case TeamworkCost ignored -> { }
+            case PayManaCost cost ->
+                    canAffordManaOption(gameData, playerId, card, cost.manaCost(), pool, withoutManaCost, sourceZone);
+            // Declining an optional cost is always legal.
+            case PutCounterOnControlledCreatureCost cost when cost.optional() -> true;
+            case CollectEvidenceCost cost when cost.optional() -> true;
+            case TeamworkCost ignored -> true;
             case WaterbendCost cost -> {
-                if (cost.optional()) {
-                    return true;
-                }
-                int amount = cost.effectiveAmount(0);
-                long matching = costPermanentCandidates(gameData, playerId, cost).size();
-                int availableMana = gameData.playerManaPools.getOrDefault(playerId, new ManaPool()).getTotalAllMana();
-                if (availableMana + Math.min(amount, (int) matching) < amount) return false;
+                int amount = cost.optional() ? 0 : cost.effectiveAmount(0);
+                int mana = gameData.playerManaPools.getOrDefault(playerId, new ManaPool()).getTotalAllMana();
+                yield amount == 0 || mana + candidates(gameData, playerId, cost).permanentIds().size() >= amount;
             }
-            case ExileCardsFromGraveyardCost cost when cost.exactCount() -> {
-                if (!includeFlashbackOnlyCosts && cost.onlyFromGraveyard()) {
-                    return true;
-                }
-                if (!handlerCanPay(gameData, playerId, card, cost, 0)) return false;
-            }
-            case PutOpponentOwnedExiledCardIntoGraveyardCost cost -> {
-                if (!handlerCanPay(gameData, playerId, card, cost, 0)) return false;
-            }
+            case ExileCardsFromGraveyardCost cost when cost.onlyFromGraveyard() && !fromGraveyard -> true;
             // An X-form cast names its cards; the spell is cast only with at least one to name.
-            case ExileCardsFromGraveyardCost cost when cost.xForm() -> {
-                if (!handlerCanPay(gameData, playerId, card, cost, 1)) return false;
-            }
-            case ExileCardFromHandCost cost when cost.exactCount() -> throw new IllegalStateException(
-                    "Exiling an exact number of cards from hand is no additional cost of a spell");
-            // Exiling "any number of" hand cards is payable with zero, so it never blocks a cast.
-            case ExileCardFromHandCost ignored -> { }
-            // Exiling "any number of" graveyard cards is payable with zero, so it never blocks a cast.
-            case ExileCardsFromGraveyardCost ignored -> { }
-            case CollectEvidenceCost cost -> {
-                if (!cost.optional() && !handlerCanPay(gameData, playerId, card, cost, cost.minimumManaValue())) {
-                    return false;
-                }
-            }
-            case DiscardCardTypeCost cost -> {
-                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
-                    return false;
-                }
-            }
-            case RevealCardFromHandCost cost -> {
-                if (!cost.optional() && revealCardIndices(gameData, playerId, card, cost).isEmpty()) return false;
-            }
-            case ChooseCreatureOrRevealCreatureCardCost cost -> {
-                if (!handlerCanPay(gameData, playerId, card, cost, 0)) return false;
-            }
-            case DiscardRandomCardCost cost -> {
-                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
-                    return false;
-                }
-            }
-            // Choosing X consumes no resource and is always satisfiable within its declared range.
-            case ChooseXValueCost ignored -> { }
-            case ChooseCreatureTypeCost ignored -> { }
-            // A life payment is only legal while the life total covers it (CR 119.4); "pay X life" is always
-            // payable, as X may be announced as 0.
-            case PayLifeCost cost -> {
-                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
-                    return false;
-                }
-            }
-             // Escalate is payable with a single mode (zero extra payments), so it never blocks
-             // playability by itself — concrete mode+payment selections are validated at cast.
-             case EscalateCost ignored -> { }
-             // Entwine is paid as a fixed mana suffix only when all modes are selected.
-             case TieredManaCost ignored -> { }
-            // Discarding your entire hand is legal with an empty hand.
-            case DiscardHandCost ignored -> { }
-            // "Discard X cards" is payable with X = 0, so it never blocks a cast on its own;
-            // the announced X is checked against the hand by validateDiscardXCardsCost.
-            case DiscardXCardsCost ignored -> { }
-            // Tapping "any number of" permanents is payable with zero, so it never blocks a cast.
-            case TapAnyNumberOfPermanentsCost ignored -> { }
-            case TapCreaturesForManaCost ignored -> { }
-            case BeholdAndExileCost cost -> {
-                if (!handlerCanPay(gameData, playerId, card, cost, 0)) return false;
-            }
+            case ExileCardsFromGraveyardCost cost when cost.xForm() ->
+                    canPay(gameData, playerId, card, cost, 1);
+            case CollectEvidenceCost cost -> canPay(gameData, playerId, card, cost, cost.minimumManaValue());
             // Paid by beholding or with mana; a required one is owed by a cast from a graveyard only.
-            case BeholdCost cost when cost.alternativeManaCost() != null -> {
-                if (costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, card), cost, 0).size()
-                        < cost.count() && !canAffordManaOption(gameData, playerId, card,
-                        cost.alternativeManaCost(), pool, withoutManaCost, sourceZone)) return false;
-            }
-            case BeholdCost cost -> {
-                if (includeFlashbackOnlyCosts && !handlerCanPay(gameData, playerId, card, cost, 0)) return false;
-            }
-            case ChooseCreatureOrWarpedCardCost cost -> {
-                if (!handlerCanPay(gameData, playerId, card, cost, 0)) return false;
-            }
-            default -> { }
-        }
-        return true;
+            case BeholdCost cost when cost.alternativeManaCost() != null ->
+                    costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, card), cost, 0).size()
+                            >= cost.count() || canAffordManaOption(gameData, playerId, card,
+                            cost.alternativeManaCost(), pool, withoutManaCost, sourceZone);
+            case BeholdCost ignored when !fromGraveyard -> true;
+            // One that takes X can be paid with X = 0; the X announced is checked against it as the spell is cast.
+            case CostEffect cost -> costHandlers().find(cost)
+                    .map(handler -> handler.canPay(castContext(gameData, playerId, card), cost, 0)).orElse(true);
+            default -> true;
+        };
     }
 
     /**
@@ -1066,42 +945,28 @@ public class AdditionalSpellCostService {
     public List<Integer> validDiscardCostIndices(GameData gameData, UUID playerId, Card card) {
         ExtractedCosts costs = peek(card);
         if (costs.discardCost() != null) {
-            return discardCostIndices(gameData, playerId, card, costs.discardCost());
+            return handIndices(gameData, playerId, card, costs.discardCost());
         }
         DiscardCardTypeCost discardAlternative = costs.anyOfCost() == null ? null
                 : costs.anyOfCost().alternatives().stream().filter(DiscardCardTypeCost.class::isInstance)
                         .map(DiscardCardTypeCost.class::cast).findFirst().orElse(null);
         if (discardAlternative != null) {
-            return discardCostIndices(gameData, playerId, card, discardAlternative);
+            return handIndices(gameData, playerId, card, discardAlternative);
         }
         RevealCardFromHandCost reveal = costs.revealCardCost() != null || costs.anyOfCost() == null
                 ? costs.revealCardCost()
                 : costs.anyOfCost().alternatives().stream().filter(RevealCardFromHandCost.class::isInstance)
                         .map(RevealCardFromHandCost.class::cast).findFirst().orElse(null);
-        return reveal == null ? null : revealCardIndices(gameData, playerId, card, reveal);
-    }
-
-    private List<Integer> revealCardIndices(GameData gameData, UUID playerId, Card card,
-                                            RevealCardFromHandCost cost) {
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        List<Integer> indices = new ArrayList<>();
-        for (int i = 0; i < hand.size(); i++) {
-            Card candidate = hand.get(i);
-            if (!candidate.getId().equals(card.getId())
-                    && (cost.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId(), gameData))) {
-                indices.add(i);
-            }
-        }
-        return indices;
+        return reveal == null ? null : handIndices(gameData, playerId, card, reveal);
     }
 
     /** The hand indices of the cards {@code cost}, a discard cost of {@code card}'s cast, could discard. */
     public List<Integer> validDiscardCostIndices(GameData gameData, UUID playerId, Card card, DiscardCardTypeCost cost) {
-        return discardCostIndices(gameData, playerId, card, cost);
+        return handIndices(gameData, playerId, card, cost);
     }
 
-    private List<Integer> discardCostIndices(GameData gameData, UUID playerId, Card card, DiscardCardTypeCost cost) {
+    /** The hand indices of the cards that could each pay {@code cost}, one of {@code card}'s costs. */
+    private <C extends CostEffect> List<Integer> handIndices(GameData gameData, UUID playerId, Card card, C cost) {
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         List<Card> candidates = costHandlers().handlerFor(cost)
                 .candidates(castContext(gameData, playerId, card), cost, 0).handCards();
@@ -1118,12 +983,6 @@ public class AdditionalSpellCostService {
     // Validation — is this concrete selection a legal payment? Mutates nothing.
     // ------------------------------------------------------------------
 
-    public void validateLandDropCost(GameData gameData, Player player, Card card) {
-        LandDropCost cost = new LandDropCost();
-        GameActionException.throwIfPresent(
-                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, 0, CostObjects.NONE));
-    }
-
     /**
      * Validates additional costs using both the optional waterbend choice and any target-based
      * evidence threshold locked in when the spell's targets were chosen.
@@ -1134,7 +993,7 @@ public class AdditionalSpellCostService {
         ExtractedCosts costs = withChosenAlternative(extractedCosts, selection, card);
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(player.getId(), List.of());
         if (costs.landDropCost()) {
-            validateLandDropCost(gameData, player, card);
+            validate(gameData, player, card, new LandDropCost(), 0, CostObjects.NONE);
         }
         if (costs.sacrificeAllCost() != null
                 && battlefield.stream().anyMatch(p -> predicateEvaluationService.matchesPermanentPredicate(
@@ -1153,8 +1012,7 @@ public class AdditionalSpellCostService {
         validateCasualtyCost(gameData, player, card, costs.casualtyCost(), selection.sacrificePermanentId(),
                 announcedXValue);
         if (costs.forageCost() != null) {
-            validateForageCost(
-                    gameData, player, card, costs.forageCost(), selection, -1);
+            validate(gameData, player, card, costs.forageCost(), 0, forageObjects(gameData, player, selection, -1));
         }
         if (costs.revealCardCost() != null) {
             validateRevealCardCost(gameData, player, card, costs.revealCardCost(),
@@ -1531,20 +1389,6 @@ public class AdditionalSpellCostService {
         return String.join("", payments);
     }
 
-    public boolean canPayForageCost(GameData gameData, UUID playerId, Card card,
-                                              ForageCost cost) {
-        return costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0);
-    }
-
-    /** Validates the forage {@code selection} names: its Food, or the graveyard cards its indices name. */
-    public void validateForageCost(GameData gameData, Player player, Card card,
-                                             ForageCost cost, CostSelection selection,
-                                             int excludedGraveyardIndex) {
-        GameActionException.throwIfPresent(
-                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, 0,
-                forageObjects(gameData, player, selection, excludedGraveyardIndex)));
-    }
-
     /** The Food or the graveyard cards a forage {@code selection} names, as cost objects. */
     public CostObjects forageObjects(GameData gameData, Player player, CostSelection selection,
                                      int excludedGraveyardIndex) {
@@ -1809,97 +1653,19 @@ public class AdditionalSpellCostService {
     }
 
     /**
-     * The permanents {@code playerId} could each name to pay {@code cost}, one of a spell's additional costs that
-     * takes permanents they control, as its validator would take them: those they may choose to sacrifice for a
-     * sacrifice (CR 118.3), untapped ones that may become tapped for a tap, creatures that may get its counters for
-     * a counter cost, and those matching its filter for a return or an exile; the creatures of the power it names
-     * for casualty (CR 702.153a), untapped creatures for teamwork, untapped artifacts and creatures for a waterbend
-     * (CR 701.67a), the permanents of a behold's subtype (CR 701.4a), and creatures for a cost that chooses one; none
-     * can be chosen when an effect says it can't. Empty for any other cost.
+     * What {@code playerId} could each name to pay {@code cost}, one of a spell's costs, as its {@link CostHandler} says
+     * it before X is announced; nothing for a cost without one. The card cast is among them when it is still in a zone
+     * the cost takes cards from, as no card is named here.
      */
-    public List<UUID> costPermanentCandidates(GameData gameData, UUID playerId, CostEffect cost) {
-        Predicate<Permanent> fits = switch (cost) {
-            case SacrificePermanentCost sacrifice -> handlerCandidates(gameData, playerId, sacrifice);
-            case TapMultiplePermanentsCost tap -> handlerCandidates(gameData, playerId, tap);
-            case TapAnyNumberOfPermanentsCost tap -> handlerCandidates(gameData, playerId, tap);
-            case TapCreaturesForManaCost tap -> handlerCandidates(gameData, playerId, tap);
-            case ReturnPermanentToHandCost returned -> handlerCandidates(gameData, playerId, returned);
-            case ExilePermanentCost exile -> handlerCandidates(gameData, playerId, exile);
-            case PutCounterOnControlledCreatureCost counters -> handlerCandidates(gameData, playerId, counters);
-            case CasualtyCost casualty -> permanent -> gameQueryService.canSacrificeCreaturesForCosts(gameData)
-                    && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
-                    casualty.consumedPermanentFilter())
-                    && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent);
-            case TeamworkCost teamwork -> handlerCandidates(gameData, playerId, teamwork);
-            case WaterbendCost waterbend -> handlerCandidates(gameData, playerId, waterbend);
-            default -> null;
-        };
-        if (fits == null) {
-            return List.of();
-        }
-        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream().filter(fits)
-                .map(Permanent::getId).toList();
-    }
-
-    /**
-     * The cards {@code playerId} could each name to pay {@code cost}, one of a spell's additional costs that takes cards
-     * of their graveyard or hand, without the card cast, {@code castCardId}, which is out of its zone as the cast pays
-     * (CR 601.2a): the graveyard cards of an exile's type and filter, or that may be collected as evidence
-     * (CR 701.59a), every graveyard card for a forage (CR 701.61a), the hand cards a discard's or a hand exile's
-     * filter matches and the hand cards of a reveal's filter. Empty for any other cost.
-     */
-    public List<Card> costCardCandidates(GameData gameData, UUID playerId, UUID castCardId, CostEffect cost) {
-        return costCardCandidates(gameData, playerId, castCardId, cost, 0);
-    }
-
-    /** {@link #costCardCandidates(GameData, UUID, UUID, CostEffect)} for the X {@code xValue}. */
-    public List<Card> costCardCandidates(GameData gameData, UUID playerId, UUID castCardId, CostEffect cost,
-                                         int xValue) {
-        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        Predicate<Card> notCast = card -> !card.getId().equals(castCardId);
-        return switch (cost) {
-            case ExileCardsFromGraveyardCost exile -> graveyardCostCandidates(gameData, playerId, castCardId, exile,
-                    xValue, notCast);
-            case CollectEvidenceCost evidence -> graveyardCostCandidates(gameData, playerId, castCardId, evidence,
-                    xValue, notCast);
-            case ForageCost ignored -> graveyard.stream().filter(notCast).toList();
-            case DiscardCardTypeCost discard -> handCostCandidates(gameData, playerId, castCardId, discard, xValue);
-            case DiscardXCardsCost discard when discard.randomSelection() ->
-                    handMatching(gameData, hand, notCast, discard.predicate());
-            case DiscardXCardsCost discard -> handCostCandidates(gameData, playerId, castCardId, discard, xValue);
-            case ExileCardFromHandCost exile -> handCostCandidates(gameData, playerId, castCardId, exile, xValue);
-            case RevealCardFromHandCost reveal -> handMatching(gameData, hand, notCast, reveal.predicate());
-            default -> List.of();
-        };
-    }
-
-    /**
-     * The graveyard cards {@code cost}'s {@link CostHandler} offers for the cast of the card {@code castCardId}, which is
-     * never one of them.
-     */
-    private <C extends CostEffect> List<Card> graveyardCostCandidates(GameData gameData, UUID playerId,
-                                                                      UUID castCardId, C cost, int xValue,
-                                                                      Predicate<Card> notCast) {
-        Card castCard = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                .filter(card -> card.getId().equals(castCardId)).findFirst().orElse(null);
-        return costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, castCard), cost, xValue)
-                .graveyardCards().stream().filter(notCast).toList();
+    public <C extends CostEffect> CostObjects candidates(GameData gameData, UUID playerId, C cost) {
+        return costHandlers().find(cost)
+                .map(handler -> handler.candidates(castContext(gameData, playerId, null), cost, 0))
+                .orElse(CostObjects.NONE);
     }
 
     /** Whether {@code cost}'s {@link CostHandler} could pay it for the cast of {@code card} with {@code xValue}. */
-    private <C extends CostEffect> boolean handlerCanPay(GameData gameData, UUID playerId, Card card, C cost,
-                                                         int xValue) {
+    public <C extends CostEffect> boolean canPay(GameData gameData, UUID playerId, Card card, C cost, int xValue) {
         return costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, xValue);
-    }
-
-    /** The hand cards {@code cost}'s {@link CostHandler} offers for the cast of the card {@code castCardId}. */
-    private <C extends CostEffect> List<Card> handCostCandidates(GameData gameData, UUID playerId, UUID castCardId,
-                                                                 C cost, int xValue) {
-        Card castCard = gameData.playerHands.getOrDefault(playerId, List.of()).stream()
-                .filter(card -> card.getId().equals(castCardId)).findFirst().orElse(null);
-        return costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, castCard), cost, xValue)
-                .handCards();
     }
 
     /**
@@ -1911,19 +1677,6 @@ public class AdditionalSpellCostService {
                                                                        List<UUID> chosen) {
         return costHandlers().handlerFor(cost) instanceof ChosenCountersCostHandler<C> handler
                 ? handler.countersLeft(castContext(gameData, playerId, null), cost, chosen) : Map.of();
-    }
-
-    private List<Card> handMatching(GameData gameData, List<Card> hand, Predicate<Card> notCast,
-                                    CardPredicate predicate) {
-        return hand.stream().filter(notCast).filter(card -> predicate == null
-                || predicateEvaluationService.matchesCardPredicate(card, predicate, card.getId(), gameData)).toList();
-    }
-
-    /** The permanents {@code cost}'s handler offers {@code playerId} to pay it with, as a spell's cost. */
-    private <C extends CostEffect> Predicate<Permanent> handlerCandidates(GameData gameData, UUID playerId, C cost) {
-        List<UUID> candidates = costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, null),
-                cost, 0).permanentIds();
-        return permanent -> candidates.contains(permanent.getId());
     }
 
     private int fixedTapCount(TapMultiplePermanentsCost cost, int announcedXValue) {

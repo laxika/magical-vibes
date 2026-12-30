@@ -730,8 +730,7 @@ public class CastLegality {
             return false;
         }
         if (kicker.hasForageCost()
-                && !additionalSpellCostService.canPayForageCost(
-                gameData, playerId, card, kicker.forageCost())) {
+                && !additionalSpellCostService.canPay(gameData, playerId, card, kicker.forageCost(), 0)) {
             return false;
         }
         if (!kicker.hasManaCost()) {
@@ -2247,8 +2246,8 @@ public class CastLegality {
                                             ManaCost cost, int additionalGenericCost, WaterbendCost waterbend,
                                             int xValue) {
         int amount = waterbend.effectiveAmount(xValue);
-        int taps = Math.min(amount, additionalSpellCostService.costPermanentCandidates(gameData, playerId, waterbend)
-                .size());
+        int taps = Math.min(amount, additionalSpellCostService.candidates(gameData, playerId, waterbend)
+                .permanentIds().size());
         return cost.canPayWithConvoke(pool, context, additionalGenericCost + amount, Collections.nCopies(taps, null));
     }
 

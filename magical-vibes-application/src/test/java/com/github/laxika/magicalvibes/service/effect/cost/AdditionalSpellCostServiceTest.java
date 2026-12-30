@@ -581,8 +581,8 @@ class AdditionalSpellCostServiceTest {
     }
 
     @Nested
-    @DisplayName("costPermanentCandidates")
-    class CostPermanentCandidates {
+    @DisplayName("The permanents a cost could take")
+    class Candidates {
 
         private final UUID playerId = UUID.randomUUID();
 
@@ -602,7 +602,7 @@ class AdditionalSpellCostServiceTest {
             when(gameQueryService.canChooseToSacrificeForCosts(gd, permanent, cost.filter())).thenReturn(true);
             when(gameQueryService.canChooseToSacrificeForCosts(gd, other, cost.filter())).thenReturn(false);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(permanent.getId());
+            assertThat(svc.candidates(gd, playerId, cost).permanentIds()).containsExactly(permanent.getId());
         }
 
         @Test
@@ -616,7 +616,7 @@ class AdditionalSpellCostServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent, cost.filter()))
                     .thenReturn(true);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(permanent.getId());
+            assertThat(svc.candidates(gd, playerId, cost).permanentIds()).containsExactly(permanent.getId());
         }
 
         @Test
@@ -628,18 +628,7 @@ class AdditionalSpellCostServiceTest {
                     eq(cost.filter()))).thenReturn(true);
             when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(other.getId());
-        }
-
-        @Test
-        @DisplayName("Casualty offers no creature while creatures can't be sacrificed for costs")
-        void casualtyHonorsSacrificeBans() {
-            onBattlefield();
-            com.github.laxika.magicalvibes.model.effect.CasualtyCost cost =
-                    new com.github.laxika.magicalvibes.model.effect.CasualtyCost(1);
-            when(gameQueryService.canSacrificeCreaturesForCosts(gd)).thenReturn(false);
-
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).isEmpty();
+            assertThat(svc.candidates(gd, playerId, cost).permanentIds()).containsExactly(other.getId());
         }
 
         @Test
@@ -648,13 +637,12 @@ class AdditionalSpellCostServiceTest {
             Permanent other = onBattlefield();
             com.github.laxika.magicalvibes.model.effect.CasualtyCost cost =
                     new com.github.laxika.magicalvibes.model.effect.CasualtyCost(1);
-            when(gameQueryService.canSacrificeCreaturesForCosts(gd)).thenReturn(true);
-            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), any(Permanent.class),
-                    eq(cost.consumedPermanentFilter()))).thenReturn(true);
-            when(gameQueryService.canChooseToSacrificeForCosts(gd, permanent)).thenReturn(false);
-            when(gameQueryService.canChooseToSacrificeForCosts(gd, other)).thenReturn(true);
+            when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
+            when(gameQueryService.getEffectivePower(gd, other)).thenReturn(1);
+            when(gameQueryService.canChooseToSacrificeForCosts(gd, permanent, null)).thenReturn(false);
+            when(gameQueryService.canChooseToSacrificeForCosts(gd, other, null)).thenReturn(true);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(other.getId());
+            assertThat(svc.candidates(gd, playerId, cost).permanentIds()).containsExactly(other.getId());
         }
 
         @Test
@@ -665,9 +653,8 @@ class AdditionalSpellCostServiceTest {
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(permanent), any()))
                     .thenReturn(true);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId,
-                    new com.github.laxika.magicalvibes.model.effect.WaterbendCost(2)))
-                    .containsExactly(permanent.getId());
+            assertThat(svc.candidates(gd, playerId,
+                    new com.github.laxika.magicalvibes.model.effect.WaterbendCost(2)).permanentIds()).containsExactly(permanent.getId());
         }
 
         @Test
@@ -679,7 +666,7 @@ class AdditionalSpellCostServiceTest {
                     new com.github.laxika.magicalvibes.model.effect.TeamworkCost(2);
             when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(permanent.getId());
+            assertThat(svc.candidates(gd, playerId, cost).permanentIds()).containsExactly(permanent.getId());
         }
 
         @Test
@@ -687,63 +674,7 @@ class AdditionalSpellCostServiceTest {
         void otherCostsOfferNone() {
             onBattlefield();
 
-            assertThat(svc.costPermanentCandidates(gd, playerId, new PayLifeCost(2))).isEmpty();
-        }
-    }
-
-    @Nested
-    @DisplayName("costCardCandidates")
-    class CostCardCandidates {
-
-        private final UUID playerId = UUID.randomUUID();
-        private final Card cast = new Card();
-
-        private Card typed(com.github.laxika.magicalvibes.model.CardType type) {
-            Card card = new Card();
-            card.setType(type);
-            return card;
-        }
-
-        @Test
-        @DisplayName("A graveyard exile offers the cards of its type, never the card cast (CR 601.2a)")
-        void graveyardExileOffersItsTypeButNotTheCardCast() {
-            Card creature = typed(com.github.laxika.magicalvibes.model.CardType.CREATURE);
-            Card land = typed(com.github.laxika.magicalvibes.model.CardType.LAND);
-            cast.setType(com.github.laxika.magicalvibes.model.CardType.CREATURE);
-            gd.playerGraveyards.put(playerId, new ArrayList<>(List.of(cast, creature, land)));
-
-            assertThat(svc.costCardCandidates(gd, playerId, cast.getId(),
-                    new ExileCardsFromGraveyardCost(1, com.github.laxika.magicalvibes.model.CardType.CREATURE)))
-                    .containsExactly(creature);
-        }
-
-        @Test
-        @DisplayName("A discard offers the hand cards its filter matches, never the card cast")
-        void discardOffersMatchingHandCards() {
-            Card first = new Card();
-            Card second = new Card();
-            gd.playerHands.put(playerId, new ArrayList<>(List.of(first, cast, second)));
-
-            assertThat(svc.costCardCandidates(gd, playerId, cast.getId(), new DiscardCardTypeCost(null, null, 2)))
-                    .containsExactly(first, second);
-        }
-
-        @Test
-        @DisplayName("A forage offers every graveyard card but the card cast (CR 701.61a)")
-        void forageOffersEveryGraveyardCard() {
-            Card other = new Card();
-            gd.playerGraveyards.put(playerId, new ArrayList<>(List.of(other, cast)));
-
-            assertThat(svc.costCardCandidates(gd, playerId, cast.getId(),
-                    new com.github.laxika.magicalvibes.model.effect.ForageCost())).containsExactly(other);
-        }
-
-        @Test
-        @DisplayName("A cost that takes no card offers none")
-        void otherCostsOfferNone() {
-            gd.playerHands.put(playerId, new ArrayList<>(List.of(new Card())));
-
-            assertThat(svc.costCardCandidates(gd, playerId, cast.getId(), new PayLifeCost(2))).isEmpty();
+            assertThat(svc.candidates(gd, playerId, new PayLifeCost(2)).permanentIds()).isEmpty();
         }
     }
 

@@ -676,7 +676,7 @@ public class CastAnnouncer {
         if (cost == null || question.offered().size() < castModal.options().size()) {
             return Map.of();
         }
-        List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost);
+        List<UUID> candidates = additionalSpellCostService.candidates(gameData, playerId, cost).permanentIds();
         boolean payable = cost instanceof TeamworkCost teamwork
                 ? castCostQuestions.greatestTotalPower(gameData, candidates) >= teamwork.requiredPower()
                 : !candidates.isEmpty();
@@ -741,10 +741,10 @@ public class CastAnnouncer {
                     face, source.resolution()), 0, modifier);
         }
         if (escalate.discards()) {
-            return additionalSpellCostService.costCardCandidates(gameData, playerId, cardId,
-                    escalate.perModeCost()).size() >= payments;
+            return additionalSpellCostService.candidates(gameData, playerId, escalate.perModeCost()).handCards()
+                    .stream().filter(card -> !card.getId().equals(cardId)).count() >= payments;
         }
-        return additionalSpellCostService.costPermanentCandidates(gameData, playerId, escalate.perModeCost()).size()
+        return additionalSpellCostService.candidates(gameData, playerId, escalate.perModeCost()).permanentIds().size()
                 >= escalate.permanentsPerPayment() * payments;
     }
 
@@ -1749,7 +1749,7 @@ public class CastAnnouncer {
         int most = Integer.MAX_VALUE;
         for (CostEffect cost : cast.face().getCastingCosts()) {
             if (cost instanceof WaterbendCost waterbend && waterbend.scalesWithX()) {
-                int taps = additionalSpellCostService.costPermanentCandidates(gameData, playerId, waterbend).size();
+                int taps = additionalSpellCostService.candidates(gameData, playerId, waterbend).permanentIds().size();
                 int mana = potentialManaService.buildManaWindowPool(gameData, playerId).getMostMana();
                 int generic = 0;
                 while (generic < mana && castCostQuestions.totalPayable(gameData, playerId, cast,
@@ -2739,8 +2739,8 @@ public class CastAnnouncer {
             XBounds own = switch (cost) {
                 case ChooseXValueCost choose -> new XBounds(choose.minValue(), choose.maxValue());
                 case SacrificePermanentCost sacrifice when EffectResolution.sacrificeSetsTargets(cast.face(),
-                        sacrifice) -> new XBounds(0, additionalSpellCostService.costPermanentCandidates(gameData,
-                        playerId, sacrifice).size());
+                        sacrifice) -> new XBounds(0, additionalSpellCostService.candidates(gameData,
+                        playerId, sacrifice).permanentIds().size());
                 default -> castCostQuestions.xBounds(gameData, playerId, cast, CostKey.additional(position), cost)
                         .orElse(null);
             };

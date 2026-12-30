@@ -2434,7 +2434,8 @@ public class CastingCostService {
     /** The permanents {@code playerId} could sacrifice for the sacrifice {@code alternative} costs, none without one. */
     private List<Permanent> sacrificeCandidates(GameData gameData, UUID playerId, AlternateHandCast alternative) {
         return alternative.getCost(SacrificePermanentCost.class)
-                .map(cost -> additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost)).orElse(List.of())
+                .map(cost -> additionalSpellCostService.candidates(gameData, playerId, cost).permanentIds())
+                .orElse(List.of())
                 .stream().map(id -> gameQueryService.findPermanentById(gameData, id)).toList();
     }
 

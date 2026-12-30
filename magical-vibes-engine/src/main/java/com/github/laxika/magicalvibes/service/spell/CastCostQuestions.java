@@ -157,7 +157,8 @@ public class CastCostQuestions {
      * ask what their handler says ({@link CostHandler#question}), narrowed to this cast ({@link #question}). The rest
      * read more of the cast than its handler could: the permanent a cost takes its next counter from
      * ({@link #counterRemoval}); a harmonize's creature; an escalate or entwine cost, paid as often as the modes chosen
-     * say; the creature type a behold of a type chosen chooses first; and what the spell gives up to reduce its cost. The choices a cast makes that no part lists are {@link #costChoices}.
+     * say; the creature type a behold of a type chosen chooses first; and what the spell gives up to reduce its cost.
+     * The choices a cast makes that no part lists are {@link #costChoices}.
      */
     public CostCandidates candidates(GameData gameData, UUID playerId, Cast cast, CastCosts.PayableCost part) {
         return switch (part.cost()) {
@@ -267,8 +268,8 @@ public class CastCostQuestions {
 
     /**
      * Those of {@code candidates}, what {@code cost} keyed {@code key} could take, that {@code cast} can name for it:
-     * never the card cast (CR 601.2a). For a cost of its permission or alternative cost, and for delve, also none it names
-     * for another cost, for a sneak only an attacker that attacks something (CR 702.190a), and for a sacrifice that reduces the
+     * never the card cast (CR 601.2a). For a cost of its permission or alternative cost, and for delve, also none it
+     * names for another cost, for a sneak only an attacker that attacks something (CR 702.190a), and for a sacrifice that reduces the
      * total cost (emerge, offering) only permanents that leave one the caster's mana could pay (CR 601.2h).
      */
     private CostObjects free(GameData gameData, UUID playerId, Cast cast, CostKey key, CostEffect cost,
