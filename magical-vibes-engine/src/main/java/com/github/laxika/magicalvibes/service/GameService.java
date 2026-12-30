@@ -431,9 +431,8 @@ public class GameService {
                             || step.asksAssistingPlayer()));
             case PendingInteraction.MultiPermanentChoice mc ->
                     mc.playerId().equals(player.getId())
-                            && (mc.context() instanceof com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.PayManaPerCreatureUntap
-                            || mc.context() instanceof com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.ChoosePermanents choose
-                            && choose.effect().paidFor() != null && choose.effect().paidFor().mana());
+                            && mc.context() instanceof com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.ChoosePermanents choose
+                            && choose.effect().paidFor() != null && choose.effect().paidFor().mana();
             case null, default -> false;
         };
     }

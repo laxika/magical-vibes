@@ -17,7 +17,7 @@ public class WrathOfLeknif extends Card {
         addSpellEffect(DestroyTargetPermanentEffect.all(
                 new PermanentIsCreaturePredicate(), true));
         // Untap up to four lands you control.
-        addSpellEffect(new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(),
-                new PermanentIsLandPredicate()), null, 4));
+        addSpellEffect(UntapPermanentsEffect.upTo(4, Subjects.you(), new PermanentIsLandPredicate(),
+                "up to four lands you control"));
     }
 }

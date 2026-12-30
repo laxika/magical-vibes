@@ -409,4 +409,47 @@ class MyrBattlesphereTest extends BaseCardTest {
                 .map(Permanent::getId)
                 .toList();
     }
+
+    @Test
+    @DisplayName("A Myr that can't become tapped isn't offered")
+    void myrThatCantBecomeTappedIsNotOffered() {
+        setupBattlefieldWithMyr(2);
+        List<UUID> myrIds = getMyrTokenIds(2);
+        gqs.findPermanentById(gd, myrIds.getFirst()).addTapRestriction(UUID.randomUUID());
+        harness.setLife(player2, 20);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactly(myrIds.getLast());
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> harness.handleMultiplePermanentsChosen(player1, List.of(myrIds.getLast())));
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
+        assertThat(PermanentGrants.powerBoostOf(gd, gd.playerBattlefields.get(player1.getId()).getFirst())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A Myr that isn't a creature can be tapped")
+    void noncreatureMyrCanBeTapped() {
+        Permanent battlesphere = addCreatureReady(player1, new MyrBattlesphere());
+        Card relic = new Card();
+        relic.setName("Myr Relic");
+        relic.setType(CardType.ARTIFACT);
+        relic.setAdditionalTypes(java.util.Set.of(CardType.KINDRED));
+        relic.setManaCost("{2}");
+        relic.setSubtypes(List.of(CardSubtype.MYR));
+        Permanent myr = harness.addToBattlefieldAndReturn(player1, relic);
+        harness.setLife(player2, 20);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> harness.handleMultiplePermanentsChosen(player1, List.of(myr.getId())));
+
+        assertThat(myr.isTapped()).isTrue();
+        assertThat(PermanentGrants.powerBoostOf(gd, battlesphere)).isEqualTo(1);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
+    }
 }

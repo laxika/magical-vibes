@@ -21,8 +21,7 @@ import java.util.UUID;
  * Answers multi-permanent-or-player selections: the AI prefers the opponent's strongest
  * permanents (by effective power), falling back to the first valid targets (permanents, players, then cards, as
  * in a vote over graveyard cards) when none are the opponent's permanents; an ETB target group limited to one card
- * per graveyard falls back to the first offered card of each graveyard. Exact-count untap choices fill any remaining mandatory slots from the
- * valid permanents. Power-limited keep choices use the permanents' effective power and never
+ * per graveyard falls back to the first offered card of each graveyard. Power-limited keep choices use the permanents' effective power and never
  * submit a selection above the limit. A "for each player, target permanent that player controls" trigger takes
  * exactly one valid permanent of every player. A free cast's target group, and a cast's division, gets at least its
  * least number of targets (a division of beneficial counters going on the AI's own biggest creatures). A cast's cost
@@ -82,15 +81,6 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             if (chosen.isEmpty() && validPermanentIds != null && !validPermanentIds.isEmpty()) {
                 chosen = List.of(validPermanentIds.getFirst());
             }
-        } else if (interaction.context() instanceof MultiPermanentChoiceContext.PayManaPerCreatureUntap untap) {
-            chosen = gameData.playerBattlefields.getOrDefault(ctx.aiPlayerId(), List.of()).stream()
-                    .filter(permanent -> validPermanentIds.contains(permanent.getId()))
-                    .sorted(Comparator.comparingInt((Permanent permanent) ->
-                            ctx.gameQueryService().getEffectivePower(gameData, permanent)).reversed())
-                    .limit(ChosenPermanentsAiChoice.timesPoolPays(gameData.playerManaPools.get(ctx.aiPlayerId()),
-                            untap.manaCost(), interaction.maxCount()))
-                    .map(Permanent::getId)
-                    .toList();
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.ActivatedAbilityCostPermanents cost
                 && cost.fewest() != null) {
             chosen = cost.fewest();
@@ -107,10 +97,6 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                     .limit(interaction.maxCount())
                     .map(Permanent::getId)
                     .toList();
-            if (interaction.context()
-                    instanceof MultiPermanentChoiceContext.UntapPermanentsForAmount exactChoice) {
-                chosen = fillRequiredPermanents(chosen, validPermanentIds, exactChoice.requiredCount());
-            }
             if (chosen.isEmpty()
                     && interaction.context() instanceof MultiPermanentChoiceContext.StackedDividedDamageTargets
                     && validPlayerIds != null) {
@@ -211,23 +197,6 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             chosen.add(id);
         }
         return chosen;
-    }
-
-    private List<UUID> fillRequiredPermanents(List<UUID> preferred, List<UUID> validIds, int requiredCount) {
-        if (preferred.size() >= requiredCount || validIds == null) {
-            return preferred;
-        }
-
-        List<UUID> chosen = new ArrayList<>(preferred);
-        for (UUID validId : validIds) {
-            if (chosen.size() == requiredCount) {
-                break;
-            }
-            if (!chosen.contains(validId)) {
-                chosen.add(validId);
-            }
-        }
-        return List.copyOf(chosen);
     }
 
     private static boolean isBeneficialCounter(CounterType counterType) {

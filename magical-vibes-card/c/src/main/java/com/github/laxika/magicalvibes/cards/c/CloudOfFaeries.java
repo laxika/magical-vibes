@@ -17,8 +17,8 @@ public class CloudOfFaeries extends Card {
 
     public CloudOfFaeries() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
-                        new PermanentIsLandPredicate()), null, 2));
+                UntapPermanentsEffect.upTo(2, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                        "up to two lands"));
         addCycling("{2}");
     }
 }

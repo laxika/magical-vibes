@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -203,5 +204,19 @@ class PlarggDeanOfChaosTest extends BaseCardTest {
 
     private int indexOf(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @DisplayName("Augusta doesn't offer a creature that can't become tapped")
+    void augustaDoesNotOfferACreatureThatCantBecomeTapped() {
+        Permanent augusta = castAugusta();
+        Permanent restricted = addCreatureReady(player1, new GrizzlyBears());
+        restricted.addTapRestriction(java.util.UUID.randomUUID());
+
+        declareAttackers(player1, List.of(indexOf(augusta)));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactly(augusta.getId());
     }
 }

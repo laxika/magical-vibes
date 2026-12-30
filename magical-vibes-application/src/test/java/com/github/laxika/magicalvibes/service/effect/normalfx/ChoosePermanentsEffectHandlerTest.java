@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.LeastAmongPlayers;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -50,6 +52,7 @@ import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanent
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -1241,5 +1244,26 @@ class ChoosePermanentsEffectHandlerTest {
     /** A prompt that reads {@code text} to every player. */
     private static GameText readsPublicly(String text) {
         return argThat(prompt -> prompt != null && prompt.renderPublic().equals(text));
+    }
+
+    @Test
+    @DisplayName("A number counted on the source is read from the source as it is now")
+    void numberIsReadFromTheSourceAsItIs() {
+        Permanent source = land("Tangle Wire");
+        Permanent first = land("Swamp");
+        Permanent second = land("Island");
+        CountersOnSource fade = new CountersOnSource(CounterType.FADE);
+        ChoosePermanentsEffect choose = new ChoosePermanentsEffect(Subjects.allLands(), fade, fade, null, "lands");
+        StackEntry entry = entry(choose);
+        when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                .thenReturn(List.of(first, second));
+        when(subjectResolutionService.sourceAsItIsOrLastWas(gd, entry)).thenReturn(source);
+        when(amountEvaluationService.evaluate(eq(gd), eq(fade), argThat(context -> context.sourcePermanent() == source)))
+                .thenReturn(2);
+
+        handler.resolve(gd, entry, choose);
+
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                .containsExactly(first.getId(), second.getId());
     }
 }

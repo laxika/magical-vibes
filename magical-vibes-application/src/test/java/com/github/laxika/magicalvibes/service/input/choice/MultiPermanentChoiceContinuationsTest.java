@@ -33,12 +33,10 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFaceDownPileE
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileForEachLifeLostEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FlickerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.MakeCreatureUnblockableEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutUpToNControlledPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnChosenPermanentsToHandEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -52,7 +50,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -101,140 +98,6 @@ class MultiPermanentChoiceContinuationsTest {
     private void awaitSomething() {
         gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(alice.getId(), null, null, null,
                 List.of("A"), "Next"));
-    }
-
-    @Nested
-    @DisplayName("Tapping and untapping the chosen permanents")
-    class TapAndUntap {
-
-        private TapUntapSupport tapUntapSupport;
-        private TapOrUntapChosenContinuation continuation;
-
-        @BeforeEach
-        void setUp() {
-            tapUntapSupport = mock(TapUntapSupport.class);
-            continuation = new TapOrUntapChosenContinuation(gameQueryService, gameLogService, tapUntapSupport);
-        }
-
-        @Test
-        @DisplayName("Untapping the one chosen permanent untaps it and the game goes on")
-        void untapChosenPermanentUntapsIt() {
-            Permanent land = permanent("Forest");
-
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.UntapChosenPermanent("Initiate's Companion"),
-                    List.of(land.getId()));
-
-            verify(tapUntapSupport).untapPermanent(gameData, land);
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("Untapping the one chosen permanent can't be answered with none")
-        void untapChosenPermanentNeedsOne() {
-            var choice = new PendingInteraction.MultiPermanentChoice(alice.getId(), List.of(UUID.randomUUID()), 1,
-                    new MultiPermanentChoiceContext.UntapChosenPermanent("Initiate's Companion"), "Untap");
-
-            assertThatThrownBy(() -> ChoiceContinuationRegistry.requireMultiPermanentShape(choice, List.of()))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Must select exactly 1 permanent");
-        }
-
-        @Test
-        @DisplayName("Tapping any number taps each chosen permanent still on the battlefield")
-        void tapAnyNumberTapsEachChosen() {
-            Permanent first = permanent("Bear");
-            UUID gone = UUID.randomUUID();
-
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.TapAnyNumberPermanents(), List.of(first.getId(), gone));
-
-            verify(tapUntapSupport).tapPermanent(gameData, first);
-            verify(tapUntapSupport, times(1)).tapPermanent(any(), any());
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
-    }
-
-    @Nested
-    @DisplayName("Tapping the chosen permanents for a benefit")
-    class TapForBenefit {
-
-        private TapUntapSupport tapUntapSupport;
-        private DamageSupport damageSupport;
-        private MakeCreatureUnblockableEffectHandler unblockableHandler;
-        private TapChosenForBenefitContinuation continuation;
-
-        @BeforeEach
-        void setUp() {
-            tapUntapSupport = mock(TapUntapSupport.class);
-            damageSupport = mock(DamageSupport.class);
-            unblockableHandler = mock(MakeCreatureUnblockableEffectHandler.class);
-            continuation = new TapChosenForBenefitContinuation(gameQueryService, gameLogService, tapUntapSupport,
-                    damageSupport, unblockableHandler);
-        }
-
-        @Test
-        @DisplayName("A creature that became tapped can't be chosen to make the source unblockable")
-        void tappedCreatureIsRefused() {
-            Permanent bear = permanent("Bear");
-            bear.tap();
-            when(gameQueryService.isCreature(gameData, bear)).thenReturn(true);
-            when(gameQueryService.findPermanentController(gameData, bear.getId())).thenReturn(alice.getId());
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new MultiPermanentChoiceContext.TapOtherCreaturesForUnblockable(UUID.randomUUID(), 1),
-                    List.of(bear.getId())))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("no longer an eligible other untapped creature");
-        }
-
-        @Test
-        @DisplayName("Tapping the required number of other creatures makes the source unblockable")
-        void requiredTapMakesSourceUnblockable() {
-            Permanent bear = permanent("Bear");
-            Permanent source = permanent("Source");
-            when(gameQueryService.isCreature(gameData, bear)).thenReturn(true);
-            when(tapUntapSupport.tapPermanent(gameData, bear)).thenReturn(true);
-
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.TapOtherCreaturesForUnblockable(source.getId(), 1),
-                    List.of(bear.getId()));
-
-            verify(unblockableHandler).makeUnblockableThisTurn(eq(gameData), eq(source), any(),
-                    eq(source.getId()), eq(alice.getId()));
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("Myr Battlesphere taps the chosen Myr and deals that much damage to the attacked player")
-        void subtypeBoostTapsAndDamagesTheAttackedPlayer() {
-            Permanent myr = permanent("Myr");
-            StackEntry trigger = new StackEntry(new Card(), alice.getId());
-            trigger.setAttackedTargetId(bob.getId());
-
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.TapSubtypeBoost(UUID.randomUUID(), trigger),
-                    List.of(myr.getId()));
-
-            assertThat(myr.isTapped()).isTrue();
-            verify(damageSupport).resolveAnyTargetDamage(gameData, trigger, bob.getId(), 1, false);
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("Choosing only already tapped permanents boosts nothing")
-        void alreadyTappedChoiceBoostsNothing() {
-            Permanent tapped = permanent("Tapped");
-            tapped.tap();
-            UUID sourceId = UUID.randomUUID();
-
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.TapAnyNumberBoostSelf(sourceId, 1, 0),
-                    List.of(tapped.getId()));
-
-            verify(gameQueryService, never()).findPermanentById(gameData, sourceId);
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
     }
 
     @Nested
@@ -650,16 +513,6 @@ class MultiPermanentChoiceContinuationsTest {
     @Nested
     @DisplayName("The counts the records declare")
     class Counts {
-
-        @Test
-        @DisplayName("Tapping other creatures for unblockability takes exactly the required number or none")
-        void tapOtherCreaturesExactlyOrNone() {
-            var context = new MultiPermanentChoiceContext.TapOtherCreaturesForUnblockable(UUID.randomUUID(), 2);
-
-            assertThat(context.selectionCount(4).allows(0)).isTrue();
-            assertThat(context.selectionCount(4).allows(1)).isFalse();
-            assertThat(context.selectionCount(4).allows(2)).isTrue();
-        }
 
         @Test
         @DisplayName("Only the opponent's pick of My Will Is Irresistible must be exactly one")

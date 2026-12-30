@@ -2330,11 +2330,12 @@ class GameDataDeepCopyTest {
     @Test
     @DisplayName("Deep copy gives an open choice of several permanents its own resolving stack entry")
     void deepCopyCopiesTheEntryOfAMultiPermanentChoice() {
-        StackEntry resolving = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Tap ability", List.of());
+        StackEntry resolving = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Damage ability", List.of());
         gd.interaction.beginInteraction(new PendingInteraction.MultiPermanentChoice(player1.getId(), List.of(),
-                List.of(), List.of(), 1, new MultiPermanentChoiceContext.TapSubtypeBoost(null, resolving), "Tap"));
+                List.of(), List.of(), 1, new MultiPermanentChoiceContext.DealDamageToDamagedPlayerControls(resolving, 1),
+                "Damage"));
 
-        var copied = (MultiPermanentChoiceContext.TapSubtypeBoost) gd.simulationCopy().interaction
+        var copied = (MultiPermanentChoiceContext.DealDamageToDamagedPlayerControls) gd.simulationCopy().interaction
                 .activeInteraction(PendingInteraction.MultiPermanentChoice.class).context();
         copied.damageEntry().setXValue(3);
 

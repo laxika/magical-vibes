@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -450,17 +451,51 @@ class MultiPermanentChoiceAiStrategyTest {
     }
 
     @Test
-    @DisplayName("Exact-count untap choice fills mandatory slots across both battlefields")
-    void fillsExactCountUntapChoiceAcrossBothBattlefields() throws Exception {
-        Permanent own = creature("Own", 1);
-        Permanent opponent = creature("Opponent", 5);
-        gameData.playerBattlefields.get(aiPlayerId).add(own);
-        gameData.playerBattlefields.get(opponentId).add(opponent);
+    @DisplayName("An exact choice to untap takes its own tapped permanents first, then the opponent's weakest")
+    void exactUntapPrefersItsOwnTapped() throws Exception {
+        Permanent ownUntapped = creature("Own untapped", 6);
+        Permanent ownTapped = creature("Own tapped", 1);
+        ownTapped.tap();
+        Permanent strong = creature("Strong", 5);
+        Permanent weak = creature("Weak", 2);
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(ownUntapped, ownTapped));
+        gameData.playerBattlefields.get(opponentId).addAll(List.of(strong, weak));
+        when(gameQueryService.getEffectivePower(gameData, ownUntapped)).thenReturn(6);
+        when(gameQueryService.getEffectivePower(gameData, ownTapped)).thenReturn(1);
+        when(gameQueryService.getEffectivePower(gameData, strong)).thenReturn(5);
+        when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(2);
+        CardEffect untap = new UntapPermanentsEffect(Subjects.thisWay(StepKind.CHOOSE));
 
-        strategy.answer(untapExactChoice(
-                List.of(own.getId(), opponent.getId()), 2), context());
+        answerExactChoice(List.of(ownUntapped, ownTapped, strong, weak), 1, untap);
+        assertChosen(List.of(ownTapped.getId()));
 
-        assertChosen(List.of(opponent.getId(), own.getId()));
+        org.mockito.Mockito.clearInvocations(gameActions);
+        answerExactChoice(List.of(ownUntapped, ownTapped, strong, weak), 3, untap);
+        assertChosen(List.of(ownTapped.getId(), ownUntapped.getId(), weak.getId()));
+    }
+
+    @Test
+    @DisplayName("Told to tap some of its own permanents, it taps its weakest, even for its own artifact")
+    void tapsItsWeakestWhenThatPlayerMustTap() throws Exception {
+        Permanent strong = creature("Strong", 5);
+        Permanent weak = creature("Weak", 1);
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(strong, weak));
+        when(gameQueryService.getEffectivePower(gameData, strong)).thenReturn(5);
+        when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(1);
+
+        answerExactChoice(List.of(strong, weak), 1,
+                new TapPermanentsEffect(Subjects.thisWay(StepKind.CHOOSE)).tappedBy(Subjects.activePlayer()));
+
+        assertChosen(List.of(weak.getId()));
+    }
+
+    private void answerExactChoice(List<Permanent> offered, int count, CardEffect next) throws Exception {
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.exactly(count, Subjects.allPermanents(), "permanents");
+        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), aiPlayerId,
+                "Source", List.of(choose, next), (UUID) null, (UUID) null);
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId,
+                offered.stream().map(Permanent::getId).toList(), count,
+                new MultiPermanentChoiceContext.ChoosePermanents(choose, count), "Choose."), context());
     }
 
     @Test
@@ -610,14 +645,6 @@ class MultiPermanentChoiceAiStrategyTest {
                 new MultiPermanentChoiceContext.StackedDividedDamageTargets(
                         UUID.randomUUID(), new Card(), aiPlayerId, 3, false, counterType, false),
                 "Choose targets.");
-    }
-
-    private PendingInteraction.MultiPermanentChoice untapExactChoice(List<UUID> validIds, int requiredCount) {
-        return new PendingInteraction.MultiPermanentChoice(
-                aiPlayerId, validIds, List.of(), requiredCount,
-                new MultiPermanentChoiceContext.UntapPermanentsForAmount(
-                        "Exact-count source", requiredCount),
-                "Choose permanents to untap.");
     }
 
     /** Slaughter the Strong's keep: any number of creatures with limited total power, the others sacrificed. */

@@ -13,7 +13,7 @@ public class GreatWhale extends Card {
 
     public GreatWhale() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
-                        new PermanentIsLandPredicate()), null, 7));
+                UntapPermanentsEffect.upTo(7, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                        "up to seven lands"));
     }
 }

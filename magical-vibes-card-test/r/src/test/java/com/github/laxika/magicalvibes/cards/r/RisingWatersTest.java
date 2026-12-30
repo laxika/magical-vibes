@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.k.KorHaven;
 import com.github.laxika.magicalvibes.cards.s.SpinelessThug;
 import com.github.laxika.magicalvibes.model.Card;
@@ -15,7 +16,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import com.github.laxika.magicalvibes.cards.f.Forest;
 
 @CardUsed({RisingWaters.class, KorHaven.class, SpinelessThug.class, Forest.class})
 class RisingWatersTest extends BaseCardTest {
@@ -42,7 +42,7 @@ class RisingWatersTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(landA.getId()));
+        harness.handlePermanentChosen(player1, landA.getId());
 
         assertThat(landA.isTapped()).isFalse();
         assertThat(landB.isTapped()).isTrue();
@@ -54,15 +54,16 @@ class RisingWatersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RisingWaters());
         Permanent ownLand = addTapped(player1, new KorHaven());
         Permanent enemyLand = addTapped(player2, new KorHaven());
+        Permanent otherEnemyLand = addTapped(player2, new Forest());
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).contains(enemyLand.getId()).doesNotContain(ownLand.getId());
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(enemyLand.getId(), otherEnemyLand.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(enemyLand.getId()));
+        harness.handlePermanentChosen(player2, enemyLand.getId());
 
         assertThat(enemyLand.isTapped()).isFalse();
         assertThat(ownLand.isTapped()).isTrue();
@@ -73,16 +74,17 @@ class RisingWatersTest extends BaseCardTest {
     void upkeepChoiceOffersOnlyLands() {
         harness.addToBattlefield(player1, new RisingWaters());
         Permanent land = addTapped(player1, new KorHaven());
+        Permanent otherLand = addTapped(player1, new Forest());
         Permanent creature = addTapped(player1, new SpinelessThug());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).contains(land.getId()).doesNotContain(creature.getId());
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(land.getId(), otherLand.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
+        harness.handlePermanentChosen(player1, land.getId());
 
         assertThat(land.isTapped()).isFalse();
         assertThat(creature.isTapped()).isFalse();
@@ -98,7 +100,6 @@ class RisingWatersTest extends BaseCardTest {
         assertThat(opponentLand.isTapped()).isTrue();
 
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentLand.getId()));
 
         assertThat(opponentLand.isTapped()).isFalse();
     }
@@ -119,6 +120,7 @@ class RisingWatersTest extends BaseCardTest {
     void upkeepUntapCannotBeDeclined() {
         harness.addToBattlefield(player1, new RisingWaters());
         Permanent land = addTapped(player1, new KorHaven());
+        addTapped(player1, new Forest());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
@@ -127,28 +129,36 @@ class RisingWatersTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
+        harness.handlePermanentChosen(player1, land.getId());
         assertThat(land.isTapped()).isFalse();
     }
 
     @Test
-    @DisplayName("The upkeep choice may select an already untapped land")
-    void canChooseUntappedLand() {
+    @DisplayName("An untapped land is not offered: a lone tapped land untaps without asking")
+    void untappedLandIsNotOffered() {
         harness.addToBattlefield(player1, new RisingWaters());
-        Permanent tappedLand = addTapped(player1, new KorHaven());
         Permanent untappedLand = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent tappedLand = addTapped(player1, new KorHaven());
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).contains(tappedLand.getId(), untappedLand.getId());
-
-        harness.handleMultiplePermanentsChosen(player1, List.of(untappedLand.getId()));
-
-        assertThat(tappedLand.isTapped()).isTrue();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(untappedLand.isTapped()).isFalse();
+        assertThat(tappedLand.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("With only untapped lands the upkeep trigger does nothing")
+    void onlyUntappedLandsIsANoOp() {
+        harness.addToBattlefield(player1, new RisingWaters());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new KorHaven());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
@@ -161,13 +171,12 @@ class RisingWatersTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(landA.getId()));
+        harness.handlePermanentChosen(player1, landA.getId());
 
         assertThat(landA.isTapped()).isFalse();
         assertThat(landB.isTapped()).isTrue();
 
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(landB.getId()));
 
         assertThat(landA.isTapped()).isFalse();
         assertThat(landB.isTapped()).isFalse();

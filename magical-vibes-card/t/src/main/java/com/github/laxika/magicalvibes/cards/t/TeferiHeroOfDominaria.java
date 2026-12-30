@@ -8,17 +8,17 @@ import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetPermanentIntoLibraryNFromTopEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
-import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "DOM", collectorNumber = "207")
 @CardRegistration(set = "SLD", collectorNumber = "248")
@@ -30,8 +30,9 @@ public class TeferiHeroOfDominaria extends Card {
         addActivatedAbility(new ActivatedAbility(
                 +1,
                 List.of(new DrawCardEffect(1), RegisterDelayedStepTriggerEffect.atNext(
-                        Triggers.endStep(ActivePlayer.ANY), new UntapPermanentsEffect(
-                                Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsLandPredicate()), null, 2))),
+                        Triggers.endStep(ActivePlayer.ANY), UntapPermanentsEffect.upTo(
+                                2, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                                "up to two lands"))),
                 "+1: Draw a card. At the beginning of the next end step, untap up to two lands."
         ));
 

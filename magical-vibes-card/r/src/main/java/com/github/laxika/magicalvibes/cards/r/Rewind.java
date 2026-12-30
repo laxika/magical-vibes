@@ -19,7 +19,7 @@ public class Rewind extends Card {
 
     public Rewind() {
         addSpellEffect(new CounterSpellEffect());
-        addSpellEffect(new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
-                new PermanentIsLandPredicate()), null, 4));
+        addSpellEffect(UntapPermanentsEffect.upTo(4, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                "up to four lands"));
     }
 }

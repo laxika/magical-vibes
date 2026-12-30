@@ -132,7 +132,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     .toList();
             candidates = sacrificeable.isEmpty() && !choose.minimum().equals(new Fixed(0)) ? theirs : sacrificeable;
         }
-        AmountContext context = AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot());
+        AmountContext context = amountContext(gameData, entry);
         // A choice that takes in each chooser's hand may choose its cards too.
         int pool = candidates.size() + (choose.handToo()
                 ? gameData.playerHands.values().stream().mapToInt(List::size).sum() : 0);
@@ -537,10 +537,15 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         return false;
     }
 
+    /** What an amount of the choice is read in: its source as it is now, or as it last was. */
+    private AmountContext amountContext(GameData gameData, StackEntry entry) {
+        return AmountContext.forStackEntry(entry, subjectResolutionService.sourceAsItIsOrLastWas(gameData, entry));
+    }
+
     /** {@code amount} as the effect resolves: a fixed number as it is. */
     private int bound(GameData gameData, StackEntry entry, DynamicAmount amount) {
         return amount instanceof Fixed fixed ? fixed.value() : amountEvaluationService.evaluate(gameData, amount,
-                AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot()));
+                amountContext(gameData, entry));
     }
 
     /** The answer to a choice of one; returns whether the choice for the next player follows. */
@@ -681,7 +686,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     /** The life a {@link PayLifeCost} ransom asks for each permanent, read as the effect resolves ("X life"). */
     private int lifeEach(GameData gameData, StackEntry entry, ChoosePermanentsEffect.PaidFor paidFor) {
         return Math.max(0, amountEvaluationService.evaluate(gameData, ((PayLifeCost) paidFor.ransom()).amount(),
-                AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())));
+                amountContext(gameData, entry)));
     }
 
     /** A mana ransom paid {@code times} times, as one cost. */

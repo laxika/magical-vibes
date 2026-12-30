@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.model.effect.StaticCreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -43,7 +44,7 @@ import java.util.UUID;
 
 /**
  * The AI's answer to a {@link ChoosePermanentsEffect}: its own strongest where the steps after the choice keep or
- * improve what is chosen (spare it from a wipe or a can't-block rule, tap it for a reward, give it a boon Role, ...)
+ * improve what is chosen (spare it from a wipe or a can't-block rule, tap it for a reward, untap it, ...)
  * or it pays mana for each, as many as its floating mana pays for,
  * the opponents' strongest otherwise, its own weakest when it must choose among its own (an edict it is the target
  * of), as many as must be chosen, no two sharing a quality that must differ. Of a choice that takes in its hand
@@ -83,6 +84,9 @@ final class ChosenPermanentsAiChoice {
         List<Permanent> preferred = favorsChosen ? own : others;
         List<Permanent> rest = favorsChosen ? others : own;
         preferred.sort(byStrength.reversed());
+        if (untapsChosen(gameData.pendingEffectResolutionEntry)) {
+            preferred.sort(Comparator.comparing(Permanent::isTapped).reversed());
+        }
         rest.sort(byStrength);
         Integer powerLimit = choice.totalPowerAtMost();
         if (powerLimit != null) {
@@ -166,6 +170,13 @@ final class ChosenPermanentsAiChoice {
         return subject instanceof PermanentSubject.Except except && chosen.equals(except.excluded());
     }
 
+    /** Whether what is chosen is then untapped: an untapped permanent of its own gains nothing from it. */
+    private static boolean untapsChosen(StackEntry resolving) {
+        return resolving != null && resolving.getEffectsToResolve().stream().anyMatch(effect ->
+                effect instanceof UntapPermanentsEffect untap
+                        && Subjects.thisWay(StepKind.CHOOSE).equals(untap.subject()));
+    }
+
     private static boolean favorsChosen(GameData gameData, GameQueryService gameQueryService, StackEntry resolving, UUID aiPlayerId) {
         if (resolving == null) {
             return false;
@@ -193,8 +204,10 @@ final class ChosenPermanentsAiChoice {
                         && !(boost.powerBoost() instanceof Fixed fixed && fixed.value() < 0);
                 // "Tap any number of untapped creatures you control. [Something] for each creature tapped this way."
                 // Tapping what an opponent's spell had you choose ("tap and goad the chosen creatures") is no reward.
-                case TapPermanentsEffect tap -> chosen.equals(tap.subject())
+                // Nor is what the text tells "that player" to tap (Tangle Wire).
+                case TapPermanentsEffect tap -> chosen.equals(tap.subject()) && tap.tappedBy() == null
                         && aiPlayerId.equals(resolving.getControllerId());
+                case UntapPermanentsEffect untap -> chosen.equals(untap.subject());
                 // "Create a Role attached to each": fewer Roles than hosts go on the chosen, a boon on its own.
                 case AttachCreatedTokensToHostsEffect attach -> attach.hostsChosen()
                         && createdAurasBoostTheirHost(gameData, gameQueryService, resolving, attach.createdFrom());

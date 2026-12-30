@@ -32,12 +32,10 @@ import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
-import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.combat.CombatDamageService;
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
-import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CulturalExchangeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipoiseSupport;
@@ -49,7 +47,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.RagingRiverEffectH
 import com.github.laxika.magicalvibes.service.effect.normalfx.RaidingPartyEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VoteEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.WhimsOfTheFatesEffectHandler;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -683,8 +680,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             turnProgressionService = mock(TurnProgressionService.class);
             continuation = new TurnStepMultiChoiceContinuation(gameQueryService, gameLogService,
                     predicateEvaluationService, permanentRemovalService, departureService, simultaneousCounterSupport,
-                    mock(TapUntapSupport.class), turnProgressionService, provider(mock(ManaSpendRules.class)),
-                    provider(mock(ResolutionCostPaymentService.class)));
+                    turnProgressionService);
         }
 
         @Test
@@ -712,16 +708,6 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             verify(turnProgressionService).resumeStaticOrbUntap(gameData, alice.getId(),
                     new HashSet<>(List.of(forest.getId())), null, List.of(), List.of());
             assertThat(epilogue).isEqualTo(Epilogue.NONE);
-        }
-
-        @Test
-        @DisplayName("Paying to untap no creatures untaps none and the game goes on")
-        void payingForNoneUntapsNone() {
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.PayManaPerCreatureUntap(alice.getId(), "{4}", null), List.of());
-
-            verify(gameLogService).append(eq(gameData), any(GameLogEntry.class));
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test

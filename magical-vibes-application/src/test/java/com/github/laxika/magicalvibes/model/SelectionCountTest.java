@@ -103,33 +103,23 @@ class SelectionCountTest {
     class LegalOptions {
 
         @Test
-        @DisplayName("An exact tap offers only answers of the required size")
-        void exactTapOffersOnlyRequiredSize() {
+        @DisplayName("An exact choice offers only answers of the required size")
+        void exactChoiceOffersOnlyRequiredSize() {
             List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
             var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 2,
-                    new MultiPermanentChoiceContext.TapPermanentsForAmount("Source", 2), "Tap two");
+                    new MultiPermanentChoiceContext.ChoosePermanents(null, 2), "Tap two");
 
             assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 2, 2));
         }
 
         @Test
-        @DisplayName("An untap of up to a number still offers answering with none")
-        void upToUntapOffersNone() {
+        @DisplayName("A choice of up to a number still offers answering with none")
+        void upToChoiceOffersNone() {
             List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID());
             var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 2,
-                    new MultiPermanentChoiceContext.UntapPermanentsForAmount("Source", 2, true), "Untap up to two");
+                    new MultiPermanentChoiceContext.ChoosePermanents(null, 0), "Untap up to two");
 
             assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 0, 2));
-        }
-
-        @Test
-        @DisplayName("An exact untap offers only answers of the required size")
-        void exactUntapOffersOnlyRequiredSize() {
-            List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID());
-            var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 1,
-                    new MultiPermanentChoiceContext.UntapPermanentsForAmount("Source", 1), "Untap one");
-
-            assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 1, 1));
         }
 
         @Test
@@ -143,11 +133,11 @@ class SelectionCountTest {
         }
 
         @Test
-        @DisplayName("Tapping other creatures for unblockability offers only the required number")
+        @DisplayName("Sacrificing a number of permanents or none offers only that number")
         void exactlyOrNoneOffersOnlyTheRequiredNumber() {
             List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
             var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 3,
-                    new MultiPermanentChoiceContext.TapOtherCreaturesForUnblockable(UUID.randomUUID(), 2), "Tap two");
+                    new MultiPermanentChoiceContext.SacrificePermanentsToEnter(null, 2), "Sacrifice two");
 
             assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 2, 2));
         }

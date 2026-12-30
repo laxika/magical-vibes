@@ -21,7 +21,7 @@ public class TimeSpiral extends Card {
         addSpellEffect(new DrawCardEffect(7, Subjects.eachPlayer()));
 
         // Untap up to six lands.
-        addSpellEffect(new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
-                new PermanentIsLandPredicate()), null, 6));
+        addSpellEffect(UntapPermanentsEffect.upTo(6, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                "up to six lands"));
     }
 }

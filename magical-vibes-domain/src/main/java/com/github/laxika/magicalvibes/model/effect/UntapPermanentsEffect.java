@@ -1,7 +1,13 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -17,34 +23,44 @@ import java.util.Objects;
  * {@code UntapEachOtherCreatureYouControlEffect}, {@code UntapAttackedCreaturesEffect},
  * {@code UntapEquippedCreatureEffect} and {@code UntapUpToControlledPermanentsEffect}.
  *
- * <p>With a set subject, {@code chosenCount} of 0 untaps every tapped permanent in it; a positive
- * {@code chosenCount} instead lets the controller pick <em>up to</em> that many of its tapped permanents to untap
- * (Rewind, Unwind, Treachery), mirroring {@link TapPermanentsEffect#chosenCount()}.
+ * <p>"Untap up to N lands" is {@link #upTo}; any other choice is a {@link ChoosePermanentsEffect} followed by this effect
+ * over {@code Subjects.thisWay(StepKind.CHOOSE)}.
  *
- * @param subject     which permanent(s) to untap
- * @param filter      the targeting restriction of a {@code target()} subject (null = no restriction); a set subject
- *                    carries its own filter
- * @param chosenCount 0 = untap every permanent the subject names; &gt;0 = the controller chooses up to N of a set
+ * @param subject which permanent(s) to untap
+ * @param filter  the targeting restriction of a {@code target()} subject (null = no restriction); a set subject carries
+ *                its own filter
  */
-public record UntapPermanentsEffect(PermanentSubject subject, PermanentPredicate filter, int chosenCount)
-        implements CardEffect {
+public record UntapPermanentsEffect(PermanentSubject subject, PermanentPredicate filter) implements CardEffect {
 
     public UntapPermanentsEffect {
         Objects.requireNonNull(subject, "subject");
         if (filter != null && !(subject instanceof PermanentSubject.Target)) {
             throw new IllegalArgumentException("Only a target subject takes a target filter: " + subject);
         }
-        if (chosenCount < 0 || chosenCount > 0 && !subject.isSet()) {
-            throw new IllegalArgumentException("Choosing up to N permanents needs a set subject: " + subject);
-        }
     }
 
     public UntapPermanentsEffect(PermanentSubject subject) {
-        this(subject, null, 0);
+        this(subject, null);
     }
 
-    public UntapPermanentsEffect(PermanentSubject subject, PermanentPredicate filter) {
-        this(subject, filter, 0);
+    /** "Untap up to [most] [what]": {@link #upTo(DynamicAmount, PlayerSubject, PermanentPredicate, String)}. */
+    public static SequenceEffect upTo(int most, PlayerSubject controllers, PermanentPredicate filter, String what) {
+        return upTo(new Fixed(most), controllers, filter, what);
+    }
+
+    /**
+     * "Untap up to [most] [what]": as the effect resolves its controller chooses them among the tapped permanents
+     * matching {@code filter} that {@code controllers} control (each player where the text names no controller), then
+     * they untap together.
+     *
+     * @param what what is untapped, for the prompt ("up to two lands")
+     */
+    public static SequenceEffect upTo(DynamicAmount most, PlayerSubject controllers, PermanentPredicate filter,
+                                      String what) {
+        return SequenceEffect.of(
+                new ChoosePermanentsEffect(Subjects.controlledBy(controllers, new PermanentAllOfPredicate(List.of(
+                        filter, new PermanentIsTappedPredicate()))), new Fixed(0), most, null, what + " to untap"),
+                new UntapPermanentsEffect(Subjects.thisWay(StepKind.CHOOSE)));
     }
 
     @Override

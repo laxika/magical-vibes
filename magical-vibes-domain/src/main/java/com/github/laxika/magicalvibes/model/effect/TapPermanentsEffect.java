@@ -15,15 +15,17 @@ import java.util.Objects;
  * {@code TapEnchantedCreatureEffect}, {@code TapPermanentsOfTargetPlayerEffect},
  * {@code TapAllAttackingCreaturesEffect} and {@code TapCreaturesEffect}.
  *
- * <p>With a set subject, {@code chosenCount} of 0 taps every permanent in it; a positive {@code chosenCount} instead
- * lets the resolving controller pick <em>up to</em> that many of them to tap (Yosei, the Morning Star).
+ * <p>"Tap up to N / any number of untapped [permanents]" is two steps: a {@link ChoosePermanentsEffect} among those that
+ * can become tapped ({@code PermanentCanBecomeTappedPredicate}, CR 608.2d), then this effect over
+ * {@code Subjects.thisWay(StepKind.CHOOSE)}.
  *
- * @param subject     which permanent(s) to tap
- * @param filter      the targeting restriction of a {@code target()} / {@code allTargets()} subject (null = no
- *                    restriction); a set subject carries its own filter
- * @param chosenCount 0 = tap every permanent the subject names; &gt;0 = the controller chooses up to N of a set
+ * @param subject  which permanent(s) to tap
+ * @param filter   the targeting restriction of a {@code target()} / {@code allTargets()} subject (null = no
+ *                 restriction); a set subject carries its own filter
+ * @param tappedBy the player told to tap them ("that player taps an untapped land they control"), which "whenever you
+ *                 tap" abilities read; null = the effect's controller
  */
-public record TapPermanentsEffect(PermanentSubject subject, PermanentPredicate filter, int chosenCount)
+public record TapPermanentsEffect(PermanentSubject subject, PermanentPredicate filter, PlayerSubject tappedBy)
         implements CardEffect {
 
     public TapPermanentsEffect {
@@ -32,17 +34,22 @@ public record TapPermanentsEffect(PermanentSubject subject, PermanentPredicate f
                 && !(subject instanceof PermanentSubject.AllTargets)) {
             throw new IllegalArgumentException("Only a target subject takes a target filter: " + subject);
         }
-        if (chosenCount < 0 || chosenCount > 0 && !subject.isSet()) {
-            throw new IllegalArgumentException("Choosing up to N permanents needs a set subject: " + subject);
+        if (tappedBy != null && tappedBy.declaresTarget()) {
+            throw new IllegalArgumentException("The player who taps is named without targeting them: " + tappedBy);
         }
     }
 
     public TapPermanentsEffect(PermanentSubject subject) {
-        this(subject, null, 0);
+        this(subject, null, null);
     }
 
     public TapPermanentsEffect(PermanentSubject subject, PermanentPredicate filter) {
-        this(subject, filter, 0);
+        this(subject, filter, null);
+    }
+
+    /** The same, tapped by {@code player} ("that player taps ..."). */
+    public TapPermanentsEffect tappedBy(PlayerSubject player) {
+        return new TapPermanentsEffect(subject, filter, Objects.requireNonNull(player, "player"));
     }
 
     /** "Tap up to N target permanents" taps only its targets, so with none chosen it does nothing. */

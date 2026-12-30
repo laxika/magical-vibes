@@ -173,4 +173,19 @@ class SiegeStrikerTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, striker)).isEqualTo(2);
         assertThat(PermanentGrants.toughnessBoostOf(gd, striker)).isEqualTo(2);
     }
+
+    @Test
+    @DisplayName("A creature that can't become tapped isn't offered")
+    void creatureThatCantBecomeTappedIsNotOffered() {
+        addCreatureReady(player1, new SiegeStriker());
+        Permanent restricted = addCreatureReady(player1, new AlpineWatchdog());
+        restricted.addTapRestriction(java.util.UUID.randomUUID());
+        Permanent free = addCreatureReady(player1, new AlpineWatchdog());
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactly(free.getId());
+    }
 }

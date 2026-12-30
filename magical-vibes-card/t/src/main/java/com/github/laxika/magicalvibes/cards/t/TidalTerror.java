@@ -5,9 +5,12 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.MakeCreatureUnblockableEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.TapOtherCreaturesForUnblockableEffect;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -16,7 +19,10 @@ import java.util.List;
 public class TidalTerror extends Card {
 
     public TidalTerror() {
-        addTrigger(Triggers.attacks(), new TapOtherCreaturesForUnblockableEffect(2));
+        addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay(
+                new TapMultiplePermanentsCost(2, new PermanentIsCreaturePredicate(), true).withDescription("creatures"),
+                MakeCreatureUnblockableEffect.self())
+                .withPrompt("Tap two other untapped creatures you control?"));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{2}",
                 List.of(new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.ISLAND))),

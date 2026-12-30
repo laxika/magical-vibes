@@ -10,7 +10,7 @@ public class LikenessOfTheSeeker extends Card {
 
     public LikenessOfTheSeeker() {
         addTrigger(Triggers.becomesBlocked(),
-                new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(),
-                        new PermanentIsLandPredicate()), null, 3));
+                UntapPermanentsEffect.upTo(3, Subjects.you(), new PermanentIsLandPredicate(),
+                        "up to three lands you control"));
     }
 }

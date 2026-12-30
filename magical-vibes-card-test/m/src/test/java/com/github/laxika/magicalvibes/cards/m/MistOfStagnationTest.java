@@ -48,20 +48,19 @@ class MistOfStagnationTest extends BaseCardTest {
         advanceToUpkeep(player2);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(
                 gd.playerBattlefields.get(player1.getId()).get(0).getId(),
                 ownLand.getId(), opponentCreature.getId());
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(opponentCreature.getId()));
+        harness.handlePermanentChosen(player2, opponentCreature.getId());
 
         assertThat(opponentCreature.isTapped()).isFalse();
         assertThat(ownLand.isTapped()).isTrue();
@@ -95,7 +94,7 @@ class MistOfStagnationTest extends BaseCardTest {
         advanceToUpkeep(player2);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(opponentCreature.isTapped()).isTrue();
     }
 
@@ -142,7 +141,7 @@ class MistOfStagnationTest extends BaseCardTest {
         advanceToUpkeep(player2);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(ownPermanent.isTapped()).isTrue();
     }
 
@@ -156,11 +155,11 @@ class MistOfStagnationTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(mist.getId()));
+        harness.handlePermanentChosen(player2, mist.getId());
 
         assertThat(mist.isTapped()).isFalse();
         assertThat(land.isTapped()).isTrue();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test

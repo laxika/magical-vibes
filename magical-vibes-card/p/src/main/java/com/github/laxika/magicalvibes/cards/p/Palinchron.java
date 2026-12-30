@@ -18,8 +18,8 @@ public class Palinchron extends Card {
 
     public Palinchron() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
-                        new PermanentIsLandPredicate()), null, 7));
+                UntapPermanentsEffect.upTo(7, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                        "up to seven lands"));
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{U}{U}",

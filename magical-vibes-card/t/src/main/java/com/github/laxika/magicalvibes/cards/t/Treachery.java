@@ -16,8 +16,8 @@ public class Treachery extends Card {
     public Treachery() {
         target(TargetFilters.creature())
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
-                                new PermanentIsLandPredicate()), null, 5));
+                        UntapPermanentsEffect.upTo(5, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                                "up to five lands"));
         addStaticEffect(new ControlEnchantedCreatureEffect());
     }
 }

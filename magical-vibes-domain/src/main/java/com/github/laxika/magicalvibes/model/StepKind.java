@@ -210,7 +210,7 @@ package com.github.laxika.magicalvibes.model;
  * cards ({@code DiscardCardsEffect}: a replacement's question ends it) and the any-amount payment
  * ({@code EachPlayerPaysAnyManaEffect}: it resolves again at its own index for each answer and adds each payment as it is made),
  * the coin flips ({@code FlipUntilLoseEffect}: it resolves again from its last checkpoint and records after
- * its last flip), the tap ({@code TapPermanentsEffect}: its up-to-N choice adds what it taps as it is answered), the surveil
+ * its last flip), the tap ({@code TapPermanentsEffect}, never prompting), the surveil
  * ({@code SurveilEffect}: it records as its choice is answered), the looked-at cards distribution
  * ({@code LookAtTopCardsDistributeEffect}: its exile, begun as nothing, adds the card as its choice is answered), the goad
  * ({@code GoadTargetCreatureUntilNextTurnEffect}, never prompting), the suspect ({@code SuspectEffect}, never

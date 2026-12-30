@@ -29,8 +29,8 @@ class TidalTerrorTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -46,7 +46,7 @@ class TidalTerrorTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(firstCreature.isTapped()).isFalse();
         assertThat(secondCreature.isTapped()).isFalse();
@@ -59,15 +59,21 @@ class TidalTerrorTest extends BaseCardTest {
         Permanent terror = addCreatureReady(player1, new TidalTerror());
         Permanent firstCreature = addCreatureReady(player1, new CopperHostCrusher());
         Permanent secondCreature = addCreatureReady(player1, new CopperHostCrusher());
+        Permanent thirdCreature = addCreatureReady(player1, new CopperHostCrusher());
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("exactly 2");
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
+        harness.handlePermanentChosen(player1, firstCreature.getId());
+        assertThat(gqs.hasCantBeBlocked(gd, terror)).as("one creature is not enough").isFalse();
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, firstCreature.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handlePermanentChosen(player1, secondCreature.getId());
 
+        assertThat(firstCreature.isTapped()).isTrue();
+        assertThat(secondCreature.isTapped()).isTrue();
+        assertThat(thirdCreature.isTapped()).isFalse();
         assertThat(gqs.hasCantBeBlocked(gd, terror)).isTrue();
     }
 
@@ -94,7 +100,7 @@ class TidalTerrorTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -112,7 +118,8 @@ class TidalTerrorTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.MayAbilityChoice.class)
+                .isNotInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gqs.hasCantBeBlocked(gd, terror)).isFalse();
         assertThat(opposingCreature.isTapped()).isFalse();
     }
@@ -192,5 +199,20 @@ class TidalTerrorTest extends BaseCardTest {
 
         harness.handleCardChosen(player1, 0);
         assertThat(gd.playerHands.get(player1.getId())).contains(island);
+    }
+
+    @Test
+    @DisplayName("Nothing is asked when one of only two other creatures can't become tapped")
+    void creatureThatCantBecomeTappedDoesNotCount() {
+        Permanent terror = addCreatureReady(player1, new TidalTerror());
+        addCreatureReady(player1, new CopperHostCrusher()).addTapRestriction(java.util.UUID.randomUUID());
+        Permanent free = addCreatureReady(player1, new CopperHostCrusher());
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(free.isTapped()).isFalse();
+        assertThat(gqs.hasCantBeBlocked(gd, terror)).isFalse();
     }
 }

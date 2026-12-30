@@ -28,9 +28,8 @@ public class FinaleOfRevelation extends Card {
                 SequenceEffect.of(
                         new ShuffleGraveyardIntoLibraryEffect(false),
                         new DrawCardEffect(new XValue()),
-                        new UntapPermanentsEffect(
-                                Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsLandPredicate()), null,
-                                5),
+                        UntapPermanentsEffect.upTo(5, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                                "up to five lands"),
                         new GrantNoMaximumHandSizeEffect(Duration.PERMANENT)
                 )
         ));

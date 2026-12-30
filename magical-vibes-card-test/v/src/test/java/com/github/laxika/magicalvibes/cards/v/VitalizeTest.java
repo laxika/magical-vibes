@@ -77,8 +77,7 @@ class VitalizeTest extends BaseCardTest {
         harness.castFromHand(player1, new Vitalize(), "{G}");
         harness.passBothPriorities();
 
-        // "Untap all creatures you control" has no chosenCount, so it must not take the
-        // "untap up to N" branch that Rewind and Unwind share with it.
+        // "Untap all creatures you control" leaves nothing to choose.
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isTapped);
     }

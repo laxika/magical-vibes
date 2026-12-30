@@ -142,19 +142,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /**
-     * Untap the single chosen permanent (any battlefield), for a triggered ability with no cast-time
-     * target — e.g. Initiate's Companion's "untap target creature or land". The choosable permanents
-     * were narrowed at begin time by the effect's predicate.
-     */
-    record UntapChosenPermanent(String sourceName) implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.atLeast(1, maxCount);
-        }
-    }
-
     /** The controller selected Equipment they control to attach to the targeted creature. */
     record AttachAnyNumberOfControlledEquipmentToTargetCreature(UUID targetCreatureId)
             implements MultiPermanentChoiceContext {
@@ -252,23 +239,6 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /**
-     * The controller taps the chosen permanents a target player controls (Yosei, the Morning Star's
-     * "Tap up to five target permanents that player controls"). {@code sourceName} names the source
-     * in the game log.
-     */
-    record TapChosenPermanents(String sourceName) implements MultiPermanentChoiceContext {
-    }
-
-    /** Tap exactly the required number of matching permanents chosen by the affected player. */
-    record TapPermanentsForAmount(String sourceName, int requiredCount) implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.exactly(requiredCount);
-        }
-    }
-
-    /**
      * The untapped permanents a spell with {@code keywords}, convoke or improvise or both, cast through the cast
      * session taps to pay for its total cost, creatures for convoke and artifacts for improvise (CR 702.51a, 702.126a):
      * at least {@code minimum} of those offered, as many as its caster's mana and mana abilities leave unpaid, and
@@ -317,13 +287,6 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /**
-     * The controller untaps the chosen permanents (Rewind's "Untap up to four lands").
-     * {@code sourceName} names the source in the game log.
-     */
-    record UntapChosenPermanents(String sourceName) implements MultiPermanentChoiceContext {
-    }
-
-    /**
      * The payer of a cost a resolving effect asked for (an "unless" ransom, CR 118.12a) chooses the permanents that pay
      * it: exactly {@code minimum} to sacrifice, or between {@code minimum} and the cost's amount to tap for a
      * waterbend (CR 701.67a), the rest paid with mana. The asking effect then resumes with the choice to pay made.
@@ -331,23 +294,6 @@ public sealed interface MultiPermanentChoiceContext {
     record ResolutionCostPayment(com.github.laxika.magicalvibes.model.effect.CostEffect cost, UUID payerId,
                                  Card sourceCard, UUID sourceControllerId, int minimum)
             implements MultiPermanentChoiceContext {
-    }
-
-    /**
-     * The affected player chooses the required number of permanents to untap, or fewer when
-     * {@code upTo} is true.
-     */
-    record UntapPermanentsForAmount(String sourceName, int requiredCount, boolean upTo)
-            implements MultiPermanentChoiceContext {
-
-        public UntapPermanentsForAmount(String sourceName, int requiredCount) {
-            this(sourceName, requiredCount, false);
-        }
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return upTo ? SelectionCount.upTo(maxCount) : SelectionCount.exactly(requiredCount);
-        }
     }
 
     /** The controller returns the chosen permanents to their owners' hands (Resounding Wave cycling trigger). */
@@ -611,23 +557,6 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /**
-     * Tap the chosen subtype permanents to boost [source] and damage the player or planeswalker it
-     * is attacking (Myr Battlesphere). {@code damageEntry} is the resolving attack trigger: the
-     * damage source and the attacked player or planeswalker.
-     */
-    record TapSubtypeBoost(UUID sourcePermanentId, StackEntry damageEntry) implements MultiPermanentChoiceContext {
-    }
-
-    /** Tap the chosen permanents to boost the source by the number tapped (Siege Striker). */
-    record TapAnyNumberBoostSelf(UUID sourcePermanentId, int powerPerPermanent, int toughnessPerPermanent)
-            implements MultiPermanentChoiceContext {
-    }
-
-    /** The controller chooses any number of untapped permanents to tap. */
-    record TapAnyNumberPermanents() implements MultiPermanentChoiceContext {
-    }
-
-    /**
      * Oracle en-Vec: {@code targetPlayerId} chose any number of creatures they control. The chosen
      * set is made a floating {@code MustAttackEffect} and
      * {@code OnlyMatchingCreaturesCanAttackThisCombatEffect} that apply during that player's next turn — the chosen creatures attack if able, every other creature can't
@@ -710,16 +639,6 @@ public sealed interface MultiPermanentChoiceContext {
             usedSupporterIds = Set.copyOf(usedSupporterIds);
             boostPowers = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(boostPowers));
             enlistedSupporters = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(enlistedSupporters));
-        }
-    }
-
-    /** Tap exactly N other creatures, or decline, then make the source unblockable. */
-    record TapOtherCreaturesForUnblockable(UUID sourcePermanentId, int requiredCount)
-            implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.exactlyOrNone(requiredCount);
         }
     }
 
@@ -834,18 +753,6 @@ public sealed interface MultiPermanentChoiceContext {
         public SelectionCount selectionCount(int maxCount) {
             return SelectionCount.exactlyOrNone(requiredCount);
         }
-    }
-
-    /**
-     * Magnetic Mountain / Thelon's Curse: the acting player ({@code actingPlayerId}, the player
-     * whose upkeep it is) chose any number of their tapped matching creatures (up to what they can
-     * afford). They pay {@code manaCost} for each chosen creature from their mana pool, then those
-     * creatures untap. The choice was already capped at begin time by the mana available, so
-     * payment always succeeds; the empty selection means "untap none". The mana is a tax paid to
-     * {@code taxingPlayerId}, the controller of the ability asking for it, when that is another player.
-     */
-    record PayManaPerCreatureUntap(UUID actingPlayerId, String manaCost, UUID taxingPlayerId)
-            implements MultiPermanentChoiceContext {
     }
 
     /**

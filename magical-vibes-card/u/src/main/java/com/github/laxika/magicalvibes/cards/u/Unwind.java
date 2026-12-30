@@ -24,7 +24,7 @@ public class Unwind extends Card {
                 "Target must be a noncreature spell."
         ))
                 .addSpellEffect(new CounterSpellEffect())
-                .addSpellEffect(new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
-                        new PermanentIsLandPredicate()), null, 3));
+                .addSpellEffect(UntapPermanentsEffect.upTo(3, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                        "up to three lands"));
     }
 }

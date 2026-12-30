@@ -6,10 +6,6 @@ import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.ManaCost;
-import com.github.laxika.magicalvibes.model.ManaPaidFor;
-import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -18,14 +14,11 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
-import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -40,14 +33,12 @@ import java.util.UUID;
  * <ul>
  *   <li>the permanents an untap lock (Static Orb, Stoic Angel) lets untap, no more of those a lock counts than it
  *       allows; the untap step then goes on by itself ({@link Epilogue#NONE});</li>
- *   <li>the tapped creatures a player pays mana for each of to untap (Magnetic Mountain), when they can pay for them
- *       all;</li>
- *   <li>the tokens Tetravus exiles for +1/+1 counters on itself.</li>
+ *   <li>the tokens Tetravus exiles for +1/+1 counters on itself ({@link Epilogue#FINISH}).</li>
  * </ul>
- * The last two end with {@link Epilogue#FINISH}.
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceContinuation<MultiPermanentChoiceContext> {
 
     private final GameQueryService gameQueryService;
@@ -56,36 +47,11 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
     private final PermanentRemovalService permanentRemovalService;
     private final DepartureService departureService;
     private final SimultaneousCounterSupport simultaneousCounterSupport;
-    private final TapUntapSupport tapUntapSupport;
     private final TurnProgressionService turnProgressionService;
-    private final ObjectProvider<ManaSpendRules> manaSpendRules;
-    private final ObjectProvider<ResolutionCostPaymentService> resolutionCostPaymentService;
-
-    public TurnStepMultiChoiceContinuation(GameQueryService gameQueryService, GameLogService gameLogService,
-                                           PredicateEvaluationService predicateEvaluationService,
-                                           PermanentRemovalService permanentRemovalService,
-                                           DepartureService departureService,
-                                           SimultaneousCounterSupport simultaneousCounterSupport,
-                                           TapUntapSupport tapUntapSupport,
-                                           TurnProgressionService turnProgressionService,
-                                           ObjectProvider<ManaSpendRules> manaSpendRules,
-                                           ObjectProvider<ResolutionCostPaymentService> resolutionCostPaymentService) {
-        this.gameQueryService = gameQueryService;
-        this.gameLogService = gameLogService;
-        this.predicateEvaluationService = predicateEvaluationService;
-        this.permanentRemovalService = permanentRemovalService;
-        this.departureService = departureService;
-        this.simultaneousCounterSupport = simultaneousCounterSupport;
-        this.tapUntapSupport = tapUntapSupport;
-        this.turnProgressionService = turnProgressionService;
-        this.manaSpendRules = manaSpendRules;
-        this.resolutionCostPaymentService = resolutionCostPaymentService;
-    }
 
     @Override
     public Set<Class<? extends MultiPermanentChoiceContext>> contextTypes() {
         return Set.of(MultiPermanentChoiceContext.StaticOrbUntap.class,
-                MultiPermanentChoiceContext.PayManaPerCreatureUntap.class,
                 MultiPermanentChoiceContext.ExileTetraviteTokensPutCountersOnSource.class);
     }
 
@@ -118,10 +84,6 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
             case MultiPermanentChoiceContext.StaticOrbUntap ctx -> {
                 untapUnderLock(gameData, permanentIds, ctx);
                 yield Epilogue.NONE;
-            }
-            case MultiPermanentChoiceContext.PayManaPerCreatureUntap ctx -> {
-                payManaPerCreatureUntap(gameData, permanentIds, ctx);
-                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.ExileTetraviteTokensPutCountersOnSource ctx -> {
                 exileTetraviteTokens(gameData, permanentIds, ctx);
@@ -157,52 +119,6 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
         // bookkeeping and turn advance proceed as normal.
         turnProgressionService.resumeStaticOrbUntap(gameData, activePlayerId, new HashSet<>(permanentIds),
                 context.filter(), context.remainingRestrictions(), context.excludedIds());
-    }
-
-    private void payManaPerCreatureUntap(GameData gameData, List<UUID> permanentIds,
-                                         MultiPermanentChoiceContext.PayManaPerCreatureUntap context) {
-        UUID actingPlayerId = context.actingPlayerId();
-        String playerName = gameData.playerIdToName.get(actingPlayerId);
-
-        if (permanentIds.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(playerName + " untaps no creatures."));
-            return;
-        }
-        ManaCost cost = new ManaCost(context.manaCost());
-        ManaPool pool = gameData.playerManaPools.get(actingPlayerId);
-        boolean canPay = pool != null;
-        ManaPool remaining = canPay ? pool.copy() : null;
-        ManaSpendContext spendContext = canPay
-                ? ManaSpendRules.contextFor(manaSpendRules.getObject(), gameData, actingPlayerId, pool,
-                new ManaPaidFor.ResolutionCost()) : null;
-        for (int i = 0; canPay && i < permanentIds.size(); i++) {
-            canPay = cost.canPayResolutionCost(remaining, spendContext);
-            if (canPay) {
-                cost.payResolutionCost(remaining, spendContext, 0);
-            }
-        }
-        if (!canPay) {
-            gameLogService.append(gameData, GameLog.text(playerName
-                    + " can't pay " + context.manaCost() + " per creature — untaps no creatures."));
-            return;
-        }
-        for (int i = 0; i < permanentIds.size(); i++) {
-            // A tax paid to the ability's controller (Tax Taker).
-            resolutionCostPaymentService.getObject().payManaFromPool(gameData, actingPlayerId, cost,
-                    context.taxingPlayerId());
-        }
-        List<Card> untappedCards = new ArrayList<>();
-        for (UUID permId : permanentIds) {
-            Permanent perm = gameQueryService.findPermanentById(gameData, permId);
-            if (perm != null && tapUntapSupport.untapPermanent(gameData, perm)) {
-                untappedCards.add(perm.getCard());
-            }
-        }
-        gameLogService.append(gameData,
-                appendCards(GameLog.builder().text(playerName + " pays " + context.manaCost()
-                        + " per creature and untaps "), untappedCards).text(".").build());
-        log.info("Game {} - {} pays {} per creature to untap {} creature(s)", gameData.id, playerName,
-                context.manaCost(), untappedCards.size());
     }
 
     private void exileTetraviteTokens(GameData gameData, List<UUID> permanentIds,

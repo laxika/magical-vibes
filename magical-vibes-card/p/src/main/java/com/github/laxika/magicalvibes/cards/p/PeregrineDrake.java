@@ -18,7 +18,7 @@ public class PeregrineDrake extends Card {
 
     public PeregrineDrake() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
-                        new PermanentIsLandPredicate()), null, 5));
+                UntapPermanentsEffect.upTo(5, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                        "up to five lands"));
     }
 }

@@ -386,7 +386,7 @@ class ChoiceContinuationRegistryTest {
         void badShapesAreRefused() {
             RecordingMultiContinuation continuation = new RecordingMultiContinuation();
             registry.register(continuation);
-            var choice = begin(new MultiPermanentChoiceContext.TapPermanentsForAmount("Source", 2), 2);
+            var choice = begin(new MultiPermanentChoiceContext.ChoosePermanents(null, 2), 2);
             UUID decision = gameData.interaction.activeDecisionId();
 
             assertThatThrownBy(() -> registry.completeMultiPermanent(gameData, alice, choice, List.of(first)))
@@ -413,7 +413,7 @@ class ChoiceContinuationRegistryTest {
         void nullAnswerIsNone() {
             RecordingMultiContinuation continuation = new RecordingMultiContinuation();
             registry.register(continuation);
-            var choice = begin(new MultiPermanentChoiceContext.TapChosenPermanents("Source"), 2);
+            var choice = begin(new MultiPermanentChoiceContext.ChoosePermanents(null, 0), 2);
 
             registry.completeMultiPermanent(gameData, alice, choice, null);
 
@@ -832,7 +832,7 @@ class ChoiceContinuationRegistryTest {
         }
     }
 
-    /** Records each answer to a tap choice. */
+    /** Records each answer to a choice of permanents. */
     private static final class RecordingMultiContinuation
             implements MultiPermanentChoiceContinuation<MultiPermanentChoiceContext> {
 
@@ -840,8 +840,7 @@ class ChoiceContinuationRegistryTest {
 
         @Override
         public Set<Class<? extends MultiPermanentChoiceContext>> contextTypes() {
-            return Set.of(MultiPermanentChoiceContext.TapPermanentsForAmount.class,
-                    MultiPermanentChoiceContext.TapChosenPermanents.class);
+            return Set.of(MultiPermanentChoiceContext.ChoosePermanents.class);
         }
 
         @Override

@@ -4,8 +4,19 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.TapSubtypeBoostSelfAndDamageDefenderEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentCanBecomeTappedPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -37,7 +48,15 @@ public class MyrBattlesphere extends Card {
 
         // Whenever this creature attacks, you may tap X untapped Myr you control.
         // If you do, this creature gets +X/+0 until end of turn and deals X damage
-        // to the player or planeswalker it's attacking.
-        addTrigger(Triggers.attacks(), new TapSubtypeBoostSelfAndDamageDefenderEffect(CardSubtype.MYR));
+        // to the player or planeswalker it's attacking. X is the number chosen.
+        AmountThisWay x = new AmountThisWay(StepKind.CHOOSE);
+        addTrigger(Triggers.attacks(), SequenceEffect.of(
+                ChoosePermanentsEffect.anyNumber(Subjects.controlledBy(Subjects.you(),
+                                new PermanentAllOfPredicate(List.of(new PermanentHasSubtypePredicate(CardSubtype.MYR),
+                                        new PermanentCanBecomeTappedPredicate()))),
+                        "any number of untapped Myr you control to tap"),
+                new TapPermanentsEffect(Subjects.thisWay(StepKind.CHOOSE)),
+                BoostEffect.self(x, new Fixed(0)),
+                DealDamageEffect.toPlayerOrPlaneswalkerAttackedBy(Subjects.source(), x)));
     }
 }

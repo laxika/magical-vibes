@@ -4,9 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "ULG", collectorNumber = "32")
 @CardRegistration(set = "VMA", collectorNumber = "70")
@@ -26,7 +26,7 @@ public class FranticSearch extends Card {
     public FranticSearch() {
         addSpellEffect(new DrawCardEffect(2));
         addSpellEffect(new DiscardEffect(2, Subjects.you()));
-        addSpellEffect(new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
-                new PermanentIsLandPredicate()), null, 3));
+        addSpellEffect(UntapPermanentsEffect.upTo(3, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                "up to three lands"));
     }
 }

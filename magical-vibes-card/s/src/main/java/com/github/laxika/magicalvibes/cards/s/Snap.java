@@ -18,7 +18,7 @@ public class Snap extends Card {
 
     public Snap() {
         target(TargetFilters.creature()).addSpellEffect(ReturnToHandEffect.target());
-        addSpellEffect(new UntapPermanentsEffect(
-                Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsLandPredicate()), null, 2));
+        addSpellEffect(UntapPermanentsEffect.upTo(2, Subjects.eachPlayer(), new PermanentIsLandPredicate(),
+                "up to two lands"));
     }
 }

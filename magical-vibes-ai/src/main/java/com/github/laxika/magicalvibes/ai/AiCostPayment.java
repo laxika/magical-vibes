@@ -288,7 +288,6 @@ public final class AiCostPayment {
      */
     public static String manaForEach(PendingInteraction.MultiPermanentChoice choice) {
         return switch (choice.context()) {
-            case MultiPermanentChoiceContext.PayManaPerCreatureUntap untap -> untap.manaCost();
             case MultiPermanentChoiceContext.ChoosePermanents choose when choose.effect().paidFor() != null
                     && choose.effect().paidFor().ransom() instanceof PayManaCost mana -> mana.manaCost();
             case null, default -> null;

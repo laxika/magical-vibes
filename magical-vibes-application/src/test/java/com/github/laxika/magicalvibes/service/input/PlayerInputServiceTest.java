@@ -24,10 +24,12 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.networking.model.CardView;
@@ -361,7 +363,8 @@ class PlayerInputServiceTest {
             UUID perm1 = UUID.randomUUID();
 
             svc.beginMultiPermanentChoice(gd, PLAYER1_ID, List.of(perm1), 3,
-                    new MultiPermanentChoiceContext.TapAnyNumberPermanents(), "Choose up to 3");
+                    new MultiPermanentChoiceContext.ChoosePermanents(
+                            ChoosePermanentsEffect.anyNumber(Subjects.allPermanents(), "permanents"), 0), "Choose up to 3");
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         }
@@ -373,7 +376,8 @@ class PlayerInputServiceTest {
             UUID perm2 = UUID.randomUUID();
 
             svc.beginMultiPermanentChoice(gd, PLAYER1_ID, List.of(perm1, perm2), 2,
-                    new MultiPermanentChoiceContext.TapAnyNumberPermanents(), "Pick");
+                    new MultiPermanentChoiceContext.ChoosePermanents(
+                            ChoosePermanentsEffect.anyNumber(Subjects.allPermanents(), "permanents"), 0), "Pick");
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.permanentIds()).containsExactly(perm1, perm2);

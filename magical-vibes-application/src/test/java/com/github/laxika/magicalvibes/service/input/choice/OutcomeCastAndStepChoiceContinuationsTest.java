@@ -198,7 +198,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         void heldObjectVoteIsAnsweredAgain() {
             UUID chosen = UUID.randomUUID();
             var heldVote = new PendingInteraction.MultiPermanentChoice(alice.getId(), List.of(chosen), 1,
-                    new MultiPermanentChoiceContext.TapChosenPermanents("C"), "Vote");
+                    new MultiPermanentChoiceContext.ChoosePermanents(null, 0), "Vote");
             var offer = new ChoiceContext.AdditionalVoteChoice(alice.getId(), heldVote, null, List.of(chosen), "C");
             when(votingSupport.recordAdditionalVoteDecision(gameData, offer, false)).thenReturn(heldVote);
 

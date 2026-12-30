@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.h.HyldaOfTheIcyCrown;
 import com.github.laxika.magicalvibes.cards.k.KorHaven;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.m.Mossdog;
@@ -19,7 +20,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TangleWire.class, KorHaven.class, Mossdog.class, NobleStand.class})
+@CardUsed({TangleWire.class, HyldaOfTheIcyCrown.class, KorHaven.class, Mossdog.class, NobleStand.class})
 class TangleWireTest extends BaseCardTest {
 
     @Test
@@ -78,18 +79,17 @@ class TangleWireTest extends BaseCardTest {
         advanceToUpkeep(player2);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(firstMossdog.getId(), secondMossdog.getId());
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(firstMossdog.getId()));
+        harness.handlePermanentChosen(player2, firstMossdog.getId());
 
         assertThat(firstMossdog.isTapped()).isTrue();
         assertThat(secondMossdog.isTapped()).isFalse();
@@ -144,11 +144,10 @@ class TangleWireTest extends BaseCardTest {
         wire.setCounterCount(CounterType.FADE, 1);
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
-        harness.handleMultiplePermanentsChosen(player2, List.of(secondDog.getId()));
+        harness.handlePermanentChosen(player2, secondDog.getId());
 
         assertThat(firstDog.isTapped()).isFalse();
         assertThat(secondDog.isTapped()).isTrue();
@@ -223,5 +222,37 @@ class TangleWireTest extends BaseCardTest {
         assertThat(mossdog.isTapped()).isTrue();
         assertThat(mossdog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(wire.getCounterCount(CounterType.FADE)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("A permanent that can't become tapped is no choice, so the other one is tapped")
+    void permanentThatCantBecomeTappedIsNoChoice() {
+        Permanent wire = harness.enterBattlefieldAndReturn(player1, new TangleWire());
+        wire.setCounterCount(CounterType.FADE, 1);
+        Permanent restricted = harness.enterBattlefieldAndReturn(player2, new Mossdog());
+        restricted.addTapRestriction(java.util.UUID.randomUUID());
+        Permanent free = harness.enterBattlefieldAndReturn(player2, new Mossdog());
+
+        advanceToUpkeep(player2);
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(restricted.isTapped()).isFalse();
+        assertThat(free.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The opponent taps their own permanents, so it isn't you who tapped them")
+    void theAffectedPlayerIsTheOneTapping() {
+        harness.enterBattlefieldAndReturn(player1, new TangleWire());
+        harness.addToBattlefield(player1, new HyldaOfTheIcyCrown());
+        Permanent dog = harness.enterBattlefieldAndReturn(player2, new Mossdog());
+
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+
+        assertThat(dog.isTapped()).isTrue();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }
