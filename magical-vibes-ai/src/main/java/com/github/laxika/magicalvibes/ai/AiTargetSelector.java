@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
@@ -53,7 +54,10 @@ import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeGainEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventedAmount;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
@@ -416,9 +420,17 @@ class AiTargetSelector {
      * creature with no harmful entry), a harmful ability takes the most threatening opposing permanent and a
      * beneficial one the AI's most valuable, and with none on that side the other side's least valuable; otherwise
      * the card's own judgement ({@link #choosePreferredTarget}) picks. Null when nothing fits.
+     *
+     * <p>Damage isn't aimed at a permanent that prevents it while anything else can be chosen
+     * ({@link #chooseBesidesDamagePreventers}).
      */
     UUID chooseTriggeredAbilityTarget(GameData gameData, Card card, List<CardEffect> effects,
                                       Collection<UUID> validIds, UUID aiPlayerId) {
+        UUID damageable = onlyDamagesItsTarget(effects)
+                ? chooseBesidesDamagePreventers(gameData, validIds, aiPlayerId) : null;
+        if (damageable != null) {
+            return damageable;
+        }
         TargetPolarity own = effects == null ? null : polarityClassifier.classifyGroup(gameData, effects, aiPlayerId);
         TargetPolarity cards = polarityClassifier.classifyCard(gameData, card, aiPlayerId);
         boolean directional = own != null && own != TargetPolarity.NEUTRAL;
@@ -429,6 +441,56 @@ class AiTargetSelector {
         UUID preferred = pickTriggeredTarget(gameData, validIds, aiPlayerId, !harmful, true);
         // Forced onto the other side: the least valuable permanent there.
         return preferred != null ? preferred : pickTriggeredTarget(gameData, validIds, aiPlayerId, harmful, false);
+    }
+
+    /** Whether the targets of {@code effects} are only dealt damage, by the source of the ability. */
+    private static boolean onlyDamagesItsTarget(List<CardEffect> effects) {
+        if (effects == null) {
+            return false;
+        }
+        List<CardEffect> targeting = effects.stream()
+                .filter(effect -> effect.targetSpec().declaredTarget() != null).toList();
+        return !targeting.isEmpty() && targeting.stream()
+                .allMatch(effect -> effect instanceof DealDamageEffect damage && damage.dealers() == null);
+    }
+
+    /**
+     * The target of a triggered ability's damage when some of {@code validIds} prevent all damage dealt to them: the best
+     * other opposing permanent, else an opponent, else the AI's own worst other permanent, else the AI. {@code null} when
+     * none of them does or there is nothing else. Aiming at such a permanent isn't just a bad play: Phyrexian Vindicators
+     * of two players would deal the same damage to each other forever, and that is no draw as each target was a choice
+     * between several (CR 104.4b), but a loop a player has to break by choosing differently (CR 733.3).
+     */
+    private UUID chooseBesidesDamagePreventers(GameData gameData, Collection<UUID> validIds, UUID aiPlayerId) {
+        if (!gameQueryService.isDamagePreventable(gameData)) {
+            return null;
+        }
+        List<UUID> others = validIds.stream().filter(id -> !preventsAllDamageToItself(gameData, id)).toList();
+        if (others.size() == validIds.size()) {
+            return null;
+        }
+        UUID opposing = pickTriggeredTarget(gameData, others, aiPlayerId, false, true);
+        if (opposing != null) {
+            return opposing;
+        }
+        UUID opponent = gameData.orderedPlayerIds.stream()
+                .filter(playerId -> !playerId.equals(aiPlayerId) && others.contains(playerId))
+                .findFirst().orElse(null);
+        if (opponent != null) {
+            return opponent;
+        }
+        UUID own = pickTriggeredTarget(gameData, others, aiPlayerId, true, false);
+        return own != null ? own : others.stream().findFirst().orElse(null);
+    }
+
+    /** Whether {@code id} is a permanent with "prevent all damage that would be dealt to this", whatever it does then. */
+    private boolean preventsAllDamageToItself(GameData gameData, UUID id) {
+        Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+        return permanent != null && !gameData.removesOwnStaticAbility(id, PreventDamageEffect.class)
+                && gameQueryService.getActiveStaticEffects(gameData, permanent).stream()
+                .anyMatch(effect -> effect instanceof PreventDamageEffect prevention
+                        && prevention.amount() instanceof PreventedAmount.All
+                        && prevention.damage().equals(PreventDamageEffect.to(Subjects.source()).damage()));
     }
 
     /**
