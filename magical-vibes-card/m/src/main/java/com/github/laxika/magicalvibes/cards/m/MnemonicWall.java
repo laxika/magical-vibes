@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -20,13 +19,10 @@ import java.util.List;
 public class MnemonicWall extends Card {
 
     public MnemonicWall() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardAnyOfPredicate(List.of(
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(PutCardsIntoHandEffect.targetFromYourGraveyard(
+                new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT),
-                        new CardTypePredicate(CardType.SORCERY)
-                )))
-                .targetGraveyard(true)
-                .build(), "Return the targeted instant or sorcery card to your hand?"));
+                        new CardTypePredicate(CardType.SORCERY)))),
+                                "Return the targeted instant or sorcery card to your hand?"));
     }
 }

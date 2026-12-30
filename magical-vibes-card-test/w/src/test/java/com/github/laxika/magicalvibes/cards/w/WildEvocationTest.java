@@ -334,9 +334,9 @@ class WildEvocationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bear.getId()));
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == disentomb
-                && bear.getId().equals(entry.getTargetId()));
+                && entry.getTargetCardIds().equals(List.of(bear.getId())));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(bear);

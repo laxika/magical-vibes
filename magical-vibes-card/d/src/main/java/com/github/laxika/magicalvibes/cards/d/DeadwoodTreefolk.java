@@ -5,11 +5,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -33,13 +32,10 @@ public class DeadwoodTreefolk extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.countersOnSourceAtLeast(1, CounterType.TIME)),
                         RemoveCountersEffect.fromSelf(CounterType.TIME, 1));
 
-        ReturnCardFromGraveyardEffect returnAnotherCreature = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardAllOfPredicate(List.of(
+        PutCardsIntoHandEffect returnAnotherCreature = PutCardsIntoHandEffect.targetFromYourGraveyard(
+                new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardNotPredicate(new CardIsSelfPredicate()))))
-                .targetGraveyard(true)
-                .build();
+                        new CardNotPredicate(new CardIsSelfPredicate()))));
         addTrigger(Triggers.enters(ObjectRelation.THIS), returnAnotherCreature);
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), returnAnotherCreature);
     }

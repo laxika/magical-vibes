@@ -2,8 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 
 @CardRegistration(set = "SUM", collectorNumber = "214")
 @CardRegistration(set = "LEA", collectorNumber = "214")
@@ -21,9 +20,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 public class Regrowth extends Card {
 
     public Regrowth() {
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .targetGraveyard(true)
-                .build());
+        addSpellEffect(PutCardsIntoHandEffect.targetFromYourGraveyard(null));
     }
 }

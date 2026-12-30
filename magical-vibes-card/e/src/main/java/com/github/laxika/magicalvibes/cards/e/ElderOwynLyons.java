@@ -3,12 +3,10 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -26,12 +24,8 @@ public class ElderOwynLyons extends Card {
                 Subjects.permanentsYouControl(),
                 new PermanentIsArtifactPredicate()));
 
-        ReturnCardFromGraveyardEffect returnArtifact = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardTypePredicate(CardType.ARTIFACT))
-                .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                .targetGraveyard(true)
-                .build();
+        PutCardsIntoHandEffect returnArtifact = PutCardsIntoHandEffect.targetFromYourGraveyard(
+                new CardTypePredicate(CardType.ARTIFACT));
         addTrigger(Triggers.enters(ObjectRelation.THIS), returnArtifact);
         addTrigger(Triggers.dies(ObjectRelation.THIS), returnArtifact);
     }

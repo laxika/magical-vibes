@@ -4,10 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -27,11 +28,9 @@ public class AcademyRuins extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}{U}",
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY)
-                        .filter(new CardTypePredicate(CardType.ARTIFACT))
-                        .targetGraveyard(true)
-                        .build()),
+                List.of(PutCardsIntoLibraryEffect.onTop(Subjects.targetCard(
+                        new CardTypePredicate(CardType.ARTIFACT),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))),
                 "{1}{U}, {T}: Put target artifact card from your graveyard on top of your library."
         ));
     }

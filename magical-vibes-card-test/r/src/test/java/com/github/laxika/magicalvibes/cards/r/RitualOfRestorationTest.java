@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.d.DroolingOgre;
 import com.github.laxika.magicalvibes.cards.m.MyrMoonvessel;
 import com.github.laxika.magicalvibes.model.Card;
@@ -57,13 +58,19 @@ class RitualOfRestorationTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot cast without the required artifact target")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void cannotCastWithoutTarget() {
-        harness.setGraveyard(player1, List.of(new MyrMoonvessel()));
+        Card card = new MyrMoonvessel();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new RitualOfRestoration()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, (java.util.UUID) null))
+        harness.castSorcery(player1, 0, (java.util.UUID) null);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

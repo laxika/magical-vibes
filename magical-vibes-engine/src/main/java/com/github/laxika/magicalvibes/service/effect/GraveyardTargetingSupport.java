@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantUnearthToTarg
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetGraveyardCardCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -88,10 +87,6 @@ public final class GraveyardTargetingSupport {
         if (effect instanceof PerpetuallyGrantUnearthToTargetCreatureCardEffect) {
             return new Target(PerpetuallyGrantUnearthToTargetCreatureCardEffect.targetFilter(),
                     GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1, 1, null);
-        }
-        if (effect instanceof ReturnCardFromGraveyardEffect returnEffect && returnEffect.targetGraveyard()) {
-            return new Target(returnEffect.filter(), returnEffect.source(), returnEffect.upTo() ? 0 : 1, 1,
-                    null);
         }
         GraveyardSearchScope declaredScope = effect.targetSpec().graveyardScope().orElse(null);
         if (declaredScope != null) {

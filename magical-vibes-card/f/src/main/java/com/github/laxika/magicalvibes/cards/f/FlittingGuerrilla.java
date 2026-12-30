@@ -3,11 +3,10 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -17,8 +16,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-
 
 @CardRegistration(set = "MOM", collectorNumber = "105")
 public class FlittingGuerrilla extends Card {
@@ -29,13 +28,11 @@ public class FlittingGuerrilla extends Card {
                 new MayEffect(
                         SequenceEffect.of(ExileCardsEffect.cards(Subjects.sourceCard()),
                                 new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(
-                                        ReturnCardFromGraveyardEffect.builder()
-                                                .destination(GraveyardChoiceDestination.TOP_OF_CONTROLLERS_LIBRARY)
-                                                .filter(new CardAnyOfPredicate(List.of(
+                                        PutCardsIntoLibraryEffect.onTop(Subjects.targetCard(
+                                                new CardAnyOfPredicate(List.of(
                                                         new CardTypePredicate(CardType.CREATURE),
-                                                        new CardTypePredicate(CardType.BATTLE))))
-                                                .targetGraveyard(true)
-                                                .build()))),
+                                                        new CardTypePredicate(CardType.BATTLE))),
+                                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD))))),
                         "Exile Flitting Guerrilla?")));
     }
 }

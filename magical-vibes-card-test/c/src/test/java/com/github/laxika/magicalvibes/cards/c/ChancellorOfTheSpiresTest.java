@@ -352,7 +352,7 @@ class ChancellorOfTheSpiresTest {
         harness.handleMultipleCardsChosen(player1, List.of(revival.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId()).getFirst().getId()).isEqualTo(bears.getId());

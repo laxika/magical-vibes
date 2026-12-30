@@ -1033,12 +1033,6 @@ public class StackEntry {
     @Setter private Integer chosenPermanentToughnessAtLastKnown;
     /** The "stations permanents as though its power were N greater" bonus the chosen permanent had as it left. */
     @Setter private int chosenPermanentStationPowerBonusAtLastKnown;
-    /** Graveyard card whose power and toughness were captured just before a graveyard return moved it. */
-    @Setter private UUID returnedGraveyardCardId;
-    /** Power of {@link #returnedGraveyardCardId} as it last existed in the graveyard. */
-    @Setter private Integer returnedGraveyardCardPowerAtLastKnown;
-    /** Toughness of {@link #returnedGraveyardCardId} as it last existed in the graveyard. */
-    @Setter private Integer returnedGraveyardCardToughnessAtLastKnown;
     /** Card chosen from exile for a creature-or-warped-card cost or a library-search follow-up. */
     @Setter private Card chosenObjectCard;
     /**

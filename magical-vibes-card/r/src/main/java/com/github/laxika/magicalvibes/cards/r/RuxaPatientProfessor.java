@@ -3,10 +3,9 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageAsThoughUnblockedEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -29,11 +28,8 @@ public class RuxaPatientProfessor extends Card {
         CardPredicate creatureWithNoAbilities = new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE),
                 new CardHasNoAbilitiesPredicate()));
-        ReturnCardFromGraveyardEffect returnCreature = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(creatureWithNoAbilities)
-                .targetGraveyard(true)
-                .build();
+        PutCardsIntoHandEffect returnCreature = PutCardsIntoHandEffect.targetFromYourGraveyard(
+                creatureWithNoAbilities);
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), returnCreature);
         addTrigger(Triggers.attacks(), returnCreature);

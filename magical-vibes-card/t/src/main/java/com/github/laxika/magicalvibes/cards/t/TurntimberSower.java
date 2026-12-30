@@ -6,9 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -38,12 +37,7 @@ public class TurntimberSower extends Card {
                 "{G}",
                 List.of(
                         SacrificePermanentCost.of(3, new PermanentIsCreaturePredicate()),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(new CardTypePredicate(CardType.LAND))
-                                .targetGraveyard(true)
-                                .build()
-                ),
+                        PutCardsIntoHandEffect.targetFromYourGraveyard(new CardTypePredicate(CardType.LAND))),
                 "{G}, Sacrifice three creatures: Return target land card from your graveyard to your hand."
         ));
     }

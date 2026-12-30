@@ -51,7 +51,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
@@ -373,36 +372,8 @@ public class TargetLegalityService {
                 return refusal;
             }
         }
-        if (targetCardIds.isEmpty() && effects.stream().noneMatch(effect ->
-                effect instanceof ReturnCardFromGraveyardEffect returned && returned.upTo())) {
+        if (targetCardIds.isEmpty()) {
             return Optional.of(GameText.plain("Must select graveyard targets"));
-        }
-        for (CardEffect effect : effects) {
-            if (effect instanceof ReturnCardFromGraveyardEffect returnEffect && returnEffect.targetGraveyard()) {
-                if (targetCardIds.size() > 1 || targetCardIds.isEmpty() && !returnEffect.upTo()) {
-                    return Optional.of(GameText.plain("Must select "
-                            + (returnEffect.upTo() ? "up to one" : "one") + " graveyard target"));
-                }
-                for (UUID cardId : targetCardIds) {
-                    Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                    if (card == null) {
-                        return Optional.of(GameText.plain("Target card not found in any graveyard"));
-                    }
-                    if (!matchesReturnCardFilter(gameData, returnEffect, card, sourceCardId, gainLink)) {
-                        return Optional.of(GameText.plain("Target card must be a "
-                                + (returnEffect.filter() == null
-                                ? "card of the chosen type"
-                                : CardPredicateUtils.describeFilter(returnEffect.filter()))));
-                    }
-                    if (returnEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD) {
-                        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-                        if (graveyardOwnerId != null && !graveyardOwnerId.equals(playerId)) {
-                            return Optional.of(GameText.plain("Target must be in your graveyard"));
-                        }
-                    }
-                }
-                break;
-            }
         }
         return checkDeclarativeGraveyardTargets(
                 gameData, playerId, effects, targetCardIds, sourceCardId, xValue, gainLink);
@@ -475,13 +446,6 @@ public class TargetLegalityService {
                     "Land cards in graveyards can't be the targets of spells or abilities opponents control"));
         }
         return Optional.empty();
-    }
-
-    private boolean matchesReturnCardFilter(GameData gameData, ReturnCardFromGraveyardEffect effect,
-                                             Card card, UUID sourceCardId, String gainLink) {
-        return effect.filter() == null
-                || predicateEvaluationService.matchesCardPredicateForAbility(card, effect.filter(), sourceCardId,
-                gameData, card.getOwnerId(), null, gainLink);
     }
 
     /** Returns an activated ability's target cap, including any amount evaluated at activation. */
@@ -742,9 +706,7 @@ public class TargetLegalityService {
             return Optional.empty();
         }
         boolean targetsSomething = abilityEffects.stream()
-                .anyMatch(effect -> effect.targetSpec().declaredTarget() != null
-                        && !(effect instanceof ReturnCardFromGraveyardEffect returnEffect
-                        && returnEffect.upTo()))
+                .anyMatch(effect -> effect.targetSpec().declaredTarget() != null)
                 && !EffectResolution.needsDamageDistribution(abilityEffects);
         if (targetId == null && targetsSomething) {
             boolean playerOnly = abilityEffects.stream()

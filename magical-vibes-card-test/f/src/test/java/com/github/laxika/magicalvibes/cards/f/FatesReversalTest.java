@@ -68,7 +68,9 @@ class FatesReversalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FatesReversal()));
         addManaForFatesReversal();
 
-        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.castSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.passBothPriorities();
         harness.handleListChoice(player1, "Tomb of Annihilation");
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);

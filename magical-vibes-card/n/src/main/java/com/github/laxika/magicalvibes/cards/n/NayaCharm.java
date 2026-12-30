@@ -2,11 +2,10 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -36,11 +35,7 @@ public class NayaCharm extends Card {
                                 "Target must be a creature.")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target card from a graveyard to its owner's hand",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                                .targetGraveyard(true)
-                                .build()),
+                        new PutCardsIntoHandEffect(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Tap all creatures target player controls",
                         new TapPermanentsEffect(Subjects.controlledBy(Subjects.targetPlayer(),

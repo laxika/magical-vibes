@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import java.util.Arrays;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -170,9 +176,17 @@ public class ConditionEvaluationService {
 
     /**
      * {@code filter} with its amounts read as a condition is judged ("if that card's mana value is less than or equal to
-     * the sacrificed artifact's mana value", {@code CardStatAmountPredicate}).
+     * the sacrificed artifact's mana value", {@code CardStatAmountPredicate}), and "a card type with the card exiled this
+     * way" with the card the resolving ability's own cost exiled, whatever a later activation exiled.
      */
     CardPredicate boundCardFilter(GameData gameData, ConditionContext ctx, CardPredicate filter) {
+        Card exiledAsCost = ctx.resolvingEntry() == null ? null : ctx.resolvingEntry().getDiscardedCardSnapshot();
+        if (exiledAsCost != null && filter instanceof CardSharesCardTypeWithImprintedCardPredicate shares
+                && !shares.requireImprintedCard()) {
+            return new CardAnyOfPredicate(Arrays.stream(CardType.values())
+                    .filter(type -> gameQueryService.cardHasType(exiledAsCost, type, gameData, exiledAsCost.getOwnerId()))
+                    .<CardPredicate>map(CardTypePredicate::new).toList());
+        }
         return AmountEvaluationService.readsAmounts(filter)
                 ? amountEvaluationService.bindAmounts(gameData, filter, amountContext(gameData, ctx, null)) : filter;
     }

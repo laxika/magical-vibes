@@ -3,18 +3,15 @@ package com.github.laxika.magicalvibes.service.validate;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedReturnTargetAndSacrificedCardsEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
-import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
@@ -53,51 +50,6 @@ public class GraveyardTargetValidators {
         UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(ctx.gameData(), ctx.targetId());
         if (controllerId != null && graveyardOwnerId != null && !graveyardOwnerId.equals(controllerId)) {
             return Optional.of(GameText.plain("Target must be in your graveyard"));
-        }
-        return Optional.empty();
-    }
-
-    @ValidatesTarget(ReturnCardFromGraveyardEffect.class)
-    public Optional<GameText> validateReturnCardFromGraveyard(TargetValidationContext ctx, ReturnCardFromGraveyardEffect effect) {
-        if (!effect.targetGraveyard()) {
-            return Optional.empty(); // Non-targeting effects choose at resolution time
-        }
-        if (ctx.targetZone() != Zone.GRAVEYARD && effect.targetGroup() >= 0) {
-            return Optional.empty();
-        }
-        if (ctx.targetZone() != Zone.GRAVEYARD) {
-            return Optional.of(GameText.plain("Effect requires a graveyard target"));
-        }
-        if (ctx.targetId() == null) {
-            if (effect.upTo()) {
-                return Optional.empty();
-            }
-            return Optional.of(GameText.plain("Effect requires a target card"));
-        }
-        Card graveyardCard = gameQueryService.findCardInGraveyardById(ctx.gameData(), ctx.targetId());
-        if (graveyardCard == null) {
-            return Optional.of(GameText.plain("Target card not found in any graveyard"));
-        }
-        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(ctx.gameData(), ctx.targetId());
-        UUID sourceCardId = ctx.sourceCard() == null ? null : ctx.sourceCard().getId();
-        if (effect.filter() != null
-                && !(effect.filter() instanceof CardSharesCardTypeWithImprintedCardPredicate)
-                && !predicateEvaluationService.matchesCardPredicate(
-                graveyardCard, effect.filter(), sourceCardId, ctx.gameData(), graveyardOwnerId,
-                ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(),
-                ctx.sourcePermanentSnapshot(), ctx.eventValue(), ctx.gainLink())) {
-            String label = CardPredicateUtils.describeFilter(effect.filter());
-            return Optional.of(GameText.plain("Target card must be a " + label));
-        }
-        UUID controllerId = ctx.sourceControllerId() != null
-                ? ctx.sourceControllerId() : tvs.findSourcePermanentController(ctx);
-        if (effect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD) {
-            if (controllerId != null && graveyardOwnerId != null && !graveyardOwnerId.equals(controllerId)) {
-                return Optional.of(GameText.plain("Target must be in your graveyard"));
-            }
-        } else if (effect.source() == GraveyardSearchScope.OPPONENT_GRAVEYARD
-                && controllerId != null && controllerId.equals(graveyardOwnerId)) {
-            return Optional.of(GameText.plain("Target must be in an opponent's graveyard"));
         }
         return Optional.empty();
     }

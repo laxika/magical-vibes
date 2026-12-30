@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.s.Slaughterhorn;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.model.Card;
@@ -78,13 +79,19 @@ class WildwoodRebirthTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Wildwood Rebirth requires a target even when a creature card is available")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void cannotCastWithoutTarget() {
-        harness.setGraveyard(player1, List.of(new Slaughterhorn()));
+        Card card = new Slaughterhorn();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new WildwoodRebirth()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        assertThatThrownBy(() -> harness.castInstant(player1, 0))
+        harness.castInstant(player1, 0);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

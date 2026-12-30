@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -68,7 +67,7 @@ import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ProliferateEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RenownEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealDrawnCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
@@ -2201,11 +2200,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 card.target(TargetFilters.creature()).bindEffect(destroy);
                 card.target(TargetFilters.creature()).bindEffect(boost);
             }
-            case GRAVE -> watch.addAbility(card, ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .filter(new CardTypePredicate(CardType.CREATURE))
-                    .targetGraveyard(true)
-                    .build());
+            case GRAVE -> watch.addAbility(card, PutCardsIntoHandEffect.targetFromYourGraveyard(new CardTypePredicate(CardType.CREATURE)));
             case MODAL -> watch.addAbility(card, new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(
                     new ChooseOneEffect.ChooseOneOption(GAIN_LABEL, new GainLifeEffect(1)),
                     new ChooseOneEffect.ChooseOneOption("Draw a card", new DrawCardEffect(1))))));

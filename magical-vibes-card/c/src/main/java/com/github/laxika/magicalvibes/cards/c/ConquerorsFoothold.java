@@ -2,12 +2,11 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -41,10 +40,7 @@ public class ConquerorsFoothold extends Card {
         // {6}, {T}: Return target card from your graveyard to your hand.
         addActivatedAbility(new ActivatedAbility(
                 true, "{6}",
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .targetGraveyard(true)
-                        .build()),
+                List.of(PutCardsIntoHandEffect.targetFromYourGraveyard(null)),
                 "{6}, {T}: Return target card from your graveyard to your hand."
         ));
         // {T}: Add {C}.

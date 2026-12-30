@@ -4,8 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -22,12 +21,10 @@ public class CarrionThrash extends Card {
         // When this creature dies, you may pay {2}. If you do, return another target creature card
         // from your graveyard to your hand. "Another" excludes Carrion Thrash itself, now in the
         // graveyard; the controller targets the creature card before deciding whether to pay.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), UnlessPaysEffect.youMayPay("{2}", ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .targetGraveyard(true)
-                        .filter(new CardAllOfPredicate(List.of(
-                                new CardTypePredicate(CardType.CREATURE),
-                                new CardNotPredicate(new CardIsSelfPredicate()))))
-                        .build()).withPrompt("Pay {2} to return another target creature card from your graveyard to your hand?"));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), UnlessPaysEffect.youMayPay("{2}",
+                PutCardsIntoHandEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                        new CardTypePredicate(CardType.CREATURE),
+                        new CardNotPredicate(new CardIsSelfPredicate())))))
+                                .withPrompt("Pay {2} to return another target creature card from your graveyard to your hand?"));
     }
 }

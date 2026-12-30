@@ -108,7 +108,9 @@ class WalkWithTheAncestorsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.castSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 

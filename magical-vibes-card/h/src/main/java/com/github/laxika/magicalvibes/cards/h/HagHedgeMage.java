@@ -3,11 +3,11 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -33,10 +33,9 @@ public class HagHedgeMage extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.FOREST))),
-                new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY)
-                        .targetGraveyard(true)
-                        .build(),
+                new MayEffect(PutCardsIntoLibraryEffect.onTop(Subjects.targetCard(
+                        null,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                         "Put target card from your graveyard on top of your library?"));
     }
 }

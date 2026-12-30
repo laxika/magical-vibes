@@ -4,9 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.MadnessCast;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -18,13 +17,9 @@ import java.util.List;
 public class CallToTheNetherworld extends Card {
 
     public CallToTheNetherworld() {
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardAllOfPredicate(List.of(
-                        new CardColorPredicate(CardColor.BLACK),
-                        new CardTypePredicate(CardType.CREATURE))))
-                .targetGraveyard(true)
-                .build());
+        addSpellEffect(PutCardsIntoHandEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                new CardColorPredicate(CardColor.BLACK),
+                new CardTypePredicate(CardType.CREATURE)))));
         addCastingOption(new MadnessCast("{0}"));
     }
 }

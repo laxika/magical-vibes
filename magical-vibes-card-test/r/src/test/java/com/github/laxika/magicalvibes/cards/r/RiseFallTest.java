@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.a.AzoriusFirstWing;
 import com.github.laxika.magicalvibes.cards.b.BreedingPool;
 import com.github.laxika.magicalvibes.model.Card;
@@ -14,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RiseFall.class, AzoriusFirstWing.class, BreedingPool.class})
+@CardUsed({RiseFall.class, AzoriusFirstWing.class, BreedingPool.class, Twincast.class})
 class RiseFallTest extends BaseCardTest {
 
     @Test
@@ -278,5 +281,56 @@ class RiseFallTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId()))
                 .doesNotContainAnyElementsOf(gd.playerHands.get(player2.getId()));
         assertThat(cards).containsAll(gd.playerGraveyards.get(player2.getId()));
+    }
+
+    @Test
+    @DisplayName("A Rise that names only the creature asks for the card, from either graveyard")
+    void riseAsksForItsCard() {
+        Card ownCard = new AzoriusFirstWing();
+        Card opponentsCard = new AzoriusFirstWing();
+        harness.setGraveyard(player1, List.of(ownCard));
+        harness.setGraveyard(player2, List.of(opponentsCard));
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new AzoriusFirstWing());
+        prepareRise();
+
+        harness.castModalSorcery(player1, 0, 0, List.of(creature.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactlyInAnyOrder(ownCard.getId(), opponentsCard.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(opponentsCard.getId()));
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player2.getId())).contains(opponentsCard, creature.getCard());
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownCard);
+    }
+
+    @Test
+    @DisplayName("A copied Rise may take a new creature and a new card, the creature asked for first")
+    void copiedRiseTakesNewTargets() {
+        Card firstCard = new AzoriusFirstWing();
+        Card secondCard = new AzoriusFirstWing();
+        harness.setGraveyard(player2, List.of(firstCard, secondCard));
+        Permanent firstCreature = harness.addToBattlefieldAndReturn(player2, new AzoriusFirstWing());
+        Permanent secondCreature = harness.addToBattlefieldAndReturn(player2, new AzoriusFirstWing());
+        RiseFall rise = prepareRise();
+
+        harness.castModalSorcery(player1, 0, 0, List.of(firstCard.getId(), firstCreature.getId()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, rise.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, secondCreature.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, secondCard.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player2.getId())).contains(secondCard, secondCreature.getCard())
+                .doesNotContain(firstCard, firstCreature.getCard());
+    }
+
+    private RiseFall prepareRise() {
+        RiseFall rise = new RiseFall();
+        harness.setHand(player1, List.of(rise, new Twincast()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        return rise;
     }
 }

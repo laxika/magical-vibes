@@ -5,8 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
@@ -23,12 +22,8 @@ public class MtendaGriffin extends Card {
                 "{W}",
                 List.of(
                         ReturnToHandEffect.self(),
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(new CardSubtypePredicate(CardSubtype.GRIFFIN))
-                                .targetGraveyard(true)
-                                .build()
-                ),
+                        PutCardsIntoHandEffect.targetFromYourGraveyard(new CardSubtypePredicate(
+                                CardSubtype.GRIFFIN))),
                 "{W}, {T}: Return this creature to its owner's hand and return target Griffin card "
                         + "from your graveyard to your hand. Activate only during your upkeep.",
                 ActivationTimingRestriction.ONLY_DURING_YOUR_UPKEEP

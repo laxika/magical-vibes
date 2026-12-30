@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.effect.AllowCastTargetCardFromGraveyardThisTurnEffect;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.effect.ExtraTurnEffect;
@@ -32,7 +33,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -43,7 +43,6 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -2042,16 +2041,13 @@ class TargetLegalityServiceTest {
         @DisplayName("Judges a graveyard target from the stack entry's effects, in the graveyard they name")
         void judgesGraveyardTargetFromTheEntry() {
             Card spell = new Card();
-            spell.setName("Disentomb");
+            spell.setName("Gravecast");
             spell.setType(CardType.SORCERY);
-            CardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                    .targetGraveyard(true)
-                    .build();
+            CardEffect effect = new AllowCastTargetCardFromGraveyardThisTurnEffect(new CardTypePredicate(CardType.CREATURE),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD, true);
             Card current = createCreature("Current", CardColor.GREEN);
             Card candidate = createCreature("Candidate", CardColor.GREEN);
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Disentomb",
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Gravecast",
                     List.of(effect), current.getId(), Zone.GRAVEYARD);
             when(gameQueryService.findCardInGraveyardById(gd, candidate.getId())).thenReturn(candidate);
             when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);

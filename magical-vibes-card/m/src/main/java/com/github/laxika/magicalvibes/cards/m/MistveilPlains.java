@@ -4,9 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 
 import java.util.List;
@@ -26,10 +27,9 @@ public class MistveilPlains extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{W}",
-                List.of(ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BOTTOM_OF_OWNERS_LIBRARY)
-                        .targetGraveyard(true)
-                        .build()),
+                List.of(PutCardsIntoLibraryEffect.onBottom(Subjects.targetCard(
+                        null,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD))),
                 "{W}, {T}: Put target card from your graveyard on the bottom of your library. "
                         + "Activate only if you control two or more white permanents."
         ).withRequiredControlledPermanents(

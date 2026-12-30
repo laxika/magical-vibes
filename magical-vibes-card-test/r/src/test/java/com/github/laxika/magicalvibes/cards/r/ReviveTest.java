@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BlanchwoodArmor;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -122,14 +123,19 @@ class ReviveTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Revive cannot be cast without a target even with a green card available")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void cannotCastWithoutTarget() {
         Card green = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(green));
         harness.setHand(player1, List.of(new Revive()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0))
+        harness.castSorcery(player1, 0);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(green.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

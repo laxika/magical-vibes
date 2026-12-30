@@ -6,14 +6,11 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -48,7 +45,6 @@ public class SatsukiTheLivingLore extends Card {
                 controlledPermanent, "Target must be a Saga or enchantment creature you control");
 
         CardSubtypePredicate sagaCard = new CardSubtypePredicate(CardSubtype.SAGA);
-        GraveyardSearchScope ownGraveyard = GraveyardSearchScope.CONTROLLERS_GRAVEYARD;
 
         addTrigger(Triggers.dies(ObjectRelation.THIS), new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
@@ -56,13 +52,7 @@ public class SatsukiTheLivingLore extends Card {
                         ReturnToHandEffect.target(), controlledSagaOrEnchantmentCreature),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target Saga card from your graveyard to your hand",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(sagaCard)
-                                .source(ownGraveyard)
-                                .targetGraveyard(true)
-                                .build(),
-                        new GraveyardCardPredicateTargetFilter(sagaCard, ownGraveyard)
+                        PutCardsIntoHandEffect.targetFromYourGraveyard(sagaCard)
                 )), true, 0, 1));
     }
 }

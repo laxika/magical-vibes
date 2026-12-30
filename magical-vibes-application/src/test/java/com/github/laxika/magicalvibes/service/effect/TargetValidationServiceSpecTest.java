@@ -1,18 +1,18 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.Morbid;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -249,11 +249,8 @@ class TargetValidationServiceSpecTest {
     @Test
     @DisplayName("An omitted up-to-one graveyard target is legal")
     void optionalGraveyardTargetMayBeOmitted() {
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .targetGraveyard(true)
-                .upTo(true)
-                .build();
+        PutCardsIntoHandEffect effect = new PutCardsIntoHandEffect(Subjects.upToOneTargetCard(null,
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
 
         assertThat(sut.checkEffectTargets(
                 List.of(effect),
@@ -265,11 +262,8 @@ class TargetValidationServiceSpecTest {
     @Test
     @DisplayName("An omitted up-to-one graveyard target remains legal through a conditional wrapper")
     void optionalGraveyardTargetMayBeOmittedThroughConditionalEffect() {
-        ReturnCardFromGraveyardEffect returnEffect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .targetGraveyard(true)
-                .upTo(true)
-                .build();
+        PutCardsIntoHandEffect returnEffect = new PutCardsIntoHandEffect(Subjects.upToOneTargetCard(null,
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
 
         assertThat(sut.checkEffectTargets(
                 List.of(new ConditionalEffect(new Morbid(), returnEffect)),

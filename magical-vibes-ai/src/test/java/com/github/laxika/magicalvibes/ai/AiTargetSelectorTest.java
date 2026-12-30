@@ -26,10 +26,9 @@ import com.github.laxika.magicalvibes.cards.p.PortentTracker;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfKamigawa;
 import com.github.laxika.magicalvibes.cards.w.WalkingSponge;
 import com.github.laxika.magicalvibes.cards.d.DwarvenArmorer;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.b.Befuddle;
@@ -792,16 +791,6 @@ class AiTargetSelectorTest {
     static Stream<Arguments> graveyardEffectFilterCases() {
         return Stream.of(
                 Arguments.of(
-                        "A return of a creature card from an opponent's graveyard filters to creatures only",
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(new CardTypePredicate(CardType.CREATURE))
-                                .source(GraveyardSearchScope.OPPONENT_GRAVEYARD)
-                                .targetGraveyard(true)
-                                .build(),
-                        Set.of("GY Creature")
-                ),
-                Arguments.of(
                         "PutCardFromOpponentGraveyard filters to artifacts and creatures",
                         new PutCardFromOpponentGraveyardOntoBattlefieldEffect(),
                         Set.of("GY Creature", "GY Artifact")
@@ -843,12 +832,8 @@ class AiTargetSelectorTest {
         Card spellCard = new Card();
         spellCard.setName("Test Spell");
         spellCard.setType(CardType.SORCERY);
-        spellCard.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .source(GraveyardSearchScope.OPPONENT_GRAVEYARD)
-                .targetGraveyard(true)
-                .build());
+        spellCard.addSpellEffect(new PutCardsIntoHandEffect(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
+                GraveyardSearchScope.OPPONENT_GRAVEYARD)));
 
         List<Card> results = targetSelector.findValidGraveyardTargets(gd, spellCard, aiPlayer.getId());
 

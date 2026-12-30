@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -10,7 +11,6 @@ import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ChangeTargetOfTargetSpellToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ChangeTargetOfTargetSpellWithSingleTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -347,11 +347,8 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
                 Card redirectCard = createCard("Spellskite");
                 Card graveyardSpellCard = createCard("Raise Dead");
                 graveyardSpellCard.setType(CardType.SORCERY);
-                ReturnCardFromGraveyardEffect graveyardEffect = ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.HAND)
-                        .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                        .targetGraveyard(true)
-                        .build();
+                PutCardsIntoHandEffect graveyardEffect = new PutCardsIntoHandEffect(Subjects.targetCard(null,
+                GraveyardSearchScope.ALL_GRAVEYARDS));
                 graveyardSpellCard.addSpellEffect(graveyardEffect);
 
                 Card graveyardTarget = createCard("Grizzly Bears");

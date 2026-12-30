@@ -2,10 +2,9 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsOwnCommander;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -19,10 +18,6 @@ public class AncestralCommunion extends Card {
         addTrigger(Triggers.youCastThisSpell(),
                 TriggerOptions.DEFAULT.withEventCondition(new ControllerControlsOwnCommander()),
                 new CopyTriggeringSpellEffect());
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardIsPermanentPredicate())
-                .targetGraveyard(true)
-                .build());
+        addSpellEffect(PutCardsIntoHandEffect.targetFromYourGraveyard(new CardIsPermanentPredicate()));
     }
 }

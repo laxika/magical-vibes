@@ -3,18 +3,17 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasExactlyNColorsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -36,14 +35,8 @@ public class MaestrosConfluence extends Card {
         addSpellEffect(ChooseOneEffect.withRepeatedModes(List.of(
                 ChooseOneEffect.ChooseOneOption.withEffectFactory(
                         "Return target monocolored instant or sorcery card from your graveyard to your hand",
-                        () -> ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(monocoloredInstantOrSorcery)
-                                .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                                .targetGraveyard(true)
-                                .build(),
-                        new GraveyardCardPredicateTargetFilter(
-                                monocoloredInstantOrSorcery, GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
+                        () -> new PutCardsIntoHandEffect(Subjects.targetCard(monocoloredInstantOrSorcery,
+                                GraveyardSearchScope.CONTROLLERS_GRAVEYARD).eachTimeItsModeIsChosen())),
                 ChooseOneEffect.ChooseOneOption.withEffectFactory(
                         "Target creature gets -3/-3 until end of turn",
                         () -> BoostEffect.target(-3, -3),

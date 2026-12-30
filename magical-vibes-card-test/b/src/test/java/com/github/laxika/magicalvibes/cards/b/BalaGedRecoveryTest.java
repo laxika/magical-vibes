@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.model.Card;
@@ -105,15 +106,20 @@ class BalaGedRecoveryTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Recovery cannot be cast without choosing a target")
+    @DisplayName("Casting without naming a target asks for one, which has to be chosen")
     void recoveryRequiresATargetEvenWhenGraveyardContainsACard() {
-        harness.setGraveyard(player1, List.of(new BalaGedRecovery()));
+        Card card = new BalaGedRecovery();
+        harness.setGraveyard(player1, List.of(card));
         harness.setHand(player1, List.of(new BalaGedRecovery()));
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        assertThatThrownBy(() -> harness.castModalSorcery(player1, 0, 0, List.of()))
+        harness.castModalSorcery(player1, 0, 0, List.of());
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(card.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.stack).isEmpty();
     }
 
     @Test

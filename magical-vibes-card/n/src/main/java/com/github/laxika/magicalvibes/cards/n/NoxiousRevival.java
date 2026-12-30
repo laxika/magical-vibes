@@ -2,9 +2,9 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "NPH", collectorNumber = "118")
 @CardRegistration(set = "SLD", collectorNumber = "1416")
@@ -14,10 +14,8 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 public class NoxiousRevival extends Card {
 
     public NoxiousRevival() {
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .targetGraveyard(true)
-                .build());
+        addSpellEffect(PutCardsIntoLibraryEffect.onTop(Subjects.targetCard(
+                null,
+                GraveyardSearchScope.ALL_GRAVEYARDS)));
     }
 }

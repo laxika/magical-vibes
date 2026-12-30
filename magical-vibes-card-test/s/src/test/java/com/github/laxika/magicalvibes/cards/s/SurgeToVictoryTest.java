@@ -67,7 +67,7 @@ class SurgeToVictoryTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, ritual.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(ritual.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(ritual);

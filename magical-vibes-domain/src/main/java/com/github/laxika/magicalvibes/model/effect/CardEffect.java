@@ -82,7 +82,9 @@ public interface CardEffect {
      * Returns whether this effect's target is "of an opponent's choice" (Karplusan Minotaur): as a triggered ability
      * using it goes on the stack, its controller chooses one of their opponents, who chooses the target.
      */
-    default boolean targetChosenByAnOpponent() { return false; }
+    default boolean targetChosenByAnOpponent() {
+        return graveyardTargets().stream().anyMatch(CardSubject.TargetGraveyardCards::chosenByAnOpponent);
+    }
 
     /**
      * Returns whether a death trigger using this effect has its target chosen, as it is put on the stack, by the

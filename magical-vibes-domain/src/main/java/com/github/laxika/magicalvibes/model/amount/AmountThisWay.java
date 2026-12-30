@@ -49,7 +49,8 @@ import java.util.Set;
  * library" (Triple Triad, {@link #manaValueExiledByYou()}).
  *
  * <p>A return to hand records each permanent as it last existed on the battlefield: "counters equal to that
- * creature's power" after "return another creature you control to its owner's hand" (First Responder, CR 608.2h). A
+ * creature's power" after "return another creature you control to its owner's hand" (First Responder, CR 608.2h), and
+ * each card it put there from a graveyard as it last existed in that graveyard ({@link #returnedPower()}). A
  * put onto the battlefield is read from each permanent it put there as it is now, one that isn't a creature having no
  * power or toughness ({@link #returnedToughness()}, Vanish into Memory). Its count with {@code yours} is "for each card
  * returned to your hand this way" ({@link #cardsReturnedToYourHand()}, Paradoxical Outcome): the cards the step put into
@@ -622,16 +623,26 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     /**
      * "Discard cards equal to that creature's toughness" after "return that card to the battlefield": the toughness of
      * what the most recent {@link StepKind#RETURN} step put onto the battlefield, as it is there now; one that didn't
-     * enter, or entered as a noncreature permanent, counts 0.
+     * enter, or entered as a noncreature permanent, counts 0. After "return target creature card from your graveyard to
+     * your hand" it is that card's as it last existed in the graveyard (CR 608.2h).
      */
     public static AmountThisWay returnedToughness() {
         return new AmountThisWay(StepKind.RETURN, Stat.TOUGHNESS);
     }
 
     /**
+     * "Damage equal to that card's power" after "return target creature card from your graveyard to your hand": the power
+     * of what the most recent {@link StepKind#RETURN} step returned, a card put into a hand from a graveyard as it last
+     * existed there (CR 608.2h); 0 when nothing was returned.
+     */
+    public static AmountThisWay returnedPower() {
+        return new AmountThisWay(StepKind.RETURN, Stat.POWER);
+    }
+
+    /**
      * "Equal or lesser mana value" than "that permanent" after "return target permanent card to the battlefield": the
      * mana value of what the most recent {@link StepKind#RETURN} step put onto the battlefield, as it is there now
-     * (Jailbreak); one that didn't enter counts 0.
+     * (Jailbreak), or of the card it put into a hand; one that didn't move counts 0.
      */
     public static AmountThisWay returnedManaValue() {
         return new AmountThisWay(StepKind.RETURN, Stat.MANA_VALUE);

@@ -127,7 +127,7 @@ class MysticRetrievalTest extends BaseCardTest {
         StackEntry entry = gd.stack.getFirst();
         assertThat(entry.getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
         assertThat(entry.getCard().getName()).isEqualTo("Mystic Retrieval");
-        assertThat(entry.getTargetId()).isEqualTo(instant.getId());
+        assertThat(entry.getTargetCardIds()).containsExactly(instant.getId());
         assertThat(entry.isCastWithFlashback()).isTrue();
     }
 

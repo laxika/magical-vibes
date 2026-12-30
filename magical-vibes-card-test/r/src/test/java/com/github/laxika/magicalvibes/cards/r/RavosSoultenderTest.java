@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RavosSoultender.class, GrizzlyBears.class, Forest.class})
@@ -50,6 +51,7 @@ class RavosSoultenderTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
 
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -65,11 +67,25 @@ class RavosSoultenderTest extends BaseCardTest {
         addCreatureReady(player1, new RavosSoultender());
 
         advanceToUpkeep(player1);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactly(creature.getId());
         harness.assertNotInHand(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("The target has to be chosen though the return is optional")
+    void targetHasToBeChosen() {
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        addCreatureReady(player1, new RavosSoultender());
+
+        advanceToUpkeep(player1);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

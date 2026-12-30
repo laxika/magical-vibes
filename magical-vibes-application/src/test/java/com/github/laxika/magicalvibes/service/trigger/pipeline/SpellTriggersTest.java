@@ -31,7 +31,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -83,7 +82,7 @@ import com.github.laxika.magicalvibes.model.effect.CopyControllerActivatedAbilit
 import com.github.laxika.magicalvibes.model.effect.CascadeEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpellCastTriggerEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueAtMostSourcePowerPredicate;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.condition.SourceIsAttacking;
@@ -1496,10 +1495,7 @@ class SpellTriggersTest {
         @DisplayName("queues graveyard target selection for a copied spell trigger")
         void queuesGraveyardTargetSelectionForCopiedSpell() {
             Permanent perm = createPermanent("Extus, Oriq Overlord");
-            var returnCreature = ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .targetGraveyard(true)
-                    .build();
+            var returnCreature = PutCardsIntoHandEffect.targetFromYourGraveyard(null);
 
             boolean result = collectCopy(perm, SpellFilter.ANY, copyOf(createInstant("Lightning Bolt"), player1Id),
                     player1Id, returnCreature);
@@ -1586,12 +1582,8 @@ class SpellTriggersTest {
         @DisplayName("chooses a graveyard target restricted by the spell's mana value with no X: the record has it")
         void graveyardTargetChoiceReadsTheSpellsManaValueFromTheRecord() {
             Permanent perm = createPermanent("Krile Baldesion");
-            ReturnCardFromGraveyardEffect returnEffect = ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .filter(new CardAllOfPredicate(List.of(
-                            new CardTypePredicate(CardType.CREATURE), new CardManaValueEqualsEventValuePredicate())))
-                    .targetGraveyard(true)
-                    .build();
+            PutCardsIntoHandEffect returnEffect = PutCardsIntoHandEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                            new CardTypePredicate(CardType.CREATURE), new CardManaValueEqualsEventValuePredicate())));
             var effect = castAbility(Triggers.youCastSpell().anySpell(), returnEffect);
             Card spellCard = createInstant("Divination");
             spellCard.setManaCost("{2}{U}");

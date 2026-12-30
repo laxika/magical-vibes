@@ -37,7 +37,6 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -47,8 +46,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -114,62 +111,6 @@ public class GraveyardReturnSupport {
      */
     private boolean canEnchant(GameData gameData, Card auraCard, UUID auraControllerId, Permanent host) {
         return auraAttachmentService.canEnchant(gameData, auraCard, auraControllerId, host);
-    }
-
-    public void resolvePreTargetedById(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
-                                        UUID controllerId, UUID sourceCardId, UUID targetCardId) {
-        Card targetCard = gameQueryService.findCardInGraveyardById(gameData, targetCardId);
-        String filterLabel = CardPredicateUtils.describeFilter(effect.filter());
-        UUID targetOwnerId = gameQueryService.findGraveyardOwnerById(gameData, targetCardId);
-
-        if (!matchesReturnCardFilter(gameData, entry, effect, targetCard, sourceCardId)) {
-            String fizzleLog = entry.getDescription() + " fizzles (target " + filterLabel + " is no longer in a graveyard).";
-            gameLogService.append(gameData, GameLog.text(fizzleLog));
-            return;
-        }
-
-        if (effect.destination() == GraveyardChoiceDestination.EXILE) {
-            exileCardFromAnyGraveyard(gameData, targetCard.getId(), targetCard);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    gameData.playerIdToName.get(controllerId) + " exiles ", targetCard, " from a graveyard."));
-            return;
-        }
-
-        // A card returned to a hand or a library goes to its owner's.
-        permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
-        moveCardToDestination(gameData, targetOwnerId != null ? targetOwnerId : controllerId, targetCard,
-                effect.destination(), false);
-    }
-
-    private boolean matchesReturnCardFilter(GameData gameData, StackEntry entry,
-                                             ReturnCardFromGraveyardEffect effect, Card card,
-                                             UUID sourceCardId) {
-        if (card == null) {
-            return false;
-        }
-        if ((card.isToken() || gameData.dynamicTokenCardIds.contains(card.getId())) && !card.isTokenCard()) {
-            return false;
-        }
-        UUID cardOwnerId = card.getOwnerId() != null
-                ? card.getOwnerId()
-                : gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-        if (effect.filter() instanceof com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate
-                && entry.getDiscardedCardSnapshot() != null) {
-            // The card exiled by this activation, snapshotted at activation, so a later activation
-            // that re-imprints the source does not change what this one shares a type with.
-            Card exiledByActivation = entry.getDiscardedCardSnapshot();
-            return java.util.Arrays.stream(CardType.values())
-                    .anyMatch(type -> gameQueryService.cardHasType(card, type, gameData, cardOwnerId)
-                            && gameQueryService.cardHasType(exiledByActivation, type, gameData,
-                            exiledByActivation.getOwnerId()));
-        }
-        return effect.filter() == null
-                || predicateEvaluationService.matchesCardPredicate(
-                card, effect.filter(), sourceCardId, gameData, cardOwnerId,
-                entry.getSourcePermanentId(), entry.getTriggeringPermanentPowerAtTrigger(),
-                entry.getXValue(), entry.getSourcePermanentSnapshot(),
-                entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,
-                entry.getGainLink());
     }
 
     /**
@@ -316,8 +257,7 @@ public class GraveyardReturnSupport {
             permanentRemovalService.addCardToHandFromGraveyard(gameData, playerId, playerId, card);
 
             gameLogService.append(gameData, GameLog.textCardText(playerName + " returns " , card, " from graveyard to hand."));
-        } else if (destination == GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY
-                || destination == GraveyardChoiceDestination.TOP_OF_CONTROLLERS_LIBRARY) {
+        } else if (destination == GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY) {
             gameData.playerDecks.get(playerId).addFirst(card);
 
             gameLogService.append(gameData, GameLog.textCardText(playerName + " puts " , card, " on top of their library from a graveyard."));
@@ -1083,32 +1023,4 @@ public class GraveyardReturnSupport {
         appendCardList(builder, pileCards);
     }
 
-    /**
-     * Captures the targeted graveyard card's power and toughness before it moves, so a following
-     * effect reads the values it had as it last existed in the graveyard (CR 608.2h) rather than
-     * those it has in its new zone (a characteristic-defining value such as Maro's counts the hand).
-     */
-    public void recordTargetPowerToughnessBeforeReturn(GameData gameData, StackEntry entry, CardEffect effect) {
-        List<UUID> candidates = new java.util.ArrayList<>();
-        List<UUID> bound = entry.targetsForBoundEffectGroup(effect);
-        if (bound != null) {
-            candidates.addAll(bound);
-        }
-        if (entry.getTargetCardIds() != null) {
-            candidates.addAll(entry.getTargetCardIds());
-        }
-        if (entry.getTargetId() != null) {
-            candidates.add(entry.getTargetId());
-        }
-        for (UUID candidateId : candidates) {
-            Card card = gameQueryService.findCardInGraveyardById(gameData, candidateId);
-            if (card != null) {
-                entry.setReturnedGraveyardCardId(candidateId);
-                entry.setReturnedGraveyardCardPowerAtLastKnown(gameQueryService.getEffectiveCardPower(gameData, card));
-                entry.setReturnedGraveyardCardToughnessAtLastKnown(
-                        gameQueryService.getEffectiveCardToughness(gameData, card));
-                return;
-            }
-        }
-    }
 }

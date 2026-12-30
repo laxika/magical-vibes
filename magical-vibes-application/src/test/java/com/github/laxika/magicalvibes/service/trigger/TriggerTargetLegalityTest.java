@@ -12,12 +12,10 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetCreaturesUntilSour
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -173,9 +171,7 @@ class TriggerTargetLegalityTest extends BaseCardTest {
     @Test
     @DisplayName("A mode that targets a card in your graveyard needs one there")
     void graveyardModeNeedsACard() {
-        var mode = new ChooseOneEffect.ChooseOneOption("Return", ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND).source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                .targetGraveyard(true).build(),
+        var mode = new ChooseOneEffect.ChooseOneOption("Return", PutCardsIntoHandEffect.targetFromYourGraveyard(null),
                 new GraveyardCardPredicateTargetFilter(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
 

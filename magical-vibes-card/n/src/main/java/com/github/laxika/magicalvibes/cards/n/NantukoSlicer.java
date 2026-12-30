@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -10,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAnyColorManaToCastEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -21,10 +20,7 @@ public class NantukoSlicer extends Card {
 
     public NantukoSlicer() {
         addStaticEffect(new KickerEffect("{B}"));
-        CardEffect returnCard = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .targetGraveyard(true)
-                .build();
+        CardEffect returnCard = PutCardsIntoHandEffect.targetFromYourGraveyard(null);
         // The target only a kicked Slicer has: nothing is conjured without it.
         CardEffect conjureDuplicate = ConjureCardsEffect.duplicateOf(
                 Subjects.targetCard(null, GraveyardSearchScope.OPPONENT_GRAVEYARD), ConjureDestination.intoHand());

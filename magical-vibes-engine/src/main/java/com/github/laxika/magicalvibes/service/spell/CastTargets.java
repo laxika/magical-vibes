@@ -64,10 +64,7 @@ final class CastTargets {
     /** Whether one of the spell's effects targets a graveyard card through a target group. */
     boolean hasBoundGraveyardTargetGroup;
 
-    /** Whether the spell returns one targeted graveyard card that no target group carries. */
-    boolean needsSingleGraveyardTargeting;
-
-    /** Whether another of the spell's effects targets a graveyard card that no target group carries. */
+    /** Whether one of the spell's effects targets a graveyard card that no target group carries. */
     boolean needsGraveyardEffectTargeting;
 
     /** Whether one of the spell's effects targets a card in a hand. */

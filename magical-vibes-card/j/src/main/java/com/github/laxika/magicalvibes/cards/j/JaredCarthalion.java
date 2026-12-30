@@ -7,15 +7,14 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersOnEachTargetCreatureEqualToColorCountEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardHasExactlyNColorsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsMulticoloredPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
@@ -52,11 +51,7 @@ public class JaredCarthalion extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -6,
                 List.of(
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.HAND)
-                                .filter(new CardIsMulticoloredPredicate())
-                                .targetGraveyard(true)
-                                .build(),
+                        PutCardsIntoHandEffect.targetFromYourGraveyard(new CardIsMulticoloredPredicate()),
                         new ConditionalEffect(
                                 HappenedThisWay.toACard(StepKind.RETURN, new CardHasExactlyNColorsPredicate(5)),
                                 SequenceEffect.of(new DrawCardEffect(), CreateTokenEffect.ofTreasureToken(2)))

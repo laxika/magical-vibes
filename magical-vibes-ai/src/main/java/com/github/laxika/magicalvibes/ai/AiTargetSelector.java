@@ -54,7 +54,6 @@ import com.github.laxika.magicalvibes.model.effect.LifeGainEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.TargetType;
@@ -937,16 +936,9 @@ class AiTargetSelector {
                 .orElse(null);
 
         boolean graveyardTargetRequired = card.getCastingCostsAndSpellEffects().stream()
-                .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
-                .map(this::unwrapConditionalEffect)
-                .anyMatch(effect -> !(effect instanceof ReturnCardFromGraveyardEffect returnEffect)
-                        || !returnEffect.upTo());
+                .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
         return graveyardTarget == null && graveyardTargetRequired ? null
                 : new SpellTargetSelection(graveyardTarget, List.of());
-    }
-
-    private CardEffect unwrapConditionalEffect(CardEffect effect) {
-        return effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
     }
 
     /**
@@ -1721,23 +1713,13 @@ class AiTargetSelector {
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (!effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)) continue;
 
-            List<Card> candidates;
-            if (effect instanceof ReturnCardFromGraveyardEffect rge) {
-                candidates = getGraveyardCandidates(gameData, rge.source(), aiPlayerId, opponentId);
-                if (rge.filter() != null) {
-                    candidates = candidates.stream()
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, rge.filter(), card.getId(), gameData))
-                            .toList();
-                }
-            } else {
-                GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElseThrow();
-                candidates = getGraveyardCandidates(gameData, scope, aiPlayerId, opponentId);
+            GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElseThrow();
+            List<Card> candidates = getGraveyardCandidates(gameData, scope, aiPlayerId, opponentId);
 
-                // Apply card-type filters matching what GraveyardTargetValidators enforces
-                if (effect instanceof PutCardFromOpponentGraveyardOntoBattlefieldEffect) {
-                    candidates = candidates.stream()
-                            .filter(c -> c.hasType(CardType.ARTIFACT) || c.hasType(CardType.CREATURE)).toList();
-                }
+            // Apply card-type filters matching what GraveyardTargetValidators enforces
+            if (effect instanceof PutCardFromOpponentGraveyardOntoBattlefieldEffect) {
+                candidates = candidates.stream()
+                        .filter(c -> c.hasType(CardType.ARTIFACT) || c.hasType(CardType.CREATURE)).toList();
             }
 
             CardEffect effectToValidate = effect instanceof ConditionalEffect conditional

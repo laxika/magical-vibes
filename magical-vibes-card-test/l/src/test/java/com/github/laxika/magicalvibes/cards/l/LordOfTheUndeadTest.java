@@ -285,7 +285,7 @@ class LordOfTheUndeadTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Ability requires a target");
+                .hasMessageContaining("Must choose exactly 1 target");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
         assertThat(lord.isTapped()).isFalse();
@@ -301,7 +301,7 @@ class LordOfTheUndeadTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Ability requires a target");
+                .hasMessageContaining("Must choose exactly 1 target");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
         assertThat(lord.isTapped()).isFalse();

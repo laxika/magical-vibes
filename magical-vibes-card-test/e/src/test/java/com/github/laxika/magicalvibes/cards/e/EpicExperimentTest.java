@@ -288,7 +288,7 @@ class EpicExperimentTest extends BaseCardTest {
 
         cast(1, List.of(raiseDead));
         harness.castInTurn(player1, List.of(raiseDead.getId()));
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Raise Dead"));

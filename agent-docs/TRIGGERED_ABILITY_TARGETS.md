@@ -51,7 +51,7 @@ opposing creature). How the choices are kept and judged: `architecture/triggers.
   the last, to the last bound group's (Iroh, Tea Master). Two `addTrigger` calls are two abilities that
   are targeted separately.
 - **A card in a graveyard:** `target(new GraveyardCardPredicateTargetFilter(predicate, scope)).addTrigger(…)`, or an effect that says
-  it itself (`ReturnCardFromGraveyardEffect.builder()….targetGraveyard(true)`), which needs no group.
+  it itself (`PutCardsIntoHandEffect.targetFromYourGraveyard(filter)`), which needs no group.
 - **"Up to one":** `target(filter, 0, 1)`; the controller may choose none. An effect whose
   `hasOptionalTarget()` is true may also go on the stack without its target.
 - **An ability with no card to hold its group** (an emblem's, a created token's, or a granted

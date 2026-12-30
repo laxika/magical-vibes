@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -22,13 +21,10 @@ public class ForkedBranchGarami extends Card {
         // card with mana value 4 or less from your graveyard to your hand" triggers. Each target is
         // chosen as its trigger goes on the stack, and each may is asked independently on resolution.
         for (int i = 0; i < 2; i++) {
-            addTrigger(Triggers.dies(ObjectRelation.THIS), new MayEffect(ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .filter(new CardAllOfPredicate(List.of(
+            addTrigger(Triggers.dies(ObjectRelation.THIS), new MayEffect(
+                    PutCardsIntoHandEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
                             new CardSubtypePredicate(CardSubtype.SPIRIT),
-                            new CardMaxManaValuePredicate(4))))
-                    .targetGraveyard(true)
-                    .build(), "Return target Spirit card to your hand?"));
+                            new CardMaxManaValuePredicate(4)))), "Return target Spirit card to your hand?"));
         }
     }
 }

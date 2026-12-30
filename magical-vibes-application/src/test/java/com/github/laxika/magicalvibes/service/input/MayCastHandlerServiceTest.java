@@ -1,4 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.effect.AllowCastTargetCardFromGraveyardThisTurnEffect;
 import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -15,7 +17,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -34,7 +35,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -424,13 +424,11 @@ class MayCastHandlerServiceTest {
         @Test
         @DisplayName("Includes graveyard-card targets for alternate casts")
         void includesGraveyardCardTargets() {
-            Card card = createSorcery("Call to the Netherworld");
+            Card card = createSorcery("Gravecast");
             Card graveyardCard = createCreature("Walking Corpse");
             gd.playerGraveyards.get(PLAYER1_ID).add(graveyardCard);
-            CardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                    .destination(GraveyardChoiceDestination.HAND)
-                    .targetGraveyard(true)
-                    .build();
+            CardEffect effect = new AllowCastTargetCardFromGraveyardThisTurnEffect(new CardTypePredicate(CardType.CREATURE),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD, true);
             when(validTargetService.computeValidTargetsForSpell(
                     eq(gd), eq(card), eq(PLAYER1_ID), eq(List.of()), eq(0), eq(null)))
                     .thenReturn(new ValidTargetsResponse(

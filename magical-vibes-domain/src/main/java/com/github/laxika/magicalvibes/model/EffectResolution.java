@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
@@ -126,8 +125,9 @@ public final class EffectResolution {
                 effect = Boolean.FALSE.equals(teamworkPaid) ? replacement.baseEffect() : replacement.upgradedEffect();
             }
             List<CardSubject.TargetGraveyardCards> own = effect == null ? List.of() : effect.graveyardTargets();
-            if (own.isEmpty() || giftPromised != null && effect instanceof ConditionalEffect conditional
-                    && Boolean.valueOf(!giftPromised).equals(giftNeeded(conditional.condition()))) {
+            if (own.isEmpty() || effect instanceof ConditionalEffect conditional
+                    && (neededOtherwise(conditional.condition(), GiftPromised.class, giftPromised)
+                    || neededOtherwise(conditional.condition(), Kicked.class, kicked))) {
                 continue;
             }
             if (groups.isEmpty()) {
@@ -221,12 +221,15 @@ public final class EffectResolution {
         }
     }
 
-    /** Whether {@code condition} needs the gift promised, or needs it not promised; {@code null} for any other. */
-    private static Boolean giftNeeded(Condition condition) {
-        if (condition instanceof GiftPromised) {
-            return true;
+    /**
+     * Whether {@code condition} is that {@code choice} ("if the gift was promised", "if this spell was kicked") was made,
+     * or that it wasn't, and the cast did the other ({@code made}, {@code null} while that isn't known).
+     */
+    private static boolean neededOtherwise(Condition condition, Class<? extends Condition> choice, Boolean made) {
+        if (made == null) {
+            return false;
         }
-        return condition instanceof NotCondition not && not.inner() instanceof GiftPromised ? false : null;
+        return made ? condition instanceof NotCondition not && choice.isInstance(not.inner()) : choice.isInstance(condition);
     }
 
     /**
@@ -783,7 +786,6 @@ public final class EffectResolution {
             return groups.stream().noneMatch(group -> group.ofTargetPlayer() || group.minTargets() > 0);
         }
         return switch (effect) {
-            case ReturnCardFromGraveyardEffect returned -> returned.upTo();
             case DealDividedDamageEffect divided -> divided.allowsZeroTargetsWithPositiveTotal();
             default -> false;
         };

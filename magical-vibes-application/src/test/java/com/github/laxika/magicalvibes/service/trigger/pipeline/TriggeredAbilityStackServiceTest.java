@@ -36,7 +36,6 @@ import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentMatches
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -69,7 +68,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCounterOnTargetForEachDyin
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTriggeringCardFromGraveyardIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
@@ -971,10 +969,7 @@ class TriggeredAbilityStackServiceTest {
         Card card = createCreature("Blocked", 2, 2);
         Permanent attacker = new Permanent(card);
         Permanent blocker = new Permanent(createCreature("Blocker", 1, 1));
-        var effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .targetGraveyard(true)
-                .build();
+        var effect = PutCardsIntoHandEffect.targetFromYourGraveyard(null);
 
         stackService.put(gd, blockRequest(new TriggeredAbility(Triggers.becomesBlocked(), effect), card, attacker,
                 blocker));

@@ -4,12 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -19,12 +18,8 @@ import java.util.List;
 public class LandscaperColos extends Card {
 
     public LandscaperColos() {
-        target(new GraveyardCardPredicateTargetFilter(null, GraveyardSearchScope.OPPONENT_GRAVEYARD))
-                .addTrigger(Triggers.enters(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BOTTOM_OF_OWNERS_LIBRARY)
-                        .source(GraveyardSearchScope.OPPONENT_GRAVEYARD)
-                        .targetGraveyard(true)
-                        .build());
+        addTrigger(Triggers.enters(ObjectRelation.THIS), PutCardsIntoLibraryEffect.onBottom(
+                Subjects.targetCard(null, GraveyardSearchScope.OPPONENT_GRAVEYARD)));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{1}{W}",
                 List.of(new SearchLibraryEffect(CardPredicateUtils.basicLand())),

@@ -153,7 +153,7 @@ class GoblinDarkDwellersTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 26);
