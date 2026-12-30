@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.cards.g.GeologicalAppraiser;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GuffRewritesHistory;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.m.MechtitanCore;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.q.QuillmaneBaku;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
@@ -323,5 +325,24 @@ class AiRefusalTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.CombatDamageAssignment.class)).isNull();
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(giant);
         assertThat(watcher.drainFailures()).singleElement().asString().contains("Answer refused");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Difficulty.class)
+    @DisplayName("Asked for exactly four artifacts to exile as an activation cost, the AI chooses four of the six it has")
+    void exilesExactlyAsManyArtifactsAsTheCostTakes(Difficulty difficulty) {
+        harness.addToBattlefield(player1, new MechtitanCore());
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefield(player1, new Ornithopter());
+        }
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateAbility(player1, 0, 0, null, null);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+
+        createAi(difficulty).handleEvent(AiDecisionKind.INTERACTION);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(5);
+        assertNothingWasRefused();
     }
 }

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -91,6 +92,35 @@ class MechtitanCoreTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("at least 4 other artifacts");
+    }
+
+    @Test
+    @DisplayName("With more than four qualifying permanents, exactly four of them are chosen to exile")
+    void choosesExactlyFourOfMoreQualifyingPermanents() {
+        List<Permanent> vehicles = addFiveCores();
+        List<Permanent> ornithopters = List.of(
+                harness.addToBattlefieldAndReturn(player1, new Ornithopter()),
+                harness.addToBattlefieldAndReturn(player1, new Ornithopter()));
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).hasSize(6);
+        assertThat(choice.maxCount()).isEqualTo(4);
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, choice.validIds().subList(0, 3)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, choice.validIds().subList(0, 5)))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.handleMultiplePermanentsChosen(player1, List.of(vehicles.get(1).getId(), vehicles.get(2).getId(),
+                ornithopters.get(0).getId(), ornithopters.get(1).getId()));
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .containsExactlyInAnyOrder(vehicles.get(3), vehicles.get(4));
+        harness.passBothPriorities();
+        assertThat(findPermanents(player1, "Mechtitan")).hasSize(1);
     }
 
     @Test

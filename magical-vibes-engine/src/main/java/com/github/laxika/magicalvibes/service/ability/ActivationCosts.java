@@ -754,7 +754,8 @@ public class ActivationCosts {
                 boolean choice = candidates.size() > 1
                         && (artifacts.allowsAdditionalArtifacts() || candidates.size() > artifacts.minimumCount());
                 if (!request.names(key) && choice) {
-                    yield askForPermanents(context, request, key, candidates, candidates.size(), " — choose "
+                    int maximum = artifacts.allowsAdditionalArtifacts() ? candidates.size() : artifacts.minimumCount();
+                    yield askForPermanents(context, request, key, candidates, maximum, " — choose "
                             + (artifacts.allowsAdditionalArtifacts() ? "one or more other artifacts"
                             : "exactly " + artifacts.minimumCount() + " other artifacts") + " to exile as a cost.");
                 }
