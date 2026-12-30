@@ -302,7 +302,7 @@ final class StackEntryPredicateEvaluator {
                 yield target != null && gameQueryService.isCreature(gameData, target);
             }
             case StackEntryTargetsOnlySinglePermanentOrPlayerPredicate ignored -> {
-                UUID targetId = entry.getTargetCardIds().isEmpty() ? onlyTarget(entry) : null;
+                UUID targetId = onlyTarget(entry);
                 yield targetId != null && (gameData.playerIds.contains(targetId)
                         || gameQueryService.findPermanentById(gameData, targetId) != null);
             }
@@ -470,8 +470,14 @@ final class StackEntryPredicateEvaluator {
         });
     }
 
-    /** The one object or player {@code entry} targets, however often it was chosen; {@code null} for none or several. */
+    /**
+     * The one permanent, player or spell {@code entry} targets, however often it was chosen; {@code null} for none, for
+     * several and when it targets a card.
+     */
     private static UUID onlyTarget(StackEntry entry) {
+        if (!entry.getTargetCardIds().isEmpty()) {
+            return null;
+        }
         List<UUID> targetIds = new ArrayList<>(entry.getDeclaredTargetIds());
         if (entry.getTargetId() != null) {
             targetIds.add(entry.getTargetId());

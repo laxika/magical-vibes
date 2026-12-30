@@ -316,8 +316,7 @@ class TheEnigmaJewelTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(locus), imprintIndex,
                 null, rod.getId(), Zone.GRAVEYARD);
-        resolveAllTriggers();
-        harness.handleMayAbilityChosen(player1, false);
+        // The copy could only target the same card, so no new target is asked for.
         resolveAllTriggers();
 
         assertThat(gd.getCardsExiledByPermanent(locus.getId())).contains(rod);
