@@ -211,14 +211,19 @@ public class CreatureControlService {
     }
 
     /**
-     * Hook for the tap/untap machinery: when a permanent becomes untapped, the effects that last for
-     * as long as it remains tapped end (CR 611.2b), and a permanent one of them held (Seasinger)
-     * reverts to its controller immediately. No-op when the untapped permanent is the source of no
-     * such effect, so it is cheap to call on every untap.
+     * Hook for the tap/untap machinery: when permanents become untapped, together if there are several, the
+     * effects that last for as long as one of them remains tapped end (CR 611.2b), and the permanents those held
+     * (Seasinger) revert to their controllers immediately, as one event. That moves permanents between battlefield
+     * lists, so a caller must not be iterating one. No-op when the untapped permanents are the source of no such
+     * effect, so it is cheap to call on every untap.
      */
-    public void onSourceUntapped(GameData gameData, Permanent permanent) {
-        if (durationClock.sourceUntapped(gameData, permanent.getId()).stream()
-                .anyMatch(FloatingContinuousEffect::isControlEffect)) {
+    public void onSourcesUntapped(GameData gameData, Collection<Permanent> permanents) {
+        boolean controlEnded = false;
+        for (Permanent permanent : permanents) {
+            controlEnded |= durationClock.sourceUntapped(gameData, permanent.getId()).stream()
+                    .anyMatch(FloatingContinuousEffect::isControlEffect);
+        }
+        if (controlEnded) {
             reconcileControl(gameData);
         }
     }

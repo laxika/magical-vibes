@@ -160,7 +160,7 @@ class RuneOfMightTest extends BaseCardTest {
 
         staff.untap();
         harness.inMutationScope(() -> GameTestEngineContext.get()
-                .getBean(CreatureControlService.class).onSourceUntapped(gd, staff));
+                .getBean(CreatureControlService.class).onSourcesUntapped(gd, List.of(staff)));
         harness.runStateBasedActions();
         assertThat(gqs.isCreature(gd, equipment)).isFalse();
         harness.activateAbilityWithMultiTargets(player1, 2, 0,

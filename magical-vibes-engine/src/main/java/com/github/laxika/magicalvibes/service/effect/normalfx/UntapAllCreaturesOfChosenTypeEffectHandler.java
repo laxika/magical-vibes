@@ -17,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -54,25 +56,19 @@ public class UntapAllCreaturesOfChosenTypeEffectHandler implements NormalEffectH
                 .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourceControllerId(controllerId);
         PermanentHasSubtypePredicate subtypePredicate = new PermanentHasSubtypePredicate(chosenSubtype);
-        int[] affectedCount = {0};
-
-        gameData.forEachBattlefield((playerId, battlefield) -> {
-            for (Permanent permanent : battlefield) {
-                if (!gameQueryService.isCreature(gameData, permanent)
-                        || !predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, subtypePredicate, filterContext)
-                        || !permanent.isTapped()) {
-                    continue;
-                }
-                if (tapUntapSupport.untapPermanent(gameData, permanent)) {
-                    affectedCount[0]++;
-                }
+        List<Permanent> toUntap = new ArrayList<>();
+        gameData.forEachPermanent((playerId, permanent) -> {
+            if (permanent.isTapped() && gameQueryService.isCreature(gameData, permanent)
+                    && predicateEvaluationService.matchesPermanentPredicate(
+                    permanent, subtypePredicate, filterContext)) {
+                toUntap.add(permanent);
             }
         });
+        int affectedCount = tapUntapSupport.untapPermanents(gameData, toUntap).size();
 
         gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
-                " untaps " + affectedCount[0] + " creature(s) of the chosen type."));
+                " untaps " + affectedCount + " creature(s) of the chosen type."));
         log.info("Game {} - {} untaps {} creatures of chosen type",
-                gameData.id, entry.getCard().getName(), affectedCount[0]);
+                gameData.id, entry.getCard().getName(), affectedCount);
     }
 }

@@ -217,15 +217,11 @@ public class UntapStepService {
 
         // Untap all permanents for the new active player (skip those with "doesn't untap" effects)
         List<Permanent> mayNotUntapPermanents = new ArrayList<>();
-        List<Permanent> untappedDuringStep = new ArrayList<>();
+        List<Permanent> toUntap = new ArrayList<>();
         List<Permanent> battlefield = gameData.playerBattlefields.get(activePlayerId);
-        // CR 502.3: the untaps happen simultaneously, so a lock is judged against the state at the
-        // start of the step. An untap that releases a lock (Kill Switch) must not free the locked
-        // permanents that happen to be processed after it.
-        Set<UUID> untapLockedAtStart = battlefield == null ? Set.of() : battlefield.stream()
-                .filter(p -> untapPreventionSupport.hasSourceLinkedUntapLock(gameData, p))
-                .map(Permanent::getId)
-                .collect(java.util.stream.Collectors.toSet());
+        // CR 502.3: which permanents untap is determined first, then they all untap simultaneously. An untap that
+        // releases a lock (Kill Switch) must not free a locked permanent, and one that ends a control effect
+        // (Seasinger) gives the held permanent back only once it has untapped with the others.
         if (battlefield != null) {
             battlefield.forEach(p -> {
                 // An attached() DoesntUntapEffect on an Aura or Equipment keeps the host tapped.
@@ -233,7 +229,7 @@ public class UntapStepService {
                 boolean hasSelfDoesntUntap = untapPreventionSupport.hasActiveSelfDoesntUntap(gameData, p);
                 boolean hasMayNotUntap = p.isTapped() && gameQueryService.hasActiveStaticEffect(
                         gameData, p, MayNotUntapDuringUntapStepEffect.class);
-                boolean hasUntapLock = untapLockedAtStart.contains(p.getId());
+                boolean hasUntapLock = untapPreventionSupport.hasSourceLinkedUntapLock(gameData, p);
                 boolean skipsNextUntap = !gameData.nextUntapStepSkips(p.getId(), activePlayerId).isEmpty();
                 // A global static (e.g. Marble Titan) can lock this permanent based on a predicate.
                 boolean hasMatchingDoesntUntap = matchingStaticPreventsUntap(gameData, p);
@@ -269,8 +265,8 @@ public class UntapStepService {
                     // named type, so the permanent stays tapped this step. An untapped permanent
                     // is not untapping, so no untap replacement applies to it.
                     boolean replaced = p.isTapped() && replaceUntap(gameData, p, activePlayerId);
-                    if (!replaced && tapUntapSupport.untapPermanent(gameData, p)) {
-                        untappedDuringStep.add(p);
+                    if (!replaced) {
+                        toUntap.add(p);
                     }
                 }
                 // An additional beginning phase is not a new turn, so it does not end summoning sickness.
@@ -279,7 +275,7 @@ public class UntapStepService {
                 }
             });
         }
-        gameData.untapStepUntappedPermanentCount = untappedDuringStep.size();
+        gameData.untapStepUntappedPermanentCount = tapUntapSupport.untapPermanents(gameData, toUntap).size();
 
         // Undiscovered Paradise: return flagged permanents to hand as the active player untaps
         // (even if some effect prevented that permanent from untapping).
@@ -659,6 +655,8 @@ public class UntapStepService {
         }
         java.util.Map<UUID, Boolean> setPlayersUnfiltered = new java.util.HashMap<>();
         java.util.Map<UUID, String> unfilteredSourceNames = new java.util.HashMap<>();
+        // Untapped together once every set is read: an untap can give a held permanent back to another player.
+        Set<Permanent> setUntaps = new java.util.LinkedHashSet<>();
         for (CrossPlayerUntap untap : untaps) {
             if (!(untap.effect().subject() instanceof PermanentSubject.ControlledBy set)) {
                 continue;
@@ -674,10 +672,11 @@ public class UntapStepService {
                     unfilteredSourceNames.putIfAbsent(controllerId, untap.source().getCard().getName());
                 }
                 if (!restrictedPermanentIds.contains(permanent.getId())) {
-                    tapUntapSupport.untapPermanent(gameData, permanent);
+                    setUntaps.add(permanent);
                 }
             }
         }
+        tapUntapSupport.untapPermanents(gameData, setUntaps);
         gameData.forEachBattlefield((playerId, playerBattlefield) -> {
             Boolean unfiltered = setPlayersUnfiltered.get(playerId);
             if (unfiltered == null) {

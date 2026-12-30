@@ -628,7 +628,7 @@ at a batch: the engine tells the clock `sourceLeft` (`PermanentRemovalService`, 
 its source or the permanent it affects, the permanent itself included, CR 702.26f; "until it leaves the battlefield",
 "until you lose control of it" and an attachment a rule or static ability keeps do not, CR 702.26d, 702.26g),
 `sourceUntapped` (`TapUntapSupport.untapPermanent`, the one path every untap takes — untap costs and choices too —
-via `CreatureControlService.onSourceUntapped`), `sourceUnattached`
+via `CreatureControlService.onSourcesUntapped`), `sourceUnattached`
 (every site that unattaches or moves an Aura or Equipment, before or after it sets `attachedTo`) and
 `sourceChangedControl` (`CreatureControlService`'s control move). Which effects need their creator to control the
 source is the clock's (`SOURCE_CONTROLLED`, and source-linked control, goad, attack-requirement, lock and grant

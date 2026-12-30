@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.s.Seasinger;
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.a.AphettoAlchemist;
 import com.github.laxika.magicalvibes.cards.a.AvianChangeling;
 import com.github.laxika.magicalvibes.cards.n.NosyGoblin;
@@ -12,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RiptideChronologist.class, AphettoAlchemist.class, AvianChangeling.class, NosyGoblin.class})
+@CardUsed({RiptideChronologist.class, AphettoAlchemist.class, AvianChangeling.class, NosyGoblin.class,
+        Seasinger.class, Island.class})
 class RiptideChronologistTest extends BaseCardTest {
 
     @Test
@@ -89,5 +92,28 @@ class RiptideChronologistTest extends BaseCardTest {
         assertThat(wizard.isTapped()).isTrue();
         harness.assertInGraveyard(player1, "Riptide Chronologist");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Untapping a creature that holds another gives the held one back after both untap")
+    void untapsControlSourceTogetherWithHeldCreature() {
+        addCreatureReady(player1, new RiptideChronologist());
+        harness.addToBattlefield(player1, new Island());
+        Permanent seasinger = addCreatureReady(player1, new Seasinger());
+        harness.addToBattlefield(player2, new Island());
+        Permanent held = addCreatureReady(player2, new AvianChangeling());
+        harness.activateAbility(player1, 2, null, held.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(held);
+        held.tap();
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "MERFOLK");
+
+        assertThat(seasinger.isTapped()).isFalse();
+        assertThat(held.isTapped()).isFalse();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(held);
     }
 }

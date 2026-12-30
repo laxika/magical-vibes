@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.i.Ixidron;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Seasinger.class, Island.class, GrizzlyBears.class})
+@CardUsed({Seasinger.class, SeedbornMuse.class, Ixidron.class, Island.class, GrizzlyBears.class})
 class SeasingerTest extends BaseCardTest {
 
     @Test
@@ -299,5 +300,57 @@ class SeasingerTest extends BaseCardTest {
         advanceToNextTurn(currentActivePlayer, TurnStep.UNTAP);
         Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
         harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
+    }
+
+    @Test
+    @DisplayName("A face-down Seasinger untaps with the creature it holds, which then returns summoning sick")
+    void faceDownSeasingerUntapsTogetherWithHeldCreature() {
+        harness.addToBattlefield(player1, new Island());
+        Permanent seasinger = addCreatureReady(player1, new Seasinger());
+        harness.addToBattlefield(player2, new Island());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        stealWithSeasinger(seasinger, bears);
+        Permanent laterIsland = harness.addToBattlefieldAndReturn(player1, new Island());
+        bears.tap();
+        laterIsland.tap();
+
+        // Turned face down, Seasinger has no "you may choose not to untap" and untaps with everything else.
+        harness.castFromHand(player1, new Ixidron(), "{3}{U}{U}");
+        harness.passBothPriorities();
+        assertThat(seasinger.isFaceDown()).isTrue();
+
+        harness.performUntapStep(player1);
+
+        assertThat(seasinger.isTapped()).isFalse();
+        assertThat(bears.isTapped()).isFalse();
+        assertThat(laterIsland.isTapped()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
+        assertThat(bears.isSummoningSick()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Seedborn Muse untaps Seasinger and the active player's creature it holds together")
+    void seedbornMuseUntapsSeasingerTogetherWithHeldCreature() {
+        harness.addToBattlefield(player1, new Island());
+        Permanent seasinger = addCreatureReady(player1, new Seasinger());
+        addCreatureReady(player1, new SeedbornMuse());
+        harness.addToBattlefield(player2, new Island());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        stealWithSeasinger(seasinger, bears);
+        bears.tap();
+
+        harness.performUntapStep(player2);
+
+        assertThat(seasinger.isTapped()).isFalse();
+        assertThat(bears.isTapped()).isFalse();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
+    }
+
+    private void stealWithSeasinger(Permanent seasinger, Permanent target) {
+        int idx = gd.playerBattlefields.get(player1.getId()).indexOf(seasinger);
+        harness.activateAbility(player1, idx, null, target.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
     }
 }

@@ -596,7 +596,7 @@ class CreatureControlServiceTest {
         }
 
         @Test
-        @DisplayName("onSourceUntapped reverts the creature the moment the source untaps")
+        @DisplayName("onSourcesUntapped reverts the creature the moment the source untaps")
         void revertsWhenSourceUntaps() {
             Permanent bear = addCreature(player2Id, "Grizzly Bears");
             Permanent seasinger = addCreature(player1Id, "Seasinger");
@@ -604,7 +604,7 @@ class CreatureControlServiceTest {
             applySteal(player1Id, bear, Duration.WHILE_SOURCE_TAPPED, seasinger.getId());
 
             seasinger.untap();
-            creatureControlService.onSourceUntapped(gd, seasinger);
+            creatureControlService.onSourcesUntapped(gd, List.of(seasinger));
 
             assertThat(gd.playerBattlefields.get(player2Id)).contains(bear);
             assertThat(gd.floatingEffects).noneMatch(fe -> fe.isControlEffect());
@@ -640,14 +640,14 @@ class CreatureControlServiceTest {
         }
 
         @Test
-        @DisplayName("onSourceUntapped ignores permanents that hold no tapped-control effect")
+        @DisplayName("onSourcesUntapped ignores permanents that hold no tapped-control effect")
         void ignoresUnrelatedUntap() {
             Permanent bear = addCreature(player2Id, "Grizzly Bears");
             Permanent other = addCreature(player1Id, "Air Elemental");
             applySteal(player1Id, bear, Duration.PERMANENT, null);
             assertThat(gd.playerBattlefields.get(player1Id)).contains(bear);
 
-            creatureControlService.onSourceUntapped(gd, other);
+            creatureControlService.onSourcesUntapped(gd, List.of(other));
 
             assertThat(gd.playerBattlefields.get(player1Id)).contains(bear);
         }

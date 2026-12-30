@@ -8,6 +8,9 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -69,20 +72,40 @@ public class TapUntapSupport {
      * @return true if the permanent was newly untapped (was tapped before)
      */
     public boolean untapPermanent(GameData gameData, Permanent permanent) {
-        if (gameQueryService != null && gameQueryService.cantBecomeUntapped(gameData, permanent)) {
-            return false;
+        return !untapPermanents(gameData, List.of(permanent)).isEmpty();
+    }
+
+    /**
+     * Untaps the permanents simultaneously: all of them untap before anything that lasts for as long as one of them
+     * remains tapped ends, and only then do the "becomes untapped" triggers fire. Ending such an effect can move a
+     * permanent to another battlefield (Seasinger), so {@code permanents} must not be a live battlefield list.
+     *
+     * @return the permanents that were newly untapped (were tapped before), in the given order
+     */
+    public List<Permanent> untapPermanents(GameData gameData, Collection<Permanent> permanents) {
+        List<Permanent> able = permanents.stream()
+                .filter(permanent -> gameQueryService == null
+                        || !gameQueryService.cantBecomeUntapped(gameData, permanent))
+                .toList();
+        List<Permanent> untapped = new ArrayList<>();
+        for (Permanent permanent : able) {
+            boolean wasTapped = permanent.isTapped();
+            permanent.untap();
+            // A stun counter removed instead of untapping it (CR 122.1d).
+            gameData.reportCountersRemoved(permanent);
+            if (wasTapped && !permanent.isTapped()) {
+                untapped.add(permanent);
+            }
         }
-        boolean wasTapped = permanent.isTapped();
-        permanent.untap();
-        // A stun counter removed instead of untapping it (CR 122.1d).
-        gameData.reportCountersRemoved(permanent);
-        if (wasTapped && !permanent.isTapped()) {
-            // A "for as long as this stays tapped" effect ends here: a control effect (Seasinger), an untap lock
-            // (Rust Tick, Kill Switch).
-            creatureControlService.onSourceUntapped(gameData, permanent);
+        if (untapped.isEmpty()) {
+            return untapped;
+        }
+        // A "for as long as this stays tapped" effect ends here: a control effect (Seasinger), an untap lock
+        // (Rust Tick, Kill Switch).
+        creatureControlService.onSourcesUntapped(gameData, untapped);
+        for (Permanent permanent : untapped) {
             gameData.rulesEvents.occur(new TapEvent.BecameUntapped(permanent));
-            return true;
         }
-        return false;
+        return untapped;
     }
 }
