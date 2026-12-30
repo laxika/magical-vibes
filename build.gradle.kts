@@ -110,6 +110,11 @@ subprojects {
                 "verifyStaticSourceCache",
                 System.getProperty("verifyStaticSourceCache") ?: "true"
             )
+            // Every reuse of a layered board judges the conditions it was built with again
+            systemProperty(
+                "verifyConditionBoardStability",
+                System.getProperty("verifyConditionBoardStability") ?: "true"
+            )
             // Every answer that skips objects by the types of their static effects is checked against one that skips
             // none, except where the time taken is the result
             systemProperty(

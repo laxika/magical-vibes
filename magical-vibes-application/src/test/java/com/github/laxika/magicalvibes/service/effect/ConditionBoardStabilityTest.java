@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.service.effect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Dungeon;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
@@ -10,17 +12,28 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.SourceIntensity;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControllerHasCompletedDungeon;
+import com.github.laxika.magicalvibes.model.condition.ControllerMaximumHandSizeOtherThanSeven;
+import com.github.laxika.magicalvibes.model.condition.ControlsAnotherPermanent;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.condition.PlayerMeets;
+import com.github.laxika.magicalvibes.model.condition.SelfHasKeyword;
 import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
+import com.github.laxika.magicalvibes.model.condition.WasCast;
+import com.github.laxika.magicalvibes.model.condition.WayBehind;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentOwnedBySourceControllerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastPredicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -67,11 +80,19 @@ class ConditionBoardStabilityTest {
         }
 
         @Test
-        @DisplayName("Is not board-stable when its filter reads anything besides types and owners")
+        @DisplayName("Is not board-stable when its filter reads a keyword or a power")
         void nonTypeFilterIsNotStable() {
+            assertThat(List.of(new PermanentHasKeywordPredicate(Keyword.FLYING), new PermanentPowerAtLeastPredicate(4)))
+                    .noneMatch(leaf -> ConditionBoardStability.readsOnlyFingerprintedState(Conditions.controlsAtLeast(4,
+                            new PermanentAllOfPredicate(List.of(new PermanentIsEnchantmentPredicate(), leaf)))));
+        }
+
+        @Test
+        @DisplayName("Is board-stable when its filter reads fields hashed with each permanent")
+        void hashedFieldFilterIsStable() {
             assertThat(ConditionBoardStability.readsOnlyFingerprintedState(Conditions.controlsAtLeast(4,
                     new PermanentAllOfPredicate(List.of(new PermanentIsEnchantmentPredicate(),
-                            new PermanentIsTokenPredicate()))))).isFalse();
+                            new PermanentIsTokenPredicate(), new PermanentIsTappedPredicate()))))).isTrue();
         }
 
         @Test
@@ -130,5 +151,42 @@ class ConditionBoardStabilityTest {
                 AmountComparison.exactly(new SourceIntensity(), 4), new SourceClassLevelAtLeast(2)))
                 .allMatch(ConditionBoardStability::readsOnlyFingerprintedState);
         assertThat(ConditionBoardStability.readsOnlyFingerprintedState(Conditions.sourcePowerAtLeast(3))).isFalse();
+    }
+
+    @Test
+    @DisplayName("Whether you control a creature is board-stable, since it is not a count")
+    void controlledCreatureIsStable() {
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(
+                new ControlsPermanent(new PermanentIsCreaturePredicate()))).isTrue();
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(
+                new ControlsAnotherPermanent(new PermanentHasKeywordPredicate(Keyword.FLYING)))).isFalse();
+    }
+
+    @Test
+    @DisplayName("A condition about your opponents is as board-stable as what it asks of each of them")
+    void playersMeetingKeepTheVerdict() {
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(
+                Conditions.anOpponent(Conditions.poisonCountersAtLeast(3)))).isTrue();
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(
+                Conditions.anOpponent(new WayBehind()))).isFalse();
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new PlayerMeets(
+                CountScope.DEFENDING_PLAYER, false, Conditions.poisonCountersAtLeast(3)))).isFalse();
+    }
+
+    @Test
+    @DisplayName("The source's keywords and the maximum hand size are not board-stable")
+    void keywordsAndMaximumHandSizeAreNotStable() {
+        assertThat(List.of(new SelfHasKeyword(Keyword.DEFENDER), new ControllerMaximumHandSizeOtherThanSeven()))
+                .noneMatch(ConditionBoardStability::readsOnlyFingerprintedState);
+    }
+
+    @Test
+    @DisplayName("Details the board fingerprint leaves out are not board-stable")
+    void unhashedDetailsAreNotStable() {
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new WasCast(false))).isTrue();
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new WasCast(true))).isFalse();
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new ControllerHasCompletedDungeon(null))).isTrue();
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(
+                new ControllerHasCompletedDungeon(Dungeon.values()[0]))).isFalse();
     }
 }

@@ -1,33 +1,106 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.amount.AttachmentsOnSource;
+import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsInGraveyard;
+import com.github.laxika.magicalvibes.model.amount.CardsDrawnThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CardsExiledWithSource;
+import com.github.laxika.magicalvibes.model.amount.CardsInExile;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
+import com.github.laxika.magicalvibes.model.amount.CardsInHand;
+import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
+import com.github.laxika.magicalvibes.model.amount.ControllerLifeTotal;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.Devotion;
+import com.github.laxika.magicalvibes.model.amount.DistinctManaValuesAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
+import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
+import com.github.laxika.magicalvibes.model.amount.LifeLostThisTurn;
+import com.github.laxika.magicalvibes.model.amount.NoncombatDamageDealtToOpponentsThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.amount.PermanentCounterSum;
 import com.github.laxika.magicalvibes.model.amount.PermanentsEnteredBattlefieldThisTurn;
+import com.github.laxika.magicalvibes.model.amount.PermanentsSacrificedThisTurn;
+import com.github.laxika.magicalvibes.model.amount.PoisonCounters;
 import com.github.laxika.magicalvibes.model.amount.SourceIntensity;
-import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.amount.SpellsCastThisTurn;
+import com.github.laxika.magicalvibes.model.amount.StartingLifeTotal;
+import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
+import com.github.laxika.magicalvibes.model.condition.CommittedCrimeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.Condition;
-import com.github.laxika.magicalvibes.model.condition.Metalcraft;
-import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
+import com.github.laxika.magicalvibes.model.condition.ControllerControlsOwnCommander;
+import com.github.laxika.magicalvibes.model.condition.ControllerEndStep;
+import com.github.laxika.magicalvibes.model.condition.ControllerHasCityBlessing;
+import com.github.laxika.magicalvibes.model.condition.ControllerHasCompletedDungeon;
+import com.github.laxika.magicalvibes.model.condition.ControllerHasEmblem;
+import com.github.laxika.magicalvibes.model.condition.ControllerHasEnduringStory;
+import com.github.laxika.magicalvibes.model.condition.ControllerSurveiledThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
+import com.github.laxika.magicalvibes.model.condition.ControlsAnotherPermanent;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.DevouredCreature;
+import com.github.laxika.magicalvibes.model.condition.Enchanted;
+import com.github.laxika.magicalvibes.model.condition.EnchantedPermanentMatches;
+import com.github.laxika.magicalvibes.model.condition.Equipped;
+import com.github.laxika.magicalvibes.model.condition.EquippedCreatureHasAtLeastEquipment;
+import com.github.laxika.magicalvibes.model.condition.ExiledCardTypeThreshold;
+import com.github.laxika.magicalvibes.model.condition.ImprintedCardMatches;
+import com.github.laxika.magicalvibes.model.condition.MaxSpeed;
+import com.github.laxika.magicalvibes.model.condition.Metalcraft;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
+import com.github.laxika.magicalvibes.model.condition.PlayerComparison;
+import com.github.laxika.magicalvibes.model.condition.PlayerMeets;
+import com.github.laxika.magicalvibes.model.condition.PlusOnePlusOneCounterPutOnCreatureThisTurn;
+import com.github.laxika.magicalvibes.model.condition.SourceAttackedBattleThisTurn;
+import com.github.laxika.magicalvibes.model.condition.SourceAttackedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
+import com.github.laxika.magicalvibes.model.condition.SourceEnteredBattlefieldThisTurn;
+import com.github.laxika.magicalvibes.model.condition.SourceHasChosenMode;
+import com.github.laxika.magicalvibes.model.condition.SourceHasDealtDamage;
+import com.github.laxika.magicalvibes.model.condition.SourceIsAttacking;
+import com.github.laxika.magicalvibes.model.condition.SourceIsAttackingOrBlocking;
+import com.github.laxika.magicalvibes.model.condition.SourceIsCreature;
+import com.github.laxika.magicalvibes.model.condition.SourceIsMonstrous;
+import com.github.laxika.magicalvibes.model.condition.SourceIsPaired;
+import com.github.laxika.magicalvibes.model.condition.SourceIsRenowned;
+import com.github.laxika.magicalvibes.model.condition.SourceIsSolved;
 import com.github.laxika.magicalvibes.model.condition.SourceIsTapped;
+import com.github.laxika.magicalvibes.model.condition.SourceRoomDoorUnlocked;
+import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
+import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryColor;
+import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryType;
+import com.github.laxika.magicalvibes.model.condition.WasCast;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAttachedToCreatureControlledBySourceControllerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasAtLeastAttachedAurasPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsMulticoloredPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTransformedPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentOwnedBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -38,17 +111,16 @@ import java.util.List;
  * Whether a {@link Condition} may be evaluated inside the CR 613 layered pass without making the
  * memoized board unsound.
  *
- * <p>{@code LayerSystemService.computeBoardFingerprint} hashes the inputs the pass reads —
- * battlefield permanents and their mutable fields, graveyards, exile, hand sizes, top-of-library
- * identity, active player, and floating effects. A condition reading anything else (poison counters,
- * the per-turn event trackers, combat state) would let a cached board hand back a
- * verdict that is no longer true. Such conditions stay outside the pass, where the static-bonus
- * assembly re-evaluates them on every query.
+ * <p>{@code LayerSystemService.computeBoardFingerprint} hashes the inputs the pass reads. A condition that reads
+ * anything else (a player's unspent mana, a maximum hand size) would let a cached board hand back a verdict that is no
+ * longer true. So would one that reads what the pass hasn't decided yet when it is asked: a power or toughness
+ * (sublayers 7a to 7d), a keyword (layer 6), or anything answered by the static-bonus assembly, which also counts
+ * creatures. Such conditions stay outside the pass, where the assembly evaluates them on every query.
  *
- * <p><strong>Default-deny.</strong> An unlisted condition keeps the pre-existing legacy-additive
- * behavior, so introducing a condition can never silently make the board cache stale; the cost of
- * forgetting to list one is a missed optimization, not a wrong answer. Only conditions that can
- * currently reach the admission path are listed.
+ * <p><strong>Default-deny.</strong> An unlisted condition stays with the assembly, so introducing a condition can never
+ * silently make the board cache stale. The cost of forgetting to list one is that its effect applies after the pass,
+ * outside timestamp and dependency order. Test JVMs check every listed condition on each reuse of a board
+ * ({@code -DverifyConditionBoardStability}).
  */
 public final class ConditionBoardStability {
 
@@ -58,24 +130,74 @@ public final class ConditionBoardStability {
     /** True when evaluating the condition reads only state the board fingerprint covers. */
     public static boolean readsOnlyFingerprintedState(Condition condition) {
         return switch (condition) {
-            // Three or more controlled artifacts: battlefield membership plus each permanent's
-            // type, and the static branch counts through StaticEffectSupport
-            // .isArtifactForStaticFilter, which reads the in-flight layer-4 state (CR 613.1d).
-            case Metalcraft ignored -> true;
-            // A Class's level is part of the permanent's fingerprint.
-            case SourceClassLevelAtLeast ignored -> true;
-            // Impending and other alternate-cost statics read the source permanent's alternate-cost
-            // flag, which is part of the permanent's fingerprint flags.
-            case CastForAlternateCost ignored -> true;
-            // Each permanent's tapped flag is part of the board fingerprint.
-            case SourceIsTapped ignored -> true;
-            case AmountComparison c -> readsOnlyFingerprintedState(c.amount()) && readsOnlyFingerprintedState(c.other());
-            case NotControllerTurn ignored -> true;
-            case ControllerTurn ignored -> true;
             case NotCondition c -> readsOnlyFingerprintedState(c.inner());
             case AllConditions c -> allStable(c.conditions());
             case AllOf c -> allStable(c.conditions());
             case AnyOf c -> allStable(c.conditions());
+            case AmountComparison c -> readsOnlyFingerprintedState(c.amount()) && readsOnlyFingerprintedState(c.other());
+            case PlayerMeets c -> namesPlayersByController(c.players()) && readsOnlyFingerprintedState(c.condition());
+            case PlayerComparison c -> namesPlayersByController(c.players()) && readsOnlyFingerprintedState(c.amount());
+
+            // Fields of the source permanent, each hashed with it.
+            case SourceClassLevelAtLeast ignored -> true;
+            case SourceRoomDoorUnlocked ignored -> true;
+            case CastForAlternateCost ignored -> true;
+            case SourceIsTapped ignored -> true;
+            case SourceUntapped ignored -> true;
+            case SourceIsPaired ignored -> true;
+            case SourceHasChosenMode ignored -> true;
+            case SourceIsAttacking ignored -> true;
+            case SourceIsAttackingOrBlocking ignored -> true;
+            case SourceIsMonstrous ignored -> true;
+            case SourceIsRenowned ignored -> true;
+            case SourceIsSolved ignored -> true;
+            case DevouredCreature ignored -> true;
+            // Whose control it was cast under is not hashed.
+            case WasCast c -> !c.byController();
+
+            // What is attached to the source, or what it is attached to: the attachments are hashed, and the subtypes
+            // that make one an Aura or Equipment come from the layered states.
+            case Equipped ignored -> true;
+            case Enchanted ignored -> true;
+            case EquippedCreatureHasAtLeastEquipment ignored -> true;
+            case EnchantedPermanentMatches c -> readsOnlyFingerprintedState(c.filter());
+
+            // Its type is in the layered states.
+            case SourceIsCreature ignored -> true;
+            // The record of the permanents that have dealt damage is hashed.
+            case SourceHasDealtDamage ignored -> true;
+            // The exiled cards, with the source and link each was exiled through, and the imprinted cards are hashed.
+            case ExiledCardTypeThreshold ignored -> true;
+            case ImprintedCardMatches ignored -> true;
+
+            // The turn history is hashed, and so is the active player and the step.
+            case SourceEnteredBattlefieldThisTurn ignored -> true;
+            case SourceAttackedThisTurn ignored -> true;
+            case SourceAttackedBattleThisTurn ignored -> true;
+            case CommittedCrimeThisTurn ignored -> true;
+            case ControllerSurveiledThisTurn ignored -> true;
+            case PlusOnePlusOneCounterPutOnCreatureThisTurn ignored -> true;
+            case ControllerTurn ignored -> true;
+            case NotControllerTurn ignored -> true;
+            case ControllerEndStep ignored -> true;
+
+            // Three or more controlled artifacts: battlefield membership plus each permanent's type, which the static
+            // branch reads from the in-flight layer 4 states (CR 613.1d).
+            case Metalcraft ignored -> true;
+            case ControlsPermanent c -> readsOnlyFingerprintedState(c.filter());
+            case ControlsAnotherPermanent c -> readsOnlyFingerprintedState(c.filter());
+            // The commanders and each permanent's cards are hashed; one merged with another (mutate) gets a new card.
+            case ControllerControlsOwnCommander ignored -> true;
+
+            // What a player has, each hashed with the player.
+            case MaxSpeed ignored -> true;
+            case ControllerHasCityBlessing ignored -> true;
+            case ControllerHasEnduringStory ignored -> true;
+            // Which dungeons were completed is not hashed.
+            case ControllerHasCompletedDungeon c -> c.dungeon() == null;
+            case ControllerHasEmblem ignored -> true;
+            case TopCardOfLibraryColor ignored -> true;
+            case TopCardOfLibraryType c -> c.libraryOwner() instanceof PlayerSubject.You;
             default -> false;
         };
     }
@@ -83,18 +205,16 @@ public final class ConditionBoardStability {
     private static boolean readsOnlyFingerprintedState(DynamicAmount amount) {
         return switch (amount) {
             case Fixed ignored -> true;
-            // "Five or more enchantments": battlefield membership plus each permanent's types and owner, when the
-            // filter reads nothing else; the types come from the in-flight layer-4 states like metalcraft's. The
-            // other scopes read who is attacked, targeted or chosen.
-            case PermanentCount c -> !c.declaredAttackersOnly()
-                    && (c.scope() == CountScope.CONTROLLER || c.scope() == CountScope.OPPONENTS
-                    || c.scope() == CountScope.ANY_PLAYER)
-                    && readsTypesOrOwner(c.filter());
-            // Graveyard contents and the card identities/types they carry are hashed by the board fingerprint, and so
-            // are the cards that just died and that a look back in time leaves out. The other scopes read who is
-            // attacked, targeted or chosen.
-            case CardsInGraveyard c -> c.scope() == CountScope.CONTROLLER || c.scope() == CountScope.OPPONENTS
-                    || c.scope() == CountScope.ANY_PLAYER;
+            case StartingLifeTotal ignored -> true;
+            case HalvedRoundedUp a -> readsOnlyFingerprintedState(a.amount());
+            case Sum a -> a.amounts().stream().allMatch(ConditionBoardStability::readsOnlyFingerprintedState);
+
+            // "Five or more enchantments": battlefield membership plus what the filter reads. A creature may count as
+            // more than one by an ability it was given, which only the static-bonus assembly knows.
+            case PermanentCount c -> !c.declaredAttackersOnly() && namesPlayersByController(c.scope())
+                    && !CreatureCountSupport.countsCreatures(c.filter()) && readsOnlyFingerprintedState(c.filter());
+            case PermanentCounterSum c -> namesPlayersByController(c.scope()) && readsOnlyFingerprintedState(c.filter());
+            case AttachmentsOnSource ignored -> true;
             // Counter quantities are part of the structural board fingerprint.
             case CountersOnSource ignored -> true;
             // Persistent card intensity is included in the board fingerprint.
@@ -102,28 +222,77 @@ public final class ConditionBoardStability {
             // Devotion reads the mana costs of battlefield permanents, whose identities and
             // current mana-cost strings are included in the board fingerprint.
             case Devotion ignored -> true;
-            // Each player's cards that entered this turn are hashed by the board fingerprint.
-            case PermanentsEnteredBattlefieldThisTurn ignored -> true;
+
+            // Graveyard contents and the card identities/types they carry are hashed by the board fingerprint, and so
+            // are the cards that just died and that a look back in time leaves out.
+            case CardsInGraveyard c -> namesPlayersByController(c.scope());
+            case CardTypesAmongCardsInGraveyard c -> namesPlayersByController(c.scope());
+            case DistinctManaValuesAmongCardsInGraveyard c -> namesPlayersByController(c.scope());
+            case CardsInExile c -> namesPlayersByController(c.scope());
+            case CardsExiledWithSource ignored -> true;
+            // The numbers of cards are hashed.
+            case CardsInHand c -> namesPlayersByController(c.scope());
+            case CardsInLibrary c -> namesPlayersByController(c.scope());
+
+            case ControllerLifeTotal ignored -> true;
+            case PoisonCounters c -> namesPlayersByController(c.scope());
+
+            // The turn history is hashed.
+            case PermanentsEnteredBattlefieldThisTurn c -> namesPlayersByController(c.scope());
+            case CardsDrawnThisTurn c -> namesPlayersByController(c.scope());
+            case SpellsCastThisTurn c -> namesPlayersByController(c.scope());
+            // What the cast in progress sacrificed is not hashed.
+            case PermanentsSacrificedThisTurn c -> namesPlayersByController(c.scope())
+                    && !c.excludeCurrentCastSacrifices();
+            case LifeLostThisTurn c -> namesPlayersByController(c.scope());
+            case LifeGainedThisTurn c -> namesPlayersByController(c.scope());
+            case NoncombatDamageDealtToOpponentsThisTurn ignored -> true;
             default -> false;
         };
     }
 
+    /** Whether the source's controller alone settles who is meant; the other scopes read an attack, a target or a choice. */
+    private static boolean namesPlayersByController(CountScope scope) {
+        return scope == CountScope.CONTROLLER || scope == CountScope.OPPONENTS || scope == CountScope.ANY_PLAYER;
+    }
+
     /**
-     * True when the filter reads only card types and subtypes, which the static filter answers from the layered states,
-     * and ownership, which it answers from the permanent's card and the fingerprinted record of stolen permanents (a
-     * creature filter is left out: a creature count can read the static-bonus assembly).
+     * True when the filter reads only what the static filter answers from the layered states (a name, card types,
+     * subtypes, supertypes and colors) or from fields hashed with each permanent. Every leaf not listed is refused: a
+     * power, a keyword and "modified" are not known, or not known without the static-bonus assembly, while the layers
+     * before them apply.
      */
-    private static boolean readsTypesOrOwner(PermanentPredicate filter) {
+    public static boolean readsOnlyFingerprintedState(PermanentPredicate filter) {
         return switch (filter) {
+            case PermanentNotPredicate p -> readsOnlyFingerprintedState(p.predicate());
+            case PermanentAllOfPredicate p ->
+                    p.predicates().stream().allMatch(ConditionBoardStability::readsOnlyFingerprintedState);
+            case PermanentAnyOfPredicate p ->
+                    p.predicates().stream().allMatch(ConditionBoardStability::readsOnlyFingerprintedState);
+
+            case PermanentIsCreaturePredicate ignored -> true;
             case PermanentIsEnchantmentPredicate ignored -> true;
             case PermanentIsArtifactPredicate ignored -> true;
             case PermanentIsLandPredicate ignored -> true;
+            case PermanentIsPlaneswalkerPredicate ignored -> true;
             case PermanentHasCardTypePredicate ignored -> true;
             case PermanentHasSubtypePredicate ignored -> true;
+            case PermanentHasAnySubtypePredicate ignored -> true;
+            case PermanentHasSupertypePredicate ignored -> true;
+            case PermanentColorInPredicate ignored -> true;
+            case PermanentIsMulticoloredPredicate ignored -> true;
+            case PermanentNamedPredicate ignored -> true;
+
+            // Read from the permanent's card and the hashed record of stolen permanents.
             case PermanentOwnedBySourceControllerPredicate ignored -> true;
-            case PermanentNotPredicate p -> readsTypesOrOwner(p.predicate());
-            case PermanentAllOfPredicate p -> p.predicates().stream().allMatch(ConditionBoardStability::readsTypesOrOwner);
-            case PermanentAnyOfPredicate p -> p.predicates().stream().allMatch(ConditionBoardStability::readsTypesOrOwner);
+            case PermanentIsTokenPredicate ignored -> true;
+            case PermanentIsTappedPredicate ignored -> true;
+            case PermanentIsAttackingPredicate ignored -> true;
+            case PermanentIsTransformedPredicate ignored -> true;
+            // The kind chosen in a resolution is that resolution's.
+            case PermanentHasCountersPredicate p -> p.counterType() != CounterType.CHOSEN;
+            case PermanentHasAtLeastAttachedAurasPredicate ignored -> true;
+            case PermanentAttachedToCreatureControlledBySourceControllerPredicate ignored -> true;
             default -> false;
         };
     }
