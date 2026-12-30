@@ -95,7 +95,7 @@ class StaticAbilitiesInForceTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(inForce.all(gd, PreventDamageEffect.class)).isEmpty();
-        assertThat(gqs.getActiveStaticEffects(gd, lion)).isEmpty();
+        assertThat(inForce.of(gd, lion, PreventDamageEffect.class)).isEmpty();
     }
 
     @Test

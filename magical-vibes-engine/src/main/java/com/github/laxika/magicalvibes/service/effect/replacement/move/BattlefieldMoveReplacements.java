@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileNontokenCreaturesInstead
 import com.github.laxika.magicalvibes.model.effect.ExileOpponentCreaturesInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileOwnCreaturesOfSubtypeInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentMoveReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealAndPutOnBottomOfLibraryInsteadOfGraveyardEffect;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.replacement.MoveRider;
@@ -22,15 +23,12 @@ import com.github.laxika.magicalvibes.model.replacement.ZoneMoveEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -103,45 +101,39 @@ class BattlefieldMoveReplacements extends ZoneMoveCandidateSource {
             return;
         }
         Move move = new Move(gameData, event);
-        Set<UUID> onBattlefield = gameData.leavingTogether.isEmpty() ? null : new HashSet<>();
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            for (Permanent source : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-                if (onBattlefield != null) {
-                    onBattlefield.add(source.getId());
-                }
-                if (!source.isFaceDown()) {
-                    collectFrom(move, source, LayerSystemService.currentCard(gameData, source), playerId, true, into);
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, PermanentMoveReplacementEffect.class)) {
+            if (active.permanent() != null) {
+                MoveReplacement replacement = replacement(move, active.effect(), active.permanent(), active.card(),
+                        active.controllerId(), "Battlefield:" + active.key());
+                if (replacement != null) {
+                    into.add(replacement);
                 }
             }
         }
         for (DepartureSnapshot left : gameData.leavingTogether.values()) {
             Permanent source = left.permanent();
-            if (!onBattlefield.contains(source.getId()) && !source.isFaceDown()
+            if (gameQueryService.findPermanentById(gameData, source.getId()) == null && !source.isFaceDown()
                     && !source.isLastKnownLostPrintedAbilities() && !gameData.losesAllAbilitiesByEffect(source)) {
-                collectFrom(move, source, source.getCard(), left.controllerId(), false, into);
+                collectFromDeparted(move, source, left.controllerId(), into);
             }
         }
     }
 
-    private void collectFrom(Move move, Permanent source, Card sourceCard, UUID sourceControllerId,
-                             boolean onBattlefield, List<MoveReplacement> into) {
+    private void collectFromDeparted(Move move, Permanent source, UUID sourceControllerId, List<MoveReplacement> into) {
         int index = 0;
-        for (CardEffect effect : sourceCard.getStaticEffects()) {
-            MoveReplacement replacement = replacement(move, effect, source, sourceCard, sourceControllerId,
-                    "Battlefield:" + source.getId() + ":" + index++);
-            if (replacement == null) {
-                continue;
+        for (CardEffect effect : source.getCard().getStaticEffects()) {
+            if (effect instanceof PermanentMoveReplacementEffect replacing) {
+                MoveReplacement replacement = replacement(move, replacing, source, source.getCard(), sourceControllerId,
+                        "Battlefield:" + source.getId() + ":" + index++);
+                if (replacement != null) {
+                    into.add(replacement);
+                }
             }
-            // Whether the source lost its abilities is a layered query, asked only of a source with a match.
-            if (onBattlefield && gameQueryService.hasLostPrintedAbilities(move.gameData, source)) {
-                return;
-            }
-            into.add(replacement);
         }
     }
 
     /** What {@code effect} does to the move, or {@code null} when it doesn't apply to it. */
-    private MoveReplacement replacement(Move move, CardEffect effect, Permanent source, Card sourceCard,
+    private MoveReplacement replacement(Move move, PermanentMoveReplacementEffect effect, Permanent source, Card sourceCard,
                                         UUID sourceControllerId, String key) {
         GameData gameData = move.gameData;
         ZoneMoveEvent event = move.event;

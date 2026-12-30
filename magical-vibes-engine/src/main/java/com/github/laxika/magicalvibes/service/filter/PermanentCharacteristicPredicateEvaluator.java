@@ -213,9 +213,8 @@ final class PermanentCharacteristicPredicateEvaluator {
             case PermanentHasStaticEffectPredicate hasStatic ->
                     gameData == null
                             ? permanent.getCard().getStaticEffects().contains(hasStatic.effect())
-                            : gameQueryService.getActiveStaticEffects(gameData, permanent).contains(hasStatic.effect())
-                            || gameQueryService.computeStaticBonus(gameData, permanent).grantedEffects()
-                            .contains(hasStatic.effect());
+                            : gameQueryService.staticAbilitiesInForce()
+                            .of(gameData, permanent, hasStatic.effect().getClass()).contains(hasStatic.effect());
             case PermanentHasActivatedAbilityWithEffectsPredicate withEffects ->
                     effectiveActivatedAbilities(gameData, permanent).stream()
                             .anyMatch(ability -> ability.getEffects().equals(withEffects.effects()));

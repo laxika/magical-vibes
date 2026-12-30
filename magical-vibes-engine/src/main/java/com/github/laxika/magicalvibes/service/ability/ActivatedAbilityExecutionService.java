@@ -1004,7 +1004,7 @@ public class ActivatedAbilityExecutionService {
                 log.info("Game {} - Awaiting {} to choose a player to receive mana", gameData.id, player.getUsername());
             } else if (effect instanceof DoubleManaPoolEffect) {
                 ManaPool pool = gameData.playerManaPools.get(playerId);
-                int multiplier = MaroGoneNutsSupport.apply(gameData, effect, 2);
+                int multiplier = MaroGoneNutsSupport.apply(gameQueryService, gameData, effect, 2);
                 var manaBeforeDoubling = pool.getAllManaTotals();
                 for (ManaColor color : ManaColor.values()) {
                     int current = manaBeforeDoubling.getOrDefault(color, 0);
@@ -1335,7 +1335,7 @@ public class ActivatedAbilityExecutionService {
                 }
             } else if (effect instanceof DoubleManaPoolEffect) {
                 total += gameData.playerManaPools.get(playerId).getTotalAllMana()
-                        * (MaroGoneNutsSupport.apply(gameData, effect, 2) - 1);
+                        * (MaroGoneNutsSupport.apply(gameQueryService, gameData, effect, 2) - 1);
             } else {
                 ManaAbilityEffectHandler handler = manaAbilityEffectHandlerRegistry.getHandler(effect);
                 if (handler != null) {

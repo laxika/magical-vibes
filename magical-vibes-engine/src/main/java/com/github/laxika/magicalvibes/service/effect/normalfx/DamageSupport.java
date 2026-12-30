@@ -1,5 +1,4 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -52,6 +51,7 @@ import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.event.VisualCueType;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import com.github.laxika.magicalvibes.service.event.VisualCueService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -1686,9 +1686,7 @@ public class DamageSupport {
         if (!gameQueryService.sourceHasKeyword(gameData, part.entry(), null, Keyword.TOXIC)) return 0;
         Permanent live = gameQueryService.findPermanentById(gameData, part.sourceId());
         Permanent source = live != null ? live : part.entry().getSourcePermanentSnapshot();
-        List<CardEffect> effects = new ArrayList<>(gameQueryService.getActiveStaticEffects(gameData, source));
-        effects.addAll(gameQueryService.getGrantedEffects(gameData, source));
-        return effects.stream().filter(ToxicEffect.class::isInstance).map(ToxicEffect.class::cast)
+        return gameQueryService.staticAbilitiesInForce().of(gameData, source, ToxicEffect.class).stream()
                 .mapToInt(ToxicEffect::value).sum()
                 + gameData.perpetualToxicValues.getOrDefault(source.getOriginalCard().getId(), 0);
     }
@@ -1851,11 +1849,8 @@ public class DamageSupport {
     public int applyNefariousLichReplacement(GameData gameData, UUID playerId, int damage) {
         if (damage <= 0) return 0;
 
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return 0;
-
-        boolean hasEffect = battlefield.stream().anyMatch(p -> gameQueryService.hasActiveStaticEffect(
-                gameData, p, NefariousLichDamageReplacementEffect.class));
+        boolean hasEffect = !gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, playerId, NefariousLichDamageReplacementEffect.class).isEmpty();
         if (!hasEffect) return 0;
 
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
@@ -1897,8 +1892,8 @@ public class DamageSupport {
     }
 
     public boolean hasDralnuDamageReplacement(GameData gameData, Permanent target) {
-        return target != null && gameQueryService.getActiveStaticEffects(gameData, target).stream()
-                .anyMatch(DralnuDamageReplacementEffect.class::isInstance);
+        return target != null && gameQueryService.staticAbilitiesInForce().has(gameData, target,
+                DralnuDamageReplacementEffect.class);
     }
 
     /**
@@ -1909,10 +1904,8 @@ public class DamageSupport {
     public int applyCrumblingSanctuaryReplacement(GameData gameData, UUID playerId, int damage) {
         if (damage <= 0) return 0;
 
-        boolean hasEffect = gameData.playerBattlefields.values().stream()
-                .flatMap(Collection::stream)
-                .anyMatch(permanent -> gameQueryService.hasActiveStaticEffect(
-                        gameData, permanent, CrumblingSanctuaryDamageReplacementEffect.class));
+        boolean hasEffect = gameQueryService.staticAbilitiesInForce()
+                .any(gameData, CrumblingSanctuaryDamageReplacementEffect.class);
         if (!hasEffect) return 0;
 
         List<Card> library = gameData.playerDecks.get(playerId);
@@ -1952,9 +1945,11 @@ public class DamageSupport {
 
     /** The permanents {@code playerId} controls that turn damage to them into counters on themselves. */
     public List<Permanent> damageToControllerCounterReplacementSources(GameData gameData, UUID playerId) {
-        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> gameQueryService.hasActiveStaticEffect(
-                        gameData, permanent, DamageToControllerCounterReplacementEffect.class))
+        return gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, playerId, DamageToControllerCounterReplacementEffect.class).stream()
+                .map(InForce::permanent)
+                .filter(Objects::nonNull)
+                .distinct()
                 .toList();
     }
 
@@ -1962,10 +1957,8 @@ public class DamageSupport {
     public int applyDamageToControllerCounterReplacement(GameData gameData, UUID playerId, Permanent source,
                                                          int damage) {
         if (damage <= 0) return 0;
-        DamageToControllerCounterReplacementEffect replacement = source.getCard().getStaticEffects()
-                .stream()
-                .filter(DamageToControllerCounterReplacementEffect.class::isInstance)
-                .map(DamageToControllerCounterReplacementEffect.class::cast)
+        DamageToControllerCounterReplacementEffect replacement = gameQueryService.staticAbilitiesInForce()
+                .of(gameData, source, DamageToControllerCounterReplacementEffect.class).stream()
                 .findFirst()
                 .orElse(null);
         if (replacement == null) return 0;

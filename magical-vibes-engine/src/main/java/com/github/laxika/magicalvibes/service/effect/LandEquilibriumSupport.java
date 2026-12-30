@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -48,19 +47,14 @@ public class LandEquilibriumSupport {
      */
     public int countReplacements(GameData gameData, UUID putterId, UUID enteringControllerId, Permanent entering) {
         int replacementCount = 0;
-        for (Map.Entry<UUID, List<Permanent>> entry : gameData.playerBattlefields.entrySet()) {
-            UUID sourceControllerId = entry.getKey();
-            if (sourceControllerId.equals(putterId)) {
+        for (UUID opponentId : gameData.orderedPlayerIds) {
+            if (opponentId.equals(putterId)) {
                 continue;
             }
-            int replacements = 0;
-            for (Permanent permanent : entry.getValue()) {
-                replacements += (int) permanent.getCard().getStaticEffects().stream()
-                        .filter(LandEquilibriumEffect.class::isInstance)
-                        .count();
-            }
+            int replacements = gameQueryService.staticAbilitiesInForce()
+                    .controlledBy(gameData, opponentId, LandEquilibriumEffect.class).size();
             if (replacements > 0 && countControlledLands(gameData, putterId)
-                    >= countControlledLands(gameData, sourceControllerId)) {
+                    >= countControlledLands(gameData, opponentId)) {
                 replacementCount += replacements;
             }
         }

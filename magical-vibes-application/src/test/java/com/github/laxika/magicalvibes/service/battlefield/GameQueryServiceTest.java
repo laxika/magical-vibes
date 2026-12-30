@@ -727,8 +727,8 @@ class GameQueryServiceTest {
     }
 
     @Nested
-    @DisplayName("activeStaticEffects")
-    class ActiveStaticEffects {
+    @DisplayName("staticAbilitiesInForce")
+    class StaticAbilitiesInForceLists {
 
         @Test
         @DisplayName("lists each matching effect with the permanent that has it and its controller, in turn order")
@@ -740,11 +740,11 @@ class GameQueryServiceTest {
             Permanent second = addPermanent(player2Id, createEnchantmentWithStaticEffect(
                     "Solemnity", new PlayerCantGetPoisonCountersEffect()));
 
-            assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class))
-                    .extracting(GameQueryService.ActiveStaticEffect::source, GameQueryService.ActiveStaticEffect::controllerId)
+            assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class))
+                    .extracting(StaticAbilitiesInForce.InForce::permanent, StaticAbilitiesInForce.InForce::controllerId)
                     .containsExactly(tuple(first, player1Id), tuple(second, player2Id));
-            assertThat(gqs.activeStaticEffects(gd, player2Id, PlayerCantGetPoisonCountersEffect.class))
-                    .extracting(GameQueryService.ActiveStaticEffect::source)
+            assertThat(gqs.staticAbilitiesInForce().controlledBy(gd, player2Id, PlayerCantGetPoisonCountersEffect.class))
+                    .extracting(StaticAbilitiesInForce.InForce::permanent)
                     .containsExactly(second);
         }
 
@@ -756,7 +756,7 @@ class GameQueryServiceTest {
                     "Conditional Ward", new ConditionalEffect(condition, new PlayerCantGetPoisonCountersEffect())));
             when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(false);
 
-            assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class)).isEmpty();
+            assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class)).isEmpty();
         }
 
         @Test
@@ -768,9 +768,9 @@ class GameQueryServiceTest {
             lenient().when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(true);
 
             gqs.withQueryScope(gd, () -> {
-                assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
+                assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
                 clearInvocations(conditionEvaluationService);
-                assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
+                assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
                 verify(conditionEvaluationService, never()).isMet(eq(gd), eq(condition), any());
                 return null;
             });
@@ -784,9 +784,9 @@ class GameQueryServiceTest {
                     "Conditional Ward", new ConditionalEffect(condition, new PlayerCantGetPoisonCountersEffect())));
             when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(true);
 
-            assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
+            assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class)).hasSize(1);
             when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(false);
-            assertThat(gqs.activeStaticEffects(gd, PlayerCantGetPoisonCountersEffect.class)).isEmpty();
+            assertThat(gqs.staticAbilitiesInForce().all(gd, PlayerCantGetPoisonCountersEffect.class)).isEmpty();
         }
     }
 

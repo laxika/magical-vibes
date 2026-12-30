@@ -59,7 +59,7 @@ public class DoubleTargetCreaturePowerEffectHandler implements NormalEffectHandl
                 if (currentPower == 0) {
                     break;
                 }
-                int factor = MaroGoneNutsSupport.apply(gameData, effect, 2) - 1;
+                int factor = MaroGoneNutsSupport.apply(gameQueryService, gameData, effect, 2) - 1;
                 gameData.addPowerToughnessBoost(entry, creature.getId(),
                         SaturatingMath.multiply(currentPower, factor), 0);
                 if (gameQueryService.getEffectivePower(gameData, creature) == currentPower) {

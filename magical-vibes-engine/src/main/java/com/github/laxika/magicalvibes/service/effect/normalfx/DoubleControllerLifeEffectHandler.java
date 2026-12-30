@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerLifeEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class DoubleControllerLifeEffectHandler implements NormalEffectHandlerBea
     private final LifeSupport lifeSupport;
     private final GameLogService gameLogService;
     private final SubjectResolutionService subjectResolutionService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -44,7 +46,7 @@ public class DoubleControllerLifeEffectHandler implements NormalEffectHandlerBea
 
         int currentLife = gameData.getLife(playerId);
         lifeSupport.applySetLifeTotal(gameData, playerId,
-                currentLife * MaroGoneNutsSupport.apply(gameData, effect, 2));
+                currentLife * MaroGoneNutsSupport.apply(gameQueryService, gameData, effect, 2));
         // A replacement effect may have changed the gain or loss, or its order may still be asked (CR 616.1).
         int newLife = gameData.getLife(playerId);
         if (newLife != currentLife) {

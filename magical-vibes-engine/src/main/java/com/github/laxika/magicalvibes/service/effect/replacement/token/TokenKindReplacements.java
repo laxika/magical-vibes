@@ -3,15 +3,12 @@ package com.github.laxika.magicalvibes.service.effect.replacement.token;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.AddTokenCreationEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceTokenSubtypeCreationEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCreationReplacementSupport;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementCandidateSource;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -114,29 +111,16 @@ public class TokenKindReplacements implements ReplacementCandidateSource<TokenCr
             return List.of();
         }
         List<Instance> instances = new ArrayList<>();
-        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(creatorOf(gameData, event), List.of())) {
-            if (permanent.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
-                continue;
-            }
-            List<CardEffect> statics = permanent.getCard().getStaticEffects();
-            for (int i = 0; i < statics.size(); i++) {
-                CardEffect effect = statics.get(i);
-                if (gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass())) {
-                    continue;
-                }
-                String key = KEY_PREFIX + permanent.getId() + ":" + i;
-                GameText.ObjectRef name = FaceDownVisibility.ref(gameData, permanent);
-                Instance instance = effect instanceof ReplaceTokenSubtypeCreationEffect kind
-                        && permanent.getClassLevel() >= kind.minimumSourceLevel()
-                        ? new Instance(key,
-                        GameText.builder().ref(name).text(": create " + kind.replacementToken().tokenName()
-                                + " tokens instead of " + describe(kind.replaces()) + " tokens").build(),
-                        (blueprint, creature) -> kind.replaces().matches(blueprint, creature),
-                        blueprint -> TokenCreationReplacementSupport.subtypeReplacementToken(kind, blueprint))
-                        : null;
-                if (instance != null && createsMatchingToken(event, instance)) {
-                    instances.add(instance);
-                }
+        for (var active : TokenCreationReplacementSupport.activeTokenKindReplacements(gameQueryService, gameData,
+                creatorOf(gameData, event))) {
+            ReplaceTokenSubtypeCreationEffect kind = active.effect();
+            Instance instance = new Instance(KEY_PREFIX + active.key(),
+                    GameText.builder().append(active.source()).text(": create " + kind.replacementToken().tokenName()
+                            + " tokens instead of " + describe(kind.replaces()) + " tokens").build(),
+                    (blueprint, creature) -> kind.replaces().matches(blueprint, creature),
+                    blueprint -> TokenCreationReplacementSupport.subtypeReplacementToken(kind, blueprint));
+            if (createsMatchingToken(event, instance)) {
+                instances.add(instance);
             }
         }
         return instances;

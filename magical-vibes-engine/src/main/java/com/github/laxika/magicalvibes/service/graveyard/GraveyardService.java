@@ -37,7 +37,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityR
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestructionReplacement;
 import com.github.laxika.magicalvibes.model.effect.DestructionReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadEffect;
@@ -73,6 +72,7 @@ import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -468,22 +468,14 @@ public class GraveyardService {
      * effect causes you to discard" doesn't cover costs (Library of Leng's ruling).
      */
     public Card findDiscardToLibraryReplacementSource(GameData gameData, UUID ownerId) {
-        List<Permanent> bf = gameData.playerBattlefields.get(ownerId);
-        if (bf == null || gameData.discardPaidAsCost) {
+        if (gameData.discardPaidAsCost) {
             return null;
         }
-        for (Permanent p : bf) {
-            if (gameQueryService.hasLostPrintedAbilities(gameData, p)) {
-                continue;
-            }
-            for (CardEffect effect : p.getCard().getStaticEffects()) {
-                if (effect instanceof DiscardToTopOfLibraryInsteadEffect replacement
-                        && (!replacement.opponentCausedOnly() || gameData.discardCausedByOpponent)) {
-                    return p.getCard();
-                }
-            }
-        }
-        return null;
+        return gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, ownerId, DiscardToTopOfLibraryInsteadEffect.class).stream()
+                .filter(active -> !active.effect().opponentCausedOnly() || gameData.discardCausedByOpponent)
+                .map(InForce::card)
+                .findFirst().orElse(null);
     }
 
     /**
@@ -968,34 +960,12 @@ public class GraveyardService {
 
     private List<Permanent> findDestructionReplacementSources(GameData gameData, Permanent destroyedPermanent,
                                                               DestructionReplacement replacement) {
-        return gameQueryService.withQueryScope(gameData, () -> findDestructionReplacementSourcesInScope(
-                gameData, destroyedPermanent, replacement));
-    }
-
-    private List<Permanent> findDestructionReplacementSourcesInScope(
-            GameData gameData, Permanent destroyedPermanent, DestructionReplacement replacement) {
-        List<Permanent> sources = new ArrayList<>();
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent source : battlefield) {
-                boolean applies = !gameQueryService.hasLostPrintedAbilities(gameData, source)
-                        && source.getCard().getStaticEffects().stream()
-                        .filter(DestructionReplacementEffect.class::isInstance)
-                        .map(DestructionReplacementEffect.class::cast)
-                        .anyMatch(effect -> effect.replacement() == replacement
-                                && effect.appliesTo(source, destroyedPermanent));
-                if (!applies) {
-                    applies = gameQueryService.computeStaticBonus(gameData, source).grantedEffects().stream()
-                            .filter(DestructionReplacementEffect.class::isInstance)
-                            .map(DestructionReplacementEffect.class::cast)
-                            .anyMatch(effect -> effect.replacement() == replacement
-                                    && effect.appliesTo(source, destroyedPermanent));
-                }
-                if (applies) {
-                    sources.add(source);
-                }
-            }
-        }
-        return sources;
+        return gameQueryService.staticAbilitiesInForce().all(gameData, DestructionReplacementEffect.class).stream()
+                .filter(active -> active.permanent() != null && active.effect().replacement() == replacement
+                        && active.effect().appliesTo(active.permanent(), destroyedPermanent))
+                .map(InForce::permanent)
+                .distinct()
+                .toList();
     }
 
     private void performUmbraArmorReplacement(GameData gameData, Permanent protectedPermanent, Permanent aura) {

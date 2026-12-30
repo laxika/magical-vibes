@@ -138,7 +138,8 @@ public class SurveilEffectHandler implements NormalEffectHandlerBean {
      */
     private List<Integer> additionalSurveilCounts(GameData gameData, UUID controllerId) {
         List<Integer> counts = new ArrayList<>();
-        for (var active : gameQueryService.activeStaticEffects(gameData, controllerId, AdditionalSurveilCardsEffect.class)) {
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, controllerId, AdditionalSurveilCardsEffect.class)) {
             if (active.effect().amount() > 0) {
                 counts.add(active.effect().amount());
             }

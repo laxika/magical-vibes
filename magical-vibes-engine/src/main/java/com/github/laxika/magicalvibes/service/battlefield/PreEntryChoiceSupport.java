@@ -233,11 +233,10 @@ public class PreEntryChoiceSupport {
             return false;
         }
         boolean readsAhead = printedAbilitiesApply && firstStaticEffect(card, ReadAheadEffect.class) != null
-                || gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
-                .filter(permanent -> isOnBattlefieldBeforeEntry(request, permanent))
-                .flatMap(permanent -> gameQueryService.getActiveStaticEffects(gameData, permanent).stream())
-                .anyMatch(effect -> effect instanceof ReadAheadEffect readAhead
-                        && readAhead.appliesToAllControlledSagas());
+                || gameQueryService.staticAbilitiesInForce().controlledBy(gameData, controllerId, ReadAheadEffect.class)
+                .stream()
+                .anyMatch(active -> active.effect().appliesToAllControlledSagas()
+                        && (active.permanent() == null || isOnBattlefieldBeforeEntry(request, active.permanent())));
         if (!readsAhead) {
             return false;
         }

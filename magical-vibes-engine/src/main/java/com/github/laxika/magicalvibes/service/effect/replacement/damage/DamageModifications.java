@@ -10,13 +10,10 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
-import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingPreventionRider;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventedAmount;
@@ -24,7 +21,6 @@ import com.github.laxika.magicalvibes.model.effect.PreventionRider;
 import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -248,26 +244,12 @@ public class DamageModifications {
 
     private <E extends DamageModification> List<InForce<E>> inForce(GameData gameData, Class<E> type) {
         List<InForce<E>> found = new ArrayList<>();
-        for (GameQueryService.ActiveStaticEffect<E> active : gameQueryService.activeStaticEffects(gameData, type)) {
-            found.add(ofPermanent(gameData, active));
-        }
         // A quoted ability another object grants (Caduceus's equipped creature has "Prevent all damage that would be
         // dealt to this creature") is the recipient's own: "this creature" is the permanent that has it.
-        for (GameQueryService.ActiveStaticEffect<E> granted : gameQueryService.grantedStaticEffects(gameData, type)) {
-            found.add(ofPermanent(gameData, granted));
-        }
-        for (int i = 0; i < gameData.emblems.size(); i++) {
-            Emblem emblem = gameData.emblems.get(i);
-            addOf(type, emblem.staticEffects(), new DamageMatcher.Holder(null, null, emblem.sourceCard(),
-                    emblem.controllerId()), "emblem" + i, null, emblem.source(), found);
-        }
-        if (gameData.planechase != null && gameData.planechase.controllerId != null) {
-            for (PlanarObject plane : gameData.planechase.faceUp) {
-                Card card = plane.getCard();
-                addOf(type, card.getStaticEffects(), new DamageMatcher.Holder(null, null, card,
-                                gameData.planechase.controllerId), plane.getId().toString(), plane.getId(),
-                        GameText.of(GameText.ObjectRef.visible(card)), found);
-            }
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, type)) {
+            found.add(new InForce<>(active.effect(), new DamageMatcher.Holder(active.permanent(),
+                    active.permanent() == null ? null : active.permanent().getId(), active.card(),
+                    active.controllerId()), active.sourceKey(), active.sourceId(), active.source(), null));
         }
         for (FloatingContinuousEffect used : List.copyOf(gameData.nextDamageShieldsUsedInOpenEvent)) {
             if (type.isInstance(used.effect())) {
@@ -287,23 +269,5 @@ public class DamageModifications {
                 new DamageMatcher.Holder(gameQueryService.findPermanentById(gameData, floating.sourcePermanentId()),
                         floating.sourcePermanentId(), null, floating.controllerId()),
                 floating.id().toString(), null, GameText.plain(floating.sourceCardName()), floating);
-    }
-
-    private static <E extends DamageModification> InForce<E> ofPermanent(
-            GameData gameData, GameQueryService.ActiveStaticEffect<E> active) {
-        UUID id = active.source().getId();
-        return new InForce<>(active.effect(),
-                new DamageMatcher.Holder(active.source(), id, active.source().getCard(), active.controllerId()),
-                id.toString(), id, GameText.of(FaceDownVisibility.ref(gameData, active.source())), null);
-    }
-
-    private static <E extends DamageModification> void addOf(Class<E> type, List<CardEffect> effects,
-                                                             DamageMatcher.Holder holder, String id, UUID objectId,
-                                                             GameText name, List<InForce<E>> found) {
-        for (CardEffect effect : effects) {
-            if (type.isInstance(effect)) {
-                found.add(new InForce<>(type.cast(effect), holder, id, objectId, name, null));
-            }
-        }
     }
 }

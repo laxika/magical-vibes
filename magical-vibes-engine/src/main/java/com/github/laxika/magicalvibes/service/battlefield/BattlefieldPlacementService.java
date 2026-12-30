@@ -106,7 +106,6 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.stream.Stream;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -114,9 +113,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.AsEntersGraveyardExileEffect;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 
 /**
  * Puts one permanent onto the battlefield, behind the {@code BattlefieldEntryService} facade.
@@ -341,7 +342,7 @@ public class BattlefieldPlacementService {
                 || !applyEntryCostReplacement(gameData, request)) {
             return null;
         }
-        ZoneChangeCounterSupport.restore(gameData, permanent);
+        ZoneChangeCounterSupport.restore(gameData, gameQueryService, permanent);
         Map<CounterType, Integer> countersBeforeEntry = new EnumMap<>(permanent.getCounters());
         Map<UUID, List<Permanent>> hidden = hideSimultaneouslyEntered(gameData, simultaneouslyEntered);
         int landEquilibriums = 0;
@@ -469,8 +470,8 @@ public class BattlefieldPlacementService {
         gameData.restoreBombardmentCardForBattlefield(permanent);
         UUID controllerId = resolveEnteringController(gameData, request.controllerId(), permanent);
         if (!permanent.isTokenKindReplacementsApplied()) {
-            TokenCreationReplacementSupport.replaceCreatureTokenIfApplicable(gameData, controllerId, permanent,
-                    source -> gameQueryService.hasLostPrintedAbilities(gameData, source));
+            TokenCreationReplacementSupport.replaceCreatureTokenIfApplicable(gameQueryService, gameData, controllerId,
+                    permanent);
         }
         applyMysticReflectionReplacement(gameData, permanent, request.simultaneouslyEntered());
         if (entersWithPrintedAbilities(gameData, controllerId, permanent)) {
@@ -996,19 +997,20 @@ public class BattlefieldPlacementService {
                 ? (int) permanent.getCard().getStaticEffects().stream()
                 .filter(RiotEffect.class::isInstance).count() : 0;
         int filteredBattlefieldRiot = creature
-                ? (int) gameQueryService.activeStaticEffects(gameData, controllerId, GrantKeywordEffect.class).stream()
-                .filter(active -> !active.source().getId().equals(permanent.getId()))
+                ? (int) gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, controllerId, GrantKeywordEffect.class).stream()
+                .filter(active -> !permanent.getId().equals(active.sourceId()))
                 .filter(active -> simultaneouslyEntered.stream()
-                        .noneMatch(batchMember -> batchMember.getId().equals(active.source().getId())))
+                        .noneMatch(batchMember -> batchMember.getId().equals(active.sourceId())))
                 .filter(active -> {
                     GrantKeywordEffect grant = active.effect();
                     return grant.keywords().contains(Keyword.RIOT)
                             && grant.subject() instanceof PermanentSubject.ControlledBy
-                            && gameQueryService.staticSubjectNames(gameData, active.source(), controllerId,
+                            && gameQueryService.staticSubjectNames(gameData, active.permanent(), controllerId,
                             controllerId, permanent, grant.subject(),
                             SubjectResolutionService.StaticReads.knownCreature());
                 })
-                .map(GameQueryService.ActiveStaticEffect::effect)
+                .map(InForce::effect)
                 .filter(grant -> (grant.filter() == null
                         || predicateEvaluationService.matchesPermanentPredicate(
                                 gameData, permanent, grant.filter()))).count() : 0;
@@ -1461,16 +1463,11 @@ public class BattlefieldPlacementService {
         if (!entering.getCard().hasType(CardType.CREATURE)) {
             return candidates;
         }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return candidates;
-
-        for (Permanent source : battlefield) {
-            CreaturesEnterAsCopyOfSourceEffect effect = source.getCard().getStaticEffects().stream()
-                    .filter(e -> e instanceof CreaturesEnterAsCopyOfSourceEffect)
-                    .map(e -> (CreaturesEnterAsCopyOfSourceEffect) e)
-                    .findFirst().orElse(null);
-            if (effect == null
-                    || !gameQueryService.hasActiveStaticEffect(gameData, source, CreaturesEnterAsCopyOfSourceEffect.class)) {
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, controllerId, CreaturesEnterAsCopyOfSourceEffect.class)) {
+            Permanent source = active.permanent();
+            CreaturesEnterAsCopyOfSourceEffect effect = active.effect();
+            if (source == null) {
                 continue;
             }
             if (effect.nontokenOnly() && entering.getCard().isToken()) {
@@ -1555,31 +1552,10 @@ public class BattlefieldPlacementService {
     public Set<CardType> snapshotEnterTappedTypes(GameData gameData) {
         Set<CardType> enterTappedTypes = EnumSet.noneOf(CardType.class);
 
-        for (GameQueryService.ActiveStaticEffect<CardEffect> active
-                : gameQueryService.activeStaticEffects(gameData, CardEffect.class)) {
-            CardEffect effect = active.effect();
-            EnterPermanentsOfTypesTappedEffect enterTapped;
-            if (effect instanceof EnterPermanentsOfTypesTappedEffect direct) {
-                enterTapped = direct;
-            } else if (effect instanceof ConditionalReplacementEffect conditional
-                    && conditional.upgradedEffect() instanceof EnterPermanentsOfTypesTappedEffect conditionalEffect
-                    && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                    ConditionContext.forStaticEffect(active.source(), active.controllerId()))) {
-                enterTapped = conditionalEffect;
-            } else {
-                continue;
+        for (var entry : inForceWithUpgrades(gameData, EnterPermanentsOfTypesTappedEffect.class)) {
+            if (entry.effect().everyPlayersByTypeAlone()) {
+                enterTappedTypes.addAll(entry.effect().cardTypes());
             }
-            if (!enterTapped.everyPlayersByTypeAlone()) {
-                continue;
-            }
-            enterTappedTypes.addAll(enterTapped.cardTypes());
-        }
-        if (gameData.planechase != null) {
-            gameData.planechase.faceUp.forEach(planar -> planar.getCard().getStaticEffects().stream()
-                    .filter(EnterPermanentsOfTypesTappedEffect.class::isInstance)
-                    .map(EnterPermanentsOfTypesTappedEffect.class::cast)
-                    .filter(EnterPermanentsOfTypesTappedEffect::everyPlayersByTypeAlone)
-                    .forEach(enterTapped -> enterTappedTypes.addAll(enterTapped.cardTypes())));
         }
         return enterTappedTypes;
     }
@@ -1613,27 +1589,33 @@ public class BattlefieldPlacementService {
      * it (CR 122.1d replaces only becoming untapped).
      */
     private boolean hasEnterUntappedEffect(GameData gameData, UUID enteringControllerId, Permanent enteringPermanent) {
-        for (GameQueryService.ActiveStaticEffect<CardEffect> active
-                : gameQueryService.activeStaticEffects(gameData, CardEffect.class)) {
-            CardEffect effect = active.effect();
-            ControlledPermanentsEnterUntappedEffect enterUntapped = null;
-            if (effect instanceof ControlledPermanentsEnterUntappedEffect direct) {
-                enterUntapped = direct;
-            } else if (effect instanceof ConditionalReplacementEffect conditional
-                    && conditional.upgradedEffect() instanceof ControlledPermanentsEnterUntappedEffect conditionalEffect
-                    && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                    ConditionContext.forStaticEffect(active.source(), active.controllerId()))) {
-                enterUntapped = conditionalEffect;
-            }
-            if (enterUntapped != null
-                    && SubjectResolutionService.namesPlayer(gameData, active.source(), active.controllerId(),
-                    enteringControllerId, enterUntapped.players())
-                    && entersMatching(gameData, enteringControllerId, enteringPermanent, enterUntapped.filter(),
-                    FilterContext.of(gameData))) {
-                return true;
+        return inForceWithUpgrades(gameData, ControlledPermanentsEnterUntappedEffect.class).stream()
+                .anyMatch(entry -> SubjectResolutionService.namesPlayer(gameData, entry.source().permanent(),
+                        entry.source().controllerId(), enteringControllerId, entry.effect().players())
+                        && entersMatching(gameData, enteringControllerId, enteringPermanent, entry.effect().filter(),
+                        FilterContext.of(gameData)));
+    }
+
+    /** An effect that changes how permanents enter and the static ability it is of. */
+    private record EntryEffect<T>(T effect, InForce<?> source) {
+    }
+
+    /**
+     * The effects of {@code type} in force: static abilities themselves, and the upgrades of the
+     * {@link ConditionalReplacementEffect}s whose condition holds.
+     */
+    private <T extends CardEffect> List<EntryEffect<T>> inForceWithUpgrades(GameData gameData, Class<T> type) {
+        List<EntryEffect<T>> found = new ArrayList<>();
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, type)) {
+            found.add(new EntryEffect<>(active.effect(), active));
+        }
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, ConditionalReplacementEffect.class)) {
+            if (type.isInstance(active.effect().upgradedEffect()) && conditionEvaluationService.isMet(gameData,
+                    active.effect().condition(), active.conditionContext())) {
+                found.add(new EntryEffect<>(type.cast(active.effect().upgradedEffect()), active));
             }
         }
-        return false;
+        return found;
     }
 
     /**
@@ -1643,20 +1625,25 @@ public class BattlefieldPlacementService {
      * judged with that source.
      */
     private void applyStaticEnterTappedEffects(GameData gameData, UUID enteringControllerId, Permanent enteringPermanent) {
-        for (GameQueryService.ActiveStaticEffect<EnterPermanentsOfTypesTappedEffect> active
-                : gameQueryService.activeStaticEffects(gameData, EnterPermanentsOfTypesTappedEffect.class)) {
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, EnterPermanentsOfTypesTappedEffect.class)) {
             EnterPermanentsOfTypesTappedEffect enterTapped = active.effect();
             if (!enterTapped.everyPlayersByTypeAlone()
-                    && SubjectResolutionService.namesPlayer(gameData, active.source(), active.controllerId(),
+                    && SubjectResolutionService.namesPlayer(gameData, active.permanent(), active.controllerId(),
                     enteringControllerId, enterTapped.players())
                     && matchesEnterTappedEffect(gameData, enteringControllerId, enteringPermanent, enterTapped,
-                    FilterContext.of(gameData).withSourcePermanentSnapshot(active.source())
-                            .withSourcePermanentId(active.source().getId())
-                            .withSourceCardId(active.source().getCard().getId())
-                            .withSourceControllerId(active.controllerId()))) {
+                    sourceContext(gameData, active))) {
                 enteringPermanent.tap();
             }
         }
+    }
+
+    /** The context a filter of {@code active} is judged in. */
+    private static FilterContext sourceContext(GameData gameData, InForce<?> active) {
+        return FilterContext.of(gameData)
+                .withSourceCardId(active.cardId())
+                .withSourceControllerId(active.controllerId())
+                .withSourcePermanentSnapshot(active.permanent())
+                .withSourcePermanentId(active.permanent() == null ? null : active.permanent().getId());
     }
 
     /**
@@ -2361,15 +2348,14 @@ public class BattlefieldPlacementService {
             effects.add(new SourcedCounters(null, rule.subtype(), rule.count(), rule.allCreatures(),
                     rule.allCreatures() || rule.creaturesOfSubtypeOnly()));
         }
-        gameQueryService.activeStaticEffects(gameData, controllerId,
+        gameQueryService.staticAbilitiesInForce().controlledBy(gameData, controllerId,
                         ControlledCreaturesEnterWithAdditionalCountersEffect.class)
                 .stream()
-                .filter(active -> active.source() != permanent)
-                .filter(active -> !gameQueryService.hasLostAllAbilities(gameData, active.source()))
+                .filter(active -> active.permanent() != permanent)
                 .map(active -> new SourcedCounters(
-                        active.source(),
-                        active.effect().subtype() != null
-                                ? active.effect().subtype() : active.source().getChosenSubtype(),
+                        active.permanent(),
+                        active.effect().subtype() != null || active.permanent() == null
+                                ? active.effect().subtype() : active.permanent().getChosenSubtype(),
                         active.effect().count(),
                         active.effect().allCreatures(),
                         active.effect().allCreatures() || active.effect().creaturesOfSubtypeOnly()))
@@ -2402,16 +2388,14 @@ public class BattlefieldPlacementService {
         if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
 
         Map<CounterType, Integer> additionalCounters = new EnumMap<>(CounterType.class);
-        for (GameQueryService.ActiveStaticEffect<ControlledPermanentEntryReplacementEffect> active
-                : gameQueryService.activeStaticEffects(gameData, controllerId,
-                ControlledPermanentEntryReplacementEffect.class)) {
-            Permanent source = active.source();
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, controllerId, ControlledPermanentEntryReplacementEffect.class)) {
+            Permanent source = active.permanent();
+            if (source == null) {
+                continue;
+            }
             ControlledPermanentEntryReplacementEffect replacement = active.effect();
-            FilterContext sourceContext = FilterContext.of(gameData)
-                    .withSourceCardId(source.getCard().getId())
-                    .withSourceControllerId(controllerId)
-                    .withSourcePermanentSnapshot(source)
-                    .withSourcePermanentId(source.getId());
+            FilterContext sourceContext = sourceContext(gameData, active);
             // Judged as it would exist on the battlefield, with its own static abilities (CR 614.12): a Metallic Mimic
             // that chose Human is a Human for "each other non-Human creature".
             if (entersMatching(gameData, controllerId, permanent, replacement.enteringPermanentPredicate(),
@@ -2439,17 +2423,14 @@ public class BattlefieldPlacementService {
 
     private void applyControlledPermanentEntryCharacteristics(GameData gameData, UUID controllerId,
                                                                Permanent permanent) {
-        for (GameQueryService.ActiveStaticEffect<ControlledPermanentEntryCharacteristicsEffect> active
-                : gameQueryService.activeStaticEffects(gameData, controllerId,
-                ControlledPermanentEntryCharacteristicsEffect.class)) {
-            Permanent source = active.source();
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, controllerId, ControlledPermanentEntryCharacteristicsEffect.class)) {
+            Permanent source = active.permanent();
+            if (source == null) {
+                continue;
+            }
             ControlledPermanentEntryCharacteristicsEffect characteristics = active.effect();
-            FilterContext sourceContext = FilterContext.of(gameData)
-                    .withSourceCardId(source.getCard().getId())
-                    .withSourceControllerId(controllerId)
-                    .withSourcePermanentSnapshot(source)
-                    .withSourcePermanentId(source.getId())
-                    .withEnteringControllerId(controllerId);
+            FilterContext sourceContext = sourceContext(gameData, active).withEnteringControllerId(controllerId);
             if (!predicateEvaluationService.matchesPermanentPredicate(
                     permanent, characteristics.enteringPermanentPredicate(), sourceContext)) {
                 continue;
@@ -2532,17 +2513,17 @@ public class BattlefieldPlacementService {
     private void applyControlledCreaturesEnterWithSourcePowerCounters(GameData gameData, UUID controllerId,
                                                                       Permanent permanent,
                                                                       EntryCounters entryCounters) {
-        List<GameQueryService.ActiveStaticEffect<ControlledCreaturesEnterWithSourcePowerCountersEffect>> sources =
-                gameQueryService.activeStaticEffects(gameData, controllerId,
+        List<InForce<ControlledCreaturesEnterWithSourcePowerCountersEffect>> sources =
+                gameQueryService.staticAbilitiesInForce().controlledBy(gameData, controllerId,
                         ControlledCreaturesEnterWithSourcePowerCountersEffect.class);
         if (sources.isEmpty() || !gameQueryService.entersAsCreature(gameData, controllerId, permanent)) return;
 
         int additionalCounters = 0;
-        for (GameQueryService.ActiveStaticEffect<ControlledCreaturesEnterWithSourcePowerCountersEffect> active
-                : sources) {
+        for (var active : sources) {
             ControlledCreaturesEnterWithSourcePowerCountersEffect e = active.effect();
             grantOnEntry(gameData, controllerId, permanent, new GrantSubtypeEffect(e.addedSubtype(), Subjects.target()));
-            additionalCounters += Math.max(0, gameQueryService.getEffectivePower(gameData, active.source()));
+            additionalCounters += active.permanent() == null ? 0
+                    : Math.max(0, gameQueryService.getEffectivePower(gameData, active.permanent()));
         }
 
         entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, additionalCounters);

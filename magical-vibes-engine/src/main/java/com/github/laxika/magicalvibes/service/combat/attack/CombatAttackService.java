@@ -214,7 +214,7 @@ public class CombatAttackService {
      * not), or from an attached Aura's restriction on it (Errantry).
      */
     private boolean canOnlyAttackAlone(GameData gameData, Permanent creature) {
-        boolean selfRestricted = gameQueryService.hasActiveStaticEffectIncludingGranted(gameData, creature,
+        boolean selfRestricted = gameQueryService.staticAbilitiesInForce().has(gameData, creature,
                 CanOnlyAttackAloneEffect.class);
         return selfRestricted || gameQueryService.hasAttachedPermanentRestriction(gameData, creature,
                 CanOnlyAttackAloneEffect.class::isInstance);

@@ -10,10 +10,9 @@ import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DrawService;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.ActiveStaticEffect;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import org.springframework.context.annotation.Lazy;
@@ -74,12 +73,13 @@ class OtherPlayerDrawReplacements extends DrawCandidateSource {
     /** {@code opponentId}'s Notion Thief and Hullbreacher: of several of one kind only the first, which does the same. */
     private void collectExtraDraw(GameData gameData, DrawEvent draw, UUID opponentId, List<DrawReplacement> into) {
         Set<Payload> seen = EnumSet.noneOf(Payload.class);
-        for (ActiveStaticEffect<OpponentExtraDrawsRedirectedEffect> active
-                : gameQueryService.activeStaticEffects(gameData, opponentId, OpponentExtraDrawsRedirectedEffect.class)) {
-            String key = EXTRA_DRAW + active.source().getId();
+        for (InForce<OpponentExtraDrawsRedirectedEffect> active
+                : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, opponentId, OpponentExtraDrawsRedirectedEffect.class)) {
+            String key = EXTRA_DRAW + active.sourceKey();
             if (!draw.spent(key) && seen.add(active.effect().payload())) {
                 into.add(new DrawReplacement(key, GameText.builder()
-                        .ref(FaceDownVisibility.ref(gameData, active.source()))
+                        .append(active.source())
                         .text(" (" + gameData.playerIdToName.get(opponentId) + ")").build(),
                         replaced -> replaceExtraDraw(gameData, replaced, active)));
             }
@@ -87,20 +87,20 @@ class OtherPlayerDrawReplacements extends DrawCandidateSource {
     }
 
     private void replaceExtraDraw(GameData gameData, DrawEvent draw,
-                                  ActiveStaticEffect<OpponentExtraDrawsRedirectedEffect> active) {
+                                  InForce<OpponentExtraDrawsRedirectedEffect> active) {
         boolean treasure = active.effect().payload() == Payload.CREATE_A_TREASURE;
         boolean firstApplied = draw.appliedKeys().stream().filter(key -> key.startsWith(EXTRA_DRAW)).count() == 1;
         String controllerName = gameData.playerIdToName.get(active.controllerId());
         gameLogService.append(gameData, GameLog.builder()
                 .text(gameData.playerIdToName.get(draw.playerId())
                         + (firstApplied ? " skips a draw \u2014 " : " skips the extra draw \u2014 "))
-                .card(active.source().getCard())
+                .card(active.card())
                 .text(treasure ? " makes " + controllerName + " create a Treasure token instead."
                         : " makes " + controllerName + " draw a card instead.")
                 .build());
         if (treasure) {
             permanentControlSupport.applyCreateToken(gameData, active.controllerId(), HULLBREACHER_TREASURE, 1,
-                    active.source().getCard().getSetCode());
+                    active.card().getSetCode());
         } else {
             drawService.resolveDrawCards(gameData, active.controllerId(), 1, draw.spentKeys());
         }

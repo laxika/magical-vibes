@@ -64,7 +64,7 @@ public class DoublePlusOneCountersOrKeepOneAndGainLifeEffectHandler implements N
             return;
         }
 
-        int placedCounters = currentCounters * (MaroGoneNutsSupport.apply(gameData, effect, 2) - 1);
+        int placedCounters = currentCounters * (MaroGoneNutsSupport.apply(gameQueryService, gameData, effect, 2) - 1);
         simultaneousCounterSupport.put(gameData, entry, List.of(new ChoiceContext.PlannedCounters(source.getId(),
                 CounterType.PLUS_ONE_PLUS_ONE, placedCounters, entry.getControllerId())));
     }

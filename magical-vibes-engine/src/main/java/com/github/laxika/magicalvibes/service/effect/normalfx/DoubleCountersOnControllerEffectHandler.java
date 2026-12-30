@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleCountersOnControllerEffect;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,7 @@ import java.util.UUID;
 public class DoubleCountersOnControllerEffectHandler implements NormalEffectHandlerBean {
 
     private final SimultaneousCounterSupport simultaneousCounterSupport;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -34,7 +36,7 @@ public class DoubleCountersOnControllerEffectHandler implements NormalEffectHand
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID playerId = entry.getControllerId();
-        int multiplier = MaroGoneNutsSupport.apply(gameData, effect, 2);
+        int multiplier = MaroGoneNutsSupport.apply(gameQueryService, gameData, effect, 2);
         List<ChoiceContext.PlannedCounters> counters = new ArrayList<>();
         for (PlayerCounterType kind : PlayerCounterType.values()) {
             int current = gameData.playerCounterCount(playerId, kind);

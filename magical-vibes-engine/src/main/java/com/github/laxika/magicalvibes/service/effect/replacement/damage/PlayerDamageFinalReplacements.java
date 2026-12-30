@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.effect.SoulEchoUpkeepEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CrumblingSanctuaryDamageReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.NefariousLichDamageReplacementEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
@@ -54,14 +53,14 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                             return prevented(ctx);
                         }),
                 wholeEventReplacement("NefariousLich", "Nefarious Lich: exile that many cards from your graveyard instead",
-                        ctx -> activeOnBattlefield(ctx, ctx.gameData().playerBattlefields.getOrDefault(ctx.playerId(), List.of()),
-                                NefariousLichDamageReplacementEffect.class),
+                        ctx -> !gameQueryService.staticAbilitiesInForce().controlledBy(ctx.gameData(), ctx.playerId(),
+                                NefariousLichDamageReplacementEffect.class).isEmpty(),
                         ctx -> damageSupport.getObject().applyNefariousLichReplacement(
                                 ctx.gameData(), ctx.playerId(), ctx.amount()),
                         " is replaced by Nefarious Lich.").whole(),
                 wholeEventReplacement("CrumblingSanctuary", "Crumbling Sanctuary: exile cards from your library instead",
-                        ctx -> ctx.gameData().playerBattlefields.values().stream().anyMatch(battlefield ->
-                                activeOnBattlefield(ctx, battlefield, CrumblingSanctuaryDamageReplacementEffect.class)),
+                        ctx -> gameQueryService.staticAbilitiesInForce().any(ctx.gameData(),
+                                CrumblingSanctuaryDamageReplacementEffect.class),
                         ctx -> damageSupport.getObject().applyCrumblingSanctuaryReplacement(
                                 ctx.gameData(), ctx.playerId(), ctx.amount()),
                         " is replaced by Crumbling Sanctuary.").whole(),
@@ -129,12 +128,5 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
 
     private Permanent permanent(PlayerDamageContext ctx, String instance) {
         return gameQueryService.findPermanentById(ctx.gameData(), UUID.fromString(instance));
-    }
-
-    /** Whether a permanent of {@code battlefield} has {@code effectType} among its active static abilities. */
-    private boolean activeOnBattlefield(PlayerDamageContext ctx, List<Permanent> battlefield,
-                                        Class<? extends CardEffect> effectType) {
-        return battlefield.stream()
-                .anyMatch(permanent -> gameQueryService.hasActiveStaticEffect(ctx.gameData(), permanent, effectType));
     }
 }

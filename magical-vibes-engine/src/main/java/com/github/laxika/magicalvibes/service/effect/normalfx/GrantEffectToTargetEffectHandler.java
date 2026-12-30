@@ -163,7 +163,7 @@ public class GrantEffectToTargetEffectHandler implements NormalEffectHandlerBean
         List<CardEffect> grantedEffects = gameQueryService.computeStaticBonus(gameData, target).grantedEffects();
         boolean printed = hasItsPrintedAbilities(gameData, target);
         if (ability instanceof StaticAbility) {
-            return printed && target.getCard().getStaticEffects().contains(granted) || grantedEffects.contains(granted);
+            return gameQueryService.staticAbilitiesInForce().of(gameData, target, granted.getClass()).contains(granted);
         }
         if (ability instanceof TriggeredAbility triggered) {
             Trigger trigger = triggered.conditions().getFirst().trigger();

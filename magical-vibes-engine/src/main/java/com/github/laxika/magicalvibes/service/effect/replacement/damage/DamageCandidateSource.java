@@ -1,16 +1,15 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.NextDamageDoublingShield;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GlobalDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.ReduceSpellDamageEffect;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
@@ -20,7 +19,6 @@ import java.util.HashMap;
 import java.util.stream.Stream;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementCandidateSource;
 
@@ -232,7 +230,8 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     }
 
     /** "The next time this source would deal damage, it deals double that damage", one option per effect. */
-    protected static <C extends DamageContext> Rule<C> nextDamageDoubledRule(DamageMatcher matcher) {
+    protected static <C extends DamageContext> Rule<C> nextDamageDoubledRule(
+            DamageMatcher matcher, GameQueryService gameQueryService) {
         Function<C, List<FloatingContinuousEffect>> applicable = ctx -> Stream.concat(
                         ctx.gameData().shieldEffects(NextDamageDoublingShield.class).stream(),
                         List.copyOf(ctx.gameData().nextDamageShieldsUsedInOpenEvent).stream()
@@ -259,7 +258,8 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                         ctx.gameData().nextDamageShieldsUsedInOpenEvent.add(doubling);
                     }
                     return new ApplyResult.Applied<>(ctx.event().withAmount(SaturatingMath.multiply(
-                            SaturatingMath.multiply(ctx.amount(), 2), MaroGoneNutsSupport.doublingFactor(ctx.gameData()))));
+                            SaturatingMath.multiply(ctx.amount(), 2),
+                            MaroGoneNutsSupport.doublingFactor(gameQueryService, ctx.gameData()))));
                 });
     }
 
@@ -299,34 +299,32 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
 
     private static Map<String, NumericInstance> globalMultipliers(GameData gameData, GameQueryService gameQueryService) {
         Map<String, NumericInstance> multipliers = new LinkedHashMap<>();
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if (permanent.isFaceDown()) return;
-            Card card = LayerSystemService.currentCard(gameData, permanent);
-            if (card.getStaticEffects().stream().noneMatch(GlobalDamageMultiplyingEffect.class::isInstance)
-                    || gameQueryService.hasLostPrintedAbilities(gameData, permanent)) return;
-            collectGlobalMultipliers(gameData, permanent.getId().toString(), card, multipliers);
-        });
-        if (gameData.planechase != null) {
-            for (var plane : gameData.planechase.faceUp) {
-                collectGlobalMultipliers(gameData, plane.getCard().getId().toString(), plane.getCard(), multipliers);
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, GlobalDamageMultiplyingEffect.class)) {
+            int factor = MaroGoneNutsSupport.apply(gameQueryService, gameData, active.effect(),
+                    active.effect().damageMultiplierFactor());
+            if (factor > 1) {
+                multipliers.put(active.key(), new NumericInstance(GameText.builder().append(active.source())
+                        .text(": multiply damage by " + factor).build(), factor));
             }
         }
         return multipliers;
     }
 
-    private static void collectGlobalMultipliers(GameData gameData, String sourceKey, Card card,
-                                                 Map<String, NumericInstance> multipliers) {
-        List<CardEffect> statics = card.getStaticEffects();
-        for (int i = 0; i < statics.size(); i++) {
-            if (statics.get(i) instanceof GlobalDamageMultiplyingEffect global) {
-                int factor = MaroGoneNutsSupport.apply(gameData, global, global.damageMultiplierFactor());
-                if (factor > 1) {
-                    multipliers.put(sourceKey + "#" + i,
-                            new NumericInstance(GameText.builder().ref(GameText.ObjectRef.visible(card))
-                                    .text(": multiply damage by " + factor).build(), factor));
-                }
+    /**
+     * What each {@link ReduceSpellDamageEffect} in force subtracts from a spell's damage (Benevolent Unicorn), each its
+     * own option, so a multiplier can be applied between two reductions.
+     */
+    protected static Map<String, NumericInstance> spellDamageReductions(GameData gameData,
+                                                                        GameQueryService gameQueryService) {
+        Map<String, NumericInstance> reductions = new LinkedHashMap<>();
+        for (var active : gameQueryService.staticAbilitiesInForce().all(gameData, ReduceSpellDamageEffect.class)) {
+            int amount = active.effect().amount();
+            if (amount > 0) {
+                reductions.put(active.key(), new NumericInstance(GameText.builder().append(active.source())
+                        .text(": subtract " + amount + " from the damage").build(), amount));
             }
         }
+        return reductions;
     }
 
     /**

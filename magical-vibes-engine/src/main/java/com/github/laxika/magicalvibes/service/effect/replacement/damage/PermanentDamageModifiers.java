@@ -1,20 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceSpellDamageEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -105,30 +99,11 @@ class PermanentDamageModifiers extends PermanentDamageCandidateSource {
         return new Rule<>("SpellDamageReduction", REPLACEMENT, true,
                 ctx -> !ctx.dealtByStackEntry()
                         || gameQueryService.getSpellDamageReduction(ctx.gameData(), ctx.entry()) <= 0 ? List.of()
-                        : List.copyOf(spellDamageReductions(ctx.gameData()).keySet()),
-                (ctx, instance) -> spellDamageReductions(ctx.gameData()).get(instance).label(),
+                        : List.copyOf(spellDamageReductions(ctx.gameData(), gameQueryService).keySet()),
+                (ctx, instance) -> spellDamageReductions(ctx.gameData(), gameQueryService).get(instance).label(),
                 (ctx, instance) -> ctx.event().withAmount(
-                        ctx.amount() - spellDamageReductions(ctx.gameData()).get(instance).value()),
+                        ctx.amount() - spellDamageReductions(ctx.gameData(), gameQueryService).get(instance).value()),
                 (ctx, instance) -> new ApplyResult.Applied<>(ctx.event().withAmount(
-                        ctx.amount() - spellDamageReductions(ctx.gameData()).get(instance).value())));
-    }
-
-    private Map<String, NumericInstance> spellDamageReductions(GameData gameData) {
-        Map<String, NumericInstance> reductions = new LinkedHashMap<>();
-        gameData.forEachPermanent((controllerId, permanent) -> collectReductions(gameData, permanent, reductions));
-        return reductions;
-    }
-
-    private void collectReductions(GameData gameData, Permanent permanent, Map<String, NumericInstance> reductions) {
-        if (gameQueryService.hasLostAllAbilities(gameData, permanent)) return;
-        List<CardEffect> statics = permanent.getCard().getStaticEffects();
-        for (int i = 0; i < statics.size(); i++) {
-            if (statics.get(i) instanceof ReduceSpellDamageEffect reduce && reduce.amount() > 0) {
-                reductions.put(permanent.getId() + "#" + i, new NumericInstance(
-                        named("", FaceDownVisibility.ref(gameData, permanent),
-                                ": subtract " + reduce.amount() + " from the damage"),
-                        reduce.amount()));
-            }
-        }
+                        ctx.amount() - spellDamageReductions(ctx.gameData(), gameQueryService).get(instance).value())));
     }
 }

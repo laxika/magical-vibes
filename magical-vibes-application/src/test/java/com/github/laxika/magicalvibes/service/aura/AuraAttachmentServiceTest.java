@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service.aura;
 
+import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
@@ -80,6 +83,7 @@ class AuraAttachmentServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, mock(ConditionEvaluationService.class));
         org.mockito.Mockito.lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<java.util.function.Supplier<?>>getArgument(1).get());
         org.mockito.Mockito.lenient().when(gameQueryService.hasEffectiveSubtype(any(), any(), any()))

@@ -387,7 +387,7 @@ stack entry use the rewritten ability throughout. `ActivatedAbility.asPrinted()`
 source's own and global replacements, so a Mind Bent Celestial Dawn makes the cards in hand the new colour. Such a
 grant (layers 4 and 5) goes on while its source has lost its abilities (layer 6), but not while the source is face down
 or has become a basic land type (CR 305.7).
-(h) `StaticAbilitiesInForce` and `GameQueryService.getActiveStaticEffects` return the active statics already rewritten; anything
+(h) `StaticAbilitiesInForce` returns the active statics already rewritten; anything
 that reads a card's raw static effects passes them through `GameQueryService.asTextChanged`.
 Chosen-as-enters colors stay handled by the resolution-time `chosenColor` update. **Known gap**: a reader
 of `getCard().getStaticEffects()` that doesn't ask `asTextChanged` sees the printed words.
@@ -1025,13 +1025,14 @@ battlefields: it gives each effect in force with its permanent (null for a plane
 and granted ones, conditions judged, abilities the permanent lost left out. `InForce.sourceId` is the permanent's or plane's id
 (null for an emblem), `sourceKey` also tells emblems apart, and `conditionContext` is what a condition inside the effect is
 judged in; code without the reader injected takes it from `GameQueryService.staticAbilitiesInForce()`, and a unit test over a
-mocked query service from `ActiveStaticEffectStubs`. `GameQueryService.activeStaticEffects` gives the
-permanents' own only and `grantedStaticEffects` the granted only. While a pass builds its board or a bonus is being
+mocked query service from `ActiveStaticEffectStubs`. `ownOf` gives a permanent's own without the granted ones and `grantedTo` the granted alone, for a
+rule that treats the two apart. A replacement or prevention option built from an ability takes its key from `InForce.key` and its
+label from `InForce.source`. While a pass builds its board or a bonus is being
 assembled (`isStaticEvaluationActive`) the granted ones are those the pass gave so far: such an answer isn't final and is
 never memoized. The reader passes over every object whose static effects can't answer for the type (`Card.getStaticEffectTypes`,
 computed with the card's ability index), and looks for granted ones only when something on the board says it grants the type
 (`CardEffect.grantedStaticEffectTypes`): **an effect whose handler grants a static effect must name its types there**
-(`GrantedStaticEffectTypesTest`), and a new place the layers take effects from belongs in `StaticAbilitiesInForce.anyGrants`. Test JVMs
+(`GrantedStaticEffectTypesTest`), and a new place the layers take effects from belongs in `StaticAbilitiesInForce.anyGrantedTypes`. Test JVMs
 run with `-DverifyStaticEffectTypes=true`, which compares each answer with one that passes over nothing and throws if they differ.
 `ReplacementOrderService` collects each event's applicable replacement and prevention effects, previews the
 pure ones and decides whether their order matters inside one scope (a candidate source's `applicable` and

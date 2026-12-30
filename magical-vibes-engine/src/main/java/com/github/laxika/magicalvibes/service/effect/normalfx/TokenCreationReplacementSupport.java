@@ -8,18 +8,18 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceTokenSubtypeCreationEffect;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Predicate;
 
 /**
  * The tokens replacement effects put in place of or beside a token creation event's tokens (Divine Visitation, Fisher's
@@ -34,17 +34,21 @@ public final class TokenCreationReplacementSupport {
      * The token card that enters in place of {@code tokenCard} under the controlled static token-kind replacements
      * ({@link ReplaceTokenSubtypeCreationEffect}), for a token that enters outside an ordered token creation event;
      * {@code tokenCard} unchanged when none applies. The subtype replacements apply first, in class-level order (a
-     * Fish becomes a Shark, then an Octopus), then the ones naming no subtype (Divine Visitation). A face-down source
-     * or one that lost its printed abilities has none (CR 708.2a, 613.1f).
+     * Fish becomes a Shark, then an Octopus), then the ones naming no subtype (Divine Visitation).
      */
-    public static Card replaceCreatureTokenIfApplicable(GameData gameData, UUID controllerId, Card tokenCard,
-                                                         Predicate<Permanent> lostPrintedAbilities) {
+    public static Card replaceCreatureTokenIfApplicable(GameQueryService gameQueryService, GameData gameData,
+                                                         UUID controllerId, Card tokenCard) {
         if (!tokenCard.isToken()) {
             return tokenCard;
         }
         Card replaced = tokenCard;
-        for (ReplaceTokenSubtypeCreationEffect effect : activeTokenKindReplacements(
-                gameData, controllerId, lostPrintedAbilities)) {
+        List<ReplaceTokenSubtypeCreationEffect> replacements = new ArrayList<>();
+        activeTokenKindReplacements(gameQueryService, gameData, controllerId)
+                .forEach(active -> replacements.add(active.effect()));
+        replacements.sort(Comparator
+                .comparing((ReplaceTokenSubtypeCreationEffect replacement) -> replacement.replaces().subtypes().isEmpty())
+                .thenComparingInt(ReplaceTokenSubtypeCreationEffect::minimumSourceLevel));
+        for (ReplaceTokenSubtypeCreationEffect effect : replacements) {
             if (effect.replaces().matches(copyKind(replaced), entersAsCreature(replaced))) {
                 CreateTokenEffect replacement = effect.replacementToken();
                 replaced = TokenCardFactory.create(
@@ -93,11 +97,10 @@ public final class TokenCreationReplacementSupport {
     }
 
     /** Applies the replacement to a token permanent that was already wrapped in a Permanent. */
-    public static void replaceCreatureTokenIfApplicable(GameData gameData, UUID controllerId,
-                                                         Permanent permanent,
-                                                         Predicate<Permanent> lostPrintedAbilities) {
-        Card replacement = replaceCreatureTokenIfApplicable(gameData, controllerId, permanent.getCard(),
-                lostPrintedAbilities);
+    public static void replaceCreatureTokenIfApplicable(GameQueryService gameQueryService, GameData gameData,
+                                                         UUID controllerId, Permanent permanent) {
+        Card replacement = replaceCreatureTokenIfApplicable(gameQueryService, gameData, controllerId,
+                permanent.getCard());
         if (replacement != permanent.getCard()) {
             replacement.freeze();
             permanent.setCard(replacement);
@@ -164,26 +167,17 @@ public final class TokenCreationReplacementSupport {
                 replacement, cat ? 2 : 3, cat ? 2 : 1, event.sourceSetCode(), List.of(), true, addedGroups);
     }
 
-    private static List<ReplaceTokenSubtypeCreationEffect> activeTokenKindReplacements(
-            GameData gameData, UUID controllerId, Predicate<Permanent> lostPrintedAbilities) {
-        List<ReplaceTokenSubtypeCreationEffect> replacements = new ArrayList<>();
-        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
-            if (permanent.isFaceDown() || lostPrintedAbilities.test(permanent)) {
-                continue;
-            }
-            int sourceLevel = permanent.getClassLevel();
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof ReplaceTokenSubtypeCreationEffect replacement
-                        && sourceLevel >= replacement.minimumSourceLevel()
-                        && !gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass())) {
-                    replacements.add(replacement);
-                }
-            }
-        }
-        replacements.sort(Comparator
-                .comparing((ReplaceTokenSubtypeCreationEffect replacement) -> replacement.replaces().subtypes().isEmpty())
-                .thenComparingInt(ReplaceTokenSubtypeCreationEffect::minimumSourceLevel));
-        return replacements;
+    /**
+     * The token-kind replacements in force for {@code controllerId}, those of a Class only from the level they are
+     * printed for.
+     */
+    public static List<InForce<ReplaceTokenSubtypeCreationEffect>> activeTokenKindReplacements(
+            GameQueryService gameQueryService, GameData gameData, UUID controllerId) {
+        return gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, controllerId, ReplaceTokenSubtypeCreationEffect.class).stream()
+                .filter(active -> (active.permanent() == null ? 0 : active.permanent().getClassLevel())
+                        >= active.effect().minimumSourceLevel())
+                .toList();
     }
 
     /**

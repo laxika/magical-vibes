@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -71,6 +72,7 @@ class PermanentTimestampTest {
 
     @BeforeEach
     void setUp() {
+        ActiveStaticEffectStubs.stub(gameQueryService, conditionEvaluationService);
         BattlefieldPlacementService placementService = new BattlefieldPlacementService(
                 gameQueryService, gameLogService, playerInputService, permanentCopierService,
                 amountEvaluationService, conditionEvaluationService,

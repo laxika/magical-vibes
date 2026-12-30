@@ -41,6 +41,8 @@ import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
 import com.github.laxika.magicalvibes.model.replacement.DrawInstructionEvent;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
@@ -118,12 +120,11 @@ class DrawServiceTest {
     /** Puts {@code card} with the active static ability {@code effect} under {@code controllerId}'s control. */
     private Permanent activate(Card card, UUID controllerId, CardEffect effect) {
         card.addStaticEffect(effect);
-        return activate(new Permanent(card), controllerId, effect);
+        return activate(new Permanent(card), controllerId);
     }
 
-    private Permanent activate(Permanent permanent, UUID controllerId, CardEffect effect) {
+    private Permanent activate(Permanent permanent, UUID controllerId) {
         gd.playerBattlefields.get(controllerId).add(permanent);
-        active.add(new GameQueryService.ActiveStaticEffect<>(effect, permanent, controllerId));
         lenient().when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(controllerId);
         lenient().when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
         return permanent;
@@ -272,25 +273,13 @@ class DrawServiceTest {
     private DrawService sut;
     private PayloadDrawReplacements payloads;
 
-    /** Every active static ability. */
-    private final List<GameQueryService.ActiveStaticEffect<?>> active = new ArrayList<>();
-
     private GameData gd;
     private UUID player1Id;
     private UUID player2Id;
 
     @BeforeEach
     void setUp() {
-        // A query scope runs its queries; these tests have no layered pass to share.
-        lenient().when(gameQueryService.withQueryScope(any(GameData.class), any()))
-                .thenAnswer(invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(1)).get());
-        lenient().doAnswer(invocation -> active.stream()
-                        .filter(ability -> invocation.<Class<?>>getArgument(1).isInstance(ability.effect())).toList())
-                .when(gameQueryService).activeStaticEffects(any(GameData.class), any());
-        lenient().doAnswer(invocation -> active.stream()
-                        .filter(ability -> ability.controllerId().equals(invocation.getArgument(1))
-                                && invocation.<Class<?>>getArgument(2).isInstance(ability.effect())).toList())
-                .when(gameQueryService).activeStaticEffects(any(GameData.class), any(UUID.class), any());
+        ActiveStaticEffectStubs.stub(gameQueryService, mock(ConditionEvaluationService.class));
         lenient().when(dredgeSupport.dredgeCards(any(), any())).thenReturn(List.of());
         payloads = new PayloadDrawReplacements(gameQueryService, predicateEvaluationService, librarySearchSupport,
                 effectResolutionService, gameLogService);
@@ -379,7 +368,7 @@ class DrawServiceTest {
     @DisplayName("Two token copies of a draw doubler that share one card both apply")
     void doublersSharingACardBothApply() {
         Permanent first = addStaticPermanent("Doubler", new DoubleDrawReplacementEffect());
-        activate(new Permanent(first.getCard()), player1Id, new DoubleDrawReplacementEffect());
+        activate(new Permanent(first.getCard()), player1Id);
         libraryOf(5);
 
         sut.resolveDrawCard(gd, player1Id);
@@ -681,7 +670,7 @@ class DrawServiceTest {
         void copiesSharingACardAreDeclinedOneByOne() {
             DrawReplacementEffect replacement = DrawReplacementEffect.mayInstead(new GainLifeEffect(2));
             Permanent first = addReplacement("Sanctum", player1Id, replacement);
-            Permanent second = activate(new Permanent(first.getCard()), player1Id, replacement);
+            Permanent second = activate(new Permanent(first.getCard()), player1Id);
             sut.resolveDrawCard(gd, player1Id);
 
             declineOffer();

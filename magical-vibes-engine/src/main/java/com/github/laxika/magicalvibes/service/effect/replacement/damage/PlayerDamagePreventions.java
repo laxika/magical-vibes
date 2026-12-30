@@ -62,7 +62,7 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
                         (ctx, instance) -> named("Eye for an Eye: ", ctx.sourceName(),
                                 "'s controller is dealt that much damage too"),
                         (ctx, instance) -> ctx.event(), this::reflectForEye),
-                nextDamageDoubledRule(damageMatcher),
+                nextDamageDoubledRule(damageMatcher, gameQueryService),
                 pure("ControllerAndCreaturesPerSource", PREVENTION,
                         ctx -> preventable(ctx) && controllerAndCreaturesPrevented(ctx) > 0,
                         ctx -> GameText.plain("Prevent " + controllerAndCreaturesPrevented(ctx) + " of the damage"),

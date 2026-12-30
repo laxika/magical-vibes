@@ -165,22 +165,10 @@ public class ExploreEffectHandler implements NormalEffectHandlerBean {
         if (controllerId == null) {
             return new ExploreReplacementCounts(0, 0);
         }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) {
-            return new ExploreReplacementCounts(0, 0);
-        }
-        int scryCount = 0;
-        int doubleExploreCount = 0;
-        for (Permanent permanent : battlefield) {
-            for (CardEffect staticEffect : gameQueryService.getActiveStaticEffects(gameData, permanent, controllerId)) {
-                if (staticEffect instanceof ScryBeforeExploreReplacementEffect) {
-                    scryCount++;
-                } else if (staticEffect instanceof DoubleExploreReplacementEffect) {
-                    doubleExploreCount++;
-                }
-            }
-        }
-        return new ExploreReplacementCounts(scryCount, doubleExploreCount);
+        var inForce = gameQueryService.staticAbilitiesInForce();
+        return new ExploreReplacementCounts(
+                inForce.controlledBy(gameData, controllerId, ScryBeforeExploreReplacementEffect.class).size(),
+                inForce.controlledBy(gameData, controllerId, DoubleExploreReplacementEffect.class).size());
     }
 
     private record ExploreReplacementCounts(int scryCount, int doubleExploreCount) {

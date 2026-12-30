@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.replacement.MoveRider;
 import com.github.laxika.magicalvibes.model.replacement.ZoneMoveEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -65,7 +66,8 @@ class LastingMoveReplacements extends ZoneMoveCandidateSource {
                     "Exile it and return it at the beginning of the next end step", Destination.exile(),
                     new MoveRider.ReturnAtNextEndStep()));
         }
-        ExilingPlane plane = exilingPlane(gameData);
+        InForce<ExileCreaturesInsteadOfDyingEffect> plane = gameQueryService.staticAbilitiesInForce()
+                .all(gameData, ExileCreaturesInsteadOfDyingEffect.class).stream().findFirst().orElse(null);
         boolean exiledByRule = resolvedRuleExiles(gameData, event.controllerId())
                 || damagerExilesThisTurn(gameData, permanent);
         if (plane == null && !exiledByRule || !(gameData.leftAsCreature(permanent.getId())
@@ -99,22 +101,5 @@ class LastingMoveReplacements extends ZoneMoveCandidateSource {
                 .anyMatch(effect -> effect.affectedPermanentId() != null && DamageHistory.any(gameData.turnHistory(),
                         DamageHistory.by(effect.affectedPermanentId())
                                 .and(DamageHistory.toPermanent(dying.getId())).and(DamageHistory.toCreature())));
-    }
-
-    private record ExilingPlane(ExileCreaturesInsteadOfDyingEffect effect, Card card) {
-    }
-
-    private static ExilingPlane exilingPlane(GameData gameData) {
-        if (gameData.planechase == null) {
-            return null;
-        }
-        for (var planar : gameData.planechase.faceUp) {
-            for (var effect : planar.getCard().getStaticEffects()) {
-                if (effect instanceof ExileCreaturesInsteadOfDyingEffect exile) {
-                    return new ExilingPlane(exile, planar.getCard());
-                }
-            }
-        }
-        return null;
     }
 }

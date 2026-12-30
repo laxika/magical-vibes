@@ -706,18 +706,12 @@ public class AuraAttachmentService {
      */
     private boolean onlyExemptProtection(GameData gameData, Permanent host, Permanent aura) {
         Set<UUID> exemptGrantorIds = new HashSet<>();
-        if (grantsSelfExemptProtection(aura)) {
+        if (grantsSelfExemptProtection(gameData, aura)) {
             exemptGrantorIds.add(aura.getId());
         }
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent candidate : battlefield) {
-                if (host.getId().equals(candidate.getAttachedTo()) && candidate.getCard().getStaticEffects().stream()
-                        .anyMatch(effect -> effect instanceof ProtectionFromColorsEffect protection
-                                && protection.auraRemoval() == ProtectionFromColorsEffect.AuraRemoval.KEEPS_AURAS)) {
-                    exemptGrantorIds.add(candidate.getId());
-                }
-            }
-        }
+        gameQueryService.staticAbilitiesInForce().attachedTo(gameData, host, ProtectionFromColorsEffect.class).stream()
+                .filter(active -> active.effect().auraRemoval() == ProtectionFromColorsEffect.AuraRemoval.KEEPS_AURAS)
+                .forEach(active -> exemptGrantorIds.add(active.sourceId()));
         return !exemptGrantorIds.isEmpty()
                 && !gameQueryService.hasProtectionFromAuraIgnoringGrantsOf(gameData, host, aura, exemptGrantorIds);
     }
@@ -729,19 +723,14 @@ public class AuraAttachmentService {
      * from white) is put into its owner's graveyard (CR 702.16c), and an Equipment with the quality its creature has
      * protection from becomes unattached (CR 702.16d).
      */
-    private boolean grantsSelfExemptProtection(Permanent attachment) {
-        return attachment.getCard().getStaticEffects().stream()
-                .anyMatch(effect -> {
-                    if (effect instanceof ProtectionFromColorsEffect fixedProtection) {
-                        return fixedProtection.subject() instanceof PermanentSubject.Attached
-                                && fixedProtection.auraRemoval() != ProtectionFromColorsEffect.AuraRemoval.REMOVES;
-                    }
-                    if (effect instanceof GrantEffectEffect grant
-                            && grant.subject() instanceof PermanentSubject.Attached
-                            && grant.effect() instanceof ProtectionFromCardTypesEffect cardTypeProtection) {
-                        return cardTypeProtection.cardTypes().contains(CardType.ENCHANTMENT);
-                    }
-                    return false;
-                });
+    private boolean grantsSelfExemptProtection(GameData gameData, Permanent attachment) {
+        var inForce = gameQueryService.staticAbilitiesInForce();
+        return inForce.of(gameData, attachment, ProtectionFromColorsEffect.class).stream()
+                .anyMatch(protection -> protection.subject() instanceof PermanentSubject.Attached
+                        && protection.auraRemoval() != ProtectionFromColorsEffect.AuraRemoval.REMOVES)
+                || inForce.of(gameData, attachment, GrantEffectEffect.class).stream()
+                .anyMatch(grant -> grant.subject() instanceof PermanentSubject.Attached
+                        && grant.effect() instanceof ProtectionFromCardTypesEffect protection
+                        && protection.cardTypes().contains(CardType.ENCHANTMENT));
     }
 }

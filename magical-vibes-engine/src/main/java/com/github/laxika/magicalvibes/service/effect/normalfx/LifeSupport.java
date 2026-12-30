@@ -42,6 +42,7 @@ import com.github.laxika.magicalvibes.model.effect.LichDuelMasteryLifeLossReplac
 import com.github.laxika.magicalvibes.model.effect.NefariousLichLifeGainReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersLoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.EnduringAngelLifeTotalReplacementEffect;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import lombok.extern.slf4j.Slf4j;
@@ -50,6 +51,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -677,13 +679,11 @@ public class LifeSupport {
         if (!gameQueryService.canPlayerLifeChange(gameData, playerId)) {
             return false;
         }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return false;
-        }
         Permanent untransformedAngel = null;
-        for (Permanent angel : battlefield) {
-            if (!gameQueryService.hasActiveStaticEffect(gameData, angel, EnduringAngelLifeTotalReplacementEffect.class)) {
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, playerId, EnduringAngelLifeTotalReplacementEffect.class)) {
+            Permanent angel = active.permanent();
+            if (angel == null) {
                 continue;
             }
             if (animationSupport.transformToBackFace(gameData, angel)) {
@@ -794,8 +794,8 @@ public class LifeSupport {
     }
 
     private boolean hasNefariousLichLifeGainReplacement(GameData gameData, UUID playerId) {
-        return !gameQueryService.activeStaticEffects(gameData, playerId, NefariousLichLifeGainReplacementEffect.class)
-                .isEmpty();
+        return !gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, playerId, NefariousLichLifeGainReplacementEffect.class).isEmpty();
     }
 
     /**
@@ -897,10 +897,10 @@ public class LifeSupport {
     }
 
     private List<Permanent> lifeLossShieldSources(GameData gameData, UUID playerId) {
-        return gameQueryService.activeStaticEffects(gameData, playerId, LichDuelMasteryLifeLossReplacementEffect.class)
-                .stream()
-                .map(GameQueryService.ActiveStaticEffect::source)
-                .filter(source -> !source.isFaceDown())
+        return gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, playerId, LichDuelMasteryLifeLossReplacementEffect.class).stream()
+                .map(InForce::permanent)
+                .filter(Objects::nonNull)
                 .distinct()
                 .toList();
     }

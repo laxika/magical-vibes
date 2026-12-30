@@ -83,7 +83,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                     return ctx.event().withAmount(ctx.amount()
                             - damageSupport.getObject().applyDralnuReplacement(ctx.gameData(), ctx.target(), ctx.amount()));
                 }).whole());
-        all.add(nextDamageDoubledRule(damageMatcher));
+        all.add(nextDamageDoubledRule(damageMatcher, gameQueryService));
         all.addAll(new DamagePreventionRules<>(this, this::canBePrevented, modifications, riders).rules("it"));
         for (CreatureDamageStep step : prevention.creatureDamageSteps()) {
             all.add(stepRule(step));

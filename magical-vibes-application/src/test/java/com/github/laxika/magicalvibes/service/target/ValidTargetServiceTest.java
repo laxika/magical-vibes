@@ -2167,10 +2167,7 @@ class ValidTargetServiceTest {
             Card granter = new Card();
             granter.setType(CardType.CREATURE);
             granter.addStaticEffect(new GrantAdventureToCreatureCardsInHandEffect());
-            Permanent source = new Permanent(granter);
-            gameData.playerBattlefields.get(player1Id).add(source);
-            lenient().when(gameQueryService.hasActiveStaticEffect(gameData, source,
-                    GrantAdventureToCreatureCardsInHandEffect.class)).thenReturn(true);
+            gameData.playerBattlefields.get(player1Id).add(new Permanent(granter));
             Card creature = new Card();
             creature.setName("Grizzly Bears");
             creature.setType(CardType.CREATURE);

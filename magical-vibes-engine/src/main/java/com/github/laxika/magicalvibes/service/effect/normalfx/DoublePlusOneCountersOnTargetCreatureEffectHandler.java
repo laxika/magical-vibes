@@ -45,7 +45,7 @@ public class DoublePlusOneCountersOnTargetCreatureEffectHandler implements Norma
             int current = permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
             if (current > 0) {
                 counters.add(new ChoiceContext.PlannedCounters(permanent.getId(), CounterType.PLUS_ONE_PLUS_ONE,
-                        current * MaroGoneNutsSupport.apply(gameData, effect, 2) - current, entry.getControllerId()));
+                        current * MaroGoneNutsSupport.apply(gameQueryService, gameData, effect, 2) - current, entry.getControllerId()));
             }
         }
         simultaneousCounterSupport.put(gameData, entry, counters);

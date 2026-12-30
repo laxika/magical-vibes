@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.GraveyardCardsLoseAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.PreserveCountersOnZoneChangeEffect;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -36,7 +36,7 @@ public final class ZoneChangeCounterSupport {
                 permanent.getCard().getId(), Map.copyOf(new EnumMap<>(permanent.getCounters())));
     }
 
-    public static void restore(GameData gameData, Permanent permanent) {
+    public static void restore(GameData gameData, GameQueryService gameQueryService, Permanent permanent) {
         if (permanent == null || permanent.getCard() == null) {
             return;
         }
@@ -51,10 +51,7 @@ public final class ZoneChangeCounterSupport {
                 || enteredFromZone == Zone.LIBRARY) {
             return;
         }
-        if (enteredFromZone == Zone.GRAVEYARD && gameData.anyPermanentMatches(source -> !source.isFaceDown()
-                && !gameData.losesAllAbilitiesByEffect(source)
-                && source.getCard().getStaticEffects().stream()
-                .anyMatch(GraveyardCardsLoseAllAbilitiesEffect.class::isInstance))) {
+        if (enteredFromZone == Zone.GRAVEYARD && gameQueryService.graveyardCardsHaveLostAllAbilities(gameData)) {
             // Cards in graveyards have no abilities, so the card has no ability to retain its counters.
             return;
         }

@@ -2,14 +2,11 @@ package com.github.laxika.magicalvibes.service.effect.replacement.token;
 
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.AddTokenCreationEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCreationReplacementSupport;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementCandidateSource;
@@ -125,16 +122,12 @@ public class TokenAdditionReplacements implements ReplacementCandidateSource<Tok
         }
         UUID creatorId = gameQueryService.resolveTokenCreationController(gameData, event.controllerId(), false);
         List<Instance> instances = new ArrayList<>();
-        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(creatorId, List.of())) {
-            List<CardEffect> statics = gameQueryService.getActiveStaticEffects(gameData, permanent, creatorId);
-            for (int i = 0; i < statics.size(); i++) {
-                if (statics.get(i) instanceof AddTokenCreationEffect addition
-                        && applies(addition, event)) {
-                    instances.add(new Instance(KEY_PREFIX + permanent.getId() + ":" + i,
-                            GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
-                                    .text(": " + describe(addition)).build(),
-                            addition));
-                }
+        for (var active : gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, creatorId, AddTokenCreationEffect.class)) {
+            if (applies(active.effect(), event)) {
+                instances.add(new Instance(KEY_PREFIX + active.key(),
+                        GameText.builder().append(active.source()).text(": " + describe(active.effect())).build(),
+                        active.effect()));
             }
         }
         return instances;

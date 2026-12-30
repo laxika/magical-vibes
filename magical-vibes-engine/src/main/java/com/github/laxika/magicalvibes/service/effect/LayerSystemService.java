@@ -84,6 +84,7 @@ import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.effect.SetCreatureTypesToImprintedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
+import com.github.laxika.magicalvibes.model.effect.StaticEffectTypes;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
@@ -448,6 +449,7 @@ public class LayerSystemService {
         private final Map<Permanent, ControlledStaticEffects> activeStaticEffectsMemo = new IdentityHashMap<>();
         private final Map<Object, Boolean> boardScanMemo = new HashMap<>();
         private GameQueryService.StaticSources staticSources;
+        private StaticEffectTypes staticEffectTypes;
         private Map<Long, LayeredBoardState> nestedBoards;
         private ControllerIndex controllerIndex;
         private int controllerLookups;
@@ -542,6 +544,18 @@ public class LayerSystemService {
             boolean answer = compute.getAsBoolean();
             boardScanMemo.put(key, answer);
             return answer;
+        }
+
+        /**
+         * The types of static effect the whole board can answer for, collected by {@code compute} the first time this
+         * finished pass is asked: a question about a type no object has or grants needs no walk of the battlefields.
+         * Memoized on {@link #boardScan}'s terms.
+         */
+        public StaticEffectTypes staticEffectTypes(java.util.function.Supplier<StaticEffectTypes> compute) {
+            if (staticEffectTypes == null) {
+                staticEffectTypes = compute.get();
+            }
+            return staticEffectTypes;
         }
 
         /**

@@ -61,6 +61,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.effect.StaticEffectHandlerRegistry;
@@ -118,6 +119,7 @@ class BattlefieldPlacementServiceTest {
         PredicateEvaluationService predicateEvaluationService = new PredicateEvaluationService(gameQueryService);
         ConditionEvaluationService conditionEvaluationService = new ConditionEvaluationService(
                 gameQueryService, predicateEvaluationService);
+        ActiveStaticEffectStubs.stub(gameQueryService, conditionEvaluationService);
         service = createPlacementService(gameQueryService, predicateEvaluationService, conditionEvaluationService);
 
         player1Id = UUID.randomUUID();
@@ -651,12 +653,6 @@ class BattlefieldPlacementServiceTest {
         sourceCard.addStaticEffect(byAmount);
         Permanent source = new Permanent(sourceCard);
         gd.playerBattlefields.get(player1Id).add(source);
-        when(gameQueryService.activeStaticEffects(eq(gd), eq(player1Id), any()))
-                .thenAnswer(invocation -> invocation.getArgument(2) == ControlledPermanentEntryReplacementEffect.class
-                        ? List.of(new GameQueryService.ActiveStaticEffect<ControlledPermanentEntryReplacementEffect>(
-                                byAmount, source, player1Id))
-                        : List.of());
-        when(gameQueryService.activeStaticEffects(eq(gd), any())).thenReturn(List.of());
 
         Card landOne = new Card();
         landOne.setType(CardType.LAND);

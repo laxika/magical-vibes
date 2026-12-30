@@ -23,7 +23,7 @@ import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.ActiveStaticEffect;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -76,38 +76,38 @@ class LibraryDrawReplacements extends DrawCandidateSource {
     protected void collect(GameData gameData, DrawEvent draw, List<DrawReplacement> into) {
         UUID playerId = draw.playerId();
         addFirst(gameData, draw, "SkipDraw",
-                gameQueryService.activeStaticEffects(gameData, SkipDrawsEffect.class).stream()
-                        .filter(skip -> SubjectResolutionService.namesPlayer(gameData, skip.source(),
+                gameQueryService.staticAbilitiesInForce().all(gameData, SkipDrawsEffect.class).stream()
+                        .filter(skip -> SubjectResolutionService.namesPlayer(gameData, skip.permanent(),
                                 skip.controllerId(), playerId, skip.effect().players()))
                         .toList(),
                 into, (skip, replaced) -> gameLogService.append(gameData,
                         GameLog.text(gameData.playerIdToName.get(playerId) + " skips that draw.")));
         addFirst(gameData, draw, "ExileMayPlay",
-                gameQueryService.activeStaticEffects(gameData, playerId,
+                gameQueryService.staticAbilitiesInForce().controlledBy(gameData, playerId,
                                 ExileTopCardsMayPlayThisTurnDrawReplacementEffect.class).stream()
                         .filter(exile -> !exile.effect().withoutPayingManaCost())
                         .toList(),
-                into, (exile, replaced) -> exileMayPlay(gameData, playerId, exile.source(), exile.effect().count()));
+                into, (exile, replaced) -> exileMayPlay(gameData, playerId, exile.permanent(), exile.effect().count()));
         addFirst(gameData, draw, "ExileFaceDown", mine(gameData, draw, ExileTopCardFaceDownInsteadOfDrawReplacement.class),
-                into, (exile, replaced) -> exileFaceDown(gameData, playerId, exile.source()));
+                into, (exile, replaced) -> exileFaceDown(gameData, playerId, exile.permanent()));
         if (library(gameData, playerId).isEmpty()) {
             addFirst(gameData, draw, "WinGame", mine(gameData, draw, WinGameOnEmptyLibraryDrawEffect.class),
                     into, (win, replaced) -> winGame(gameData, playerId));
         }
         addFirst(gameData, draw, "RevealCreatures",
                 mine(gameData, draw, RevealTopCardsCreaturesToHandDrawReplacementEffect.class),
-                into, (reveal, replaced) -> revealCreatures(gameData, playerId, reveal.source().getCard(),
+                into, (reveal, replaced) -> revealCreatures(gameData, playerId, reveal.permanent().getCard(),
                         reveal.effect().revealCount()));
         addFirst(gameData, draw, "UbaMask",
-                gameQueryService.activeStaticEffects(gameData, UbaMaskDrawReplacementEffect.class),
-                into, (mask, replaced) -> exileFaceUp(gameData, playerId, mask.source()));
+                gameQueryService.staticAbilitiesInForce().all(gameData, UbaMaskDrawReplacementEffect.class),
+                into, (mask, replaced) -> exileFaceUp(gameData, playerId, mask.permanent()));
         addFirst(gameData, draw, "RevealTop",
                 mine(gameData, draw, RevealTopCreatureToGraveyardElseDrawReplacementEffect.class),
-                into, (reveal, replaced) -> revealTopElseDraw(gameData, replaced, reveal.source().getCard()));
+                into, (reveal, replaced) -> revealTopElseDraw(gameData, replaced, reveal.permanent().getCard()));
     }
 
-    private <T extends CardEffect> List<ActiveStaticEffect<T>> mine(GameData gameData, DrawEvent draw, Class<T> type) {
-        return gameQueryService.activeStaticEffects(gameData, draw.playerId(), type);
+    private <T extends CardEffect> List<InForce<T>> mine(GameData gameData, DrawEvent draw, Class<T> type) {
+        return gameQueryService.staticAbilitiesInForce().controlledBy(gameData, draw.playerId(), type);
     }
 
     private static List<Card> library(GameData gameData, UUID playerId) {

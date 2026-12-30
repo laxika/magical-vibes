@@ -14,5 +14,5 @@ package com.github.laxika.magicalvibes.model.effect;
  * left the battlefield by the time the damaged creature dies. Used by Frostwielder and Kumano's
  * Blessing.
  */
-public record ExileCreaturesDamagedBySourceInsteadOfDyingEffect() implements CardEffect {
+public record ExileCreaturesDamagedBySourceInsteadOfDyingEffect() implements PermanentMoveReplacementEffect {
 }

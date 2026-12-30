@@ -1,23 +1,21 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.life;
 
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeGainReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.NefariousLichLifeGainReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentLifeGainBecomesLifeLossEffect;
 import com.github.laxika.magicalvibes.model.replacement.LifeGainEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce.InForce;
+import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementCandidateSource;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Life-gain replacements on permanents the gaining player controls, one option per effect
@@ -43,13 +41,6 @@ public class LifeGainReplacements implements ReplacementCandidateSource<LifeGain
         this.gameQueryService = gameQueryService;
     }
 
-    private record SourcedEffect(Permanent source, int index, LifeGainReplacementEffect effect) {
-
-        String key() {
-            return KEY + source.getId() + ":" + index;
-        }
-    }
-
     @Override
     public Class<LifeGainEvent> eventType() {
         return LifeGainEvent.class;
@@ -61,27 +52,15 @@ public class LifeGainReplacements implements ReplacementCandidateSource<LifeGain
             return List.of();
         }
         List<ReplacementOption> options = new ArrayList<>();
-        for (Permanent source : gameData.playerBattlefields.getOrDefault(event.playerId(), List.of())) {
-            List<CardEffect> statics = gameQueryService.getActiveStaticEffects(gameData, source, event.playerId());
-            for (int i = 0; i < statics.size(); i++) {
-                if (statics.get(i) instanceof NefariousLichLifeGainReplacementEffect) {
-                    options.add(new ReplacementOption(LICH_KEY + source.getId() + ":" + i,
-                            sourced(gameData, source, ": draw that many cards instead"),
-                            ReplacementOption.Kind.REPLACEMENT, true));
-                }
-            }
+        StaticAbilitiesInForce inForce = gameQueryService.staticAbilitiesInForce();
+        for (var active : inForce.controlledBy(gameData, event.playerId(), NefariousLichLifeGainReplacementEffect.class)) {
+            options.add(new ReplacementOption(LICH_KEY + active.key(),
+                    sourced(active, ": draw that many cards instead"), ReplacementOption.Kind.REPLACEMENT, true));
         }
-        for (UUID opponentId : gameData.playerBattlefields.keySet()) {
-            if (opponentId.equals(event.playerId())) continue;
-            for (Permanent source : gameData.playerBattlefields.getOrDefault(opponentId, List.of())) {
-                List<CardEffect> statics = gameQueryService.getActiveStaticEffects(gameData, source, opponentId);
-                for (int i = 0; i < statics.size(); i++) {
-                    if (statics.get(i) instanceof OpponentLifeGainBecomesLifeLossEffect) {
-                        options.add(new ReplacementOption(LOSS_KEY + source.getId() + ":" + i,
-                                sourced(gameData, source, ": lose that much life instead"),
-                                ReplacementOption.Kind.REPLACEMENT, true));
-                    }
-                }
+        for (var active : inForce.all(gameData, OpponentLifeGainBecomesLifeLossEffect.class)) {
+            if (!event.playerId().equals(active.controllerId())) {
+                options.add(new ReplacementOption(LOSS_KEY + active.key(),
+                        sourced(active, ": lose that much life instead"), ReplacementOption.Kind.REPLACEMENT, true));
             }
         }
         if (gameQueryService.lifeGainFromSpellOrAbilityBecomesLifeLoss(
@@ -89,23 +68,22 @@ public class LifeGainReplacements implements ReplacementCandidateSource<LifeGain
             options.add(new ReplacementOption(RAIN_KEY, "Rain of Gore: lose that much life instead",
                     ReplacementOption.Kind.REPLACEMENT, true));
         }
-        for (SourcedEffect sourced : activeEffects(gameData, event)) {
+        for (InForce<LifeGainReplacementEffect> sourced : activeEffects(gameData, event)) {
             String text = sourced.effect().additionalLifeGain() != 0
                     ? "gain " + sourced.effect().additionalLifeGain() + " additional life"
                     : "multiply the life gained by "
-                    + MaroGoneNutsSupport.apply(gameData, sourced.effect(), sourced.effect().lifeGainMultiplier());
-            options.add(new ReplacementOption(sourced.key(),
-                    sourced(gameData, sourced.source(), ": " + text),
+                    + MaroGoneNutsSupport.apply(gameQueryService, gameData, sourced.effect(),
+                    sourced.effect().lifeGainMultiplier());
+            options.add(new ReplacementOption(KEY + sourced.key(),
+                    sourced(sourced, ": " + text),
                     ReplacementOption.Kind.REPLACEMENT, true));
         }
         return options;
     }
 
-    /**
-     * "Source{@code text}": a face-down source is named only to the players who may look at it (CR 708.5, 708.6).
-     */
-    private static GameText sourced(GameData gameData, Permanent source, String text) {
-        return GameText.builder().ref(FaceDownVisibility.ref(gameData, source)).text(text).build();
+    /** "Source{@code text}". */
+    private static GameText sourced(InForce<?> active, String text) {
+        return GameText.builder().append(active.source()).text(text).build();
     }
 
     @Override
@@ -116,25 +94,18 @@ public class LifeGainReplacements implements ReplacementCandidateSource<LifeGain
         if (option.key().startsWith(LOSS_KEY) || option.key().equals(RAIN_KEY)) {
             return event.withLoseInstead();
         }
-        SourcedEffect sourced = activeEffects(gameData, event).stream()
-                .filter(candidate -> candidate.key().equals(option.key()))
+        InForce<LifeGainReplacementEffect> sourced = activeEffects(gameData, event).stream()
+                .filter(candidate -> option.key().equals(KEY + candidate.key()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Life gain replacement source left: " + option.key()));
         int amount = event.amount() + sourced.effect().additionalLifeGain();
-        amount *= MaroGoneNutsSupport.apply(gameData, sourced.effect(), sourced.effect().lifeGainMultiplier());
+        amount *= MaroGoneNutsSupport.apply(gameQueryService, gameData, sourced.effect(),
+                    sourced.effect().lifeGainMultiplier());
         return event.withAmount(amount);
     }
 
-    private List<SourcedEffect> activeEffects(GameData gameData, LifeGainEvent event) {
-        List<SourcedEffect> effects = new ArrayList<>();
-        for (Permanent source : gameData.playerBattlefields.getOrDefault(event.playerId(), List.of())) {
-            List<CardEffect> statics = gameQueryService.getActiveStaticEffects(gameData, source, event.playerId());
-            for (int i = 0; i < statics.size(); i++) {
-                if (statics.get(i) instanceof LifeGainReplacementEffect replacement) {
-                    effects.add(new SourcedEffect(source, i, replacement));
-                }
-            }
-        }
-        return effects;
+    private List<InForce<LifeGainReplacementEffect>> activeEffects(GameData gameData, LifeGainEvent event) {
+        return gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, event.playerId(), LifeGainReplacementEffect.class);
     }
 }
