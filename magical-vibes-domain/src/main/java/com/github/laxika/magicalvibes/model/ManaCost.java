@@ -476,6 +476,14 @@ public class ManaCost {
         return total;
     }
 
+    /**
+     * How much mana of this cost besides its generic mana creatures tapped for convoke may pay (CR 702.51a): none for
+     * an {S} symbol, which only snow mana pays (CR 107.4h), or for a legendary-source symbol.
+     */
+    public int getConvokableNonGenericMana() {
+        return getManaValue() - genericCost - snowCost - legendarySourceCost;
+    }
+
     /** Returns this cost in the engine's brace-delimited mana-symbol format. */
     public String toManaCostString() {
         StringBuilder result = new StringBuilder();
@@ -1658,7 +1666,7 @@ public class ManaCost {
      * Check if the cost can be paid with convoke contributions.
      * Each convoke contribution pays for one mana: colored if it matches an unpaid colored or
      * hybrid cost, otherwise reduces generic cost. Null entries represent colorless creatures
-     * (generic only).
+     * (generic only). An {S} symbol is neither colored nor generic mana, so only snow mana pays it (CR 107.4h, 702.51a).
      */
     public boolean canPayWithConvoke(ManaPool pool, int additionalGenericCost, List<ManaColor> convokeContributions) {
         return canPayWithConvoke(pool, ManaSpendContext.NONE, additionalGenericCost, convokeContributions);
@@ -1731,7 +1739,7 @@ public class ManaCost {
         EnumMap<ManaColor, Integer> noPhyrexianCosts = new EnumMap<>(ManaColor.class);
         return new ManaCost(
                 Math.max(0, netGeneric() + additionalGenericCost - genericOnlyContributions), coloredCosts,
-                noPhyrexianCosts, hybridCosts, 0, legendarySourceCost, 0, cumulativeUpkeepPayment);
+                noPhyrexianCosts, hybridCosts, snowCost, legendarySourceCost, 0, cumulativeUpkeepPayment);
     }
 
     private static boolean canTreatConvokeAsRegularMana(ManaPool pool, ManaSpendContext context) {
@@ -1752,7 +1760,7 @@ public class ManaCost {
         if (index == contributions.size()) {
             EnumMap<ManaColor, Integer> noPhyrexianCosts = new EnumMap<>(ManaColor.class);
             ManaCost remainingCost = new ManaCost(
-                    remainingGeneric, remainingColored, noPhyrexianCosts, canonicalHybrids, 0,
+                    remainingGeneric, remainingColored, noPhyrexianCosts, canonicalHybrids, snowCost,
                     legendarySourceCost, 0, cumulativeUpkeepPayment);
             if (remainingCost.canPay(pool, context, 0)) {
                 return remainingCost;

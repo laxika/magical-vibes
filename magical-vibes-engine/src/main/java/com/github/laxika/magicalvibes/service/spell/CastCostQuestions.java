@@ -1151,7 +1151,7 @@ public class CastCostQuestions {
         ManaCost cost = total.manaWithoutX();
         int additionalGeneric = total.genericWithX() - delvedMana(gameData, playerId, cast);
         int generic = Math.max(0, cost.getGenericCost() + additionalGeneric);
-        int mana = keywords.contains(Keyword.CONVOKE) ? cost.getManaValue() - cost.getGenericCost() + generic : generic;
+        int mana = keywords.contains(Keyword.CONVOKE) ? cost.getConvokableNonGenericMana() + generic : generic;
         Map<Set<ManaColor>, List<UUID>> byColors = new LinkedHashMap<>();
         for (Permanent tapped : convokeCandidates(gameData, playerId, face, cast.request(), cast.alternative(),
                 keywords)) {

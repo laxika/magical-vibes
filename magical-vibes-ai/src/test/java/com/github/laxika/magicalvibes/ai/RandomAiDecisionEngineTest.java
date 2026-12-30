@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.p.PeriBrown;
+import com.github.laxika.magicalvibes.cards.a.ArcumsAstrolabe;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
 import com.github.laxika.magicalvibes.cards.f.FlamesOfTheFirebrand;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -6110,5 +6112,33 @@ class RandomAiDecisionEngineTest {
             assertThat(entry.getCard().getId()).isEqualTo(collisionColossus.getId());
             assertThat(entry.getTargetId()).isEqualTo(teferi.getId());
         });
+    }
+
+    @Test
+    @CardUsed({ArcumsAstrolabe.class, PeriBrown.class, Plains.class})
+    @DisplayName("Random AI doesn't try a snow-cost spell that only convoke and nonsnow lands could pay for")
+    void doesNotConvokeSnowSymbol() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        Permanent peri = harness.addToBattlefieldAndReturn(aiPlayer, new PeriBrown());
+        harness.addToBattlefield(aiPlayer, new Plains());
+        harness.setHand(aiPlayer, List.of(new ArcumsAstrolabe()));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).hasSize(1);
+        assertThat(peri.isTapped()).isFalse();
     }
 }

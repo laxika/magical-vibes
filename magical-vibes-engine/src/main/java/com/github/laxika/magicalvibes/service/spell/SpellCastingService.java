@@ -11332,7 +11332,7 @@ public class SpellCastingService {
         int additionalCost = priced.genericChange().getAsInt() - charge.delvedMana();
         ManaCost cost = priced.cost();
         List<ManaColor> convoke = charge.convokeContributions();
-        if (convoke.size() > cost.getManaValue() - cost.getGenericCost()
+        if (convoke.size() > cost.getConvokableNonGenericMana()
                 + Math.max(0, cost.getGenericCost() - cost.getUnusedReduction() + additionalCost
                 + x * cost.getXSymbolCount())) {
             throw new IllegalStateException("Cannot convoke or improvise more mana than the spell's total cost");
@@ -11620,7 +11620,7 @@ public class SpellCastingService {
     private static int restrictedXMana(ManaCost cost, ManaPool pool, ManaSpendContext spendContext, int x,
                                        int additionalCost, XColors xColors, List<ManaColor> convoke) {
         int owed = xManaOwed(cost, x, additionalCost);
-        int besidesX = cost.getManaValue() - cost.getGenericCost()
+        int besidesX = cost.getConvokableNonGenericMana()
                 + Math.max(0, cost.getGenericCost() - cost.getUnusedReduction() + additionalCost);
         ManaCost xCost = new ManaCost("{X}");
         for (int tapped = Math.max(0, convoke.size() - besidesX); tapped <= Math.min(owed, convoke.size()); tapped++) {

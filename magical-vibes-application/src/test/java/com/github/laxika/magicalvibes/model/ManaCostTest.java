@@ -323,6 +323,32 @@ class ManaCostTest {
         }
 
         @Test
+        @DisplayName("Creatures tapped for convoke pay the generic mana beside an {S} symbol, never the symbol itself")
+        void convokeLeavesSnowSymbolToSnowMana() {
+            ManaCost cost = new ManaCost("{1}{S}");
+            ManaPool ordinary = new ManaPool();
+            ordinary.add(ManaColor.GREEN, 2);
+            ManaPool snow = new ManaPool();
+            snow.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+            snow.add(ManaColor.RED, 1);
+            // A permission to spend mana as another color takes the payment through the search of every assignment.
+            ManaSpendContext searched = ManaSpendContext.NONE
+                    .withPermissions(ManaSpendPermissions.snowManaAsAnyColor());
+
+            for (ManaSpendContext context : List.of(ManaSpendContext.NONE, searched)) {
+                assertThat(cost.canPayWithConvoke(ordinary, context, 0, List.of(ManaColor.GREEN))).isFalse();
+                assertThat(cost.canPayWithConvokeOfAny(ordinary, context, 0,
+                        List.of(ManaColor.GREEN, ManaColor.GREEN))).isFalse();
+                assertThat(cost.canPayWithConvoke(snow, context, 0, List.of(ManaColor.GREEN))).isTrue();
+            }
+
+            cost.payWithConvoke(snow, ManaSpendContext.NONE, 0, List.of(ManaColor.GREEN));
+
+            assertThat(snow.getSourceMana(ManaSourceTrait.SNOW, ManaColor.GREEN)).isZero();
+            assertThat(snow.get(ManaColor.RED)).isEqualTo(1);
+        }
+
+        @Test
         @DisplayName("A cost payable only with basic-land mana spends only mana from basic lands")
         void basicLandOnlyPaymentSpendsBasicLandMana() {
             ManaPool pool = new ManaPool();

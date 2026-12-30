@@ -1,9 +1,13 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.a.ArcumsAstrolabe;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
 import com.github.laxika.magicalvibes.cards.t.TheWarGames;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -15,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({PeriBrown.class, GrizzlyBears.class, HowlingMine.class, TheWarGames.class})
+@CardUsed({PeriBrown.class, GrizzlyBears.class, HowlingMine.class, TheWarGames.class, ArcumsAstrolabe.class})
 class PeriBrownTest extends BaseCardTest {
 
     @Test
@@ -148,5 +152,36 @@ class PeriBrownTest extends BaseCardTest {
         assertThat(secondCreature.isTapped()).isTrue();
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Convoke from Peri can't pay a snow symbol, with or without ordinary mana")
+    void convokeCannotPaySnowSymbol() {
+        Permanent peri = harness.addToBattlefieldAndReturn(player1, new PeriBrown());
+        harness.setHand(player1, List.of(new ArcumsAstrolabe()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThatThrownBy(() -> harness.castInstantWithConvoke(player1, 0, List.of(), List.of(peri.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.castArtifact(player1, 0)).isInstanceOf(IllegalStateException.class);
+
+        assertThat(peri.isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A spell costing only a snow symbol is cast with snow mana and asks for no creature to convoke")
+    void snowManaPaysSnowSymbolWithoutConvokePrompt() {
+        Permanent peri = harness.addToBattlefieldAndReturn(player1, new PeriBrown());
+        harness.setHand(player1, List.of(new ArcumsAstrolabe()));
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).build());
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(peri.isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }
