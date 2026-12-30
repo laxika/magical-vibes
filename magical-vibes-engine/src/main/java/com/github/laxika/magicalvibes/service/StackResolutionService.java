@@ -117,6 +117,8 @@ public class StackResolutionService {
 
     private final GameMutationCoordinator mutationCoordinator;
 
+    private final MandatoryLoopService mandatoryLoopService;
+
     private final AttachmentTriggers attachmentTriggers;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -138,6 +140,7 @@ public class StackResolutionService {
                                   ExileService exileService,
                                   ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport,
                                   GameMutationCoordinator mutationCoordinator,
+                                  MandatoryLoopService mandatoryLoopService,
                                   @Lazy AttachmentTriggers attachmentTriggers,
                                   @Lazy ParadigmService paradigmService) {
         this.battlefieldEntryService = battlefieldEntryService;
@@ -156,6 +159,7 @@ public class StackResolutionService {
         this.exileService = exileService;
         this.resolvedPermanentSpellEntrySupport = resolvedPermanentSpellEntrySupport;
         this.mutationCoordinator = mutationCoordinator;
+        this.mandatoryLoopService = mandatoryLoopService;
         this.attachmentTriggers = attachmentTriggers;
         this.paradigmService = paradigmService;
     }
@@ -179,6 +183,7 @@ public class StackResolutionService {
         StackEntry entry = gameQueryService.stackUsesFirstInFirstOut(gameData)
                 ? gameData.stack.getFirst()
                 : gameData.stack.getLast();
+        if (mandatoryLoopService.endsInDraw(gameData, entry)) return;
         if (gameData.wordOfCommandAwaitingCardResolution && entry.getCard() != null
                 && gameData.wordOfCommandCardId != null
                 && gameData.wordOfCommandCardId.equals(entry.getCard().getId())

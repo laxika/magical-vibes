@@ -85,6 +85,7 @@ class StackResolutionServiceTest {
     @Mock private StateTriggerService stateTriggerService;
     @Mock private ExileService exileService;
     @Mock private GameMutationCoordinator mutationCoordinator;
+    @Mock private MandatoryLoopService mandatoryLoopService;
     @Mock private AttachmentTriggers attachmentTriggers;
     private SagaChapterService sagaChapterService;
     private StackResolutionService svc;
@@ -135,7 +136,7 @@ class StackResolutionServiceTest {
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.TriggerBatchService.class),
                 creatureControlService, stateTriggerService, exileService,
                 new ResolvedPermanentSpellEntrySupport(gameQueryService, gameLogService),
-                mutationCoordinator, attachmentTriggers, null);
+                mutationCoordinator, mandatoryLoopService, attachmentTriggers, null);
         gd = new GameData(UUID.randomUUID(), "test-game", PLAYER1_ID, "Player1");
         gd.playerIds.addAll(List.of(PLAYER1_ID, PLAYER2_ID));
         gd.orderedPlayerIds.addAll(List.of(PLAYER1_ID, PLAYER2_ID));

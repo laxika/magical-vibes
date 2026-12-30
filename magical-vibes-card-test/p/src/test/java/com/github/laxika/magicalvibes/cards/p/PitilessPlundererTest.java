@@ -3,9 +3,12 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GoldenDemise;
 import com.github.laxika.magicalvibes.cards.i.Impale;
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.cards.m.MartyrOfDusk;
 import com.github.laxika.magicalvibes.cards.r.RaptorCompanion;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.z.ZulaportCutthroat;
+import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({PitilessPlunderer.class, GrizzlyBears.class, Shock.class,
-        GoldenDemise.class, Impale.class, MartyrOfDusk.class, RaptorCompanion.class})
+        GoldenDemise.class, Impale.class, MartyrOfDusk.class, RaptorCompanion.class,
+        MarchOfTheMachines.class, ZulaportCutthroat.class})
 class PitilessPlundererTest extends BaseCardTest {
 
     @Test
@@ -124,5 +128,86 @@ class PitilessPlundererTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Vampire")).isEmpty();
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Treasures that die as 0/0 creatures and replace themselves forever make the game a draw")
+    void endlessTreasureDeathsAreADraw() {
+        startTreasureLoop();
+
+        passUntilFinished(1000);
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isNull();
+        assertThat(gd.playerLifeTotals).containsEntry(player1.getId(), 20).containsEntry(player2.getId(), 20);
+    }
+
+    @Test
+    @DisplayName("A Treasure loop that drains the opponent goes on until they lose instead of being a draw")
+    void drainingTreasureLoopIsWon() {
+        harness.setLife(player2, 600);
+        harness.addToBattlefield(player1, new PitilessPlunderer());
+        // Later on the battlefield, so its trigger goes on the stack above Plunderer's and resolves each time around.
+        harness.addToBattlefield(player1, new ZulaportCutthroat());
+        startTreasureLoopWithPlunderer();
+
+        passUntilFinished(2000);
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("Drain triggers left waiting beneath an endless Treasure loop don't keep the game from being a draw")
+    void drainTriggersBeneathTheLoopNeverResolve() {
+        harness.addToBattlefield(player1, new ZulaportCutthroat());
+        startTreasureLoop();
+
+        passUntilFinished(1000);
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isNull();
+        assertThat(gd.playerLifeTotals).containsEntry(player2.getId(), 20);
+    }
+
+    @Test
+    @DisplayName("A player who acts during the Treasure loop can still end it by removing Plunderer")
+    void actingDuringTheLoopRestartsTheCount() {
+        startTreasureLoop();
+        passUntilFinished(400);
+        harness.setHand(player1, List.of(new Shock(), new Shock()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castInstant(player1, 0, player2.getId());
+        passUntilFinished(400);
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
+
+        findPermanent(player1, "Pitiless Plunderer").setMarkedDamage(2);
+        harness.castInstant(player1, 0, harness.getPermanentId(player1, "Pitiless Plunderer"));
+        for (int i = 0; i < 5 && !gd.stack.isEmpty(); i++) {
+            harness.passBothPriorities();
+        }
+
+        harness.assertInGraveyard(player1, "Pitiless Plunderer");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
+    }
+
+    /** With March of the Machines each Treasure is a 0/0 creature, so it dies and Plunderer creates the next. */
+    private void startTreasureLoop() {
+        harness.addToBattlefield(player1, new PitilessPlunderer());
+        startTreasureLoopWithPlunderer();
+    }
+
+    private void startTreasureLoopWithPlunderer() {
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+        harness.addToBattlefieldAndReturn(player1, new RaptorCompanion()).setMarkedDamage(1);
+        harness.runStateBasedActions();
+    }
+
+    private void passUntilFinished(int most) {
+        for (int i = 0; i < most && gd.status == GameStatus.RUNNING; i++) {
+            harness.passBothPriorities();
+        }
     }
 }

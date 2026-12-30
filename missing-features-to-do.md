@@ -500,17 +500,16 @@ separate plan by 0.022 +- 0.006 on average (modes +0.15, faces +0.08), but where
 
 ---
 
-## 134. A loop of mandatory actions isn't a draw
+## 134. A mandatory loop in which a player must make a choice isn't a draw
 
 **Found:** 2026-12-27, the one-card scenario fuzz on MarchOfTheMachines (seed 153532008488793).
 
-CR 104.4b: a game that enters a loop of mandatory actions with no way to stop is a draw. The engine never notices one. March of the Machines makes a
-Clue a 0/0 creature, so with Eloise, Nephalia Sleuth ("whenever another creature you control dies, investigate") on the battlefield each Clue dies as
-it is created and investigates again, for as long as the players pass priority. Only `MillRepetition` cites the rule, for one effect that repeats itself.
-In a real game two passing players (or an AI and one) never get out of it, and the stack grows without end when a second ability watches the deaths.
+CR 104.4b: a game that enters a loop of mandatory actions with no way to stop is a draw. `MandatoryLoopService` calls one after 500 stack objects that
+led to one another while the players only passed priority. Every answer to a prompt starts its count again, as a loop with an optional action is no draw,
+but the answer may be to a mandatory choice that can't stop the loop: a target that is the only legal one but is still asked for, or the order of
+simultaneous triggers. Such a loop still runs until a player concedes.
 
-**Likely fix.** Count the abilities resolved since a player last made a choice other than passing priority, and call
-the game a draw past a high limit; or compare the state (board, life, hand and stack sizes, the abilities put on the stack) at each repetition. Loops with an optional action aren't draws.
+**Likely fix.** Let the answer to a prompt with no option that declines or changes anything (one legal answer, a trigger order) keep the count.
 
 ---
 

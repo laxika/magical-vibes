@@ -99,8 +99,15 @@ public class StackEntry {
         StackEntry copy = new StackEntry();
         StateCopier.fill(StackEntry.class, this, copy);
         copy.planarAbilityId = UUID.randomUUID();
+        copy.mandatoryDepth = 0;
         return copy;
     }
+
+    /**
+     * How many stack objects in a row led to this one without a player doing anything but pass priority, itself
+     * included; 0 until the next object begins to resolve ({@link MandatoryLoopWatch}).
+     */
+    @Setter private int mandatoryDepth;
 
     private Card castCard;
     /**

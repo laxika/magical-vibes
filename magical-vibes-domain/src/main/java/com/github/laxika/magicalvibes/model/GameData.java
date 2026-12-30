@@ -904,6 +904,18 @@ public class GameData {
     public StackEntry pendingEffectResolutionEntry;
     @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public int pendingEffectResolutionIndex;
+
+    /** The run of mandatory actions being watched for a loop (CR 104.4b); {@code null} if none has begun. */
+    public MandatoryLoopWatch mandatoryLoopWatch;
+
+    /** A player did something other than pass priority, so what follows is a new run of mandatory actions. */
+    public void restartMandatoryLoopWatch() {
+        mandatoryLoopWatch = null;
+        for (StackEntry entry : List.copyOf(stack)) {
+            entry.setMandatoryDepth(0);
+        }
+    }
+
     /**
      * How many stack objects have begun to resolve this game: the identity of the resolution in progress, or of the
      * last one. An engine-built delayed triggered ability that moves permanents is stamped with it as it is made

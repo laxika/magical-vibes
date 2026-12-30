@@ -210,7 +210,9 @@ public class GameService {
          *  (CR 605.3a), when mana abilities may be activated without priority. */
         PRIORITY_OR_MANA_PAYMENT,
         /** The actor may activate abilities at all ({@link #requireCanActivateAbilities}). */
-        CAN_ACTIVATE
+        CAN_ACTIVATE,
+        /** Checks nothing: the decision is to pass priority, so a loop of mandatory actions goes on (CR 104.4b). */
+        PASS
     }
 
     private static final Set<Guard> NO_GUARDS = EnumSet.noneOf(Guard.class);
@@ -226,6 +228,8 @@ public class GameService {
     private static final Set<Guard> RUNNING_DECISION = EnumSet.of(Guard.DECISION, Guard.RUNNING);
 
     private static final Set<Guard> PRIORITY_DECISION = EnumSet.of(Guard.DECISION, Guard.PRIORITY);
+
+    private static final Set<Guard> PASS_DECISION = EnumSet.of(Guard.DECISION, Guard.PRIORITY, Guard.PASS);
 
     private static final Set<Guard> MANA_ACTIVATION_DECISION =
             EnumSet.of(Guard.DECISION, Guard.PRIORITY_OR_MANA_PAYMENT, Guard.CAN_ACTIVATE);
@@ -277,6 +281,9 @@ public class GameService {
                 requireCanActivateAbilities(gameData, actor);
             }
             action.accept(actor);
+            if (guards.contains(Guard.DECISION) && !guards.contains(Guard.PASS)) {
+                gameData.restartMandatoryLoopWatch();
+            }
         }
     }
 
@@ -528,7 +535,7 @@ public class GameService {
     }
 
     public void passPriority(GameData gameData, Player player) {
-        act(gameData, player, PRIORITY_DECISION, actor -> passPriorityFor(gameData, actor));
+        act(gameData, player, PASS_DECISION, actor -> passPriorityFor(gameData, actor));
     }
 
     private void passPriorityFor(GameData gameData, Player player) {

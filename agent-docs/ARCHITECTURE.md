@@ -170,6 +170,11 @@ Why: AI simulations run on copies; shared mutable state leaks a simulated move i
 Owner: `Survives`, `KarnRestartGameEffectHandler`, `RestartedStateTest`.
 Why: a list of fields to clear is forgotten by the next field, and the new game then inherits counters, designations or effects of the old one.
 
+### A loop of mandatory actions is a draw
+`MandatoryLoopService` counts how many stack objects in a row led to one another (`StackEntry.mandatoryDepth`) and draws the game at 500 (CR 104.4b), unless life, cards or permanents were used up meanwhile. Every `GameService` decision but passing priority starts the count again (`Guard.PASS`), so a new command that is a form of passing must carry that guard.
+Owner: `MandatoryLoopService`.
+Why: two passing players, or two AIs, never get out of such a loop.
+
 ### Everything random comes from the game's own source
 Shuffles, coin flips, dice and picks at random are drawn from `GameData.random` (`shuffle`, `flipCoin`, `rollDie`, `pick`, `pickSome`), and what is picked from has a fixed order: players from `orderedPlayerIds`, never `playerIds`, a hash set. Never `ThreadLocalRandom`, `new Random()` or `Collections.shuffle`. An AI copy gets a source of its own, or it would foresee the real game. The seed is only ever in the server's log and configuration (`magicalvibes.game.seed`), never in a message.
 Owner: `GameRandom`, `GameSeeds`, `Determinizer`, `GameRandomArchTest`.
