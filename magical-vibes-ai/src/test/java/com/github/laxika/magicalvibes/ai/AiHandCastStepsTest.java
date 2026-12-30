@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.d.Derelor;
+import com.github.laxika.magicalvibes.cards.d.DiregrafGhoul;
 import com.github.laxika.magicalvibes.cards.k.KrrikSonOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.t.Trinisphere;
 import com.github.laxika.magicalvibes.cards.s.SilvergillMentor;
@@ -382,6 +383,23 @@ class AiHandCastStepsTest {
         cast(krrik);
         harness.assertLife(player1, 16);
         assertThat(tappedLands()).isEqualTo(6);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({KrrikSonOfYawgmoth.class, Derelor.class, DiregrafGhoul.class})
+    @DisplayName("Pays life for the black mana of both the mana cost and a cost increase when it has no mana")
+    void paysColoredCostIncreaseWithLife(Difficulty difficulty) {
+        put(player1, new KrrikSonOfYawgmoth());
+        put(player1, new Derelor());
+        DiregrafGhoul ghoul = new DiregrafGhoul();
+        hand(ghoul);
+
+        castPlanned(difficulty);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(ghoul.getId()));
+        harness.assertLife(player1, 16);
     }
 
     @ParameterizedTest

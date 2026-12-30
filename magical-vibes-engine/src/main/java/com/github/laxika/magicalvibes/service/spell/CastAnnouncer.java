@@ -1097,7 +1097,8 @@ public class CastAnnouncer {
             }
         }
         if (request.isOpen(CastStep.PHYREXIAN)) {
-            request = announcePhyrexian(gameData, playerId, face, request, paysManaCost);
+            request = announcePhyrexian(gameData, playerId, new CastCostQuestions.Cast(zone, physicalCard, face,
+                    request, paysManaCost, price, alternative));
         }
         if (request.isOpen(CastStep.TARGETS) && SpellCastingService.isOpponentChosenTargetSpell(face)) {
             if (!spellCastingService.anOpponentCanChooseTheTarget(gameData, playerId, face, request)) {
@@ -3099,20 +3100,20 @@ public class CastAnnouncer {
     }
 
     /**
-     * Announces how many of the Phyrexian mana symbols of {@code face}'s mana cost the cast pays with 2 life each
-     * rather than with mana ({@link CastStep#PHYREXIAN}, CR 601.2b, 107.4f): its black symbols count among them while
-     * its caster may pay life for black mana. Asked only when the cast pays that mana cost ({@code paysManaCost}) and
-     * the request doesn't announce it, from 0 to as many as its caster's life could pay for (CR 119.4); with only 0
-     * possible, 0 is announced unasked.
+     * Announces how many of the Phyrexian mana symbols of its total cost {@code cast} pays with 2 life each rather than
+     * with mana ({@link CastStep#PHYREXIAN}, CR 601.2b, 107.4f): its black symbols count among them while its caster may
+     * pay life for black mana. Asked only when the cast pays its spell's mana cost and the request doesn't announce it,
+     * from 0 to as many as its caster's life could pay for (CR 119.4); with only 0 possible, 0 is announced unasked.
      *
      * @return the request with the step closed
      * @throws CastStepStop when its caster is asked
      */
-    private CastRequest announcePhyrexian(GameData gameData, UUID playerId, Card face, CastRequest request,
-                                          boolean paysManaCost) {
+    private CastRequest announcePhyrexian(GameData gameData, UUID playerId, CastCostQuestions.Cast cast) {
+        Card face = cast.face();
+        CastRequest request = cast.request();
         CastRequest answered = request.answering(CastStep.PHYREXIAN);
-        int symbols = paysManaCost && request.phyrexianLifeCount() == null
-                ? phyrexianSymbols(gameData, playerId, face) : 0;
+        int symbols = cast.paysManaCost() && request.phyrexianLifeCount() == null
+                ? phyrexianSymbols(gameData, playerId, cast) : 0;
         if (symbols == 0) {
             return answered;
         }
@@ -3122,28 +3123,31 @@ public class CastAnnouncer {
         if (most == 0) {
             return answered.toBuilder().phyrexianLifeCount(0).build();
         }
-        throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
+        throw new CastStepStop(request, stopped -> interactionHandlerRegistry.begin(gameData,
                 new PendingInteraction.XValueChoice(playerId, 0, most,
                         GameText.builder()
                                 .text("Choose how many Phyrexian mana symbols to pay with 2 life each to cast ")
                                 .ref(FaceDownVisibility.ref(gameData, face)).text(".").build(),
                         GameText.of(FaceDownVisibility.ref(gameData, face)), false, null, null, null, false, null,
-                        new ChoiceContext.CastStepChoice(cast, CastStep.PHYREXIAN, face, Map.of(), List.of()))));
+                        new ChoiceContext.CastStepChoice(stopped, CastStep.PHYREXIAN, face, Map.of(), List.of()))));
     }
 
     /**
-     * The Phyrexian mana symbols of {@code face}'s mana cost, its black mana symbols among them while
-     * {@code playerId} may pay 2 life for each black mana (K'rrik), as the payment reads them.
+     * The Phyrexian mana symbols of the total cost of {@code cast} as announced so far, those of its additional costs
+     * and cost increases included (CR 601.2f), its black mana symbols among them while {@code playerId} may pay 2 life
+     * for each black mana (K'rrik). At least those of its mana cost: one paid with life is set aside before a reduction
+     * could take it off, as the payment does.
      */
-    private int phyrexianSymbols(GameData gameData, UUID playerId, Card face) {
-        ManaCost cost = gameData.manaCostOf(face);
-        if (cost == null) {
+    private int phyrexianSymbols(GameData gameData, UUID playerId, CastCostQuestions.Cast cast) {
+        ManaCost printed = gameData.manaCostOf(cast.face());
+        if (printed == null) {
             return 0;
         }
         if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
-            cost = cost.withBlackManaAsPhyrexian();
+            printed = printed.withBlackManaAsPhyrexian();
         }
-        return cost.getPhyrexianManaCount();
+        CastCostQuestions.LeastPayment total = castCostQuestions.leastPayment(gameData, playerId, cast);
+        return Math.max(printed.getPhyrexianManaCount(), total == null ? 0 : total.mana().getPhyrexianManaCount());
     }
 
     /**

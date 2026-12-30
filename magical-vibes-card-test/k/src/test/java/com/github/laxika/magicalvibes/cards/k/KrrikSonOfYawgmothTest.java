@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.cards.b.BarrenMoor;
 import com.github.laxika.magicalvibes.cards.b.Bloodtracker;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
+import com.github.laxika.magicalvibes.cards.d.Derelor;
+import com.github.laxika.magicalvibes.cards.d.DiregrafGhoul;
 import com.github.laxika.magicalvibes.cards.b.BeseechTheQueen;
 import com.github.laxika.magicalvibes.cards.b.BlindObedience;
 import com.github.laxika.magicalvibes.cards.n.NihilSpellbomb;
@@ -23,6 +25,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -409,6 +412,41 @@ class KrrikSonOfYawgmothTest extends BaseCardTest {
 
         assertThat(demon.isFaceDown()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({Derelor.class, DiregrafGhoul.class})
+    @DisplayName("The black mana a cost increase adds can be paid with life like that of the mana cost")
+    void coloredCostIncreasePaidWithLife() {
+        addKrrik();
+        harness.addToBattlefield(player1, new Derelor());
+        DiregrafGhoul ghoul = new DiregrafGhoul();
+        harness.setHand(player1, List.of(ghoul));
+
+        harness.beginCast(player1, CastStart.fromHand(0));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue()).isEqualTo(2);
+        harness.handleXValueChosen(player1, 2);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == ghoul);
+        harness.assertLife(player1, 16);
+    }
+
+    @Test
+    @CardUsed({Derelor.class, DiregrafGhoul.class})
+    @DisplayName("One black mana of an increased cost can be paid with life and the other with mana")
+    void coloredCostIncreasePaidWithLifeAndMana() {
+        addKrrik();
+        harness.addToBattlefield(player1, new Derelor());
+        DiregrafGhoul ghoul = new DiregrafGhoul();
+        harness.setHand(player1, List.of(ghoul));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.beginCast(player1, CastStart.fromHand(0));
+        harness.handleXValueChosen(player1, 1);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == ghoul);
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     private boolean canActivate(Permanent permanent) {
