@@ -1567,7 +1567,7 @@ public class GameTestHarness {
         if (cards == null || cardIndex < 0 || cardIndex >= cards.size()) {
             return List.of();
         }
-        List<HandAlternativeCost> costs = gameQueryService.handAlternativeCosts(gameData, player.getId(),
+        List<HandAlternativeCost> costs = gameQueryService.castGrants().handAlternativeCosts(gameData, player.getId(),
                 cards.get(cardIndex), null);
         String named = gameData.announcedAlternativeCostId;
         return costs.stream()
@@ -1604,7 +1604,7 @@ public class GameTestHarness {
 
     /**
      * Casts the card at {@code cardIndex} of the player's hand for the alternative cost the player names as
-     * {@code alternativeCostId} ({@code GameQueryService.handAlternativeCosts}), paying the given permanent IDs.
+     * {@code alternativeCostId} ({@code CastGrants.handAlternativeCosts}), paying the given permanent IDs.
      */
     public void castForAlternativeCost(Player player, int cardIndex, String alternativeCostId,
                                        List<UUID> alternateCostPermanentIds) {
@@ -1615,7 +1615,7 @@ public class GameTestHarness {
 
     /**
      * Runs {@code cast}, a cast from hand made through any of this harness's cast methods, for the alternative cost
-     * its caster names as {@code alternativeCostId} ({@code GameQueryService.handAlternativeCosts}).
+     * its caster names as {@code alternativeCostId} ({@code CastGrants.handAlternativeCosts}).
      */
     public void castNaming(String alternativeCostId, Runnable cast) {
         gameService.castForAlternativeCost(gameData, alternativeCostId, cast);

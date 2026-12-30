@@ -2067,13 +2067,13 @@ public class CastingPermissionService {
                 permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.GRANTED_HARMONIZE, manaCost));
             }
             if (card.getCastingOption(JumpStartCast.class).isPresent()
-                    || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.JUMP_START,
+                    || gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.JUMP_START,
                     Zone.GRAVEYARD)
                     || gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.JUMP_START)) {
                 permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.JUMP_START, manaCost));
             }
             if (card.getCastingOption(Retrace.class).isPresent()
-                    || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.RETRACE,
+                    || gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.RETRACE,
                     Zone.GRAVEYARD)) {
                 permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.RETRACE, manaCost));
             }

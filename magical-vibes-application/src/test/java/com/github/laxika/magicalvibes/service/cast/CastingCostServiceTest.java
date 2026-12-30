@@ -131,8 +131,6 @@ class CastingCostServiceTest {
         org.mockito.Mockito.lenient().when(gameQueryService.asTextChanged(org.mockito.ArgumentMatchers.any(),
                         org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.<List<CardEffect>>any()))
                 .thenAnswer(invocation -> invocation.getArgument(2));
-        lenient().when(gameQueryService.alternativeCostReaches(any(), any(), any(), any(), any()))
-                .thenCallRealMethod();
         com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlerRegistry =
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
                         predicateEvaluationService, gameQueryService);
@@ -184,6 +182,12 @@ class CastingCostServiceTest {
         lenient().when(gameQueryService.computeStaticBonus(eq(gd), any(Permanent.class)))
                 .thenReturn(GameQueryService.StaticBonus.NONE);
         ActiveStaticEffectStubs.stub(gameQueryService, predicateEvaluationService);
+        lenient().when(gameQueryService.zoneOwnerOf(any(), any(), any())).thenCallRealMethod();
+        CastGrants castGrants = new CastGrants(gameQueryService, predicateEvaluationService, null);
+        lenient().when(gameQueryService.castGrants().alternativeCostReaches(any(), any(), any(), any(), any()))
+                .thenAnswer(invocation -> castGrants.alternativeCostReaches(invocation.getArgument(0),
+                        invocation.getArgument(1), invocation.getArgument(2), invocation.getArgument(3),
+                        invocation.getArgument(4)));
     }
 
     /**
@@ -2273,7 +2277,7 @@ class CastingCostServiceTest {
         @BeforeEach
         void offerTheDiscard() {
             evaluateCardTypePredicates();
-            lenient().when(gameQueryService.findGrantedDiscardAlternateCast(gd, player1Id, spell))
+            lenient().when(gameQueryService.castGrants().findGrantedDiscardAlternateCast(gd, player1Id, spell))
                     .thenReturn(Optional.of(discardInstant));
             lenient().when(gameQueryService.withHand(eq(gd), any(), any(), any()))
                     .thenAnswer(inv -> inv.<java.util.function.Supplier<?>>getArgument(3).get());
@@ -2310,7 +2314,7 @@ class CastingCostServiceTest {
         @DisplayName("Isn't payable when no permanent offers it")
         void notPayableWhenNotOffered() {
             Card other = new Card();
-            when(gameQueryService.findGrantedDiscardAlternateCast(gd, player1Id, other)).thenReturn(Optional.empty());
+            when(gameQueryService.castGrants().findGrantedDiscardAlternateCast(gd, player1Id, other)).thenReturn(Optional.empty());
 
             assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, other,
                     gd.playerManaPools.get(player1Id), Zone.HAND)).isFalse();
@@ -2331,7 +2335,7 @@ class CastingCostServiceTest {
 
         @BeforeEach
         void giveWebSlinging() {
-            lenient().when(gameQueryService.findGrantedWebSlingingAlternateCast(gd, player1Id, spell))
+            lenient().when(gameQueryService.castGrants().findGrantedWebSlingingAlternateCast(gd, player1Id, spell))
                     .thenReturn(Optional.of(webSlinging));
             creature = new Permanent(new Card());
             gd.playerBattlefields.get(player1Id).add(creature);
@@ -2369,7 +2373,7 @@ class CastingCostServiceTest {
         void notPayableWhenNotGiven() {
             creature.tap();
             Card other = new Card();
-            when(gameQueryService.findGrantedWebSlingingAlternateCast(gd, player1Id, other))
+            when(gameQueryService.castGrants().findGrantedWebSlingingAlternateCast(gd, player1Id, other))
                     .thenReturn(Optional.empty());
 
             assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, other, gd.playerManaPools.get(player1Id), 0,
@@ -2475,7 +2479,7 @@ class CastingCostServiceTest {
             enchantmentCreature.setType(CardType.ENCHANTMENT);
             enchantmentCreature.setAdditionalTypes(Set.of(CardType.CREATURE));
             enchantmentCreature.addMorph("{3}{G}");
-            when(gameQueryService.handAlternativeCosts(gd, player1Id, enchantmentCreature, null, Zone.HAND))
+            when(gameQueryService.castGrants().handAlternativeCosts(gd, player1Id, enchantmentCreature, null, Zone.HAND))
                     .thenReturn(List.of(HandAlternativeCost.printed(
                             new AlternateHandCast("{3}"))));
             gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 3);
@@ -2567,7 +2571,7 @@ class CastingCostServiceTest {
         @Test
         @DisplayName("A card can be cast for an alternative cost when any one of its alternative costs can be paid")
         void payableWhenAnyAlternativeCostIs() {
-            when(gameQueryService.handAlternativeCosts(gd, player1Id, card, null, Zone.HAND))
+            when(gameQueryService.castGrants().handAlternativeCosts(gd, player1Id, card, null, Zone.HAND))
                     .thenReturn(List.of(printedFive, perpetualRed));
             gd.playerManaPools.get(player1Id).add(ManaColor.RED);
 
@@ -2581,7 +2585,7 @@ class CastingCostServiceTest {
         @Test
         @DisplayName("A card can't be cast for an alternative cost when none of its alternative costs can be paid")
         void notPayableWhenNoAlternativeCostIs() {
-            when(gameQueryService.handAlternativeCosts(gd, player1Id, card, null, Zone.HAND))
+            when(gameQueryService.castGrants().handAlternativeCosts(gd, player1Id, card, null, Zone.HAND))
                     .thenReturn(List.of(printedFive, perpetualRed));
             gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 4);
 
@@ -2736,7 +2740,7 @@ class CastingCostServiceTest {
             gd.playerBattlefields.get(player1Id).add(jodah);
             jodahsCost = HandAlternativeCost.byPermanent(jodah.getId(),
                     new AlternateHandCast("{W}{U}{B}{R}{G}"), null, false);
-            lenient().when(gameQueryService.manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD))
+            lenient().when(gameQueryService.castGrants().manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD))
                     .thenReturn(List.of(jodahsCost));
             lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), eq(gd), eq(player1Id)))
                     .thenReturn(true);
@@ -2844,7 +2848,7 @@ class CastingCostServiceTest {
             HandAlternativeCost life = HandAlternativeCost.nextSpellLife(
                     new AlternateHandCast(List.of(new PayLifeCost(6))),
                     new com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost());
-            when(gameQueryService.manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD))
+            when(gameQueryService.castGrants().manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD))
                     .thenReturn(List.of(jodahsCost, life));
 
             assertThat(svc.alternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD, jodahsCost.id()))
@@ -2858,7 +2862,7 @@ class CastingCostServiceTest {
 
             HandAlternativeCost blitz = HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_BLITZ,
                     new AlternateHandCast("{1}{R}"));
-            when(gameQueryService.handAlternativeCosts(gd, player1Id, spell, null, Zone.HAND)).thenReturn(List.of(blitz));
+            when(gameQueryService.castGrants().handAlternativeCosts(gd, player1Id, spell, null, Zone.HAND)).thenReturn(List.of(blitz));
             assertThat(svc.alternativeManaCost(gd, player1Id, spell, Zone.HAND, blitz.id())).isEqualTo("{1}{R}");
         }
     }

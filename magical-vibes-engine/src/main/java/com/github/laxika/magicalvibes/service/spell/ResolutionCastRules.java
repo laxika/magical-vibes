@@ -128,7 +128,7 @@ class ResolutionCastRules implements CastSourceRules<CastSource, SourceCastUse> 
     public List<HandAlternativeCost> alternativeCosts(GameData gameData, UUID casterId, CastSource source, Card card,
                                                       int xValue) {
         List<HandAlternativeCost> costs = new ArrayList<>(
-                gameQueryService.handAlternativeCosts(gameData, casterId, card, xValue, source.zone()));
+                gameQueryService.castGrants().handAlternativeCosts(gameData, casterId, card, xValue, source.zone()));
         if (card != null && source.resolution().paysLifeEqualToManaValue()) {
             costs.add(CastSources.lifePermission(gameData, card));
         }

@@ -1182,7 +1182,7 @@ public class CastCostQuestions {
     private Set<Keyword> tappingKeywords(GameData gameData, UUID playerId, Cast cast) {
         Card face = cast.face();
         return Stream.of(Keyword.CONVOKE, Keyword.IMPROVISE)
-                .filter(keyword -> face.getKeywords().contains(keyword) || gameQueryService.hasSpellCastingAbilityGrant(
+                .filter(keyword -> face.getKeywords().contains(keyword) || gameQueryService.castGrants().hasSpellCastingAbilityGrant(
                         gameData, playerId, face, keyword, cast.zone() == null ? Zone.HAND : cast.zone()))
                 .collect(Collectors.toUnmodifiableSet());
     }

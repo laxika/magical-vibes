@@ -732,7 +732,7 @@ class GameActionAvailabilityServiceTest {
             com.github.laxika.magicalvibes.model.GrantedAlternateCast redCost =
                     new com.github.laxika.magicalvibes.model.GrantedAlternateCast(
                             new com.github.laxika.magicalvibes.model.AlternateHandCast("{R}"), false);
-            lenient().when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id),
+            lenient().when(gameQueryService.castGrants().handAlternativeCosts(eq(gd), eq(player1Id),
                     argThat(card -> card != null && card.getName().equals("Back Face")
                             && card.getId().equals(front.getId())), isNull(), eq(Zone.HAND)))
                     .thenReturn(List.of(com.github.laxika.magicalvibes.model.HandAlternativeCost.perpetual(0, redCost)));

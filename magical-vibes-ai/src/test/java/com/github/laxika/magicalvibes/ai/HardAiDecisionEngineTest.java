@@ -231,6 +231,7 @@ import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastGrants;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.testutil.FakeConnection;
@@ -3133,6 +3134,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         @BeforeEach
         void setUpMocks() {
+            Mockito.lenient().when(mockGameQueryService.castGrants()).thenReturn(Mockito.mock(CastGrants.class));
             Mockito.lenient().when(mockGameQueryService.computeStaticBonus(any(), any()))
                     .thenReturn(GameQueryService.StaticBonus.NONE);
             UUID gameId = UUID.randomUUID();
@@ -3340,6 +3342,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         @BeforeEach
         void setUpMocks() {
+            when(mockGameQueryService.castGrants()).thenReturn(Mockito.mock(CastGrants.class));
             UUID gameId = UUID.randomUUID();
             mockAiPlayer = new Player(UUID.randomUUID(), "AI");
             Player mockOpponent = new Player(UUID.randomUUID(), "Opponent");

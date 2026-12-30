@@ -95,6 +95,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByEnchantedPlayerPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastGrants;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -131,6 +132,8 @@ class SpellTriggersTest {
     @Mock
     private GameQueryService gameQueryService;
     @Mock
+    private CastGrants castGrants;
+    @Mock
     private PredicateEvaluationService predicateEvaluationService;
 
     @Mock
@@ -157,6 +160,7 @@ class SpellTriggersTest {
     void setUp() {
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
+        lenient().when(gameQueryService.castGrants()).thenReturn(castGrants);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");

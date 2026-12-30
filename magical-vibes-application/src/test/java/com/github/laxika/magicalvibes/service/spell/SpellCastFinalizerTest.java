@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastGrants;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
@@ -48,6 +49,7 @@ import static org.mockito.Mockito.when;
 class SpellCastFinalizerTest {
 
     @Mock private GameQueryService gameQueryService;
+    @Mock private CastGrants castGrants;
     @Mock private PredicateEvaluationService predicateEvaluationService;
     @Mock private GameLogService gameLogService;
     @Mock private SpellEvents spellEvents;
@@ -73,6 +75,7 @@ class SpellCastFinalizerTest {
         gd.activePlayerId = player1Id;
         gd.currentStep = TurnStep.PRECOMBAT_MAIN;
         when(gameQueryService.effectiveCreatureSubtypes(any(), any())).thenReturn(Set.of());
+        when(gameQueryService.castGrants()).thenReturn(castGrants);
     }
 
     private StackEntry spellOnStack(UUID controllerId) {

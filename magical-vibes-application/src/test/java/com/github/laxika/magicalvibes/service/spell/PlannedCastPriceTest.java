@@ -211,7 +211,7 @@ class PlannedCastPriceTest extends BaseCardTest {
         @DisplayName("Judges the alternative cost named instead of the mana cost, with what the target adds")
         void alternativeCost() {
             Card mulldrifter = inHand(new Mulldrifter());
-            HandAlternativeCost evoke = gqs.handAlternativeCosts(gd, player1.getId(), mulldrifter, null).getFirst();
+            HandAlternativeCost evoke = gqs.castGrants().handAlternativeCosts(gd, player1.getId(), mulldrifter, null).getFirst();
             assertThat(payableFor(mulldrifter, evoke, mana(ManaColor.BLUE, 3))).isTrue();
             assertThat(payableFor(mulldrifter, evoke, mana(ManaColor.BLUE, 2))).isFalse();
             assertThat(payableFor(mulldrifter, null, mana(ManaColor.BLUE, 4))).isFalse();
@@ -307,7 +307,7 @@ class PlannedCastPriceTest extends BaseCardTest {
         void lifeOfAlternativeCost() {
             harness.addToBattlefield(player1, new Swamp());
             Card snuffOut = inHand(new SnuffOut());
-            HandAlternativeCost payLife = gqs.handAlternativeCosts(gd, player1.getId(), snuffOut, null).getFirst();
+            HandAlternativeCost payLife = gqs.castGrants().handAlternativeCosts(gd, player1.getId(), snuffOut, null).getFirst();
 
             assertThat(costs().leastPayment(gd, player1.getId(), snuffOut, Zone.HAND, CastRequest.builder().build(),
                     payLife).life()).isEqualTo(4);

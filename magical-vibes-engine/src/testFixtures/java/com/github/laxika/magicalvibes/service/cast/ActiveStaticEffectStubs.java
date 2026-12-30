@@ -21,7 +21,8 @@ import static org.mockito.Mockito.lenient;
 /**
  * Gives a mocked {@link GameQueryService} a real {@link StaticAbilitiesInForce} over it, so static abilities are read as
  * the application reads them. No permanent is granted an ability, and none has lost its own, unless a test stubs it
- * ({@code hasLostPrintedAbilities}).
+ * ({@code hasLostPrintedAbilities}). Its {@link CastGrants} is a mock: nothing gives a card another cost or ability to
+ * cast it with until a test stubs it.
  */
 public final class ActiveStaticEffectStubs {
 
@@ -38,6 +39,7 @@ public final class ActiveStaticEffectStubs {
                 Mockito.mock(LayerSystemService.class), conditionEvaluationService);
         // Stubbed without calling the mock, which may answer already.
         lenient().doReturn(staticAbilitiesInForce).when(gameQueryService).staticAbilitiesInForce();
+        lenient().doReturn(Mockito.mock(CastGrants.class)).when(gameQueryService).castGrants();
         lenient().doReturn(GameQueryService.StaticBonus.NONE).when(gameQueryService).computeStaticBonus(any(), any());
         lenient().doAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get())
                 .when(gameQueryService).withQueryScope(any(GameData.class), any());

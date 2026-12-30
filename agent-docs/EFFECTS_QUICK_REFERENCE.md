@@ -1354,7 +1354,7 @@ a code change. Branching on one of these interfaces is fine anywhere — it is t
   (flashback, harmonize, jump-start, embalm, unearth; a target card or each matching card; `.withCost`: Ghost Ark's
   unearth {3}), which also is the static "cards in your graveyard have flashback" (Lier)
 - `MadnessGrantingEffect` — static "[filter] cards you own that aren't on the battlefield have madness
-  (cost = mana cost)" facts read by `GameQueryService.findGrantedMadnessCost` at discard time:
+  (cost = mana cost)" facts read by `CastGrants.findGrantedMadnessCost` at discard time:
   `madnessGrantFilter()`. Impl `GrantMadnessEqualToManaCostEffect` (Falkenrath Gorger — Vampire creatures)
 - `SpellCastingAbilityGrantingEffect` — `filter()`, `grantedAbility()`, and optional `abilityValue()` facts for static abilities
   granted to matching spells. Read by the spell-casting and action-availability gates. Impl

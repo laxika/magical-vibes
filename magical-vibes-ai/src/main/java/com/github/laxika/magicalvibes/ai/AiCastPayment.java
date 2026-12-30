@@ -144,7 +144,7 @@ public final class AiCastPayment {
         if (named == null && !cast.request().forceAlternateCost()) {
             return null;
         }
-        return gameQueryService.handAlternativeCosts(gameData, playerId, face, cast.request().xValue(),
+        return gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, face, cast.request().xValue(),
                         castZone(cast)).stream()
                 .filter(cost -> named == null || cost.id().equals(named)).findFirst().orElse(null);
     }

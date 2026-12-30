@@ -656,7 +656,7 @@ public class CastLegality {
                 : castingCostService.canPayAdditionalSpellCost(gameData, playerId, card, cost);
         return payableOtherwise
                 || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card, candidate.zone())
-                || namedCosts && !gameQueryService.handAlternativeCosts(gameData, playerId, card, null,
+                || namedCosts && !gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, card, null,
                 candidate.zone()).isEmpty();
     }
 
@@ -1107,7 +1107,7 @@ public class CastLegality {
                 && !castingCostService.hasTargetingSpellCostReduction(gameData, playerId)) {
             return false;
         }
-        List<HandAlternativeCost> alternativeCosts = gameQueryService.handAlternativeCosts(gameData, playerId, card,
+        List<HandAlternativeCost> alternativeCosts = gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, card,
                 null, sourceZone).stream().filter(cost -> cost.source() != HandAlternativeCost.Source.BESTOW).toList();
         if (!alternativeCosts.isEmpty() && anyTargetChoice(card, validTargetService.computeValidTargetsForSpell(
                 gameData, card, playerId, List.of()), targets -> {
@@ -1478,7 +1478,7 @@ public class CastLegality {
                 gameData, playerId, card, permission)
                 && (castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, castHalf, Zone.GRAVEYARD)
                 && affordableWithoutOwnMana(gameData, playerId, castHalf, Zone.GRAVEYARD, pool, alternativeSurcharge)
-                || gameQueryService.graveyardAlternativeCosts(gameData, playerId, castHalf, null).stream()
+                || gameQueryService.castGrants().graveyardAlternativeCosts(gameData, playerId, castHalf, null).stream()
                 .anyMatch(cost -> castingCostService.canPayHandAlternativeCost(
                         gameData, playerId, castHalf, cost, alternativeSurcharge, pool, Zone.GRAVEYARD)));
         if (manaCostStr == null && !alternativePayable) {
@@ -2186,7 +2186,7 @@ public class CastLegality {
                 || (castingCostService.hasTargetBasedCastCostReduction(face)
                 || castingCostService.hasTargetingSpellCostReduction(gameData, playerId))
                 && canAffordWithTargetingReduction(gameData, playerId, face, cost, pool, context, additionalCost)
-                || gameQueryService.handAlternativeCosts(gameData, playerId, face, null, Zone.LIBRARY).stream()
+                || gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, face, null, Zone.LIBRARY).stream()
                 .filter(alternative -> !alternative.isPrinted() || face.getMorphCost() == null)
                 .anyMatch(alternative -> castingCostService.canPayHandAlternativeCost(
                         gameData, playerId, face, alternative, 0, pool, Zone.LIBRARY));
@@ -2257,6 +2257,6 @@ public class CastLegality {
 
     private boolean hasSpellCastingAbilityGrant(GameData gameData, UUID playerId, Card card,
                                                 Keyword ability, Zone sourceZone) {
-        return gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, ability, sourceZone);
+        return gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card, ability, sourceZone);
     }
 }

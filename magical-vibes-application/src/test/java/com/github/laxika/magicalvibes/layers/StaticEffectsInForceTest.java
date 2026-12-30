@@ -78,7 +78,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class StaticEffectsInForceTest extends BaseCardTest {
 
     private List<HandAlternativeCost.Source> offered(Card card) {
-        return gqs.handAlternativeCosts(gd, player1.getId(), card, null).stream()
+        return gqs.castGrants().handAlternativeCosts(gd, player1.getId(), card, null).stream()
                 .map(HandAlternativeCost::source).toList();
     }
 
@@ -137,11 +137,11 @@ class StaticEffectsInForceTest extends BaseCardTest {
     void madnessGrantEndsWithNonManaAbilities() {
         harness.addToBattlefield(player1, new FalkenrathGorger());
         FalkenrathGorger vampire = new FalkenrathGorger();
-        assertThat(gqs.findGrantedMadnessCost(gd, player1.getId(), vampire)).isPresent();
+        assertThat(gqs.castGrants().findGrantedMadnessCost(gd, player1.getId(), vampire)).isPresent();
 
         creaturesAreLandsWithoutAbilities(player1);
 
-        assertThat(gqs.findGrantedMadnessCost(gd, player1.getId(), vampire)).isEmpty();
+        assertThat(gqs.castGrants().findGrantedMadnessCost(gd, player1.getId(), vampire)).isEmpty();
     }
 
     @Test

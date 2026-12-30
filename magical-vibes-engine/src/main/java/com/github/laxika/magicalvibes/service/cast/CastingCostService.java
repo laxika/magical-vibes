@@ -1667,7 +1667,7 @@ public class CastingCostService {
 
     /** Whether {@code playerId} can make the discard a permanent offers rather than {@code card}'s mana cost, if any. */
     public boolean canPayDiscardAlternativeCostFromBattlefield(GameData gameData, UUID playerId, Card card) {
-        return gameQueryService.findGrantedDiscardAlternateCast(gameData, playerId, card)
+        return gameQueryService.castGrants().findGrantedDiscardAlternateCast(gameData, playerId, card)
                 .filter(cast -> optionCosts.canPayAll(gameData, playerId, card, cast.costs())).isPresent();
     }
 
@@ -1678,7 +1678,7 @@ public class CastingCostService {
      */
     public boolean canPayHandDiscardAlternativeCost(GameData gameData, UUID playerId, Card card, ManaPool pool,
                                                     Zone sourceZone) {
-        return gameQueryService.findGrantedDiscardAlternateCast(gameData, playerId, card)
+        return gameQueryService.castGrants().findGrantedDiscardAlternateCast(gameData, playerId, card)
                 .map(cast -> canPayHandAlternativeCost(gameData, playerId, card,
                         HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD, cast), 0, pool,
                         sourceZone))
@@ -1835,7 +1835,7 @@ public class CastingCostService {
                 && (!altCost.firstSpellOfCasterTurnOnly() || gameData.getSpellsCastThisTurn(playerId).isEmpty())
                 && altCost.nonManaCost() == null
                 && new ManaCost(altCost.manaCostFor(gameData.manaValueOf(card))).getManaValue() == 0
-                && gameQueryService.alternativeCostReaches(gameData, playerId, card, sourceZone, altCost)
+                && gameQueryService.castGrants().alternativeCostReaches(gameData, playerId, card, sourceZone, altCost)
                 && matchesAlternativeCostPredicate(gameData, playerId, card, altCost.filter())) {
             if (altCost.manaValueCapCounter() == null && altCost.manaValueCapAmount() == null) {
                 return true;
@@ -2001,7 +2001,7 @@ public class CastingCostService {
 
     /**
      * The alternative costs {@code playerId} could pay rather than {@code card}'s mana cost through its mana payment as
-     * an effect casts it from {@code sourceZone} while it resolves ({@link GameQueryService#manaPaymentAlternativeCosts}):
+     * an effect casts it from {@code sourceZone} while it resolves ({@link CastGrants#manaPaymentAlternativeCosts}):
      * those {@code pool}, the mana the caster has and could make, pays with the spell's cost changes (CR 601.2f, 118.9d),
      * life and energy those that the caster has. The cast's caster names one or the mana cost (CR 601.2b, 118.9a).
      */
@@ -2009,7 +2009,7 @@ public class CastingCostService {
                                                                         Zone sourceZone, ManaPool pool) {
         ToIntFunction<String> additionalCostFor = paidManaCost -> getTotalCostChange(gameData, playerId, card, 0,
                 sourceZone, paidManaCost, 0);
-        return gameQueryService.manaPaymentAlternativeCosts(gameData, playerId, card, sourceZone).stream()
+        return gameQueryService.castGrants().manaPaymentAlternativeCosts(gameData, playerId, card, sourceZone).stream()
                 .filter(cost -> alternativeCostSelection(gameData, playerId, card, pool, additionalCostFor,
                         sourceZone, cost.id()) != null)
                 .toList();
@@ -2017,8 +2017,8 @@ public class CastingCostService {
 
     /**
      * The mana the alternative cost with id {@code alternativeCostId} pays rather than {@code card}'s mana cost, cast
-     * from {@code sourceZone} ({@link GameQueryService#manaPaymentAlternativeCosts},
-     * {@link GameQueryService#handAlternativeCosts}): its mana, or "" for one without mana, such as life or energy, or
+     * from {@code sourceZone} ({@link CastGrants#manaPaymentAlternativeCosts},
+     * {@link CastGrants#handAlternativeCosts}): its mana, or "" for one without mana, such as life or energy, or
      * for a free cast ({@link HandAlternativeCost#isFreeCastId}); null when no such cost applies.
      */
     public String alternativeManaCost(GameData gameData, UUID playerId, Card card, Zone sourceZone,
@@ -2026,8 +2026,9 @@ public class CastingCostService {
         if (HandAlternativeCost.isFreeCastId(alternativeCostId)) {
             return "";
         }
-        return Stream.concat(gameQueryService.manaPaymentAlternativeCosts(gameData, playerId, card, sourceZone).stream(),
-                        gameQueryService.handAlternativeCosts(gameData, playerId, card, null, sourceZone).stream())
+        CastGrants castGrants = gameQueryService.castGrants();
+        return Stream.concat(castGrants.manaPaymentAlternativeCosts(gameData, playerId, card, sourceZone).stream(),
+                        castGrants.handAlternativeCosts(gameData, playerId, card, null, sourceZone).stream())
                 .filter(cost -> cost.id().equals(alternativeCostId))
                 .findFirst().map(CastingCostService::manaOf).orElse(null);
     }
@@ -2059,7 +2060,7 @@ public class CastingCostService {
     private AlternativeCostSelection affordableSelection(GameData gameData, UUID playerId, Card card, ManaPool pool,
                                                          ToIntFunction<String> additionalCostFor, Zone sourceZone,
                                                          Permanent perm, AlternativeCostForSpellsEffect altCost) {
-        if (!gameQueryService.alternativeCostReaches(gameData, playerId, card, sourceZone, altCost)
+        if (!gameQueryService.castGrants().alternativeCostReaches(gameData, playerId, card, sourceZone, altCost)
                 || (altCost.controllerTurnOnly() && !playerId.equals(gameData.activePlayerId))
                 || (altCost.oncePerTurn() && gameData.turnRecords.freeCastPermissionsUsed.contains(perm.getId()))
                 || !manaValueCapSatisfied(gameData, playerId, perm, card, altCost)
@@ -2201,7 +2202,7 @@ public class CastingCostService {
     /** Whether {@code playerId}'s cast of {@code spell} from {@code sourceZone} has {@code keyword}, its own or granted. */
     public boolean hasCastKeyword(GameData gameData, UUID playerId, Card spell, Keyword keyword, Zone sourceZone) {
         return spell.getKeywords().contains(keyword)
-                || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, spell, keyword, sourceZone);
+                || gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, spell, keyword, sourceZone);
     }
 
     /**
@@ -2234,13 +2235,13 @@ public class CastingCostService {
 
     /**
      * Whether {@code playerId} can cast {@code card} from {@code sourceZone} for the web-slinging a permanent of theirs gives it
-     * ({@link GameQueryService#findGrantedWebSlingingAlternateCast}): a tapped creature to return, and the grant's
+     * ({@link CastGrants#findGrantedWebSlingingAlternateCast}): a tapped creature to return, and the grant's
      * mana with the spell's cost increases and reductions and {@code additionalGenericCost} more paid from
      * {@code pool}, as they apply to an alternative cost too (CR 601.2f, 118.9d).
      */
     public boolean canPayGrantedWebSlingingCost(GameData gameData, UUID playerId, Card card, ManaPool pool,
                                                 int additionalGenericCost, Zone sourceZone) {
-        return gameQueryService.findGrantedWebSlingingAlternateCast(gameData, playerId, card)
+        return gameQueryService.castGrants().findGrantedWebSlingingAlternateCast(gameData, playerId, card)
                 .map(cast -> canPayHandAlternativeCost(gameData, playerId, card,
                         HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING, cast),
                         additionalGenericCost, pool, sourceZone))
@@ -2253,7 +2254,7 @@ public class CastingCostService {
      */
     public CollectEvidenceCost findCollectEvidenceAlternativeCostFromBattlefield(
             GameData gameData, UUID playerId, Card card) {
-        return gameQueryService.findCollectEvidenceAlternativeCost(gameData, playerId, card).orElse(null);
+        return gameQueryService.castGrants().findCollectEvidenceAlternativeCost(gameData, playerId, card).orElse(null);
     }
 
     public boolean canPayCollectEvidenceAlternativeCost(GameData gameData, UUID playerId, Card card) {
@@ -2287,7 +2288,7 @@ public class CastingCostService {
      */
     public boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card, ManaPool pool,
                                            Zone sourceZone) {
-        if (gameQueryService.handAlternativeCosts(gameData, playerId, card, null, sourceZone).stream()
+        if (gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, card, null, sourceZone).stream()
                 .anyMatch(cost -> canPayHandAlternativeCost(gameData, playerId, card, cost, 0, pool, sourceZone))) {
             return true;
         }
@@ -2790,7 +2791,7 @@ public class CastingCostService {
     public int maximumDelveReduction(GameData gameData, UUID playerId, Card card, ManaCost mana,
                                      int additionalGenericCost) {
         if (mana == null || additionalSpellCostService.peek(card).delveCost() == null
-                && !gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card,
+                && !gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card,
                 com.github.laxika.magicalvibes.model.Keyword.DELVE)) {
             return 0;
         }

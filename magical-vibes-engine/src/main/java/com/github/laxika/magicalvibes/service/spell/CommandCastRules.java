@@ -60,7 +60,7 @@ class CommandCastRules implements CastSourceRules<CastSource.Command, SourceCast
                                                       Card card, int xValue) {
         return source.resolution() != null
                 ? resolutionCastRules.alternativeCosts(gameData, casterId, source, card, xValue)
-                : gameQueryService.handAlternativeCosts(gameData, casterId, card, xValue, Zone.COMMAND);
+                : gameQueryService.castGrants().handAlternativeCosts(gameData, casterId, card, xValue, Zone.COMMAND);
     }
 
     @Override

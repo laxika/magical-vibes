@@ -233,7 +233,7 @@ public class CastCostChoice {
     }
 
     private List<HandAlternativeCost> alternatives(GameData gameData, CastCandidate candidate) {
-        return gameQueryService.handAlternativeCosts(gameData, candidate.playerId(), candidate.face(), null,
+        return gameQueryService.castGrants().handAlternativeCosts(gameData, candidate.playerId(), candidate.face(), null,
                 candidate.zone());
     }
 

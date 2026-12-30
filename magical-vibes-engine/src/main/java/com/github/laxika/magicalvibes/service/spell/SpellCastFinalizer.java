@@ -116,7 +116,7 @@ public class SpellCastFinalizer {
         if (castEntry != null && gameQueryService.hasArtifactManaSplitSecond(gameData, playerId, card.getId())) {
             castEntry.setArtifactManaSplitSecond(true);
         }
-        if (castEntry != null && gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card,
+        if (castEntry != null && gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card,
                 Keyword.SPLIT_SECOND, castEntry.getSourceZone() != null ? castEntry.getSourceZone() : castZone)) {
             castEntry.getGrantedKeywordsWhileOnStack().add(Keyword.SPLIT_SECOND);
         }

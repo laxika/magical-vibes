@@ -686,8 +686,8 @@ public class GraveyardCastRules implements CastSourceRules<CastSource.Graveyard,
     public List<HandAlternativeCost> alternativeCosts(GameData gameData, UUID casterId, CastSource.Graveyard source,
                                                       Card card, int xValue) {
         List<HandAlternativeCost> costs = new ArrayList<>(source.face() != SpellFace.FACE_DOWN
-                ? gameQueryService.graveyardAlternativeCosts(gameData, casterId, card, xValue)
-                : gameQueryService.handAlternativeCosts(gameData, casterId, card, xValue, Zone.GRAVEYARD));
+                ? gameQueryService.castGrants().graveyardAlternativeCosts(gameData, casterId, card, xValue)
+                : gameQueryService.castGrants().handAlternativeCosts(gameData, casterId, card, xValue, Zone.GRAVEYARD));
         if (card == null) {
             return costs;
         }

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * rather than branching on a concrete effect type.
  *
  * <p>The madness cost equals the card's mana cost. Checked at discard time by
- * {@code GameQueryService.findGrantedMadnessCost}.
+ * {@code CastGrants.findGrantedMadnessCost}.
  */
 public interface MadnessGrantingEffect extends CardEffect {
 

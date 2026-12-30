@@ -419,7 +419,7 @@ public class DrawService {
         List<MiracleCost> costs = new ArrayList<>();
         drawn.getCastingOption(MiracleCast.class).map(MiracleCast::manaCostString).map(MiracleCost::new)
                 .ifPresent(costs::add);
-        gameQueryService.grantedMiracleCosts(gameData, drawingPlayerId, drawn).stream()
+        gameQueryService.castGrants().grantedMiracleCosts(gameData, drawingPlayerId, drawn).stream()
                 .filter(cost -> !costs.contains(cost)).forEach(costs::add);
         for (MiracleCost cost : costs.reversed()) {
             offerMiracleReveal(gameData, drawingPlayerId, drawn, cost, costs.size() > 1);

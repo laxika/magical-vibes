@@ -637,7 +637,7 @@ public class GameViewProjectionFactory {
         if (available.stream().anyMatch(permission -> castingPermissionService.graveyardPermissionPaysManaCost(
                 data, viewerId, card, permission))) {
             view = withAlternativeCosts(data, viewerId, List.of(card), view,
-                    cast -> gameQueryService.graveyardAlternativeCosts(data, viewerId, cast, null));
+                    cast -> gameQueryService.castGrants().graveyardAlternativeCosts(data, viewerId, cast, null));
         }
         if (permissions.size() == 1 && !listOnlyPermission) {
             return view;
@@ -1247,7 +1247,7 @@ public class GameViewProjectionFactory {
      */
     private CardView withHandAlternativeCosts(GameData gameData, UUID playerId, List<Card> faces, CardView view) {
         return withAlternativeCosts(gameData, playerId, faces, view,
-                face -> gameQueryService.handAlternativeCosts(gameData, playerId, face, null));
+                face -> gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, face, null));
     }
 
     /**
@@ -1257,7 +1257,7 @@ public class GameViewProjectionFactory {
      */
     private List<HandAlternativeCost> libraryTopAlternativeCosts(GameData gameData, UUID playerId, Card face) {
         List<HandAlternativeCost> costs = new ArrayList<>(
-                gameQueryService.handAlternativeCosts(gameData, playerId, face, null, Zone.LIBRARY));
+                gameQueryService.castGrants().handAlternativeCosts(gameData, playerId, face, null, Zone.LIBRARY));
         if (castingPermissionService.canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, face)) {
             costs.add(HandAlternativeCost.permissionLife(gameData.manaValueOf(face),
                     new PayLifeEqualToSpellManaValueCost()));

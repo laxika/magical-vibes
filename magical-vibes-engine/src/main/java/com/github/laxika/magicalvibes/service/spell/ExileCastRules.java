@@ -262,7 +262,7 @@ class ExileCastRules implements CastSourceRules<CastSource.Exile, ExileCastRules
     public List<HandAlternativeCost> alternativeCosts(GameData gameData, UUID casterId, CastSource.Exile source,
                                                       Card card, int xValue) {
         List<HandAlternativeCost> costs = new ArrayList<>(
-                gameQueryService.handAlternativeCosts(gameData, casterId, card, xValue, source.zone()));
+                gameQueryService.castGrants().handAlternativeCosts(gameData, casterId, card, xValue, source.zone()));
         if (card != null) {
             if (lifePermission(gameData, casterId, source.cardId(), card)) {
                 costs.add(CastSources.lifePermission(gameData, card));

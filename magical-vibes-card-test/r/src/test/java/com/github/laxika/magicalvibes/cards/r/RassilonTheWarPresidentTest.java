@@ -75,7 +75,7 @@ class RassilonTheWarPresidentTest extends BaseCardTest {
         gd.addToExile(player1.getId(), exiledSpell);
         gd.grantExilePlayPermission(exiledSpell.getId(), player1.getId(), Duration.PERMANENT);
 
-        assertThat(gqs.hasSpellCastingAbilityGrant(
+        assertThat(gqs.castGrants().hasSpellCastingAbilityGrant(
                 gd, player1.getId(), exiledSpell, Keyword.CONSPIRE, Zone.EXILE)).isTrue();
     }
 

@@ -582,7 +582,7 @@ public class AdditionalSpellCostService {
     public ExtractedCosts extractAndRemove(GameData gameData, UUID playerId, Card card,
                                            List<CardEffect> effects, boolean includeBaseManaReduction) {
         if (effects.stream().noneMatch(DelveCost.class::isInstance)
-                && gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.DELVE)) {
+                && gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.DELVE)) {
             effects.add(new DelveCost());
         }
         if (hasCreatureSpellAdditionalCountersCost(gameData, playerId, card)) {
@@ -597,7 +597,7 @@ public class AdditionalSpellCostService {
                 effects.add(RepeatableAdditionalManaCost.singlePayment(List.of(cost))));
         ManaCost ownManaCost = gameData.manaCostOf(card);
         if (ownManaCost != null) {
-            gameQueryService.getSpellCastingAbilityGrantValues(gameData, playerId, card, Keyword.REPLICATE)
+            gameQueryService.castGrants().getSpellCastingAbilityGrantValues(gameData, playerId, card, Keyword.REPLICATE)
                     .stream()
                     .map(value -> value > 0 ? "{" + value + "}" : ownManaCost.toManaCostString())
                     .distinct()

@@ -123,7 +123,7 @@ class LibraryTopCastRules implements CastSourceRules<CastSource.LibraryTop, Libr
     public List<HandAlternativeCost> alternativeCosts(GameData gameData, UUID casterId, CastSource.LibraryTop source,
                                                       Card card, int xValue) {
         List<HandAlternativeCost> costs = new ArrayList<>(
-                gameQueryService.handAlternativeCosts(gameData, casterId, card, xValue, Zone.LIBRARY));
+                gameQueryService.castGrants().handAlternativeCosts(gameData, casterId, card, xValue, Zone.LIBRARY));
         if (card != null && castingPermissionService.canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData,
                 casterId, card)) {
             costs.add(CastSources.lifePermission(gameData, card));

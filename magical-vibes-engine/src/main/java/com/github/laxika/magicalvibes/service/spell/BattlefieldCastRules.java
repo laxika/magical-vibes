@@ -80,7 +80,7 @@ class BattlefieldCastRules implements CastSourceRules<CastSource.Battlefield, Ba
     @Override
     public List<HandAlternativeCost> alternativeCosts(GameData gameData, UUID casterId, CastSource.Battlefield source,
                                                       Card card, int xValue) {
-        return gameQueryService.handAlternativeCosts(gameData, casterId, card, xValue, Zone.BATTLEFIELD);
+        return gameQueryService.castGrants().handAlternativeCosts(gameData, casterId, card, xValue, Zone.BATTLEFIELD);
     }
 
     @Override

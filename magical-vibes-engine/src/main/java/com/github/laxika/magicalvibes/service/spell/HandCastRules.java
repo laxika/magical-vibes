@@ -46,7 +46,7 @@ class HandCastRules implements CastSourceRules<CastSource, SourceCastUse> {
     @Override
     public List<HandAlternativeCost> alternativeCosts(GameData gameData, UUID casterId, CastSource source, Card card,
                                                       int xValue) {
-        return gameQueryService.handAlternativeCosts(gameData, casterId, card, xValue, source.zone());
+        return gameQueryService.castGrants().handAlternativeCosts(gameData, casterId, card, xValue, source.zone());
     }
 
     @Override

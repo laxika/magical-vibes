@@ -772,11 +772,11 @@ final class CardPredicateEvaluator {
             granted = true;
         }
         if (predicate.keyword() == Keyword.CONVOKE && gameData != null && cardOwnerId != null
-                && gameQueryService.hasSpellCastingAbilityGrant(gameData, cardOwnerId, card, Keyword.CONVOKE)) {
+                && gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, cardOwnerId, card, Keyword.CONVOKE)) {
             granted = true;
         }
         if (predicate.keyword() == Keyword.MADNESS && gameData != null && cardOwnerId != null
-                && gameQueryService.findGrantedMadnessCost(gameData, cardOwnerId, card).isPresent()) {
+                && gameQueryService.castGrants().findGrantedMadnessCost(gameData, cardOwnerId, card).isPresent()) {
             granted = true;
         }
         if (predicate.keyword() == Keyword.FLASH && gameData != null && cardOwnerId != null
@@ -788,7 +788,7 @@ final class CardPredicateEvaluator {
                     ConditionContext.forCasting(cardOwnerId));
         }
         if (predicate.keyword() == Keyword.FLASH && gameData != null && cardOwnerId != null) {
-            granted |= gameQueryService.isGrantedFlashKeyword(gameData, card, cardOwnerId);
+            granted |= gameQueryService.castGrants().isGrantedFlashKeyword(gameData, card, cardOwnerId);
         }
         return !removed && (card.getKeywords().contains(predicate.keyword()) || granted);
     }

@@ -68,7 +68,7 @@ class SpellMoveReplacements extends ZoneMoveCandidateSource {
         return spell.wasCastFrom(Zone.HAND)
                 && (spell.getCard().getKeywords().contains(Keyword.REBOUND)
                 || spell.hasKeywordOnEntry(Keyword.REBOUND)
-                || gameQueryService.hasSpellCastingAbilityGrant(
+                || gameQueryService.castGrants().hasSpellCastingAbilityGrant(
                 gameData, spell.getControllerId(), spell.getCard(), Keyword.REBOUND));
     }
 

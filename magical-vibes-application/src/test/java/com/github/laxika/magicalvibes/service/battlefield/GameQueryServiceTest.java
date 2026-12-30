@@ -130,6 +130,7 @@ import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDoesNotCauseLifeLossEffect;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
+import com.github.laxika.magicalvibes.service.cast.CastGrants;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -286,8 +287,9 @@ class GameQueryServiceTest {
         ReflectionTestUtils.setField(gqs, "staticEffectConditionResolver",
                 new StaticEffectConditionResolver(
                         conditionEvaluationService));
-        ReflectionTestUtils.setField(gqs, "amountEvaluationService",
-                new AmountEvaluationService(evaluator, gqs));
+        AmountEvaluationService amountEvaluationService = new AmountEvaluationService(evaluator, gqs);
+        ReflectionTestUtils.setField(gqs, "amountEvaluationService", amountEvaluationService);
+        ReflectionTestUtils.setField(gqs, "castGrants", new CastGrants(gqs, evaluator, amountEvaluationService));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -4882,11 +4884,11 @@ class GameQueryServiceTest {
             gd.grantPerpetualAlternateCast(card.getId(), red);
             gd.grantPerpetualAlternateCast(card.getId(), blitz);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, card, null)).containsExactly(
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, card, null)).containsExactly(
                     HandAlternativeCost.printed(printed),
                     HandAlternativeCost.perpetual(0, red),
                     HandAlternativeCost.perpetual(1, blitz));
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, card, null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, card, null))
                     .extracting(HandAlternativeCost::id)
                     .containsExactly("printed", "perpetual-0", "perpetual-1");
         }
@@ -4900,7 +4902,7 @@ class GameQueryServiceTest {
             addPermanent(player2Id, halls);
             Card spell = createCreature("Red Spell", 2, 2, CardColor.RED);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
                     HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD,
                             new AlternateHandCast(List.of(new DiscardCardTypeCost(
                                     new CardAnyOfPredicate(List.of(new CardColorPredicate(CardColor.RED))),
@@ -4917,7 +4919,7 @@ class GameQueryServiceTest {
             Card spell = new Card();
             spell.setType(CardType.ARTIFACT);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
         }
 
         @Test
@@ -4928,8 +4930,8 @@ class GameQueryServiceTest {
             addPermanent(player2Id, source);
             Card spell = createCreature("Red Spell", 2, 2, CardColor.RED);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
-            assertThat(gqs.handAlternativeCosts(gd, player2Id, spell, null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player2Id, spell, null))
                     .extracting(HandAlternativeCost::id)
                     .containsExactly("granted-discard");
         }
@@ -4945,7 +4947,7 @@ class GameQueryServiceTest {
             AlternateHandCast printed = new AlternateHandCast("{R}{G}");
             spell.addCastingOption(printed);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
                     HandAlternativeCost.printed(printed),
                     HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING,
                             new AlternateHandCast("{G}{W}{U}", List.of(
@@ -4962,9 +4964,9 @@ class GameQueryServiceTest {
                     "{G}{W}{U}", new CardColorPredicate(CardColor.RED)));
             addPermanent(player2Id, spiderMan);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, createCreature("Red Spell", 2, 2, CardColor.RED),
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, createCreature("Red Spell", 2, 2, CardColor.RED),
                     null)).isEmpty();
-            assertThat(gqs.handAlternativeCosts(gd, player2Id, createCreature("Green Spell", 2, 2, CardColor.GREEN),
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player2Id, createCreature("Green Spell", 2, 2, CardColor.GREEN),
                     null)).isEmpty();
         }
 
@@ -4977,10 +4979,10 @@ class GameQueryServiceTest {
             Card spell = createCreature("Spell", 2, 2, CardColor.RED);
             spell.addCastingOption(new AlternateHandCast("{5}"));
 
-            assertThat(gqs.manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD)).containsExactly(
+            assertThat(gqs.castGrants().manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD)).containsExactly(
                     HandAlternativeCost.byPermanent(jodahPermanent.getId(),
                             new AlternateHandCast("{W}{U}{B}{R}{G}"), null, false));
-            assertThat(gqs.manaPaymentAlternativeCosts(gd, player2Id, spell, Zone.GRAVEYARD)).isEmpty();
+            assertThat(gqs.castGrants().manaPaymentAlternativeCosts(gd, player2Id, spell, Zone.GRAVEYARD)).isEmpty();
         }
 
         @Test
@@ -4997,15 +4999,15 @@ class GameQueryServiceTest {
             addPermanent(player1Id, rooftopStorm);
             Card spell = createCreature("Spell", 2, 2, CardColor.RED);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
                     HandAlternativeCost.byPermanent(jodahPermanent.getId(),
                             new AlternateHandCast("{W}{U}{B}{R}{G}"), null, false),
                     HandAlternativeCost.byPermanent(kentaroPermanent.getId(),
                             new AlternateHandCast("{1}"), null, false));
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null))
                     .extracting(HandAlternativeCost::id)
                     .containsExactly("permanent-" + jodahPermanent.getId(), "permanent-" + kentaroPermanent.getId());
-            assertThat(gqs.handAlternativeCosts(gd, player2Id, spell, null)).isEmpty();
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player2Id, spell, null)).isEmpty();
         }
 
         @Test
@@ -5017,13 +5019,13 @@ class GameQueryServiceTest {
             Card spell = createCreature("Spell", 2, 2, CardColor.RED);
 
             gd.activePlayerId = player1Id;
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).singleElement().satisfies(cost -> {
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).singleElement().satisfies(cost -> {
                 assertThat(cost.id()).isEqualTo("permanent-" + demonPermanent.getId());
                 assertThat(cost.cast().costs()).contains(new PayLifeCost(1));
                 assertThat(cost.label()).isEqualTo("Pay life");
             });
             gd.activePlayerId = player2Id;
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
         }
 
         @Test
@@ -5033,7 +5035,7 @@ class GameQueryServiceTest {
             nissa.addStaticEffect(AlternativeCostForSpellsEffect.payEnergy(8, null));
             addPermanent(player1Id, nissa);
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, createCreature("Spell", 2, 2, CardColor.RED), null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, createCreature("Spell", 2, 2, CardColor.RED), null))
                     .singleElement().satisfies(cost -> {
                         assertThat(cost.energyPayment()).isEqualTo(8);
                         assertThat(cost.label()).isEqualTo("Pay energy");
@@ -5049,11 +5051,11 @@ class GameQueryServiceTest {
             Card spell = createCreature("Spell", 2, 2, CardColor.RED);
             spell.addCastingOption(new BestowCast("{3}{G}"));
 
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
                     HandAlternativeCost.bestow("{3}{G}"),
                     HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE,
                             new AlternateHandCast(List.of()), new CollectEvidenceCost(10)));
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, spell, null))
                     .extracting(HandAlternativeCost::id)
                     .containsExactly("bestow", "granted-collect-evidence");
         }
@@ -5061,7 +5063,7 @@ class GameQueryServiceTest {
         @Test
         @DisplayName("A card with no alternative cost lists none")
         void cardWithoutAlternativeCostListsNone() {
-            assertThat(gqs.handAlternativeCosts(gd, player1Id, createCreature("Plain", 2, 2, CardColor.RED), null))
+            assertThat(gqs.castGrants().handAlternativeCosts(gd, player1Id, createCreature("Plain", 2, 2, CardColor.RED), null))
                     .isEmpty();
         }
     }

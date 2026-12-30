@@ -374,7 +374,7 @@ public class GraveyardService {
             nativeMadnessCost = card.getCastingOption(MadnessCast.class)
                     .map(MadnessCast::manaCostString)
                     .orElse(null);
-            grantedMadnessCost = gameQueryService.findGrantedMadnessCost(gameData, ownerId, card).orElse(null);
+            grantedMadnessCost = gameQueryService.castGrants().findGrantedMadnessCost(gameData, ownerId, card).orElse(null);
         }
         if (nativeMadnessCost != null && grantedMadnessCost != null
                 && !nativeMadnessCost.equals(grantedMadnessCost)) {

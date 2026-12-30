@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import java.util.Collections;
+import com.github.laxika.magicalvibes.service.cast.CastGrants;
 import com.github.laxika.magicalvibes.model.MultiGraveyardChoiceContext;
 import com.github.laxika.magicalvibes.service.input.SpellGraveyardTargetChoices;
 import com.github.laxika.magicalvibes.model.GraveyardTargets;
@@ -354,7 +355,7 @@ public class SpellCastingService {
 
     private boolean hasSpellCastingAbilityGrantForCard(GameData gameData, UUID playerId, Card card,
                                                         Keyword ability, Zone sourceZone) {
-        return gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, ability, sourceZone);
+        return gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card, ability, sourceZone);
     }
 
     private void validateCasualtyPayments(GameData gameData, Player player, Card card,
@@ -6882,7 +6883,7 @@ public class SpellCastingService {
      * (CR 702.180a), a filtered permission pays the escape, sneak or life it grants or the mana cost, and any other
      * permission pays the mana cost with that permission's riders ({@link
      * CastingPermissionService#graveyardCastSource}). A cast through a permission that pays the mana cost may pay
-     * another alternative cost the card has rather than it ({@link GameQueryService#graveyardAlternativeCosts}: its
+     * another alternative cost the card has rather than it ({@link CastGrants#graveyardAlternativeCosts}: its
      * printed one, Dream Halls' discard) when the cast announces it, and a card with bestow cast at a single target
      * that way is cast bestowed ({@link HandAlternativeCost.Source#BESTOW}). A face-down cast pays the card's own {3}
      * ({@link HandAlternativeCost#PRINTED_ID}, CR 702.37c).
@@ -8604,7 +8605,7 @@ public class SpellCastingService {
     }
 
     /**
-     * The alternative cost of {@code card}'s a hand cast pays ({@link GameQueryService#handAlternativeCosts}): the one
+     * The alternative cost of {@code card}'s a hand cast pays ({@link CastGrants#handAlternativeCosts}): the one
      * its caster announced as {@code announcedId} (CR 601.2b; only one applies, CR 118.9a). A forced cast that names
      * none pays the only one the card has, and is refused when it has several; with none it is another kind of forced
      * cast (a face-down one). {@code null} when the cast names none and isn't forced: it pays the printed one only when

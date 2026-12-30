@@ -928,7 +928,7 @@ class SpellCastingServiceTest {
         Card front = setUpAdventurerInHand();
         AlternateHandCast alternative = new AlternateHandCast("{1}{R}");
         front.addCastingOption(alternative);
-        when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any(), eq(Zone.HAND)))
+        when(gameQueryService.castGrants().handAlternativeCosts(eq(gd), eq(player1Id), any(), any(), eq(Zone.HAND)))
                 .thenReturn(List.of(HandAlternativeCost.printed(alternative)));
 
         svc.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true).namedWay(true).build());
@@ -1585,7 +1585,7 @@ class SpellCastingServiceTest {
             Card instant = createInstant("Test Charge", "{R}");
             AlternateHandCast overload = new AlternateHandCast("{2}{R}");
             instant.addCastingOption(overload);
-            when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any(), eq(Zone.HAND)))
+            when(gameQueryService.castGrants().handAlternativeCosts(eq(gd), eq(player1Id), any(), any(), eq(Zone.HAND)))
                     .thenReturn(List.of(HandAlternativeCost.printed(overload)));
             instant.addSpellEffect(new ConditionalReplacementEffect(
                     new Overloaded(),
@@ -1780,7 +1780,7 @@ class SpellCastingServiceTest {
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Card does not have that alternative cost");
 
-            verify(gameQueryService).handAlternativeCosts(eq(gd), eq(player1Id),
+            verify(gameQueryService.castGrants()).handAlternativeCosts(eq(gd), eq(player1Id),
                     argThat(card -> card.getName().equals("Back Face") && card.getId().equals(front.getId())),
                     eq(1), eq(Zone.HAND));
         }
@@ -2578,7 +2578,7 @@ class SpellCastingServiceTest {
 
     /** Has the mocked query service offer {@code alternate} as player 1's cast's printed alternative cost. */
     private void offersPrintedAlternativeCost(AlternateHandCast alternate) {
-        when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any(), eq(Zone.HAND)))
+        when(gameQueryService.castGrants().handAlternativeCosts(eq(gd), eq(player1Id), any(), any(), eq(Zone.HAND)))
                 .thenReturn(List.of(HandAlternativeCost.printed(alternate)));
     }
 
