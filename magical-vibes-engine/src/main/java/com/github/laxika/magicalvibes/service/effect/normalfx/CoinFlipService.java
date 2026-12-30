@@ -35,7 +35,7 @@ import org.springframework.stereotype.Component;
  * {@link com.github.laxika.magicalvibes.service.effect.ChoosesCoinFlipResultsFirst} or
  * {@link com.github.laxika.magicalvibes.service.effect.ChoosesCoinFlipResultsAtCheckpoints} and has
  * changed nothing since it began (or since its last {@link #checkpoint}), its flips are recorded in
- * {@link GameData#recordedCoinFlips}. When the physical results of such a flip disagree, its player is
+ * {@link GameData#coinFlipReplay}. When the physical results of such a flip disagree, its player is
  * asked which result to keep, and the handler is stopped with {@link CoinFlipChoicePending} and later
  * resolved again: it reads the recorded flips back with the kept results instead of flipping anew.
  * Each coin-flip call ({@link #flip}, {@link #flipCoins}, {@link #flipEach}) closes that window, and
@@ -76,7 +76,7 @@ public class CoinFlipService {
 
     /** Performs a single event that flips {@code count} coins at once. */
     public List<CoinFlipResult> flipCoins(GameData gameData, UUID playerId, int count) {
-        return toResults(flipEvent(gameData, playerId, count, true, consumeChoiceWindow(gameData), false));
+        return toResults(flipEvent(gameData, playerId, count, true, gameData.coinFlipReplay.takeWindow(), false));
     }
 
     /**
@@ -96,7 +96,7 @@ public class CoinFlipService {
     }
 
     private List<CoinFlipResult> flipEach(GameData gameData, List<UUID> playerIds, boolean applyPokey) {
-        boolean choiceWindow = consumeChoiceWindow(gameData);
+        boolean choiceWindow = gameData.coinFlipReplay.takeWindow();
         List<CoinFlipResult> results = new ArrayList<>(playerIds.size());
         for (UUID playerId : playerIds) {
             results.add(toResult(flipEvent(gameData, playerId, 1, applyPokey, choiceWindow, false).getFirst()));
@@ -109,7 +109,7 @@ public class CoinFlipService {
      * back when the effect is resolved again, so no later flip of the effect may stop it.
      */
     void closeChoiceWindow(GameData gameData) {
-        consumeChoiceWindow(gameData);
+        gameData.coinFlipReplay.takeWindow();
     }
 
     /**
@@ -117,7 +117,7 @@ public class CoinFlipService {
      * each, which Pokey does not replace again.
      */
     public List<CoinFlipResult> flipCoinsWithoutPokey(GameData gameData, UUID playerId, int count) {
-        return toResults(flipEvent(gameData, playerId, count, false, consumeChoiceWindow(gameData), false));
+        return toResults(flipEvent(gameData, playerId, count, false, gameData.coinFlipReplay.takeWindow(), false));
     }
 
     /**
@@ -128,7 +128,7 @@ public class CoinFlipService {
      * abilities are processed.
      */
     public RecordedCoinFlip flipAsPermanentEnters(GameData gameData, UUID playerId) {
-        consumeChoiceWindow(gameData);
+        gameData.coinFlipReplay.takeWindow();
         return flipEvent(gameData, playerId, 1, true, false, true).getFirst();
     }
 
@@ -155,18 +155,12 @@ public class CoinFlipService {
      * unless {@code effect} is the resolving effect whose handler resumes at checkpoints.
      */
     public void checkpoint(GameData gameData, CardEffect effect, int resumePoint) {
-        if (effect == null || gameData.coinFlipCheckpointEffect != effect) {
-            return;
-        }
-        gameData.recordedCoinFlips.clear();
-        gameData.replayedCoinFlips = 0;
-        gameData.coinFlipResumePoint = resumePoint;
-        gameData.coinFlipChoicesCanRerunEffect = true;
+        gameData.coinFlipReplay.checkpoint(effect, resumePoint);
     }
 
     /** Where the handler resolving {@code effect} resumes: its last checkpoint's point, or 0. */
     public int resumePoint(GameData gameData, CardEffect effect) {
-        return effect != null && gameData.coinFlipCheckpointEffect == effect ? gameData.coinFlipResumePoint : 0;
+        return gameData.coinFlipReplay.resumePointOf(effect);
     }
 
     /**
@@ -180,9 +174,7 @@ public class CoinFlipService {
     public boolean answerChoosingResultsFirst(GameData gameData, Runnable completion,
                                               GameData.CoinFlipChoiceReplay replay) {
         boolean rerunCurrentEffect = gameData.rerunCurrentEffectAfterInteraction;
-        gameData.coinFlipChoicesCanRerunEffect = true;
-        gameData.coinFlipCheckpointEffect = null;
-        gameData.replayedCoinFlips = 0;
+        gameData.coinFlipReplay.begin(true, null);
         boolean stopped = false;
         try {
             completion.run();
@@ -190,14 +182,10 @@ public class CoinFlipService {
             stopped = true;
             // A parked stack resolution stays as it is; only this answer is completed again.
             gameData.rerunCurrentEffectAfterInteraction = rerunCurrentEffect;
-            gameData.pendingCoinFlipChoiceReplay = replay;
+            gameData.coinFlipReplay.stoppedAnswer(replay);
             inputCompletionService.publishStateAfterInput(gameData);
         } finally {
-            gameData.coinFlipChoicesCanRerunEffect = false;
-            if (!stopped) {
-                gameData.recordedCoinFlips.clear();
-                gameData.replayedCoinFlips = 0;
-            }
+            gameData.coinFlipReplay.end(stopped);
         }
         return stopped;
     }
@@ -209,11 +197,10 @@ public class CoinFlipService {
      * @return {@code false} when no answer is waiting
      */
     public boolean completeAgainAfterResultChoices(GameData gameData) {
-        GameData.CoinFlipChoiceReplay replay = gameData.pendingCoinFlipChoiceReplay;
+        GameData.CoinFlipChoiceReplay replay = gameData.coinFlipReplay.takeStoppedAnswer();
         if (replay == null) {
             return false;
         }
-        gameData.pendingCoinFlipChoiceReplay = null;
         switch (replay) {
             case GameData.MayAnswerReplay answerReplay
                     when mayEffectHandlerRegistry.getHandler(answerReplay.ability().effects().getFirst()) == null ->
@@ -237,14 +224,7 @@ public class CoinFlipService {
      * yet read back all its recorded flips, so a change it made before its first flip (a log line) is not repeated.
      */
     public boolean replaysRecordedFlips(GameData gameData) {
-        return gameData.coinFlipChoicesCanRerunEffect
-                && gameData.replayedCoinFlips < gameData.recordedCoinFlips.size();
-    }
-
-    private static boolean consumeChoiceWindow(GameData gameData) {
-        boolean choiceWindow = gameData.coinFlipChoicesCanRerunEffect;
-        gameData.coinFlipChoicesCanRerunEffect = false;
-        return choiceWindow;
+        return gameData.coinFlipReplay.isReadingBack();
     }
 
     /**
@@ -254,16 +234,17 @@ public class CoinFlipService {
      */
     private List<RecordedCoinFlip> flipEvent(GameData gameData, UUID playerId, int count,
                                              boolean applyPokey, boolean choiceWindow, boolean leaveChoiceOpen) {
-        if (choiceWindow && gameData.replayedCoinFlips < gameData.recordedCoinFlips.size()) {
-            return replayRecordedFlips(gameData, count);
+        if (choiceWindow && gameData.coinFlipReplay.hasFlipsToReadBack()) {
+            return gameData.coinFlipReplay.readBack(count).stream()
+                    .map(flip -> flip.awaitsChoice() ? flip.withHeads(true) : flip)
+                    .toList();
         }
 
         boolean pokeyApplies = applyPokey && gameQueryService.countPlayerControlledStaticEffects(
                 gameData, playerId, PokeyTheScallywaggEffect.class) > 0;
         if (pokeyApplies && choiceWindow && interactionHandlerRegistry != null
                 && !gameData.interaction.isAwaitingInput()) {
-            Boolean answer = gameData.pokeyReplacementAnswer;
-            gameData.pokeyReplacementAnswer = null;
+            Boolean answer = gameData.coinFlipReplay.takePokeyAnswer();
             if (answer == null) {
                 beginPokeyReplacementChoice(gameData, playerId);
                 throw new CoinFlipChoicePending();
@@ -283,7 +264,7 @@ public class CoinFlipService {
                 rolls.add(new RecordedCoinFlip(playerId, roll >= 11, 1, roll >= 11 ? 1 : 0, false, roll));
             }
             if (choiceWindow) {
-                record(gameData, rolls);
+                gameData.coinFlipReplay.record(rolls);
             }
             ActionEvents.diceRolled(gameData, playerId, count, rolls.getLast().pokeyD20Result());
             return rolls;
@@ -323,7 +304,7 @@ public class CoinFlipService {
             flips.replaceAll(flip -> flip.awaitsChoice() ? flip.withHeads(true) : flip);
         }
         if (choiceWindow) {
-            record(gameData, flips);
+            gameData.coinFlipReplay.record(flips);
         }
         if (choiceCanStopEffect && flips.stream().anyMatch(RecordedCoinFlip::awaitsChoice)) {
             gameData.rerunCurrentEffectAfterInteraction = true;
@@ -353,7 +334,7 @@ public class CoinFlipService {
      * resolves the stopped effect again, with it.
      */
     public void answerPokeyReplacement(GameData gameData, boolean replace) {
-        gameData.pokeyReplacementAnswer = replace;
+        gameData.coinFlipReplay.answerPokey(replace);
         if (completeAgainAfterResultChoices(gameData)) {
             return;
         }
@@ -363,20 +344,6 @@ public class CoinFlipService {
 
     private static List<CoinFlipResult> toResults(List<RecordedCoinFlip> flips) {
         return flips.stream().map(CoinFlipService::toResult).toList();
-    }
-
-    private static void record(GameData gameData, List<RecordedCoinFlip> flips) {
-        gameData.recordedCoinFlips.addAll(flips);
-        gameData.replayedCoinFlips += flips.size();
-    }
-
-    private List<RecordedCoinFlip> replayRecordedFlips(GameData gameData, int count) {
-        int from = gameData.replayedCoinFlips;
-        int to = Math.min(from + count, gameData.recordedCoinFlips.size());
-        gameData.replayedCoinFlips = to;
-        return gameData.recordedCoinFlips.subList(from, to).stream()
-                .map(flip -> flip.awaitsChoice() ? flip.withHeads(true) : flip)
-                .toList();
     }
 
     private static CoinFlipResult toResult(RecordedCoinFlip flip) {
@@ -389,7 +356,7 @@ public class CoinFlipService {
      * @return {@code false} when every recorded flip already has its kept result
      */
     public boolean beginNextResultChoice(GameData gameData) {
-        List<RecordedCoinFlip> flips = gameData.recordedCoinFlips;
+        List<RecordedCoinFlip> flips = gameData.coinFlipReplay.flips();
         for (int index = 0; index < flips.size(); index++) {
             RecordedCoinFlip flip = flips.get(index);
             if (!flip.awaitsChoice()) {
@@ -421,17 +388,12 @@ public class CoinFlipService {
      * choosing it can be applied ({@link #chooseResult}).
      */
     public boolean canChooseResult(GameData gameData, int coinIndex) {
-        return coinIndex >= 0 && coinIndex < gameData.recordedCoinFlips.size()
-                && gameData.recordedCoinFlips.get(coinIndex).awaitsChoice();
+        return gameData.coinFlipReplay.awaitsChoice(coinIndex);
     }
 
     /** Records the result the flipping player keeps for the recorded flip at {@code coinIndex}. */
     public void chooseResult(GameData gameData, int coinIndex, boolean heads) {
-        RecordedCoinFlip flip = gameData.recordedCoinFlips.get(coinIndex);
-        if (!flip.awaitsChoice()) {
-            throw new IllegalStateException("That coin flip's result was already chosen");
-        }
-        gameData.recordedCoinFlips.set(coinIndex, flip.withHeads(heads));
+        gameData.coinFlipReplay.keep(coinIndex, heads);
     }
 
     public String replacementDetails(CoinFlipResult result) {

@@ -188,7 +188,7 @@ public class InputCompletionService {
         // A stopped choice completion can be redone only up to its own removal (CR 616.1) or its own first
         // coin flip; whatever this epilogue goes on to do is not part of it.
         gameData.deathReplacementsCanRerunEffect = false;
-        gameData.coinFlipChoicesCanRerunEffect = false;
+        gameData.coinFlipReplay.closeWindow();
         if (gameData.waitingForSubgame) return;
         if (gameData.status == GameStatus.FINISHED) return;
         if (gameData.interaction.isAwaitingInput()) return;

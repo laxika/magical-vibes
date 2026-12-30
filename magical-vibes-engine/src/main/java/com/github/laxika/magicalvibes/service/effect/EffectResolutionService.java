@@ -599,12 +599,8 @@ public class EffectResolutionService {
                             || coinFlipHandler instanceof ChoosesCoinFlipResultsAtCheckpoints)
                             && (gameData.pendingEffectResolutionEntry == null
                             || gameData.pendingEffectResolutionEntry == entry);
-                    gameData.coinFlipChoicesCanRerunEffect = coinFlipRerunWindow;
-                    if (coinFlipRerunWindow) {
-                        gameData.replayedCoinFlips = 0;
-                    }
-                    gameData.coinFlipCheckpointEffect = coinFlipRerunWindow
-                            && coinFlipHandler instanceof ChoosesCoinFlipResultsAtCheckpoints ? coinFlipEffect : null;
+                    gameData.coinFlipReplay.begin(coinFlipRerunWindow, coinFlipRerunWindow
+                            && coinFlipHandler instanceof ChoosesCoinFlipResultsAtCheckpoints ? coinFlipEffect : null);
                     // Only this step's own departure may end it on a pending question (CR 616.1): not one in a
                     // nested resolution, nor one a handler dispatches for another effect.
                     gameData.stepDepartureEffect = gameData.effectResolutionDepth == 1
@@ -630,13 +626,8 @@ public class EffectResolutionService {
                     } finally {
                         gameData.rulesEvents.endBatch();
                         gameData.deathReplacementsCanRerunEffect = false;
-                        gameData.coinFlipChoicesCanRerunEffect = false;
-                        gameData.coinFlipCheckpointEffect = null;
-                        if (coinFlipRerunWindow && !stoppedForCoinFlipChoice) {
-                            gameData.recordedCoinFlips.clear();
-                            gameData.replayedCoinFlips = 0;
-                            gameData.coinFlipResumePoint = 0;
-                        }
+                        // An effect whose flips can't stop it recorded none: any there are belong to a stopped answer.
+                        gameData.coinFlipReplay.end(!coinFlipRerunWindow || stoppedForCoinFlipChoice);
                         gameData.stepDepartureEffect = null;
                         if (deathReplacementRerunWindow && !stoppedForDeathReplacement) {
                             gameData.chosenDeathReplacementsForRerun.clear();

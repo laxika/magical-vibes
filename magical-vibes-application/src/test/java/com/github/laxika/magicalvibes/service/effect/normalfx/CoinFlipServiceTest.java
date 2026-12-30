@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,7 +27,7 @@ class CoinFlipServiceTest {
         @Test
         @DisplayName("A recorded coin whose result waits for a choice can be chosen")
         void awaitingCoinCanBeChosen() {
-            gameData.recordedCoinFlips.add(new RecordedCoinFlip(playerId, null, 2, 1, false, null));
+            gameData.coinFlipReplay.record(List.of(new RecordedCoinFlip(playerId, null, 2, 1, false, null)));
 
             assertThat(service.canChooseResult(gameData, 0)).isTrue();
         }
@@ -34,7 +35,7 @@ class CoinFlipServiceTest {
         @Test
         @DisplayName("A coin whose result was already chosen can't be chosen again")
         void chosenCoinCannotBeChosenAgain() {
-            gameData.recordedCoinFlips.add(new RecordedCoinFlip(playerId, null, 2, 1, false, null));
+            gameData.coinFlipReplay.record(List.of(new RecordedCoinFlip(playerId, null, 2, 1, false, null)));
             service.chooseResult(gameData, 0, true);
 
             assertThat(service.canChooseResult(gameData, 0)).isFalse();

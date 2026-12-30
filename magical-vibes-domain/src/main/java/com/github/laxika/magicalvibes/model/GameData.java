@@ -1812,45 +1812,9 @@ public class GameData {
      */
     @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public boolean deathReplacementsCanRerunEffect;
-    /**
-     * {@code true} while the resolving effect's handler has changed nothing since it began or since its last
-     * coin-flip checkpoint, so a coin flip Krark's Thumb replaces can stop it while the flipping player chooses which
-     * results to ignore. Each coin-flip call of the handler consumes it; a checkpoint reopens it.
-     */
+    /** The coin flips a player's choice may stop, for the effect or answer that made them to read back. */
     @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
-    public boolean coinFlipChoicesCanRerunEffect;
-    /**
-     * The coin flips the resolving effect made since it began or since its last coin-flip checkpoint, in order,
-     * while a Krark's Thumb result may still stop it; the effect resolved again reads them back instead of flipping.
-     */
-    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
-    public final List<RecordedCoinFlip> recordedCoinFlips = new ArrayList<>();
-    /**
-     * The answer to Pokey, the Scallywagg's "you may instead roll a d20" question that stopped the resolving effect, kept
-     * until the effect resolved again reads it for that same flip; {@code null} when no such answer is waiting.
-     */
-    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
-    public Boolean pokeyReplacementAnswer;
-    /** How many of {@link #recordedCoinFlips} the current run of the resolving effect has read back so far. */
-    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
-    public int replayedCoinFlips;
-    /**
-     * The resolving effect whose handler resumes at coin-flip checkpoints, or {@code null}. Only that effect's own
-     * checkpoints reopen the Krark's Thumb choice window; an effect it dispatches sees a different value.
-     */
-    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
-    public CardEffect coinFlipCheckpointEffect;
-    /** Where {@link #coinFlipCheckpointEffect} resumes when resolved again after a Krark's Thumb choice. */
-    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
-    public int coinFlipResumePoint;
-    /**
-     * A player's answer whose completion flips a coin before changing anything else and was stopped by a Krark's Thumb
-     * flip whose results disagree (a "flip again?" answer, a choice made before a flip). Once every kept result is
-     * chosen, the same answer is completed again and its flips read {@link #recordedCoinFlips} back. {@code null} when
-     * no completion is waiting.
-     */
-    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
-    public CoinFlipChoiceReplay pendingCoinFlipChoiceReplay;
+    public final CoinFlipReplay coinFlipReplay = new CoinFlipReplay();
 
     /** A player's answer to complete again once the Krark's Thumb results its coin flips asked about are chosen. */
     public sealed interface CoinFlipChoiceReplay permits MayAnswerReplay, InteractionAnswerReplay {
