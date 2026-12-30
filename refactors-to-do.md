@@ -405,18 +405,6 @@ effects, and a test that the question's effect isn't done twice. Don't commit.
 
 ---
 
-## 160. A single returned graveyard card still has target checks of its own
-**Found:** 2026-12-28, while giving a spell's and an ability's graveyard targets one description
-
-`GraveyardTargetGroups` judges the target cards of every effect that states target groups (`CardEffect.graveyardTargets()`), for spells, abilities,
-triggers, new targets and the check on resolution. One kind states none and keeps branches of its own:
-
-- a single target card of `ReturnCardFromGraveyardEffect` (`targetGraveyard`), which entry 137 takes apart: with a `CardSubject` for "which card"
-  (`Subjects.targetCard`, as `ExileCardsEffect` has it, or a target group of one), `SpellCastingService.checkTargetLegality` loses
-  `needsSingleGraveyardTargeting` and what hangs on it, and `TargetLegalityService.checkMultiTargetGraveyardAbility` its branch for that effect.
-
----
-
 ## 161. What a target slot may name is answered from two sources in several places
 
 **Status:** open · **Found:** 2026-12-29, leftover of entry 155
