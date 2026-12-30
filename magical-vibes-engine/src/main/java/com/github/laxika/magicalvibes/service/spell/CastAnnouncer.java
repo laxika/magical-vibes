@@ -877,9 +877,11 @@ public class CastAnnouncer {
     /**
      * Whether the mode {@code modeIndex} of the split card {@code card} may be cast from {@code source}: the half it
      * casts, judged alone (CR 709.3a), is one the effect lets the card be cast as and may be cast from there; both
-     * halves together only from its caster's own hand, by a card with fuse (CR 702.102a). A cast an effect makes while
-     * it resolves is offered only a half its caster could pay for ({@link #resolutionHalfPayable}), so the choice of
-     * half doesn't lead to a cast that can't be made.
+     * halves together only from its caster's own hand, by a card with fuse (CR 702.102a). A cast its player begins is
+     * judged as one ({@link #playerFaceMayBeCast}): an effect that holds them to sorcery timing (Teferi, Mage of
+     * Zhalfir) stops every cast during a resolution, but not one begun when they could cast a sorcery. A cast an effect
+     * makes while it resolves is offered only a half its caster could pay for ({@link #resolutionHalfPayable}), so the
+     * choice of half doesn't lead to a cast that can't be made.
      */
     private boolean splitHalfMayBeCast(GameData gameData, UUID playerId, Card card, int modeIndex,
                                        CastSource source) {
@@ -894,10 +896,15 @@ public class CastAnnouncer {
         }
         Card characteristics = characteristics(card, face);
         Zone zone = source == null ? Zone.HAND : source.zone();
-        return characteristics != null && faceMayBeCast(gameData, playerId, characteristics, zone)
-                && (resolution == null
-                || resolutionHalfPayable(gameData, playerId, characteristics, zone,
-                modeIndex < 2 ? resolution.withHalfChosen(modeIndex) : resolution));
+        if (characteristics == null) {
+            return false;
+        }
+        if (resolution == null) {
+            return playerFaceMayBeCast(gameData, playerId, characteristics, zone);
+        }
+        return faceMayBeCast(gameData, playerId, characteristics, zone)
+                && resolutionHalfPayable(gameData, playerId, characteristics, zone,
+                modeIndex < 2 ? resolution.withHalfChosen(modeIndex) : resolution);
     }
 
     /**

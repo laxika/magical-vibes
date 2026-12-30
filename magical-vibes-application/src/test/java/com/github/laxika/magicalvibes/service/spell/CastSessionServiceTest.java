@@ -116,6 +116,7 @@ import com.github.laxika.magicalvibes.cards.a.Abrade;
 import com.github.laxika.magicalvibes.cards.a.AllStarKicker;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
+import com.github.laxika.magicalvibes.cards.t.TeferiMageOfZhalfir;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
@@ -157,6 +158,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         SunderingStroke.class, MythosOfVadrok.class, MeteorSwarm.class, ShatterskullSmashing.class,
         BloodbraidElf.class, FlamescrollCelebrant.class, KabiraTakedown.class, ValkiGodOfLies.class,
         StokeTheFlames.class, Abrade.class, BonecrusherGiant.class, FireIce.class, ThinkTwice.class,
+        TeferiMageOfZhalfir.class,
         WhispersOfTheMuse.class, ReapingTheRewards.class, DemonicCollusion.class, Dismember.class, MorbidPlunder.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
@@ -4130,6 +4132,57 @@ class CastSessionServiceTest extends BaseCardTest {
             assertThat(gd.stack).singleElement()
                     .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(bears.getId()));
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("An opponent's Teferi lets a split card's half be cast from hand when its player could cast a sorcery")
+        void splitHalfFromHandAtSorceryTimingUnderTeferi() {
+            Card fireIce = new FireIce();
+            harness.addToBattlefield(player2, new TeferiMageOfZhalfir());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.addMana(player1, ManaColor.BLUE, 2);
+
+            beginFromHand(fireIce);
+            String ice = harness.optionLabels(player1).stream().filter(label -> label.startsWith("Ice"))
+                    .findFirst().orElseThrow();
+            harness.handleListChoice(player1, ice);
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(bears.getId()));
+        }
+
+        @Test
+        @DisplayName("An opponent's Teferi stops a split card's instant half being cast from hand during combat")
+        void splitHalfFromHandOutsideSorceryTimingUnderTeferi() {
+            Card fireIce = new FireIce();
+            harness.addToBattlefield(player2, new TeferiMageOfZhalfir());
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+            harness.addMana(player1, ManaColor.BLUE, 2);
+
+            assertThatThrownBy(() -> beginFromHand(fireIce)).isInstanceOf(IllegalStateException.class);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(fireIce);
+        }
+
+        @Test
+        @DisplayName("An opponent's Teferi stops a split card's half being cast while an effect resolves")
+        void splitHalfDuringResolutionUnderTeferi() {
+            harness.addToBattlefield(player2, new TeferiMageOfZhalfir());
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            Card fireIce = exiled(new FireIce());
+            harness.addMana(player1, ManaColor.BLUE, 2);
+
+            cast(fireIce, FOR_MANA_COST);
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(fireIce);
         }
 
         @Test

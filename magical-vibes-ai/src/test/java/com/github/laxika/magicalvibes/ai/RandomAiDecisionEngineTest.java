@@ -24,6 +24,8 @@ import com.github.laxika.magicalvibes.cards.m.MistmeadowSkulk;
 import com.github.laxika.magicalvibes.cards.w.WinterBlast;
 import com.github.laxika.magicalvibes.cards.u.UrnOfGodfire;
 import com.github.laxika.magicalvibes.cards.u.UnstableMutation;
+import com.github.laxika.magicalvibes.cards.c.CollisionColossus;
+import com.github.laxika.magicalvibes.cards.t.TeferiMageOfZhalfir;
 import com.github.laxika.magicalvibes.cards.t.TalismanOfConviction;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.h.HullbreakerHorror;
@@ -6076,5 +6078,37 @@ class RandomAiDecisionEngineTest {
         assertThat(game.stack.getFirst().getCard()).isSameAs(blast);
         assertThat(game.stack.getFirst().getXValue()).isEqualTo(1);
         assertThat(game.stack.getFirst().getTargetId()).isIn(hawk.getId(), skulk.getId());
+    }
+
+    @Test
+    @CardUsed({CollisionColossus.class, TeferiMageOfZhalfir.class, Forest.class, Mountain.class})
+    @DisplayName("Random AI casts a split card's half in its main phase while an opponent's Teferi holds it to sorcery timing")
+    void castsSplitHalfAtSorceryTimingUnderOpposingTeferi() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        Permanent teferi = harness.addToBattlefieldAndReturn(harness.getPlayer1(), new TeferiMageOfZhalfir());
+        harness.addToBattlefield(aiPlayer, new Forest());
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        CollisionColossus collisionColossus = new CollisionColossus();
+        harness.setHand(aiPlayer, List.of(collisionColossus));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+        assertThat(gameData.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(collisionColossus.getId());
+            assertThat(entry.getTargetId()).isEqualTo(teferi.getId());
+        });
     }
 }
