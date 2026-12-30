@@ -530,7 +530,7 @@ public class CastingCostService {
         Card spell = castFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card;
         CostModificationContext context = new CostModificationContext(gameData, playerId, spell,
                 flashbackCost, xValue, plottingFromHand,
-                playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : sourceZone, castFaceDown,
+                gameData.castSourceOf(playerId) instanceof CastSource.Command ? Zone.COMMAND : sourceZone, castFaceDown,
                 collectEvidenceCostPaid, kicked, null, false, List.of(), gameData.castCostMinimumManaOffset(),
                 paidManaCost);
         GenericCostChange change = determined(gameData, () -> genericCostChange(gameData, playerId, card, snapshot,
@@ -573,9 +573,9 @@ public class CastingCostService {
             delta += PerpetualCardCastCostSupport.changeFor(gameData, card);
         }
         // A price an effect casts the spell for whose {X} is reduced once X is announced (CR 601.2f).
-        CastSource castSource = gameData.castSourceOf(playerId);
-        if (castSource != null && castSource.resolution() != null) {
-            delta -= castSource.resolution().priceXReductionFor(xValue);
+        CastSource.ResolutionCast resolution = gameData.castSourceOf(playerId).resolution();
+        if (resolution != null) {
+            delta -= resolution.priceXReductionFor(xValue);
         }
         List<CollectedCostModifier> afterOtherModifiers = new ArrayList<>();
         var exilePlayCostModifier = gameData.exilePlayCostModifier(card.getId());
@@ -623,8 +623,8 @@ public class CastingCostService {
      * there that {@code card} is a face of.
      */
     private static UUID commanderIdOf(GameData gameData, UUID playerId, Card card) {
-        if (playerId.equals(gameData.commandCastPlayerId)) {
-            return gameData.commandCastCardId;
+        if (gameData.castSourceOf(playerId) instanceof CastSource.Command command) {
+            return command.cardId();
         }
         List<Card> commandZone = gameData.playerCommandZones.getOrDefault(playerId, List.of());
         int index = findPhysicalCardIndex(commandZone, card);
@@ -2001,9 +2001,9 @@ public class CastingCostService {
         // The permission to cast the top card of a library or a card in exile that offers it is checked as the cast
         // begins, and only such a cast offers it, or an effect that casts the card from a hand for that life.
         if (HandAlternativeCost.Source.PERMISSION_LIFE.id().equals(announced)) {
-            com.github.laxika.magicalvibes.model.CastSource source = gameData.castSourceOf(playerId);
-            return (sourceZone != Zone.HAND || source != null && source.resolution() != null
-                    && source.resolution().paysLifeEqualToManaValue())
+            CastSource.ResolutionCast resolution = gameData.castSourceOf(playerId).resolution();
+            return (sourceZone != Zone.HAND || resolution != null
+                    && resolution.paysLifeEqualToManaValue())
                     && canPayLifeEqualToManaValue(gameData, playerId, card)
                     && canPayWithoutOwnMana(gameData, playerId, card, pool, sourceZone, additionalCostFor)
                     ? new AlternativeCostSelection(null, false, new PayLifeEqualToSpellManaValueCost(), null, false)

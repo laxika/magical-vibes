@@ -91,29 +91,26 @@ Don't commit.
 
 **Status:** in progress · **Found:** 2026-12-28, architecture survey; text corrected 2026-12-29
 
-**Problem.** The class has about 12,000 lines and 450 methods. Every cast already runs through one pipeline, but a zone still differs in how
-its source is set (own hand: nothing; the commander and another player's hand: fields of their own; every other zone: a `CastSource`), in how
-its permission is checked, paid and stamped (one `SourceCastUse` per zone, about 2,200 lines), and in zone branches spread over the steps.
+**Problem.** The class has about 12,000 lines and 450 methods. Every cast already runs through one pipeline, from the
+`CastSource` it names, but a zone still differs in how its permission is checked, paid and stamped (one `SourceCastUse` per zone, about
+2,200 lines), and in zone branches spread over the steps.
 
 **Why it matters.** It is the file most casting work has to read, and the place where "works from hand, not from exile" bugs come from.
 
 **Direction.** Playing lands, plotting and turning face up have services of their own (`LandPlayService`, `PlotService`, `TurnFaceUpService`).
-Then every cast gets a `CastSource` value (zone, card, owner, permission), the rules of each kind of source move behind one class per kind,
-and what is left is split by step of CR 601.2, not by zone: mana, payment, targets, modes, total cost, stack entry. Entry 138's work on casts
-comes before that split. Last, `StackEntry` gets a builder for its long constructors in main code (87 `new StackEntry(...)` calls, 29 of them
-the copy constructor).
+Every cast has a `CastSource` value. Next the rules of each kind of source move behind one class per kind, and what is left is split by step
+of CR 601.2, not by zone: mana, payment, targets, modes, total cost, stack entry. Entry 138's work on casts comes before that split. Last,
+`StackEntry` gets a builder for its long constructors in main code (87 `new StackEntry(...)` calls, 29 of them the copy constructor).
 
 ---
 
-## 141. `GameData` holds 414 fields, and many are one value spread over several of them
+## 141. `GameData` holds 400 fields, and many are one value spread over several of them
 
 **Status:** open · **Found:** 2026-12-28, architecture survey
 
-**Problem.** `GameData` is 9,781 lines with 414 fields and 678 methods, and 2,045 main classes use it. Several groups of fields are
+**Problem.** `GameData` is about 9,200 lines with 400 fields and 670 methods, and 2,045 main classes use it. Several groups of fields are
 one thing each:
 
-- the card being cast: `castSourceExiled...`, `castSourceGraveyard...`, `castSourceLibrary...`, `castSourceHand...` (11 fields), with a
-  take, a put-back and a forget method for each zone;
 - the mana spent on a spell: about 14 maps keyed by card id (`spellCastSnowManaSpent`, `spellCastCaveManaSpent`,
   `spellCastTreasureManaSpent`...), each with its own setter, getter and clear, although `ManaSpentOnCast` on the `StackEntry` already
   holds most of it. Five of the getters have no caller outside `GameData`;
@@ -124,7 +121,7 @@ one thing each:
 **Why it matters.** A forgotten clear carries a fact over to the next spell, and nothing says which fields belong together or how long
 they live. A new kind of tracked mana means another map and four more methods.
 
-**Proposed direction.** One record or small class for each: `CardBeingCast(zone, card, owner, index)`, a single
+**Proposed direction.** One record or small class for each, as `CardBeingCast` is for the card a cast took out of its zone: a single
 `Map<UUID, ManaSpentOnCast>` until the spell is on the stack, `PerpetualCardState` per card, `WordOfCommandState`. The methods move
 with them, so `GameData` keeps the zones, players, stack and turn. `StateCopier` copies new classes from their fields.
 

@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -2751,7 +2752,7 @@ public abstract class AiDecisionEngine {
             return null;
         }
         return castingCostService.costCandidates(gameData, aiPlayer.getId(), card.getId(),
-                        new CastCosts.CastChoices(null, null, false, false), 0).stream()
+                        new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false), 0).stream()
                 .anyMatch(part -> part.action() == CostAction.SACRIFICE && !part.permanents().isEmpty()) ? 1 : 0;
     }
 

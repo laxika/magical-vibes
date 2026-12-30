@@ -41,7 +41,7 @@ public class PrePaymentQuestions {
      */
     public boolean ask(GameData gameData, Player player, Set<UUID> sacrificeIds, int lifePayments) {
         Set<UUID> asked = withLifePayments(gameData, player, sacrificeIds, lifePayments);
-        boolean sessionResolutionCast = gameData.castSource != null && gameData.castSource.resolution() != null;
+        boolean sessionResolutionCast = gameData.castSourceOf(player.getId()).resolution() != null;
         if (asked.isEmpty() || !sessionResolutionCast && (gameData.currentlyResolvingControllerId != null
                 || gameData.pendingEffectResolutionEntry != null || gameData.deathReplacementsCanRerunEffect)) {
             return false;

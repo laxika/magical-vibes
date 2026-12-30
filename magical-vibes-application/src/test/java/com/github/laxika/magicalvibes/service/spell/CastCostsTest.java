@@ -68,8 +68,8 @@ class CastCostsTest {
     private static final UUID PERMANENT = UUID.randomUUID();
     private static final CostKey KICKER = CostKey.kicker(0);
     private static final CostKey CONSPIRE = CostKey.of(CostKey.Group.CONSPIRE, 0);
-    private static final CastCosts.CastChoices CHOICES = new CastCosts.CastChoices(null, null, true, false);
-    private static final CastCosts.CastChoices NO_CHOICES = new CastCosts.CastChoices(null, null, false, false);
+    private static final CastCosts.CastChoices CHOICES = new CastCosts.CastChoices(null, CastSource.OWN_HAND, true, false);
+    private static final CastCosts.CastChoices NO_CHOICES = new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false);
 
     /** Reads a card's own additional costs as printed, with none granted by the battlefield. */
     private static final AdditionalSpellCostService ADDITIONAL_COSTS = new AdditionalSpellCostService(null, null,
@@ -104,7 +104,7 @@ class CastCostsTest {
     @DisplayName("A card with no optional costs lists nothing for a cast from hand")
     void listsNothingForHandCast() {
         assertThat(castCosts(null).payableCosts(gameData, UUID.randomUUID(), card,
-                offering(null, null))).isEmpty();
+                offering(null, CastSource.OWN_HAND))).isEmpty();
     }
 
     @Test
@@ -212,7 +212,7 @@ class CastCostsTest {
             assertThat(part.permanents()).isEqualTo(Takes.ANY);
         });
         assertThat(castCosts(null).payableCosts(gameData, UUID.randomUUID(), card,
-                new CastCosts.CastChoices(null, null, false, false))).isEmpty();
+                new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false))).isEmpty();
     }
 
     @Test
@@ -389,7 +389,7 @@ class CastCostsTest {
     @DisplayName("A keyed payment of a cost the cast's choices don't list is refused")
     void keyOutsideChoicesRefused() {
         assertThatThrownBy(() -> ONE_KICKER_PERMANENT.validate(gameData, UUID.randomUUID(), card,
-                new CastCosts.CastChoices(null, null, false, false), List.of(CostPayment.permanent(KICKER, PERMANENT))))
+                new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false), List.of(CostPayment.permanent(KICKER, PERMANENT))))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -476,10 +476,10 @@ class CastCostsTest {
         CastCosts castCosts = castCosts(null);
 
         assertThat(castCosts.payableCosts(gameData, UUID.randomUUID(), card,
-                new CastCosts.CastChoices(alternative, null, false, false)))
+                new CastCosts.CastChoices(alternative, CastSource.OWN_HAND, false, false)))
                 .extracting(CastCosts.PayableCost::key).containsExactly(CostKey.alternativeCost(0));
         assertThatThrownBy(() -> castCosts.validate(gameData, UUID.randomUUID(), card,
-                new CastCosts.CastChoices(null, null, false, false),
+                new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false),
                 List.of(CostPayment.permanent(CostKey.alternativeCost(0), PERMANENT))))
                 .isInstanceOf(IllegalArgumentException.class);
     }
@@ -491,7 +491,7 @@ class CastCostsTest {
         card.addCastingCost(new BeholdAndExileCost(CardSubtype.DRAGON));
         HandAlternativeCost alternative = HandAlternativeCost.printed(new AlternateHandCast(List.of(
                 new TapMultiplePermanentsCost(1, null))));
-        CastCosts.CastChoices choices = new CastCosts.CastChoices(alternative, null, true, false);
+        CastCosts.CastChoices choices = new CastCosts.CastChoices(alternative, CastSource.OWN_HAND, true, false);
         CastCosts castCosts = imposingCastCosts();
         CostPayment tapped = CostPayment.permanent(CostKey.alternativeCost(0), PERMANENT);
 
@@ -731,14 +731,14 @@ class CastCostsTest {
         CastingCostService costs = costsImposingSacrifices(2);
 
         List<CastCosts.PayableCost> parts = new CastCosts(null, ADDITIONAL_COSTS, costs)
-                .payableCosts(gameData, UUID.randomUUID(), card, offering(null, null));
+                .payableCosts(gameData, UUID.randomUUID(), card, offering(null, CastSource.OWN_HAND));
 
         assertThat(parts).extracting(CastCosts.PayableCost::key).containsExactly(CastCosts.IMPOSED_SACRIFICE);
         assertThat(parts.getFirst().action()).isEqualTo(CostAction.SACRIFICE);
         assertThat(parts.getFirst().count()).isEqualTo(2);
         assertThat(parts.getFirst().permanents()).isEqualTo(Takes.ANY);
         assertThat(castCosts(null).payableCosts(gameData, UUID.randomUUID(), card,
-                offering(null, null))).isEmpty();
+                offering(null, CastSource.OWN_HAND))).isEmpty();
     }
 
     @Test
@@ -749,7 +749,7 @@ class CastCostsTest {
                 .thenReturn(List.of(2, 3));
 
         List<CastCosts.PayableCost> parts = new CastCosts(null, ADDITIONAL_COSTS, costs)
-                .payableCosts(gameData, UUID.randomUUID(), card, offering(null, null));
+                .payableCosts(gameData, UUID.randomUUID(), card, offering(null, CastSource.OWN_HAND));
 
         assertThat(parts).extracting(CastCosts.PayableCost::key).containsExactly(
                 CostKey.of(CostKey.Group.CASUALTY, 0), CostKey.of(CostKey.Group.CASUALTY, 1));
@@ -768,7 +768,7 @@ class CastCostsTest {
         card.setKeywords(Set.of(Keyword.CONSPIRE));
 
         List<CastCosts.PayableCost> parts = new CastCosts(null, ADDITIONAL_COSTS, costs)
-                .payableCosts(gameData, UUID.randomUUID(), card, offering(null, null));
+                .payableCosts(gameData, UUID.randomUUID(), card, offering(null, CastSource.OWN_HAND));
 
         assertThat(parts).extracting(CastCosts.PayableCost::key).containsExactly(
                 CostKey.of(CostKey.Group.CONSPIRE, 0), CostKey.of(CostKey.Group.CONSPIRE, 1));
@@ -799,7 +799,7 @@ class CastCostsTest {
     }
 
     private static CastCosts.CastChoices splicing(List<Integer> handCards) {
-        return new CastCosts.CastChoices(null, null, false, false, List.of(), handCards);
+        return new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false, List.of(), handCards);
     }
 
     @Test
@@ -808,13 +808,13 @@ class CastCostsTest {
         UUID playerId = UUID.randomUUID();
         card.setType(CardType.SORCERY);
 
-        assertThat(castCosts(null).payableCosts(gameData, playerId, card, offering(null, null)))
+        assertThat(castCosts(null).payableCosts(gameData, playerId, card, offering(null, CastSource.OWN_HAND)))
                 .extracting(CastCosts.PayableCost::key).containsExactly(CastCosts.SPLICE_REVEAL);
 
         Card creature = new Card();
         creature.setType(CardType.CREATURE);
         assertThat(castCosts(null).payableCosts(gameData, playerId, creature,
-                offering(null, null))).isEmpty();
+                offering(null, CastSource.OWN_HAND))).isEmpty();
     }
 
     @Test
@@ -913,7 +913,7 @@ class CastCostsTest {
         Card spliceCard = spliceCard(new TapMultiplePermanentsCost(1, null));
         gameData.playerHands.put(playerId, new ArrayList<>(List.of(card, spliceCard)));
         CastCosts castCosts = new CastCosts(null, ADDITIONAL_COSTS, costs);
-        CastCosts.CastChoices choices = new CastCosts.CastChoices(null, null, true, false, List.of(), List.of(1));
+        CastCosts.CastChoices choices = new CastCosts.CastChoices(null, CastSource.OWN_HAND, true, false, List.of(), List.of(1));
 
         assertThatCode(() -> castCosts.validate(gameData, playerId, card, choices,
                 List.of(CostPayment.permanent(CostKey.of(CostKey.Group.CASUALTY, 0), PERMANENT),

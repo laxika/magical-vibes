@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.cards.c.CallerOfTheHunt;
 import com.github.laxika.magicalvibes.cards.c.ChampionOfThePath;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.ai.AiManaManager;
@@ -387,7 +388,7 @@ class AiCostPlannerTest {
         AirElemental inHand = new AirElemental();
         harness.setHand(player1, List.of(champion, inHand));
         CostCandidates offered = harness.getCastingCostService().costCandidates(gd, player1.getId(),
-                champion.getId(), new CastCosts.CastChoices(null, null, false, false), 0).getFirst();
+                champion.getId(), new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false), 0).getFirst();
         CostCandidates part = new CostCandidates(offered.key(), offered.action(), offered.permanents(),
                 List.of(inHand), offered.cardZone(), List.of(), List.of(), 1, 1, 0, null, "");
 
@@ -412,7 +413,7 @@ class AiCostPlannerTest {
         harness.addToBattlefieldAndReturn(harness.getPlayer2(), new EliteVanguard());
         Card caller = castFromHand(new CallerOfTheHunt());
         List<CostCandidates> parts = harness.getCastingCostService().costCandidates(gd, player1.getId(),
-                caller.getId(), new CastCosts.CastChoices(null, null, false, false), 0);
+                caller.getId(), new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false), 0);
 
         assertThat(parts.getFirst().creatureTypes().getFirst()).isEqualTo(CardSubtype.HUMAN);
         assertThat(planner.chooseCreatureType(gd, player1.getId(), parts.getFirst().creatureTypes()))
@@ -457,7 +458,7 @@ class AiCostPlannerTest {
     /** What the costs of player 1's cast of {@code spell}, in their hand, may take. */
     private List<CostCandidates> candidates(Card spell) {
         List<CostCandidates> parts = harness.getCastingCostService().costCandidates(gd, player1.getId(),
-                spell.getId(), new CastCosts.CastChoices(null, null, false, false), 0);
+                spell.getId(), new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false), 0);
         assertThat(parts).isNotEmpty();
         return parts;
     }

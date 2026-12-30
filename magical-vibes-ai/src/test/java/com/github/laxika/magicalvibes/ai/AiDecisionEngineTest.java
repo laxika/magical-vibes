@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.IncreaseOpponentCostForTarget
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
 import com.github.laxika.magicalvibes.cards.b.BeastMode;
@@ -3772,7 +3773,7 @@ class AiDecisionEngineTest {
             harness.addMana(aiPlayer, ManaColor.RED, 2);
             GameData.SpellCastReplay cast = new GameData.SpellCastReplay(aiPlayer,
                     com.github.laxika.magicalvibes.model.CastRequest.forCard(0).build(), voice.getId(),
-                    null, null, null, null, false, null);
+                    CastSource.OWN_HAND, null, false, null);
             com.github.laxika.magicalvibes.model.CostKey key = harness.getCastingCostService()
                     .additionalCostParts(gd, aiPlayer.getId(), voice).getFirst().key();
             gd.interaction.beginInteraction(new PendingInteraction.DiscardChoice(aiPlayer.getId(), List.of(1, 2), 1,

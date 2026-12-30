@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -99,8 +100,8 @@ public class SpellEvents {
         gameData.initializeCardIntensity(spellCard);
         // A card in a hand is in its owner's (CR 400.3): one cast from another player's hand (Sen Triplets) wasn't cast
         // from its caster's hand.
-        boolean fromAnotherPlayersHand = castZone == Zone.HAND && gameData.foreignHandOwnerId != null
-                && castingPlayerId.equals(gameData.foreignHandPlayPlayerId);
+        boolean fromAnotherPlayersHand = castZone == Zone.HAND
+                && gameData.castSourceOf(castingPlayerId) instanceof CastSource.AnotherPlayersHand;
         StackEntry spellEntry = null;
         // The spell that became cast: its card's entry, or a copy cast from where it was created (CR 707.12).
         StackEntry castSpellEntry = null;
@@ -120,11 +121,6 @@ public class SpellEvents {
                 // becomes (CR 400.7b), whichever zone it was cast from.
                 additionalSpellCostService.grantedOffspringEntryAbilities(gameData, castingPlayerId, spellCard)
                         .forEach(spell::addPersistentAbilityOnEntry);
-                if (fromAnotherPlayersHand) {
-                    // Known as the cast triggers are matched, so a "from your hand" filter doesn't see it as cast
-                    // from its caster's hand.
-                    spell.setOwnerIdOverride(gameData.foreignHandOwnerId);
-                }
                 spellEntry = spell;
             }
         }

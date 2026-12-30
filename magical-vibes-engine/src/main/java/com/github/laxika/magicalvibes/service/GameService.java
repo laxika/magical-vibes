@@ -921,7 +921,8 @@ public class GameService {
                 case CastStart.Source.Hand hand when hand.ownerId() != null
                         && !hand.ownerId().equals(actor.getId()) ->
                         spellCastingService.playFromHandOf(gameData, actor, hand.ownerId(), cast);
-                case CastStart.Source.Command command -> castCommanderAs(gameData, actor, command.cardId(), cast);
+                case CastStart.Source.Command command ->
+                        spellCastingService.castCommander(gameData, actor, command.cardId(), cast);
                 default -> cast.run();
             }
         });
@@ -932,18 +933,8 @@ public class GameService {
      * zone instead of their hand (CR 903.8); the cast inside it is guarded again as any cast is.
      */
     public void castCommander(GameData gameData, Player player, UUID cardId, Runnable cast) {
-        act(gameData, player, PRIORITY_DECISION, actor -> castCommanderAs(gameData, actor, cardId, cast));
-    }
-
-    private static void castCommanderAs(GameData gameData, Player actor, UUID cardId, Runnable cast) {
-        if (gameData.commandCastCardId != null) throw new IllegalStateException("Already casting a commander");
-        List<Card> zone = gameData.playerCommandZones.getOrDefault(actor.getId(), List.of());
-        if (zone.stream().noneMatch(card -> card.getId().equals(cardId)) || !gameData.isCommander(cardId))
-            throw new IllegalArgumentException("Commander is not in your command zone");
-        gameData.commandCastPlayerId = actor.getId();
-        gameData.commandCastCardId = cardId;
-        try { cast.run(); }
-        finally { gameData.commandCastPlayerId = null; gameData.commandCastCardId = null; }
+        act(gameData, player, PRIORITY_DECISION,
+                actor -> spellCastingService.castCommander(gameData, actor, cardId, cast));
     }
 
     /**

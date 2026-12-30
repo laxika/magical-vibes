@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardBeingCast;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.AdventureCast;
@@ -244,12 +245,12 @@ import com.github.laxika.magicalvibes.service.cost.OptionCosts;
  * made again once every answer is in.
  *
  * <p><b>Source zones.</b> The hand cast and land-play paths read their card through
- * {@link GameData#castingSourceCards}, which the commander cast points at the command zone and
- * {@link #playFromHandOf} at another player's hand; the caster pays from their own pool and hand and uses their own
- * land play, and plot is not available from another zone. A spell cast from another player's hand or library
- * carries {@code StackEntry.ownerIdOverride}, and a land played that way is tracked as controlled by a player who
- * isn't its owner. When the player may play from the top of several libraries, the request names the library and
- * {@code CastingPermissionService.resolveLibraryTopOwner} checks it.
+ * {@link GameData#castingSourceCards}, from where the cast's {@link CastSource} says it is: {@link #castCommander}
+ * casts from the command zone and {@link #playFromHandOf} plays from another player's hand; the caster pays from their
+ * own pool and hand and uses their own land play, and plot is not available from another zone. A spell cast from
+ * another player's hand or library carries {@code StackEntry.ownerIdOverride}, and a land played that way is tracked as
+ * controlled by a player who isn't its owner. When the player may play from the top of several libraries, the request
+ * names the library and {@code CastingPermissionService.resolveLibraryTopOwner} checks it.
  */
 @Slf4j
 @Service
@@ -365,7 +366,8 @@ public class SpellCastingService {
      * progress takes it from (a hand, the top of a library or exile).
      */
     private boolean hasSpellCastingAbilityGrantForCard(GameData gameData, UUID playerId, Card card, Keyword ability) {
-        return hasSpellCastingAbilityGrantForCard(gameData, playerId, card, ability, paymentZone(gameData, playerId));
+        return hasSpellCastingAbilityGrantForCard(gameData, playerId, card, ability,
+                gameData.castingSourceZone(playerId));
     }
 
     private boolean hasSpellCastingAbilityGrantForCard(GameData gameData, UUID playerId, Card card,
@@ -1077,8 +1079,9 @@ public class SpellCastingService {
         // A cast the session makes from a hand holds the card aside while it is announced.
         CastSource source = gameData.castSourceOf(controllerId);
         boolean fromOwnHand = castFromOwnHand != null ? castFromOwnHand
-                : source != null ? source instanceof CastSource.Hand hand && controllerId.equals(hand.ownerId())
-                : gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
+                : source instanceof CastSource.Hand hand ? controllerId.equals(hand.ownerId())
+                : source instanceof CastSource.OwnHand
+                && gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
                 .anyMatch(handCard -> handCard.getId().equals(card.getId()));
         if (!fromOwnHand) {
             return Optional.of(GameText.plain("This mode can only be cast from hand"));
@@ -1640,7 +1643,8 @@ public class SpellCastingService {
      * choices first (CR 601.2c). Returns whether it took one; {@code false} leaves the plain cast to the caller.
      */
     private boolean beginsAnotherRoute(GameData gameData, Player player, CastRequest request, Card attempted) {
-        if (request.forceAlternateCost() && !request.adventure() && gameData.castSourceOf(player.getId()) == null
+        if (request.forceAlternateCost() && !request.adventure()
+                && gameData.castSourceOf(player.getId()).fromHandOrCommandZone()
                 && castsInsetSpell(gameData, player.getId(), attempted)) {
             playCard(gameData, player, request.answering(CastStep.FACE).toBuilder().forceAlternateCost(false)
                     .adventure(true).build());
@@ -1741,10 +1745,7 @@ public class SpellCastingService {
             throw new IllegalStateException("Card does not have spellmorph");
         }
         UUID playerId = player.getId();
-        if (gameData.castSourcePlayerId != null || playerId.equals(gameData.commandCastPlayerId)
-                || gameData.foreignHandPlayPlayerId != null) {
-            throw new IllegalStateException("Already playing a card from another zone");
-        }
+        requireNoOtherSource(gameData);
         CastRequest request = CastRequest.forCard(card.getId()).xValue(xValue == null ? 0 : xValue)
                 .targetId(targetId).targetIds(targetIds == null ? List.of() : targetIds).build();
         castFromSource(gameData, playerId, new CastSource.Battlefield(permanent.getId()),
@@ -1896,9 +1897,8 @@ public class SpellCastingService {
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return false;
             }
-            CastSource castSource = gameData.castSourceOf(player.getId());
             if (request.assist() != null && !request.isOpen(com.github.laxika.magicalvibes.model.CastStep.PAYMENT)
-                    && (castSource == null || castSource.resolution() == null)) {
+                    && gameData.castSourceOf(player.getId()).resolution() == null) {
                 // The help wasn't enough. The cast is reversed (CR 734.1) rather than the answer refused: the answer,
                 // which may be another player's, was a legal one.
                 restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
@@ -2003,7 +2003,7 @@ public class SpellCastingService {
     private boolean asksResolutionCastCost(GameData gameData, UUID playerId, CastSource castSource, Zone zone,
                                            Card physicalCard, Card face, boolean castingFaceDown,
                                            boolean sourceFreePlay, HandAlternativeCost chosenAlternativeCost) {
-        if (castSource == null || castSource.resolution() == null || castingFaceDown || sourceFreePlay
+        if (castSource.resolution() == null || castingFaceDown || sourceFreePlay
                 || chosenAlternativeCost != null || gameData.announcedAlternativeCostId != null
                 || gameData.resolutionCastAlternativeCostIds.containsKey(physicalCard.getId())) {
             return false;
@@ -2060,8 +2060,6 @@ public class SpellCastingService {
     private static GameData.SpellCastReplay announcedCast(GameData gameData, Player player, CastRequest request,
                                                           Card attempted) {
         return new GameData.SpellCastReplay(player, request, attempted == null ? null : attempted.getId(),
-                player.getId().equals(gameData.commandCastPlayerId) ? gameData.commandCastCardId : null,
-                gameData.isForeignHandPlay(player.getId()) ? gameData.foreignHandOwnerId : null,
                 gameData.castSourceOf(player.getId()), gameData.announcedAlternativeCostId,
                 gameData.announcedGrantedAdventure,
                 gameData.castCostDetermination != null && gameData.castCostDetermination.isLocked()
@@ -2079,69 +2077,43 @@ public class SpellCastingService {
         if (!gameData.canPlayFromHandOf(playerId, handOwnerId)) {
             throw new IllegalStateException("You can't play cards from that player's hand");
         }
-        if (gameData.foreignHandPlayPlayerId != null || playerId.equals(gameData.commandCastPlayerId)) {
+        requireNoOtherSource(gameData);
+        castFromSource(gameData, playerId, new CastSource.AnotherPlayersHand(handOwnerId), play);
+    }
+
+    /**
+     * Runs {@code cast}, a hand cast by {@code player}, against their commander {@code cardId} in their command zone
+     * instead of their hand (CR 903.8).
+     */
+    public void castCommander(GameData gameData, Player player, UUID cardId, Runnable cast) {
+        requireNoOtherSource(gameData);
+        if (commandZoneCard(gameData, player.getId(), cardId) == null || !gameData.isCommander(cardId)) {
+            throw new IllegalArgumentException("Commander is not in your command zone");
+        }
+        castFromSource(gameData, player.getId(), new CastSource.Command(cardId), cast);
+    }
+
+    /** Refuses a cast or land play begun from another source inside one ({@link GameData#castSource}). */
+    private static void requireNoOtherSource(GameData gameData) {
+        if (gameData.castSource != null) {
             throw new IllegalStateException("Already playing a card from another zone");
-        }
-        List<Card> ownerHand = gameData.playerHands.getOrDefault(handOwnerId, List.of());
-        Set<UUID> cardIdsBefore = new HashSet<>();
-        ownerHand.forEach(card -> cardIdsBefore.add(card.getId()));
-        gameData.foreignHandPlayPlayerId = playerId;
-        gameData.foreignHandOwnerId = handOwnerId;
-        try {
-            play.run();
-        } finally {
-            gameData.foreignHandPlayPlayerId = null;
-            gameData.foreignHandOwnerId = null;
-        }
-        gameData.playerHands.getOrDefault(handOwnerId, List.of()).forEach(card -> cardIdsBefore.remove(card.getId()));
-        if (cardIdsBefore.isEmpty()) {
-            return;
-        }
-        for (StackEntry entry : gameData.stack) {
-            Card physical = entry.getPhysicalCard();
-            if (physical != null && cardIdsBefore.contains(physical.getId()) && !entry.isCopy()
-                    && playerId.equals(entry.getControllerId())) {
-                entry.setOwnerIdOverride(handOwnerId);
-            }
         }
     }
 
     /**
      * Casts again the spell {@link #askCastCostSacrificesFirst} stopped, once every death replacement it asked
      * about is chosen; its sacrifices consume the answers. A cast that is no longer legal fails as any cast does,
-     * with the card back where it was. A commander is cast again from the command zone, and a spell cast from the top
-     * of a library or from exile from there. A cast made while something resolves is made again during that paused
-     * resolution, which then goes on ({@code ExileResolutionCastSupport.completeStoppedCast}).
+     * with the card back where it was, from where it was cast before ({@link CastSource}). A cast made while something
+     * resolves is made again during that paused resolution, which then goes on
+     * ({@code ExileResolutionCastSupport.completeStoppedCast}).
      */
     public void completeCastAfterCostSacrificeAnswers(GameData gameData, GameData.SpellCastReplay replay) {
-        if (replay.castSource() != null && replay.castSource().resolution() != null) {
+        if (replay.castSource().resolution() != null) {
             castSessionService.completeResolutionCast(gameData, replay);
             return;
         }
-        if (replay.castSource() != null) {
-            castFromSource(gameData, replay.player().getId(), replay.castSource(),
-                    () -> castAgainAfterCostSacrificeAnswers(gameData, replay));
-            return;
-        }
-        if (replay.foreignHandOwnerId() != null) {
-            playFromHandOf(gameData, replay.player(), replay.foreignHandOwnerId(),
-                    () -> castAgainAfterCostSacrificeAnswers(gameData, replay));
-            return;
-        }
-        if (replay.commandCastCardId() == null) {
-            castAgainAfterCostSacrificeAnswers(gameData, replay);
-            return;
-        }
-        UUID previousPlayerId = gameData.commandCastPlayerId;
-        UUID previousCardId = gameData.commandCastCardId;
-        gameData.commandCastPlayerId = replay.player().getId();
-        gameData.commandCastCardId = replay.commandCastCardId();
-        try {
-            castAgainAfterCostSacrificeAnswers(gameData, replay);
-        } finally {
-            gameData.commandCastPlayerId = previousPlayerId;
-            gameData.commandCastCardId = previousCardId;
-        }
+        castFromSource(gameData, replay.player().getId(), replay.castSource(),
+                () -> castAgainAfterCostSacrificeAnswers(gameData, replay));
     }
 
     /**
@@ -2334,8 +2306,7 @@ public class SpellCastingService {
 
     /** Whether {@code playerId} casts a card from their own hand, not one an effect casts while it resolves. */
     private static boolean castsFromOwnHand(GameData gameData, UUID playerId) {
-        return !playerId.equals(gameData.commandCastPlayerId) && !gameData.isForeignHandPlay(playerId)
-                && gameData.castSourceOf(playerId) == null;
+        return gameData.castSourceOf(playerId) instanceof CastSource.OwnHand;
     }
 
     /**
@@ -2382,7 +2353,7 @@ public class SpellCastingService {
             return card.getBackFaceCard();
         }
         CastSource source = gameData.castSourceOf(playerId);
-        if (source != null && source.resolution() != null && source.resolution().castsTransformed()
+        if (source.resolution() != null && source.resolution().castsTransformed()
                 && CastAnnouncer.transformedCharacteristics(card) != null) {
             return card.getBackFaceCard();
         }
@@ -2575,20 +2546,18 @@ public class SpellCastingService {
 
         ManaPool casterPool = gameData.playerManaPools.get(playerId);
 
-        boolean commandCast = playerId.equals(gameData.commandCastPlayerId);
-        boolean foreignHandPlay = gameData.isForeignHandPlay(playerId);
-        Zone castSourceZone = gameData.castingSourceZone(playerId);
         CastSource castSource = gameData.castSourceOf(playerId);
         // The spell is not in the caster's own hand when cast from the command zone, another player's hand, the top of
         // a library or exile, so no index of the caster's hand is excluded from hand-card costs.
-        int handCostIndex = commandCast || foreignHandPlay || castSource != null ? -1 : cardIndex;
+        int handCostIndex = castSource instanceof CastSource.OwnHand ? cardIndex : -1;
         List<Card> handEarly = new ArrayList<>(gameData.castingSourceCards(playerId));
         if (cardIndex < 0 || cardIndex >= handEarly.size()) {
             throw new IllegalArgumentException("Invalid card index");
         }
         Card physicalSourceCard = handEarly.get(cardIndex);
         Card printedHandCard = null;
-        if (!commandCast && !foreignHandPlay && castSourceZone == Zone.HAND) {
+        boolean fromHand = castSource.zone() == Zone.HAND && !(castSource instanceof CastSource.AnotherPlayersHand);
+        if (fromHand) {
             Boolean asNamedCard = ctx.request().asNamedCard();
             if (Boolean.TRUE.equals(asNamedCard) && HandCastCardCharacteristicsService.effectiveCardAsNamedCard(
                     gameData, playerId, physicalSourceCard, gameQueryService) == null) {
@@ -2630,12 +2599,11 @@ public class SpellCastingService {
             // The spell has its prototype characteristics alone (CR 719.3a); the card keeps its own.
             handEarly.set(cardIndex, prototypedCharacteristics(handEarly.get(cardIndex), adventure));
         }
-        if (gameData.announcedGrantedAdventure && (!adventure || commandCast || foreignHandPlay
-                || castSourceZone != Zone.HAND)) {
+        if (gameData.announcedGrantedAdventure && !(adventure && fromHand)) {
             throw new IllegalStateException("Only an Adventure cast from your hand names a granted Adventure");
         }
-        return new CastOrigin(castStart, casterPool, commandCast, castSourceZone, castSource, handCostIndex, handEarly,
-                physicalSourceCard, printedHandCard);
+        return new CastOrigin(castStart, casterPool, castSource, handCostIndex, handEarly, physicalSourceCard,
+                printedHandCard);
     }
 
     /**
@@ -2769,7 +2737,7 @@ public class SpellCastingService {
                 || usingCollectEvidenceAlternativeCost
                 || usingGrantedDiscardAlternativeCost;
         // A resolution cast for the card's own alternative cost (a reverse miracle) has that cost paid too (CR 118.9).
-        boolean paysOwnResolutionAlternativeCost = castSource != null && castSource.resolution() != null
+        boolean paysOwnResolutionAlternativeCost = castSource.resolution() != null
                 && castSource.resolution().ownAlternativeCost();
         // "If its [spectacle, awaken, surge, ...] cost was paid" (CastForAlternateCost) and evoke's sacrifice read the
         // card's own alternative cost; another one the card has doesn't pay it (CR 118.9a).
@@ -2835,6 +2803,7 @@ public class SpellCastingService {
         boolean commandCast = origin.commandCast();
         Zone castSourceZone = origin.castSourceZone();
         CastSource castSource = origin.castSource();
+        boolean fromHandOrCommandZone = castSource.fromHandOrCommandZone();
         List<Card> handEarly = origin.handEarly();
         HandAlternativeCost chosenAlternativeCost = alternative.chosenAlternativeCost();
         HandAlternativeCost.Source chosenAlternativeCostSource = alternative.chosenAlternativeCostSource();
@@ -2851,10 +2820,10 @@ public class SpellCastingService {
         }
         boolean castingFaceDown = usingAlternateCost && readsCardPrintedAlternativeCost
                 && physicalHandCard.getMorphCost() != null;
-        if (castingFaceDown && !(castSource != null
-                ? canCastWithTimingFromSource(gameData, playerId,
-                        CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard), 0)
-                : castingPermissionService.canCastFaceDownWithTiming(gameData, playerId, physicalHandCard))) {
+        if (castingFaceDown && !(fromHandOrCommandZone
+                ? castingPermissionService.canCastFaceDownWithTiming(gameData, playerId, physicalHandCard)
+                : canCastWithTimingFromSource(gameData, playerId,
+                        CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard), 0))) {
             throw new IllegalStateException("Card is not playable");
         }
         boolean selectingModalBackFace = physicalHandCard.isModalDoubleFaced()
@@ -2863,7 +2832,7 @@ public class SpellCastingService {
         // A cast transformed (CR 702.146a, More Than Meets the Eye) is its back face alone (CR 712.8a, 712.8c): its
         // printed alternative cost says so, the disturb cost of a cast from a graveyard, or the effect casting it
         // (a defeated Siege's, CR 310.12b).
-        boolean castingTransformedByEffect = castSource != null && castSource.resolution() != null
+        boolean castingTransformedByEffect = castSource.resolution() != null
                 && castSource.resolution().castsTransformed()
                 && CastAnnouncer.transformedCharacteristics(physicalHandCard) != null;
         boolean castingTransformedAlternateCost = usingAlternateCost && readsCardPrintedAlternativeCost
@@ -2904,22 +2873,20 @@ public class SpellCastingService {
         CastCandidate candidate = new CastCandidate(playerId, castingFaceDown
                 ? CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard)
                 : selectedModeTimingCharacteristics(handCardForTiming, effectiveXValue),
-                castSource != null ? castSourceZone : commandCast ? Zone.COMMAND : Zone.HAND,
-                castSource instanceof CastSource.Hand hand ? hand.ownerId()
-                        : castSource != null ? playerId : handOwnerOf(gameData, playerId), castSource);
-        int legalityX = castSource == null ? effectiveXValue : sourcePermissionX == null ? 0 : sourcePermissionX;
+                castSourceZone, handOwnerOf(gameData, playerId), castSource);
+        int legalityX = fromHandOrCommandZone ? effectiveXValue : sourcePermissionX == null ? 0 : sourcePermissionX;
         Runnable checkCastLegality = () -> {
             if (judgedAsSpell) {
                 GameActionException.throwIfPresent(castLegality.check(gameData, candidate, legalityX));
             }
         };
-        if (castSource == null) {
+        if (fromHandOrCommandZone) {
             checkCastLegality.run();
         }
         if (!judgedAsSpell && handCardForTiming.isCastOnlyFromGraveyard() && castSourceZone != Zone.GRAVEYARD) {
             throw new IllegalStateException("Card cannot be cast from hand");
         }
-        SourceCastUse sourceUse = castSource == null ? null : checkSourceCast(gameData, player, castSource,
+        SourceCastUse sourceUse = fromHandOrCommandZone ? null : checkSourceCast(gameData, player, castSource,
                 castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard)
                         : handCardForTiming, castingFaceDown, chosenAlternativeCost,
                 sourcePermissionX == null ? 0 : sourcePermissionX, sourcePermissionX, castRequest, checkCastLegality);
@@ -2951,14 +2918,14 @@ public class SpellCastingService {
                     castingFaceDown ? null : chosenAlternativeCost, alternative.paysCardsOwnAlternativeCost(),
                     targetingCast != null && targetingCast.mutate());
         }
-        if ((castSource != null || !castRequest.openSteps().isEmpty()) && !castingFaceDown) {
+        if ((!fromHandOrCommandZone || !castRequest.openSteps().isEmpty()) && !castingFaceDown) {
             UnnamedCastCost unnamed = unnamedSourceCastCost(gameData, playerId, handCardForTiming, castRequest);
             if (unnamed != null) {
                 throw new CastStoppedForUnnamedCost(unnamed);
             }
         }
         boolean sourceFreePlay = sourceUse != null && sourceUse.freePlay();
-        if (!commandCast && castSource == null && handCardForTiming.hasType(CardType.LAND) && !castingFaceDown) {
+        if (fromHandOrCommandZone && !commandCast && handCardForTiming.hasType(CardType.LAND) && !castingFaceDown) {
             landPlayLegality.requirePlayable(gameData, new CastCandidate(playerId, handCardForTiming, Zone.HAND,
                     handOwnerOf(gameData, playerId)));
         }
@@ -2993,7 +2960,7 @@ public class SpellCastingService {
         }
 
         // A commander an effect casts while it resolves was checked against that effect above.
-        if (commandCast && castSource == null && (handCardForTiming.hasType(CardType.LAND)
+        if (fromHandOrCommandZone && commandCast && (handCardForTiming.hasType(CardType.LAND)
                 || !gameQueryService.canCastSpellFromZone(gameData, handCardForTiming, Zone.COMMAND, playerId))) {
             throw new IllegalStateException("Commander cannot be cast now");
         }
@@ -3003,11 +2970,15 @@ public class SpellCastingService {
     }
 
     /**
-     * The player whose hand {@code playerId} casts or plays from now: another player's while Sen Triplets lets them play
-     * from it, otherwise their own.
+     * The player whose hand {@code playerId} casts or plays from now: another player's while they play from it (Sen
+     * Triplets) or an effect casts a card in it, otherwise their own.
      */
     static UUID handOwnerOf(GameData gameData, UUID playerId) {
-        return gameData.isForeignHandPlay(playerId) ? gameData.foreignHandOwnerId : playerId;
+        return switch (gameData.castSourceOf(playerId)) {
+            case CastSource.AnotherPlayersHand hand -> hand.ownerId();
+            case CastSource.Hand hand -> hand.ownerId();
+            default -> playerId;
+        };
     }
 
     /**
@@ -3421,7 +3392,7 @@ public class SpellCastingService {
         // permission put on the card applies to it (CR 716.3a).
         Card castFace = castModalBackFace && card.getBackFaceCard() != null
                 ? card.createRuntimeCopyWithFace(card.getBackFaceCard())
-                : adventure && castSource != null && card != preparedCard
+                : adventure && !castSource.fromHandOrCommandZone() && card != preparedCard
                 ? preparedCard.createRuntimeCopyWithFace(card) : card;
         // A mode that brought its own total cost (a split card's half, or its fuse mode) was never
         // the cost the playability pre-check cleared — that check only needs *some* mode to be
@@ -3429,10 +3400,8 @@ public class SpellCastingService {
         // for the face being cast or a permanent lets it be cast for free (CR 118.9), which is validated below. A cast
         // from exile had no pre-check; its payment decides, spending mana as its permission lets it.
         int modeXValue = castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue);
-        if (!(castSource instanceof CastSource.Exile || castSource instanceof CastSource.OutsideGame
-                || castSource instanceof CastSource.Graveyard || castSource instanceof CastSource.Library
-                || castSource instanceof CastSource.Hand || castSource instanceof CastSource.GraveyardResolution
-                || castSource instanceof CastSource.Command || castSource instanceof CastSource.Revealed)
+        if ((castSource.fromHandOrCommandZone() || castSource instanceof CastSource.LibraryTop
+                || castSource instanceof CastSource.Battlefield)
                 && !usingAlternateCost && selectedModeManaCost != null
                 && !choosingBattlefieldAlternativeCost
                 && !sourceFreePlay && (modeXValue != 0 || !castingCostService.hasAlternativeZeroCostFromBattlefield(
@@ -4520,12 +4489,14 @@ public class SpellCastingService {
             // The tax paid with life is paid before the other costs are validated, so its Lich's Duel Mastery
             // sacrifice is asked here, before anything is paid (CR 601.2h, CR 119.4).
             askCastCostSacrificesFirst(gameData, player, castStart, Set.of(),
-                    commanderTaxLife(gameData, card) > 0 ? 1 : 0);
+                    commanderTaxLife(gameData, playerId, card) > 0 ? 1 : 0);
         }
         hand.remove(cardIndex);
         OptionalCostObjects optionalObjects = optionalCostObjects(gameData, playerId, card, castRequest, kicked,
                 buyback, repeatedAdditionalCosts, handCostIndex);
-        if (commandCast) gameData.pendingCommandCasts.put(card.getId(), gameData.commandCastCardId);
+        if (origin.castSource() instanceof CastSource.Command command) {
+            gameData.pendingCommandCasts.put(card.getId(), command.cardId());
+        }
         int stackBeforeCastingCosts = gameData.stack.size();
         if (buyback && buybackEffect != null && buybackEffect.hasDiscardCost()) {
             if (buybackEffect.hasRandomDiscardCost()) {
@@ -4667,7 +4638,7 @@ public class SpellCastingService {
                 perTargetLifeCost, targetingLifeTax);
         SpellManaCharge manaCharge = assistance.manaCharge().withOtherLifeOwed(
                 requireLifeForPayments(gameData, playerId, card, lifePayments,
-                        origin.commandCast() ? commanderTaxLife(gameData, card) : 0));
+                        origin.commandCast() ? commanderTaxLife(gameData, playerId, card) : 0));
         askCostCounterOrderFirst(gameData, player, card, castStart, ctx.request(), additionalCosts, paymentCostSelection,
                 resolvedXValue);
 
@@ -6204,6 +6175,11 @@ public class SpellCastingService {
                 && (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))) {
             bindPendingInstantSorceryReturnToHand(gameData, playerId, entry);
         }
+        if (gameData.castSourceOf(playerId) instanceof CastSource.AnotherPlayersHand hand) {
+            // The card stays its owner's (CR 108.3): known as the cast triggers are matched, so a "from your hand"
+            // filter doesn't see it as cast from its caster's hand.
+            entry.setOwnerIdOverride(hand.ownerId());
+        }
         if (cast.sourceUse() != null) {
             stampSourceCast(gameData, playerId, entry, card, cast.sourceUse());
         }
@@ -6232,18 +6208,21 @@ public class SpellCastingService {
     }
 
     /** The life a commander's {@link PayLifeInsteadOfCommanderTaxEffect} charges for this cast, or zero. */
-    private int commanderTaxLife(GameData gameData, Card card) {
+    private int commanderTaxLife(GameData gameData, UUID playerId, Card card) {
+        if (!(gameData.castSourceOf(playerId) instanceof CastSource.Command command)) {
+            return 0;
+        }
         for (CardEffect effect : card.getStaticEffects()) {
             if (effect instanceof PayLifeInsteadOfCommanderTaxEffect replacement) {
                 return replacement.lifePerPreviousCast()
-                        * (gameData.commanderTaxByCardId.getOrDefault(gameData.commandCastCardId, 0) / 2);
+                        * (gameData.commanderTaxByCardId.getOrDefault(command.cardId(), 0) / 2);
             }
         }
         return 0;
     }
 
     private void validateCommanderTaxLifePayment(GameData gameData, UUID playerId, Card card) {
-        int life = commanderTaxLife(gameData, card);
+        int life = commanderTaxLife(gameData, playerId, card);
         if (life > 0 && (gameData.getLife(playerId) < life
                 || !gameQueryService.canPlayerLoseLife(gameData, playerId)
                 || !gameQueryService.canPayLifeForCosts(gameData))) {
@@ -6252,7 +6231,7 @@ public class SpellCastingService {
     }
 
     private void payCommanderTaxWithLife(GameData gameData, UUID playerId, Card card) {
-        int life = commanderTaxLife(gameData, card);
+        int life = commanderTaxLife(gameData, playerId, card);
         if (life > 0) {
             lifeSupport.applyLifePayment(gameData, playerId, life, card.getName());
         }
@@ -7146,10 +7125,7 @@ public class SpellCastingService {
             landPlayService.playFromExile(gameData, player, card, entry, request.xValue());
             return;
         }
-        if (gameData.castSourcePlayerId != null || playerId.equals(gameData.commandCastPlayerId)
-                || gameData.foreignHandPlayPlayerId != null) {
-            throw new IllegalStateException("Already playing a card from another zone");
-        }
+        requireNoOtherSource(gameData);
         CastSource source = entry != null ? new CastSource.Exile(cardId, gameData.exileCastZone(cardId))
                 : new CastSource.OutsideGame(cardId, null);
         String previousAnnouncement = gameData.announcedAlternativeCostId;
@@ -7390,7 +7366,7 @@ public class SpellCastingService {
         if (request.castFaceDown() && request.adventure()) {
             return Optional.of(GameText.plain("A face-down spell can't be cast as an Adventure"));
         }
-        if (gameData.castSourcePlayerId != null) {
+        if (gameData.castSource != null) {
             return Optional.of(GameText.plain("Already playing a card from another zone"));
         }
         Card face = graveyardPermissionFace(gameData, card, request);
@@ -7480,9 +7456,7 @@ public class SpellCastingService {
     private void castFromGraveyard(GameData gameData, Player player, UUID ownerId, Card card,
                                    GraveyardCastPermission permission, CastRequest request) {
         UUID playerId = player.getId();
-        if (playerId.equals(gameData.commandCastPlayerId) || gameData.foreignHandPlayPlayerId != null) {
-            throw new IllegalStateException("Already playing a card from another zone");
-        }
+        requireNoOtherSource(gameData);
         String previousAnnouncement = gameData.announcedAlternativeCostId;
         Card face = graveyardCastFace(card, request);
         CastSource.Graveyard source = castingPermissionService.graveyardCastSource(gameData, playerId, ownerId,
@@ -7652,16 +7626,19 @@ public class SpellCastingService {
 
     /**
      * Runs {@code cast}, a cast through the hand's cast pipeline by {@code playerId}, from {@code source}: the
-     * pipeline reads its card from there ({@link GameData#castingSourceCards}). A cast from exile, from outside the game
-     * or from the battlefield reads its card through a slot ({@link GameData#castSourceSlot}). An exiled card leaves
-     * exile as the cast begins (CR 601.2a, {@link GameData#takeOutExiledCastCard}) and its entry goes back where it was
-     * when the cast stops or fails (CR 734.1); a card outside the game or a spellmorph permanent stays where it is until
+     * pipeline reads its card from there ({@link GameData#castingSourceCards}). A card that leaves its zone as the cast
+     * begins (CR 601.2a, {@link #castSourceSlot}) goes back where it was when the cast stops or fails (CR 734.1); a card
+     * outside the game or a spellmorph permanent stays where it is until
      * the cast completes, as taking it out has no inverse: a card outside a subgame may come from an ancestor game
      * ({@code OutsideGameCards}), and a permanent leaving the battlefield is a departure. Mana only a spell cast from
      * exile, or only that card, may be spent on is spendable during a cast from exile, what is left of it going back
      * to where it was afterwards.
      */
     private void castFromSource(GameData gameData, UUID playerId, CastSource source, Runnable cast) {
+        if (source instanceof CastSource.OwnHand) {
+            cast.run();
+            return;
+        }
         if (source instanceof CastSource.Graveyard graveyard) {
             gameData.playerGraveyards.getOrDefault(graveyard.ownerId(), List.of()).stream()
                     .filter(candidate -> candidate.getId().equals(graveyard.cardId())).findFirst()
@@ -7670,89 +7647,69 @@ public class SpellCastingService {
         UUID previousPlayerId = gameData.castSourcePlayerId;
         CastSource previousSource = gameData.castSource;
         List<Card> previousSlot = gameData.castSourceSlot;
-        ExiledCardEntry previousExiledEntry = gameData.castSourceExiledEntry;
-        int previousExiledIndex = gameData.castSourceExiledIndex;
-        gameData.castSourceExiledEntry = null;
+        CardBeingCast previousCard = gameData.cardBeingCast;
+        gameData.cardBeingCast = null;
         gameData.castSourcePlayerId = playerId;
         gameData.castSource = source;
-        if (source instanceof CastSource.OutsideGame outside) {
-            Card card = outsideGameCard(gameData, outside.sideboardOwner(playerId), outside.cardId());
-            gameData.castSourceSlot = new ArrayList<>(card == null ? List.of() : List.of(card));
-        } else if (source instanceof CastSource.Battlefield battlefield) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, battlefield.permanentId());
-            gameData.castSourceSlot = new ArrayList<>(permanent == null ? List.of() : List.of(permanent.getCard()));
-        }
-        if (source instanceof CastSource.Graveyard graveyard) {
-            List<Card> cards = gameData.playerGraveyards.getOrDefault(graveyard.ownerId(), List.of());
-            Card card = cards.stream().filter(candidate -> candidate.getId().equals(graveyard.cardId()))
-                    .findFirst().orElse(null);
-            gameData.castSourceSlot = new ArrayList<>(card == null ? List.of() : List.of(card));
-            if (card != null) {
-                // The card leaves its graveyard as the cast begins (CR 601.2a).
-                gameData.takeOutGraveyardCastCard(graveyard.ownerId(), card);
-            }
-        }
-        if (source instanceof CastSource.Library library) {
-            Card card = libraryCard(gameData, library);
-            gameData.castSourceSlot = new ArrayList<>(card == null ? List.of() : List.of(card));
-            if (card != null) {
-                // The card leaves its library as the cast begins (CR 601.2a).
-                gameData.takeOutLibraryCastCard(library.ownerId(), card);
-            }
-        }
-        // A commander is cast from the command zone as its owner's own commander cast is, staying there until the cast
-        // is made (CR 903.8).
-        UUID previousCommandCastPlayerId = gameData.commandCastPlayerId;
-        UUID previousCommandCastCardId = gameData.commandCastCardId;
-        if (source instanceof CastSource.Command command) {
-            gameData.commandCastPlayerId = playerId;
-            gameData.commandCastCardId = command.cardId();
-        }
-        if (source instanceof CastSource.Revealed revealed) {
-            // A revealed card is held outside every zone; the cast reads it from the slot alone.
-            gameData.castSourceSlot = new ArrayList<>(List.of(revealed.card()));
-        }
-        if (source instanceof CastSource.Hand hand) {
-            Card card = handCard(gameData, hand.ownerId(), hand.cardId());
-            gameData.castSourceSlot = new ArrayList<>(card == null ? List.of() : List.of(card));
-            if (card != null) {
-                // The card leaves its hand as the cast begins (CR 601.2a).
-                gameData.takeOutHandCastCard(hand.ownerId(), card);
-            }
-        }
-        if (source instanceof CastSource.GraveyardResolution graveyard) {
-            Card card = graveyardCard(gameData, graveyard.ownerId(), graveyard.cardId());
-            gameData.castSourceSlot = new ArrayList<>(card == null ? List.of() : List.of(card));
-            if (card != null) {
-                // The card leaves its graveyard as the cast begins (CR 601.2a).
-                gameData.takeOutGraveyardCastCard(graveyard.ownerId(), card);
-            }
-        }
-        if (source instanceof CastSource.Exile exile) {
-            ExiledCardEntry entry = gameData.findExiledCard(exile.cardId());
-            gameData.castSourceSlot = new ArrayList<>(entry == null ? List.of() : List.of(entry.card()));
-            if (entry != null) {
-                // The card leaves exile as the cast begins (CR 601.2a); what it had there stays until the cast
-                // completes.
-                gameData.takeOutExiledCastCard(entry);
-            }
-        }
+        gameData.castSourceSlot = castSourceSlot(gameData, playerId, source);
         try {
             cast.run();
         } finally {
-            // A cast that stopped or failed puts the same entry or card back where it was (CR 734.1).
-            gameData.putBackExiledCastCard();
-            gameData.putBackGraveyardCastCard();
-            gameData.putBackLibraryCastCard();
-            gameData.putBackHandCastCard();
-            gameData.castSourceExiledEntry = previousExiledEntry;
-            gameData.castSourceExiledIndex = previousExiledIndex;
-            gameData.commandCastPlayerId = previousCommandCastPlayerId;
-            gameData.commandCastCardId = previousCommandCastCardId;
+            gameData.putBackCardBeingCast();
+            gameData.cardBeingCast = previousCard;
             gameData.castSourcePlayerId = previousPlayerId;
             gameData.castSource = previousSource;
             gameData.castSourceSlot = previousSlot;
         }
+    }
+
+    /**
+     * The one-card list a cast from {@code source} reads its card from ({@link GameData#castSourceSlot}), empty when the
+     * card isn't there, or {@code null} for a source whose card the cast reads in its zone. A card in exile, in a
+     * graveyard, found in a library or cast from a hand by an effect leaves that zone here, as the cast begins
+     * (CR 601.2a); a revealed card is in no zone.
+     */
+    private List<Card> castSourceSlot(GameData gameData, UUID playerId, CastSource source) {
+        return switch (source) {
+            case CastSource.OwnHand ignored -> null;
+            case CastSource.AnotherPlayersHand ignored -> null;
+            case CastSource.Command ignored -> null;
+            case CastSource.LibraryTop ignored -> null;
+            case CastSource.Revealed revealed -> slotOf(revealed.card());
+            case CastSource.OutsideGame outside ->
+                    slotOf(outsideGameCard(gameData, outside.sideboardOwner(playerId), outside.cardId()));
+            case CastSource.Battlefield battlefield -> {
+                Permanent permanent = gameQueryService.findPermanentById(gameData, battlefield.permanentId());
+                yield slotOf(permanent == null ? null : permanent.getCard());
+            }
+            case CastSource.Graveyard graveyard -> takenOut(gameData, Zone.GRAVEYARD, graveyard.ownerId(),
+                    graveyardCard(gameData, graveyard.ownerId(), graveyard.cardId()));
+            case CastSource.GraveyardResolution graveyard -> takenOut(gameData, Zone.GRAVEYARD, graveyard.ownerId(),
+                    graveyardCard(gameData, graveyard.ownerId(), graveyard.cardId()));
+            case CastSource.Library library -> takenOut(gameData, Zone.LIBRARY, library.ownerId(),
+                    libraryCard(gameData, library));
+            case CastSource.Hand hand -> takenOut(gameData, Zone.HAND, hand.ownerId(),
+                    handCard(gameData, hand.ownerId(), hand.cardId()));
+            case CastSource.Exile exile -> {
+                ExiledCardEntry entry = gameData.findExiledCard(exile.cardId());
+                if (entry != null) {
+                    gameData.takeOutCardBeingCast(entry);
+                }
+                yield slotOf(entry == null ? null : entry.card());
+            }
+        };
+    }
+
+    private static List<Card> takenOut(GameData gameData, Zone zone, UUID ownerId, Card card) {
+        if (card != null) {
+            gameData.takeOutCardBeingCast(zone, ownerId, card);
+        }
+        return slotOf(card);
+    }
+
+    /** A list the cast takes its card from and puts it back into. */
+    private static List<Card> slotOf(Card card) {
+        return new ArrayList<>(card == null ? List.of() : List.of(card));
     }
 
     /**
@@ -7869,8 +7826,7 @@ public class SpellCastingService {
      * no timing of its own, and no player gets priority after it.
      */
     private static boolean isResolutionCast(GameData gameData, UUID playerId) {
-        CastSource source = gameData.castSourceOf(playerId);
-        return source != null && source.resolution() != null;
+        return gameData.castSourceOf(playerId).resolution() != null;
     }
 
     /** The card {@code cardId} outside the game that {@code playerId} owns (CR 400.11a), or {@code null}. */
@@ -8034,10 +7990,7 @@ public class SpellCastingService {
             throw new IllegalStateException("Game is not running");
         }
         UUID playerId = player.getId();
-        if (gameData.castSourcePlayerId != null || playerId.equals(gameData.commandCastPlayerId)
-                || gameData.foreignHandPlayPlayerId != null) {
-            throw new IllegalStateException("Already playing a card from another zone");
-        }
+        requireNoOtherSource(gameData);
         UUID libraryOwnerId = castingPermissionService.resolveLibraryTopOwner(
                 gameData, playerId, request.libraryOwnerId());
         List<Card> library = libraryOwnerId == null ? null : gameData.playerDecks.get(libraryOwnerId);
@@ -8317,6 +8270,8 @@ public class SpellCastingService {
                                           int xValue, Integer permissionXValue, CastRequest request,
                                           Runnable checkCastLegality) {
         return switch (source) {
+            case CastSource.OwnHand ignored -> throw new IllegalArgumentException("A hand needs no permission");
+            case CastSource.AnotherPlayersHand ignored -> throw new IllegalArgumentException("Checked as the play begins");
             case CastSource.LibraryTop top -> checkLibraryTopCast(gameData, player, top, face, castingFaceDown,
                     chosenAlternativeCost, xValue, permissionXValue, request, checkCastLegality);
             case CastSource.Exile exile -> checkExileCast(gameData, player, exile, face, castingFaceDown,
@@ -8394,17 +8349,24 @@ public class SpellCastingService {
      */
     private static Card zoneResolutionCard(GameData gameData, CastSource source) {
         return switch (source) {
-            case CastSource.Hand hand -> gameData.castSourceHandCard != null
-                    && gameData.castSourceHandCard.getId().equals(hand.cardId())
-                    ? gameData.castSourceHandCard : handCard(gameData, hand.ownerId(), hand.cardId());
-            case CastSource.GraveyardResolution graveyard -> gameData.castSourceGraveyardCard != null
-                    && gameData.castSourceGraveyardCard.getId().equals(graveyard.cardId())
-                    ? gameData.castSourceGraveyardCard
-                    : graveyardCard(gameData, graveyard.ownerId(), graveyard.cardId());
+            case CastSource.Hand hand -> {
+                Card taken = cardTakenFrom(gameData, Zone.HAND, hand.cardId());
+                yield taken != null ? taken : handCard(gameData, hand.ownerId(), hand.cardId());
+            }
+            case CastSource.GraveyardResolution graveyard -> {
+                Card taken = cardTakenFrom(gameData, Zone.GRAVEYARD, graveyard.cardId());
+                yield taken != null ? taken : graveyardCard(gameData, graveyard.ownerId(), graveyard.cardId());
+            }
             case CastSource.Command command -> commandZoneCard(gameData, gameData.castSourcePlayerId,
                     command.cardId());
             default -> throw new IllegalArgumentException("Not a hand or graveyard resolution cast: " + source);
         };
+    }
+
+    /** The card {@code cardId} the cast in progress took out of {@code zone}, or {@code null} when it took another. */
+    private static Card cardTakenFrom(GameData gameData, Zone zone, UUID cardId) {
+        CardBeingCast taken = gameData.cardBeingCast;
+        return taken != null && taken.is(zone, cardId) ? taken.card() : null;
     }
 
     /** The card {@code source} names in its owner's library, or {@code null} when it isn't there. */
@@ -8448,9 +8410,8 @@ public class SpellCastingService {
     private ZoneCardCastUse checkLibraryCast(GameData gameData, Player player, CastSource.Library source, Card face,
                                             int xValue, CastRequest request) {
         UUID playerId = player.getId();
-        Card card = gameData.castSourceLibraryCard != null
-                && gameData.castSourceLibraryCard.getId().equals(source.cardId())
-                ? gameData.castSourceLibraryCard : libraryCard(gameData, source);
+        Card taken = cardTakenFrom(gameData, Zone.LIBRARY, source.cardId());
+        Card card = taken != null ? taken : libraryCard(gameData, source);
         if (card == null) {
             throw new IllegalStateException("Card not found in the library");
         }
@@ -8575,8 +8536,8 @@ public class SpellCastingService {
                                                 Card face, int xValue, CastRequest request,
                                                 Runnable checkCastLegality) {
         UUID playerId = player.getId();
-        Card card = gameData.castSourceGraveyardCard;
-        if (card == null || !card.getId().equals(source.cardId())) {
+        Card card = cardTakenFrom(gameData, Zone.GRAVEYARD, source.cardId());
+        if (card == null) {
             throw new IllegalStateException("Card is not in the graveyard");
         }
         face = selectedSplitModeCharacteristics(face, request.xValue());
@@ -8714,7 +8675,7 @@ public class SpellCastingService {
      * graveyard as its own text says.
      */
     private void stampGraveyardCast(GameData gameData, UUID playerId, StackEntry spell, GraveyardCastUse use) {
-        gameData.forgetGraveyardCastCard();
+        gameData.forgetCardBeingCast();
         stampGraveyardPermissionUse(gameData, playerId, spell, use);
         permanentRemovalService.completeGraveyardDeparture(gameData, use.ownerId(), use.card());
         if (spell.getPhysicalCard() == null) {
@@ -9176,7 +9137,7 @@ public class SpellCastingService {
             case CastSource.Graveyard graveyard -> graveyardManaSpending(graveyard);
             case CastSource source when source.resolution() != null && source.resolution().anyManaType() ->
                     AnyManaSpending.ANY_TYPE;
-            case null, default -> AnyManaSpending.NONE;
+            default -> AnyManaSpending.NONE;
         };
     }
 
@@ -9243,7 +9204,7 @@ public class SpellCastingService {
 
     /** Stamps {@code spell} with what its cast took from the top of a library or from exile ({@code use}). */
     private void stampSourceCast(GameData gameData, UUID playerId, StackEntry spell, Card card, SourceCastUse use) {
-        CastSource.ResolutionCast resolution = gameData.castSource == null ? null : gameData.castSource.resolution();
+        CastSource.ResolutionCast resolution = gameData.castSourceOf(playerId).resolution();
         switch (use) {
             case LibraryTopCastUse top -> stampLibraryTopCast(gameData, playerId, spell, card, top);
             case ExileCastUse exile -> stampExileCast(gameData, playerId, spell, card, exile);
@@ -9264,13 +9225,7 @@ public class SpellCastingService {
             case ZoneCardCastUse library -> {
                 // The card left its library, hand or graveyard for the stack; a card of another player's stays theirs
                 // (CR 108.3).
-                switch (library.zone()) {
-                    case HAND -> gameData.forgetHandCastCard();
-                    case GRAVEYARD -> gameData.forgetGraveyardCastCard();
-                    // The commander left its command zone as its owner's commander cast does.
-                    case COMMAND -> { }
-                    default -> gameData.forgetLibraryCastCard();
-                }
+                gameData.forgetCardBeingCast();
                 if (spell.getPhysicalCard() == null) {
                     spell.setPhysicalCard(library.card());
                 }
@@ -9819,8 +9774,7 @@ public class SpellCastingService {
         Card castFace = charge.castFace();
         Card spell = charge.spell();
         SpellManaCharge.AlternativePrice alternativePrice = charge.price();
-        Zone costZone = costChangeZone(gameData, playerId, castFace);
-        Zone sourceZone = playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : costZone;
+        Zone sourceZone = costChangeZone(gameData, playerId, castFace);
         String additionalCostsMana = charge.additionalCostsMana();
         String ownManaCost = gameData.baseManaCostOf(castFace);
         String price = alternativePrice != null ? alternativePrice.mana()
@@ -9999,8 +9953,7 @@ public class SpellCastingService {
             return new SpellManaPayment(0, 0);
         }
         Card spell = charge.spell();
-        Zone zone = costChangeZone(gameData, playerId, charge.castFace());
-        Zone sourceZone = playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : zone;
+        Zone sourceZone = costChangeZone(gameData, playerId, charge.castFace());
         // Every payment made for this spell may spend the restricted mana units it meets, and spends first the mana
         // whose riders fire for it.
         ManaSpendContext spendContext = spellContext(gameData, playerId, paidFor(gameData, playerId, charge));
@@ -10102,8 +10055,7 @@ public class SpellCastingService {
 
     /** What the mana of {@code charge} is paid for, as restricted mana judges it (CR 106.6). */
     private ManaPaidFor.Spell paidFor(GameData gameData, UUID playerId, SpellManaCharge charge) {
-        Zone sourceZone = playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND
-                : costChangeZone(gameData, playerId, charge.castFace());
+        Zone sourceZone = costChangeZone(gameData, playerId, charge.castFace());
         return (charge.castFaceDown() ? ManaSpendRules.faceDownSpell(charge.castFace())
                 : ManaPaidFor.Spell.of(charge.castFace(), charge.kicked(), charge.xValue()))
                 .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone));
@@ -10555,7 +10507,7 @@ public class SpellCastingService {
      */
     static boolean castForMadnessCost(GameData gameData, UUID playerId) {
         CastSource source = gameData.castSourceOf(playerId);
-        return source != null && source.resolution() != null && source.resolution().castForMadness();
+        return source.resolution() != null && source.resolution().castForMadness();
     }
 
     private void validateDividedDamageTargetability(GameData gameData, Card card, UUID playerId,
@@ -11151,7 +11103,7 @@ public class SpellCastingService {
 
     private List<HandAlternativeCost> castAlternativeCosts(GameData gameData, UUID playerId, Card card, int xValue) {
         CastSource source = gameData.castSourceOf(playerId);
-        if (source == null) {
+        if (source.fromHandOrCommandZone()) {
             return gameQueryService.handAlternativeCosts(gameData, playerId, card, xValue);
         }
         // A face-down cast from a graveyard, whose permission was judged by its face-down characteristics, pays the
@@ -11164,6 +11116,8 @@ public class SpellCastingService {
             return costs;
         }
         boolean lifePermission = switch (source) {
+            case CastSource.OwnHand ignored -> false;
+            case CastSource.AnotherPlayersHand ignored -> false;
             case CastSource.LibraryTop top -> castingPermissionService
                     .canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, card);
             case CastSource.Exile exile -> exileLifePermission(gameData, playerId, exile.cardId(), card);
@@ -11255,9 +11209,8 @@ public class SpellCastingService {
     private Optional<String> graveyardFlashbackManaCost(GameData gameData, CastSource.Graveyard source, Card card,
                                                         int xValue) {
         return switch (source.permissionKind()) {
-            case FLASHBACK -> (gameData.castSourceGraveyardCard != null
-                    && gameData.castSourceGraveyardCard.getId().equals(source.cardId())
-                    ? gameData.castSourceGraveyardCard : card).effectiveFlashbackCast()
+            case FLASHBACK -> Optional.ofNullable(cardTakenFrom(gameData, Zone.GRAVEYARD, source.cardId())).orElse(card)
+                    .effectiveFlashbackCast()
                     .map(flashback -> flashback.mana() == null ? "{0}" : flashback.manaCostString());
             case STATIC_FLASHBACK, GRANTED_FLASHBACK -> Optional.ofNullable(
                     castingPermissionService.grantedFlashbackManaCost(gameData, source.permissionId(),
@@ -11271,8 +11224,8 @@ public class SpellCastingService {
      * its disturb (CR 702.146a); else empty.
      */
     private static Optional<String> graveyardDisturbManaCost(GameData gameData, CastSource.Graveyard source) {
-        Card graveyardCard = gameData.castSourceGraveyardCard;
-        if (graveyardCard == null || !graveyardCard.getId().equals(source.cardId())
+        Card graveyardCard = cardTakenFrom(gameData, Zone.GRAVEYARD, source.cardId());
+        if (graveyardCard == null
                 || source.permissionKind() != GraveyardCastPermission.Kind.DISTURB) {
             return Optional.empty();
         }
@@ -11286,8 +11239,8 @@ public class SpellCastingService {
      * (Songcrafter Mage), the two being distinct abilities the cast names between; else empty.
      */
     private static Optional<String> graveyardHarmonizeManaCost(GameData gameData, CastSource.Graveyard source) {
-        Card graveyardCard = gameData.castSourceGraveyardCard;
-        if (graveyardCard == null || !graveyardCard.getId().equals(source.cardId())) {
+        Card graveyardCard = cardTakenFrom(gameData, Zone.GRAVEYARD, source.cardId());
+        if (graveyardCard == null) {
             return Optional.empty();
         }
         if (source.permissionKind() == GraveyardCastPermission.Kind.GRANTED_HARMONIZE) {
@@ -11311,8 +11264,8 @@ public class SpellCastingService {
      * warp from a graveyard, {@link #ownGraveyardCastManaCost}) and it has one; else empty.
      */
     private Optional<String> ownGraveyardCastManaCost(GameData gameData, UUID playerId, CastSource.Graveyard source) {
-        Card graveyardCard = gameData.castSourceGraveyardCard;
-        if (graveyardCard == null || !graveyardCard.getId().equals(source.cardId())
+        Card graveyardCard = cardTakenFrom(gameData, Zone.GRAVEYARD, source.cardId());
+        if (graveyardCard == null
                 || source.permissionKind() != GraveyardCastPermission.Kind.GRAVEYARD_CAST) {
             return Optional.empty();
         }
@@ -11336,17 +11289,8 @@ public class SpellCastingService {
     }
 
     /**
-     * The zone a spell cast through the hand's cast pipeline pays its costs as cast from: the zone of the cast source
-     * in progress ({@link GameData#castSourceOf}), else the hand, a commander's cast included.
-     */
-    private static Zone paymentZone(GameData gameData, UUID playerId) {
-        CastSource source = gameData.castSourceOf(playerId);
-        return source != null ? source.zone() : Zone.HAND;
-    }
-
-    /**
      * The zone the cost changes of {@code card}'s cast by {@code playerId} read it as cast from: the cast's
-     * ({@link #paymentZone}), but none for a cast from a graveyard through another permission than the card's own
+     * ({@link GameData#castingSourceZone}), but none for a cast from a graveyard through another permission than the card's own
      * graveyard cast, as a cost increase that comes with that permission ("if you pay {1} more", Risen Executioner)
      * doesn't apply then.
      */
@@ -11356,7 +11300,7 @@ public class SpellCastingService {
                 && card.getCastingOption(GraveyardCast.class).isPresent()) {
             return null;
         }
-        return paymentZone(gameData, playerId);
+        return gameData.castingSourceZone(playerId);
     }
 
     /**
@@ -11365,7 +11309,7 @@ public class SpellCastingService {
      */
     private static List<CostEffect> resolutionPriceCosts(GameData gameData, UUID playerId) {
         CastSource source = gameData.castSourceOf(playerId);
-        return source == null || source.resolution() == null || source.resolution().priceLife() <= 0 ? List.of()
+        return source.resolution() == null || source.resolution().priceLife() <= 0 ? List.of()
                 : List.of(new PayLifeCost(source.resolution().priceLife()));
     }
 

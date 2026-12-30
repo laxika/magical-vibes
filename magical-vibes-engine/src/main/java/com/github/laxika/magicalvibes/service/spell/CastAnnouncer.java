@@ -212,7 +212,7 @@ public class CastAnnouncer {
         if (faces.size() == 1) {
             return withFace(request, SpellFace.values()[faces.values().iterator().next()]);
         }
-        GameData.SpellCastReplay cast = new GameData.SpellCastReplay(player, request, card.getId(), null, null,
+        GameData.SpellCastReplay cast = new GameData.SpellCastReplay(player, request, card.getId(),
                 source, null, false, null);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(player.getId(), null, null,
                 new ChoiceContext.CastStepChoice(cast, CastStep.FACE, card, faces, List.of()),
@@ -242,7 +242,7 @@ public class CastAnnouncer {
                                    Predicate<Card> timing, Card namedCard) {
         boolean faceOpen = request.isOpen(CastStep.FACE);
         if (!faceOpen && namedCard == null) {
-            return zone == Zone.HAND && gameData.castSourceOf(playerId) == null
+            return zone == Zone.HAND && gameData.castSourceOf(playerId).fromHandOrCommandZone()
                     ? playingNamedLand(gameData, request, card) : request;
         }
         if (namedCard == null && SplitCards.isSplitCard(card)) {
@@ -254,7 +254,8 @@ public class CastAnnouncer {
             return withFace(request, SpellFace.CARD);
         }
         boolean namesManaCost = HandAlternativeCost.MANA_COST_ID.equals(gameData.announcedAlternativeCostId);
-        Set<SpellFace> landFaces = faceOpen && zone == Zone.HAND && gameData.castSourceOf(playerId) == null
+        Set<SpellFace> landFaces = faceOpen && zone == Zone.HAND
+                && gameData.castSourceOf(playerId).fromHandOrCommandZone()
                 && (gameData.announcedAlternativeCostId == null || namesManaCost) && !request.forceAlternateCost()
                 ? playableLandFaces(gameData, playerId, card) : Set.of();
         Map<String, Integer> faces = new LinkedHashMap<>();
@@ -356,7 +357,7 @@ public class CastAnnouncer {
             default -> new CastSource.Exile(first.cardId(), first.zone());
         };
         GameData.SpellCastReplay asked = new GameData.SpellCastReplay(player, CastRequest.forCard(first.cardId())
-                .openSteps(EnumSet.allOf(CastStep.class)).build(), first.cardId(), null, null, source,
+                .openSteps(EnumSet.allOf(CastStep.class)).build(), first.cardId(), source,
                 start.alternativeCostId(), false, null);
         Card card = new StoppedCastQuestion(asked, CastStep.FACE.name(), true).physicalCard(gameData);
         Map<String, Integer> answers = new LinkedHashMap<>();
@@ -372,7 +373,7 @@ public class CastAnnouncer {
     /** Whether {@code question} is {@link #askLandCardFace}'s: a face asked of a card that isn't in a hand, one a land. */
     static boolean asksLandCardFace(ChoiceContext.CastStepChoice question) {
         CastSource source = question.cast().castSource();
-        return question.step() == CastStep.FACE && source != null && source.resolution() == null
+        return question.step() == CastStep.FACE && !source.fromHandOrCommandZone() && source.resolution() == null
                 && question.answers().values().stream()
                 .anyMatch(face -> landCharacteristics(question.face(), SpellFace.values()[face]) != null);
     }
@@ -636,7 +637,7 @@ public class CastAnnouncer {
                 question, request.kicked());
         // A price that depends on the half cast is set by the answer (CastSource.withHalfChosen).
         CastSource castSource = gameData.castSourceOf(playerId);
-        boolean priceDependsOnHalf = castSource != null && castSource.resolution() != null
+        boolean priceDependsOnHalf = castSource.resolution() != null
                 && !castSource.resolution().halfPrices().isEmpty();
         if (allModes.isEmpty() && question.offered().size() == 1 && !question.mayStop() && !priceDependsOnHalf
                 && question.maximumChoices() == 1) {
@@ -716,16 +717,16 @@ public class CastAnnouncer {
             return true;
         }
         if (escalate.manaCost() != null) {
-            String price = source != null && source.resolution() != null
+            String price = source.resolution() != null
                     && source.resolution().replacementManaCost() != null
                     ? source.resolution().replacementManaCost()
                     : paysManaCost(gameData, cardId, source) ? gameData.baseManaCostOf(face) : "";
             String cost = (price == null ? "" : price.replace("{X}", "")) + escalate.manaCost().repeat(payments);
             int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, 0,
-                    source == null ? Zone.HAND : source.zone());
+                    source.zone());
             ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
             return new ManaCost(cost).canPay(potential, castCostQuestions.spendContext(gameData, playerId, potential,
-                    face, source == null ? null : source.resolution()), 0, modifier);
+                    face, source.resolution()), 0, modifier);
         }
         if (escalate.discards()) {
             return additionalSpellCostService.costCardCandidates(gameData, playerId, cardId,
@@ -832,7 +833,7 @@ public class CastAnnouncer {
     private ModeQuestion modeQuestion(GameData gameData, UUID playerId, UUID cardId, Card face,
                                       ChooseOneEffect modal, ChooseOneEffect castModal, List<Integer> chosen,
                                       boolean kicked, CastSource source, String alternativeCostId) {
-        Zone zone = source == null ? gameData.castingSourceZone(playerId) : source.zone();
+        Zone zone = source.zone();
         FreeCastChecks.ModeCount printed = freeCastChecks.modeCount(gameData, playerId, face,
                 cardId, modal, kicked, zone);
         if (printed == null) {
@@ -883,7 +884,7 @@ public class CastAnnouncer {
     private boolean splitHalfMayBeCast(GameData gameData, UUID playerId, Card card, int modeIndex,
                                        CastSource source) {
         SpellFace face = splitFace(card, modeIndex);
-        CastSource.ResolutionCast resolution = source == null ? null : source.resolution();
+        CastSource.ResolutionCast resolution = source.resolution();
         if (resolution != null && !resolution.allows(face)) {
             return false;
         }
@@ -892,7 +893,7 @@ public class CastAnnouncer {
             return false;
         }
         Card characteristics = characteristics(card, face);
-        Zone zone = source == null ? Zone.HAND : source.zone();
+        Zone zone = source.zone();
         return characteristics != null && faceMayBeCast(gameData, playerId, characteristics, zone)
                 && (resolution == null
                 || resolutionHalfPayable(gameData, playerId, characteristics, zone,
@@ -996,7 +997,7 @@ public class CastAnnouncer {
      * paid for The Face of Boe); 0 for a player's own cast.
      */
     private static int priceMinimumX(GameData gameData) {
-        CastSource.ResolutionCast resolution = gameData.castSource == null ? null : gameData.castSource.resolution();
+        CastSource.ResolutionCast resolution = gameData.resolutionCastInProgress();
         return resolution == null ? 0 : resolution.priceMinimumX();
     }
 
@@ -1443,7 +1444,7 @@ public class CastAnnouncer {
         counts.add(count);
         CastSource source = cast.castSource();
         RepeatQuestion question = repeatQuestion(gameData, cast.player().getId(),
-                source == null ? Zone.HAND : source.zone(), cast.castCardId(), context.face(), cast.request(),
+                source.zone(), cast.castCardId(), context.face(), cast.request(),
                 source, counts);
         if (question.answered() != null) {
             return question.answered();
@@ -1478,7 +1479,7 @@ public class CastAnnouncer {
         int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, 0, zone);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
         var context = castCostQuestions.spendContext(gameData, playerId, potential, face,
-                source == null ? null : source.resolution());
+                source.resolution());
         int payable = 0;
         while (payable < most) {
             String cost = paid + option.manaCost().repeat(payable + 1);
@@ -1554,7 +1555,7 @@ public class CastAnnouncer {
      * sets, its mana cost, or none for another alternative cost; {@code null} for a face without a mana cost.
      */
     private static String paidPrice(GameData gameData, Card face, CastSource source, UUID physicalCardId) {
-        String price = source == null || source.resolution() == null ? null
+        String price = source.resolution() == null ? null
                 : source.resolution().replacementManaCost();
         String alternativeCostId = gameData.resolutionCastAlternativeCostIds.get(physicalCardId);
         return price != null ? price
@@ -1789,7 +1790,7 @@ public class CastAnnouncer {
     private static List<Integer> zoneIndices(GameData gameData, GameData.SpellCastReplay cast, Zone zone,
                                              List<UUID> cardIds) {
         UUID playerId = cast.player().getId();
-        boolean countsCastCard = zone == Zone.HAND && cast.castSource() == null;
+        boolean countsCastCard = cast.castSource() instanceof CastSource.OwnHand;
         List<Card> cards = (zone == Zone.HAND ? gameData.playerHands : gameData.playerGraveyards)
                 .getOrDefault(playerId, List.of()).stream()
                 .filter(card -> countsCastCard || !card.getId().equals(cast.castCardId())).toList();
@@ -3086,7 +3087,7 @@ public class CastAnnouncer {
         int change = castingCostService.getTotalCostChange(gameData, playerId, costed, 0, zone, kicked, false, paid, 0);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
         return cost.canPay(potential, castCostQuestions.spendContext(gameData, playerId, potential,
-                face, kicked, source == null ? null : source.resolution()), 0, change);
+                face, kicked, source.resolution()), 0, change);
     }
 
     /**
@@ -3148,7 +3149,7 @@ public class CastAnnouncer {
 
     /** {@link #paysManaCost(GameData, UUID, Card)} for the card {@code physicalCardId} cast from {@code source}. */
     private static boolean paysManaCost(GameData gameData, UUID physicalCardId, CastSource source) {
-        if (source != null && source.resolution() != null && source.resolution().replacementManaCost() != null) {
+        if (source.resolution() != null && source.resolution().replacementManaCost() != null) {
             return false;
         }
         String alternativeCostId = gameData.resolutionCastAlternativeCostIds.get(physicalCardId);
@@ -3178,7 +3179,7 @@ public class CastAnnouncer {
      */
     void askPayment(GameData gameData, GameData.SpellCastReplay cast, Card card, ManaDue manaDue, boolean askedBefore) {
         UUID playerId = cast.player().getId();
-        boolean mustPay = !askedBefore && cast.castSource() != null && cast.castSource().resolution() != null
+        boolean mustPay = !askedBefore && cast.castSource().resolution() != null
                 && cast.castSource().resolution().mustCast()
                 && gameActionAvailabilityService.isCardPlayable(gameData, playerId, card,
                 potentialManaService.buildManaWindowPool(gameData, playerId), 0);
@@ -3247,7 +3248,7 @@ public class CastAnnouncer {
         int change = castingCostService.getTotalCostChange(gameData, playerId, costed, 0, zone, true, false, paid, 0);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
         return cost.canPay(potential, castCostQuestions.spendContext(gameData, playerId, potential,
-                face, true, source == null ? null : source.resolution()), 0, change);
+                face, true, source.resolution()), 0, change);
     }
 
     /**
@@ -3258,7 +3259,7 @@ public class CastAnnouncer {
      */
     private String manaPaid(GameData gameData, UUID playerId, Card face, UUID cardId, Zone zone, CastSource source,
                             boolean paysManaCost, String alternativeCostId) {
-        String price = source == null || source.resolution() == null ? null
+        String price = source.resolution() == null ? null
                 : source.resolution().replacementManaCost();
         if (price != null) {
             return price.replace("{X}", "");
@@ -3299,7 +3300,7 @@ public class CastAnnouncer {
                 + String.join("", repeatedPayments);
         CastSource source = gameData.castSourceOf(playerId);
         ManaSpendContext context = castCostQuestions.spendContext(gameData, playerId, potential, face, kicked,
-                source == null ? null : source.resolution());
+                source.resolution());
         Card costed = costed(physicalCard, face);
         return Math.max(0, greatestPayableX(new ManaCost(cost), potential, context, face.getXColorRestrictions(),
                 x -> castingCostService.getTotalCostChange(gameData, playerId, costed, x, zone, kicked, false, cost, 0)
@@ -3354,7 +3355,7 @@ public class CastAnnouncer {
                 + String.join("", repeatedPayments);
         Card costed = costed(physicalCard, face);
         ManaSpendContext context = castCostQuestions.spendContext(gameData, playerId, potential, face, true,
-                source == null ? null : source.resolution());
+                source.resolution());
         int most = !kicker.hasXColorRestriction() ? Integer.MAX_VALUE
                 : kicker.xUsesEachColorAtMostOnce()
                 ? (int) kicker.xColorRestrictions().stream().filter(color -> potential.get(color) > 0).count()

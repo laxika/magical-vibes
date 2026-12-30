@@ -64,7 +64,7 @@ public class LandPlayService {
     public void playFromHand(GameData gameData, Player player, Card physicalCard, Card landFace, Zone sourceZone) {
         UUID playerId = player.getId();
         play(gameData, player, land(physicalCard, landFace), sourceZone == Zone.HAND
-                ? LandPlay.fromHand(playerId, gameData.isForeignHandPlay(playerId))
+                ? LandPlay.fromHand(playerId, gameData.castSourceOf(playerId).isAnotherPlayersHand(playerId))
                 : LandPlay.from(playerId, sourceZone), ".", false);
     }
 

@@ -1165,14 +1165,14 @@ class GameDataDeepCopyTest {
         gd.addToExile(ownerId, new Card());
         gd.addToExile(ownerId, exiled);
         ExiledCardEntry entry = gd.findExiledCard(exiled.getId());
-        gd.takeOutExiledCastCard(entry);
+        gd.takeOutCardBeingCast(entry);
 
         GameData copy = gd.simulationCopy();
-        copy.putBackExiledCastCard();
+        copy.putBackCardBeingCast();
 
         assertThat(copy.exiledCards.get(1)).isSameAs(entry);
-        assertThat(gd.castSourceExiledEntry).isSameAs(entry);
-        assertThat(gd.castSourceExiledIndex).isEqualTo(1);
+        assertThat(gd.cardBeingCast.exiledEntry()).isSameAs(entry);
+        assertThat(gd.cardBeingCast.index()).isEqualTo(1);
         assertThat(gd.exiledCards).hasSize(1);
     }
 
@@ -1183,15 +1183,15 @@ class GameDataDeepCopyTest {
         cast.setName("Cast From Library");
         UUID ownerId = UUID.randomUUID();
         gd.playerDecks.put(ownerId, new ArrayList<>(List.of(new Card(), cast, new Card())));
-        gd.takeOutLibraryCastCard(ownerId, cast);
+        gd.takeOutCardBeingCast(Zone.LIBRARY, ownerId, cast);
 
         GameData copy = gd.simulationCopy();
-        copy.putBackLibraryCastCard();
+        copy.putBackCardBeingCast();
 
         assertThat(copy.playerDecks.get(ownerId)).hasSize(3);
         assertThat(copy.playerDecks.get(ownerId).get(1).getId()).isEqualTo(cast.getId());
-        assertThat(gd.castSourceLibraryCard).isSameAs(cast);
-        assertThat(gd.castSourceLibraryIndex).isEqualTo(1);
+        assertThat(gd.cardBeingCast.card()).isSameAs(cast);
+        assertThat(gd.cardBeingCast.index()).isEqualTo(1);
         assertThat(gd.playerDecks.get(ownerId)).hasSize(2);
     }
 
@@ -1202,15 +1202,15 @@ class GameDataDeepCopyTest {
         cast.setName("Cast From Graveyard");
         UUID ownerId = UUID.randomUUID();
         gd.playerGraveyards.put(ownerId, new ArrayList<>(List.of(new Card(), cast, new Card())));
-        gd.takeOutGraveyardCastCard(ownerId, cast);
+        gd.takeOutCardBeingCast(Zone.GRAVEYARD, ownerId, cast);
 
         GameData copy = gd.simulationCopy();
-        copy.putBackGraveyardCastCard();
+        copy.putBackCardBeingCast();
 
         assertThat(copy.playerGraveyards.get(ownerId)).hasSize(3);
         assertThat(copy.playerGraveyards.get(ownerId).get(1).getId()).isEqualTo(cast.getId());
-        assertThat(gd.castSourceGraveyardCard).isSameAs(cast);
-        assertThat(gd.castSourceGraveyardIndex).isEqualTo(1);
+        assertThat(gd.cardBeingCast.card()).isSameAs(cast);
+        assertThat(gd.cardBeingCast.index()).isEqualTo(1);
         assertThat(gd.playerGraveyards.get(ownerId)).hasSize(2);
     }
 
@@ -1854,8 +1854,8 @@ class GameDataDeepCopyTest {
                         .openSteps(java.util.EnumSet.of(com.github.laxika.magicalvibes.model.CastStep.MODES,
                                 com.github.laxika.magicalvibes.model.CastStep.TARGETS))
                         .build();
-        GameData.SpellCastReplay cast = new GameData.SpellCastReplay(player1, request, card.getId(), null, null,
-                null, null, false, null);
+        GameData.SpellCastReplay cast = new GameData.SpellCastReplay(player1, request, card.getId(), CastSource.OWN_HAND,
+                null, false, null);
         gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(player1.getId(), null, null,
                 new com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice(cast,
                         com.github.laxika.magicalvibes.model.CastStep.MODES, card,

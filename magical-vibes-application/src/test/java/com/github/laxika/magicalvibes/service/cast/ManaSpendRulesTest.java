@@ -693,7 +693,8 @@ class ManaSpendRulesTest {
                     ManaPaidFor.CastFacts.from(Zone.EXILE));
             assertThat(ManaSpendRules.castFacts(gd, playerId, null)).isEqualTo(ManaPaidFor.CastFacts.HAND);
 
-            gd.commandCastPlayerId = playerId;
+            gd.castSourcePlayerId = playerId;
+            gd.castSource = new CastSource.Command(UUID.randomUUID());
             assertThat(ManaSpendRules.castFacts(gd, playerId, null)).isEqualTo(
                     ManaPaidFor.CastFacts.from(Zone.COMMAND));
         }

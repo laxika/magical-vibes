@@ -849,7 +849,7 @@ public class GameTestHarness {
     /** What each cost of {@code player}'s cast of {@code card}, no optional cost announced, may take, as the cast asks it. */
     public List<CostCandidates> costCandidates(Player player, Card card) {
         return castingCostService.costCandidates(gameData, player.getId(), card.getId(),
-                new CastCosts.CastChoices(null, null, false, false), 0);
+                new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false), 0);
     }
 
     private Card handCard(Player player, int cardIndex) {

@@ -29,7 +29,7 @@ class CommanderSimulationTest {
         assertThat(game.playerCommandZones.get(player.getId())).isEmpty();
         assertThat(game.commanderTaxByCardId.get(commander.getId())).isEqualTo(2);
         assertThat(game.playerHands.get(player.getId())).isEmpty();
-        assertThat(game.commandCastCardId).isNull();
+        assertThat(game.castSource).isNull();
     }
 
     @Test

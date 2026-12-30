@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.model.Card;
@@ -102,7 +103,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
     private GameData.SpellCastReplay castBy(Player player) {
         Card spell = card("Spell");
         return new GameData.SpellCastReplay(player, CastRequest.forCard(spell.getId()).build(), spell.getId(),
-                null, null, null, null, false, null);
+                CastSource.OWN_HAND, null, false, null);
     }
 
     private void awaitSomething() {

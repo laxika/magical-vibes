@@ -81,7 +81,7 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
 
     private static StoppedCastQuestion of(GameData.SpellCastReplay cast, String step) {
         CastSource source = cast.castSource();
-        boolean mustCast = source != null && source.resolution() != null && source.resolution().mustCast();
+        boolean mustCast = source.resolution() != null && source.resolution().mustCast();
         return new StoppedCastQuestion(cast, step, !mustCast);
     }
 
@@ -135,7 +135,7 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
             face = SpellFace.PROTOTYPED;
         } else if (card.isModalDoubleFaced() && request.xValue() == 1) {
             face = SpellFace.BACK_FACE;
-        } else if (cast.castSource() != null && cast.castSource().resolution() != null
+        } else if (cast.castSource().resolution() != null
                 && cast.castSource().resolution().castsTransformed()) {
             face = SpellFace.TRANSFORMED;
         }

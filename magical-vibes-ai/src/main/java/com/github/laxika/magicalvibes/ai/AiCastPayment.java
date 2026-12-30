@@ -151,8 +151,7 @@ public final class AiCastPayment {
 
     /** The zone {@code cast} casts its card from. */
     public static Zone castZone(GameData.SpellCastReplay cast) {
-        return cast.castSource() != null ? cast.castSource().zone()
-                : cast.commandCastCardId() != null ? Zone.COMMAND : Zone.HAND;
+        return cast.castSource().zone();
     }
 
     private boolean covers(GameData gameData, UUID playerId, ManaDue due) {

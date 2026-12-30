@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
@@ -321,7 +322,7 @@ class ReconnectionServiceTest {
                 com.github.laxika.magicalvibes.model.CastRequest.forCard(0)
                         .openSteps(java.util.EnumSet.allOf(com.github.laxika.magicalvibes.model.CastStep.class))
                         .build(),
-                spell.getId(), null, null, null, null, false, null);
+                spell.getId(), CastSource.OWN_HAND, null, false, null);
         gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(player1Id, null, null,
                 new com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice(cast,
                         com.github.laxika.magicalvibes.model.CastStep.PAYMENT, spell,

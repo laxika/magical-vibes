@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -118,7 +119,7 @@ public final class HandCastCardCharacteristicsService {
     public static Card effectiveCardIfInHand(GameData gameData, UUID playerId, Card card,
                                              GameQueryService gameQueryService) {
         if (card == null || playerId == null
-                || playerId.equals(gameData.commandCastPlayerId)
+                || gameData.castSourceOf(playerId) instanceof CastSource.Command
                 || gameData.playerHands.getOrDefault(playerId, List.of()).stream()
                 .noneMatch(handCard -> handCard.getId().equals(card.getId()))) {
             return card;

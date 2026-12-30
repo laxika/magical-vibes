@@ -8,13 +8,16 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Where a spell cast through the hand's cast pipeline is cast from, when that isn't the caster's hand or command zone:
- * set on
- * {@link GameData#castSource} around the cast, so the pipeline reads its card through
- * {@link GameData#castingSourceCards} and its zone through {@link GameData#castingSourceZone} (CR 601.2a). Plain data,
- * so a stopped cast keeps it in its {@link GameData.SpellCastReplay} and a simulation copy shares it.
+ * Where a spell is cast from, or a land played from (CR 601.2a). A cast from anywhere but its caster's own hand sets it
+ * on {@link GameData#castSource} while it is made; {@link GameData#castSourceOf} answers with {@link #OWN_HAND}
+ * otherwise. The cast pipeline reads its card through {@link GameData#castingSourceCards} and its zone through
+ * {@link GameData#castingSourceZone}. Plain data, so a stopped cast keeps it in its {@link GameData.SpellCastReplay} and
+ * a simulation copy shares it.
  */
 public sealed interface CastSource {
+
+    /** The one {@link OwnHand}. */
+    OwnHand OWN_HAND = new OwnHand();
 
     /** The zone the spell is cast from. */
     Zone zone();
@@ -22,6 +25,22 @@ public sealed interface CastSource {
     /** How the cast is made while an effect resolves ({@link ResolutionCast}), or {@code null} for a player's own cast. */
     default ResolutionCast resolution() {
         return null;
+    }
+
+    /**
+     * Whether it is a player's own cast from a hand or from their command zone, which no permission attached to the card
+     * or to a zone is used up by.
+     */
+    default boolean fromHandOrCommandZone() {
+        return false;
+    }
+
+    /**
+     * Whether it is a hand other than {@code casterId}'s own: "from your hand" isn't true of a spell cast from there, as
+     * a card in a hand is in its owner's (CR 400.3).
+     */
+    default boolean isAnotherPlayersHand(UUID casterId) {
+        return false;
     }
 
     /** This source once the caster chose to cast the half {@code half} of a split card, whose price it then pays. */
@@ -215,6 +234,44 @@ public sealed interface CastSource {
         }
     }
 
+    /** The caster's own hand, for a cast or land play of their own; the card stays there until the cast is complete. */
+    record OwnHand() implements CastSource {
+        @Override
+        public Zone zone() {
+            return Zone.HAND;
+        }
+
+        @Override
+        public boolean fromHandOrCommandZone() {
+            return true;
+        }
+    }
+
+    /**
+     * {@code ownerId}'s hand, from which another player may play lands and cast spells (Sen Triplets). The card stays
+     * there until the cast is complete, and its spell stays its owner's.
+     */
+    record AnotherPlayersHand(UUID ownerId) implements CastSource {
+        public AnotherPlayersHand {
+            Objects.requireNonNull(ownerId, "ownerId");
+        }
+
+        @Override
+        public Zone zone() {
+            return Zone.HAND;
+        }
+
+        @Override
+        public boolean fromHandOrCommandZone() {
+            return true;
+        }
+
+        @Override
+        public boolean isAnotherPlayersHand(UUID casterId) {
+            return !ownerId.equals(casterId);
+        }
+    }
+
     /**
      * The top card of {@code libraryOwnerId}'s library, which another player's library may be when a permission opens
      * it (Windriddle Palaces, Xanathar, Guild Kingpin).
@@ -276,6 +333,11 @@ public sealed interface CastSource {
         }
 
         @Override
+        public boolean isAnotherPlayersHand(UUID casterId) {
+            return !ownerId.equals(casterId);
+        }
+
+        @Override
         public CastSource withHalfChosen(int half) {
             return resolution.halfPrices().isEmpty() ? this
                     : new Hand(ownerId, cardId, resolution.withHalfChosen(half));
@@ -303,21 +365,30 @@ public sealed interface CastSource {
     }
 
     /**
-     * The commander {@code cardId} in its caster's command zone, which an effect lets them cast while it resolves
-     * ({@code resolution}, CR 608.2g): "you may cast your commander from the command zone without paying its mana
-     * cost" (Geode Golem). It is cast as a commander from the command zone ({@link GameData#commandCastCardId}), so the
-     * commander tax is added to its total cost and counted (CR 903.8), and the card stays in the command zone until the
-     * cast is made, as for a player's own commander cast.
+     * The commander {@code cardId} in its caster's command zone, which they cast (CR 903.8) or, with a
+     * {@code resolution}, which an effect lets them cast while it resolves (CR 608.2g): "you may cast your commander from
+     * the command zone without paying its mana cost" (Geode Golem). Either way the commander tax is added to its total
+     * cost and counted, and the card stays in the command zone until the cast is made. The zone may hold other cards,
+     * such as a second commander.
      */
     record Command(UUID cardId, ResolutionCast resolution) implements CastSource {
         public Command {
             Objects.requireNonNull(cardId, "cardId");
-            Objects.requireNonNull(resolution, "resolution");
+        }
+
+        /** The caster's own cast of their commander {@code cardId}. */
+        public Command(UUID cardId) {
+            this(cardId, null);
         }
 
         @Override
         public Zone zone() {
             return Zone.COMMAND;
+        }
+
+        @Override
+        public boolean fromHandOrCommandZone() {
+            return resolution == null;
         }
     }
 

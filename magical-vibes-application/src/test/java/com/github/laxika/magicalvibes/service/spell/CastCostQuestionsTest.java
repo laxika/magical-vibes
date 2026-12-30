@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.cards.c.CollectiveEffort;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.cards.a.ALittleChat;
 import com.github.laxika.magicalvibes.cards.b.BurnAtTheStake;
@@ -60,7 +61,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("Cast cost questions")
 class CastCostQuestionsTest extends BaseCardTest {
 
-    private static final CastCosts.CastChoices PLAIN = new CastCosts.CastChoices(null, null, false, false);
+    private static final CastCosts.CastChoices PLAIN = new CastCosts.CastChoices(null, CastSource.OWN_HAND, false, false);
 
     @BeforeEach
     void mainPhase() {

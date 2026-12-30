@@ -211,12 +211,12 @@ public class ManaSpendRules {
 
     /**
      * Where {@code playerId} is casting a spell from and how, for its payment: the source of a cast in progress from
-     * outside the hand (with flashback or disturb when that cost is being paid), otherwise {@code zone}, the command
-     * zone for a commander cast from there, or the hand.
+     * elsewhere than a hand or the command zone (with flashback or disturb when that cost is being paid), otherwise
+     * {@code zone}, or without one the hand or command zone they cast from.
      */
     public static ManaPaidFor.CastFacts castFacts(GameData gameData, UUID playerId, Zone zone) {
         CastSource source = gameData.castSourceOf(playerId);
-        if (source != null) {
+        if (!source.fromHandOrCommandZone()) {
             ManaPaidFor.CastMethod method = ManaPaidFor.CastMethod.NORMAL;
             if (gameData.castPaysFlashbackCost(playerId)) {
                 method = ManaPaidFor.CastMethod.FLASHBACK;
@@ -226,10 +226,7 @@ public class ManaSpendRules {
             }
             return new ManaPaidFor.CastFacts(source.zone(), method);
         }
-        if (zone != null) {
-            return ManaPaidFor.CastFacts.from(zone);
-        }
-        return ManaPaidFor.CastFacts.from(playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : Zone.HAND);
+        return ManaPaidFor.CastFacts.from(zone != null ? zone : source.zone());
     }
 
     /**

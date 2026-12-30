@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardBeingCast;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CostAction;
@@ -136,7 +137,7 @@ public class CastCosts {
     /**
      * The choices of a cast that decide which costs it has (CR 601.2b): the alternative cost it pays
      * ({@code alternativeCost}: the one it names, or the only one a forced cast pays; {@code null} when none), where it
-     * is cast from with the permission it uses ({@code source}: {@code null} for a cast from hand or the command zone),
+     * is cast from with the permission it uses ({@code source}),
      * whether it announces its kicker and its buyback, the payments of its repeatable costs it announces, one entry
      * per payment ({@code repeatedPayments}), and the hand cards it reveals to splice onto it, by their index in hand
      * ({@code splicedHandCards}).
@@ -145,6 +146,7 @@ public class CastCosts {
                               List<String> repeatedPayments, List<Integer> splicedHandCards) {
 
         public CastChoices {
+            Objects.requireNonNull(source, "source");
             repeatedPayments = List.copyOf(repeatedPayments);
             splicedHandCards = List.copyOf(splicedHandCards);
         }
@@ -167,8 +169,8 @@ public class CastCosts {
         List<PayableCost> costs = new ArrayList<>(additionalCosts(gameData, playerId, face));
         costs.addAll(optionalCosts(gameData, face, choices.kicked(), choices.buyback(),
                 choices.repeatedPayments()));
-        costs.addAll(imposedAndKeywordCosts(gameData, playerId, face, choices.source() != null
-                ? choices.source().zone() : gameData.castingSourceZone(playerId), choices.splicedHandCards()));
+        costs.addAll(imposedAndKeywordCosts(gameData, playerId, face, choices.source().zone(),
+                choices.splicedHandCards()));
         if (choices.alternativeCost() != null) {
             costs.addAll(alternativeCostParts(choices.alternativeCost()));
         }
@@ -1057,9 +1059,9 @@ public class CastCosts {
      * in its owner's graveyard, or {@code null} when it is in neither.
      */
     private static Card graveyardCard(GameData gameData, CastSource.Graveyard source) {
-        Card leaving = gameData.castSourceGraveyardCard;
-        if (leaving != null && leaving.getId().equals(source.cardId())) {
-            return leaving;
+        CardBeingCast leaving = gameData.cardBeingCast;
+        if (leaving != null && leaving.is(Zone.GRAVEYARD, source.cardId())) {
+            return leaving.card();
         }
         return gameData.playerGraveyards.getOrDefault(source.ownerId(), List.of()).stream()
                 .filter(card -> card.getId().equals(source.cardId())).findFirst().orElse(null);

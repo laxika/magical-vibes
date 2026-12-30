@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -41,8 +42,7 @@ public class PlotService {
      */
     public void plotCard(GameData gameData, Player player, int cardIndex) {
         UUID playerId = player.getId();
-        if (gameData.castSourceOf(playerId) != null || playerId.equals(gameData.commandCastPlayerId)
-                || gameData.isForeignHandPlay(playerId)) {
+        if (!(gameData.castSourceOf(playerId) instanceof CastSource.OwnHand)) {
             throw new IllegalStateException("Plot is only available from your own hand");
         }
         List<Card> hand = gameData.playerHands.get(playerId);

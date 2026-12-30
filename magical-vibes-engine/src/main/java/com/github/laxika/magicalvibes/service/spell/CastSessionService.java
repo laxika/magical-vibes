@@ -630,7 +630,7 @@ public class CastSessionService {
 
     /** How the effect casting {@code cast} lets it be cast, or {@code null} for a cast its player began. */
     private static CastSource.ResolutionCast resolutionOf(GameData.SpellCastReplay cast) {
-        return cast.castSource() == null ? null : cast.castSource().resolution();
+        return cast.castSource().resolution();
     }
 
     /**

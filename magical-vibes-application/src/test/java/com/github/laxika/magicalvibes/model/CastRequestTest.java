@@ -313,7 +313,7 @@ class CastRequestTest {
         private final UUID cardId = UUID.randomUUID();
         private final UUID libraryOwnerId = UUID.randomUUID();
         private final GameData.SpellCastReplay replay = new GameData.SpellCastReplay(player,
-                CastRequest.forCard(0).xValue(2).kicked(true).build(), cardId, null, null,
+                CastRequest.forCard(0).xValue(2).kicked(true).build(), cardId,
                 new CastSource.LibraryTop(libraryOwnerId), "alternative", true, null);
 
         @Test

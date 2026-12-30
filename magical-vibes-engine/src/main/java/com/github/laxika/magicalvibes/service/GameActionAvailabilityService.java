@@ -206,18 +206,15 @@ public class GameActionAvailabilityService {
 
     /**
      * The hand or command zone {@code playerId} casts from now: their command zone while they cast a commander from
-     * it, the hand Sen Triplets lets them play from while they play from it, otherwise their own hand. A cast in
-     * progress names it ({@link GameData#commandCastPlayerId}, {@link GameData#foreignHandPlayPlayerId}); this only
-     * reads them.
+     * it, the hand Sen Triplets lets them play from while they play from it, otherwise their own hand
+     * ({@link GameData#castSourceOf}).
      */
     private static HandSide currentHandSide(GameData gameData, UUID playerId) {
-        if (playerId.equals(gameData.commandCastPlayerId)) {
-            return new HandSide(Zone.COMMAND, playerId);
-        }
-        if (gameData.isForeignHandPlay(playerId)) {
-            return new HandSide(Zone.HAND, gameData.foreignHandOwnerId);
-        }
-        return new HandSide(Zone.HAND, playerId);
+        return switch (gameData.castSourceOf(playerId)) {
+            case CastSource.Command ignored -> new HandSide(Zone.COMMAND, playerId);
+            case CastSource.AnotherPlayersHand hand -> new HandSide(Zone.HAND, hand.ownerId());
+            default -> new HandSide(Zone.HAND, playerId);
+        };
     }
 
     /** {@code card} as {@code playerId} would cast it from the hand or command zone they cast from now. */

@@ -991,8 +991,7 @@ class GameActionAvailabilityServiceTest {
                     .extracting(com.github.laxika.magicalvibes.service.cast.CastOption::cardId,
                             com.github.laxika.magicalvibes.service.cast.CastOption::zoneOwnerId)
                     .containsExactly(org.assertj.core.groups.Tuple.tuple(opponentsCard.getId(), player2Id));
-            assertThat(gd.foreignHandPlayPlayerId).isNull();
-            assertThat(gd.foreignHandOwnerId).isNull();
+            assertThat(gd.castSource).isNull();
         }
 
         @Test
@@ -1015,8 +1014,7 @@ class GameActionAvailabilityServiceTest {
             assertThat(svc.getPlayableCommanders(gd, player1Id)).isEmpty();
             assertThat(svc.isCastableAsItself(gd, new CastCandidate(player1Id, commander, Zone.COMMAND),
                     gd.playerManaPools.get(player1Id), 0)).isFalse();
-            assertThat(gd.commandCastPlayerId).isNull();
-            assertThat(gd.commandCastCardId).isNull();
+            assertThat(gd.castSource).isNull();
         }
     }
 

@@ -45,7 +45,7 @@ class CommanderGameTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyElementsOf(hand);
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(card.getId()) && entry.getSourceZone() == Zone.COMMAND);
         assertThat(gd.commanderTaxByCardId.get(card.getId())).isEqualTo(2);
-        assertThat(gd.commandCastCardId).isNull();
+        assertThat(gd.castSource).isNull();
     }
     @Test void failedCastDoesNotSpendTaxOrRemoveCommander() {
         Card card = commander();
@@ -54,7 +54,7 @@ class CommanderGameTest extends BaseCardTest {
         assertThatThrownBy(() -> cast(card)).isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(card);
         assertThat(gd.commanderTaxByCardId.get(card.getId())).isEqualTo(2);
-        assertThat(gd.commandCastCardId).isNull();
+        assertThat(gd.castSource).isNull();
     }
     @Test void graveyardReturnMayBeDeclinedAndIsNotOfferedAgain() {
         Card card = commander(); gd.playerCommandZones.get(player1.getId()).clear();

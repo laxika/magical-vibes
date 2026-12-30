@@ -487,7 +487,7 @@ public class CastCostQuestions {
     /** The cards of {@code playerId}'s hand in the order a payment's hand index counts them for the cast in progress. */
     static List<Card> countedHandCards(GameData gameData, UUID playerId, UUID castCardId) {
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        return gameData.castSourceOf(playerId) == null ? hand
+        return gameData.castSourceOf(playerId) instanceof CastSource.OwnHand ? hand
                 : hand.stream().filter(card -> !card.getId().equals(castCardId)).toList();
     }
 
@@ -1138,7 +1138,7 @@ public class CastCostQuestions {
         ManaPool potential = manaToPay(gameData, playerId, face);
         CastSource source = gameData.castSourceOf(playerId);
         ManaSpendContext context = spendContext(gameData, playerId, potential, face,
-                source == null ? null : source.resolution());
+                source.resolution());
         List<UUID> fewest = null;
         int least = 0;
         while (least <= most && fewest == null) {
@@ -1245,7 +1245,7 @@ public class CastCostQuestions {
         ManaPool potential = manaToPay(gameData, playerId, face);
         CastSource source = gameData.castSourceOf(playerId);
         return ConvokePaymentSupport.choose(cost, potential, spendContext(gameData, playerId, potential, face,
-                source == null ? null : source.resolution()), additionalGeneric, colors);
+                source.resolution()), additionalGeneric, colors);
     }
 
     /**
@@ -1338,7 +1338,7 @@ public class CastCostQuestions {
         CastSource source = gameData.castSourceOf(playerId);
         TotalCost total = totalCost(gameData, playerId, cast, "", false);
         ManaSpendContext context = spendContext(gameData, playerId, manaToPay(gameData, playerId, face), face,
-                source == null ? null : source.resolution());
+                source.resolution());
         ManaPaidFor.Spell paidFor = ManaPaidFor.Spell.of(face, request.kicked(), total.x())
                 .withCast(ManaPaidFor.CastFacts.from(cast.zone()));
         Set<UUID> named = new HashSet<>(request.convokeCreatureIds());
@@ -1385,7 +1385,7 @@ public class CastCostQuestions {
         TotalCost total = totalCost(gameData, playerId, cast, extraMana, false);
         ManaPool potential = manaToPay(gameData, playerId, cast.face());
         ManaSpendContext context = spendContext(gameData, playerId, potential, cast.face(),
-                source == null ? null : source.resolution());
+                source.resolution());
         if (total.mana().canPay(potential, context, total.x(), total.additionalGeneric() - reduction)) {
             return true;
         }
@@ -1825,7 +1825,7 @@ public class CastCostQuestions {
         ManaCost total = castingCostService.applyColoredManaCostReductions(gameData, playerId, face,
                 new ManaCost(cost.isEmpty() ? "{0}" : cost));
         return castingCostService.canPayTotalMana(gameData, playerId, face, total, modifier, potential,
-                spendContext(gameData, playerId, potential, face, source == null ? null : source.resolution()),
+                spendContext(gameData, playerId, potential, face, source.resolution()),
                 zone == null ? Zone.HAND : zone);
     }
 
@@ -1836,7 +1836,7 @@ public class CastCostQuestions {
      */
     private String paidManaCost(GameData gameData, UUID playerId, Cast cast) {
         CastSource source = gameData.castSourceOf(playerId);
-        String price = source == null || source.resolution() == null ? null
+        String price = source.resolution() == null ? null
                 : source.resolution().replacementManaCost();
         if (price != null && !cast.paysManaCost()) {
             return price;
