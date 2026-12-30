@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.replacement.HeldMove;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -24,7 +25,7 @@ public final class PhysicalCards {
     }
 
     /**
-     * The cards of {@code game} by id: those in a library, a hand, a graveyard or exile, every card that represents a
+     * The cards of {@code game} by id: those in a library, a hand, a graveyard, exile or the ante, every card that represents a
      * permanent, a phased-out one included, the spells on the stack and the one whose resolution waits, and the cards
      * held outside every zone. Tokens and copies are no cards; those of the command zone and outside the game are not
      * among them. Their order is fixed, as they are shuffled next and a shuffle follows from the game's seed.
@@ -38,7 +39,7 @@ public final class PhysicalCards {
         game.orderedPlayerIds.forEach(player -> game.playerDecks.getOrDefault(player, List.of()).forEach(add));
         game.orderedPlayerIds.forEach(player -> game.playerHands.getOrDefault(player, List.of()).forEach(add));
         game.orderedPlayerIds.forEach(player -> game.playerGraveyards.getOrDefault(player, List.of()).forEach(add));
-        game.orderedPlayerIds.forEach(owner -> game.getPlayerExiledCards(owner).forEach(add));
+        game.orderedPlayerIds.forEach(owner -> exiledOrAnted(game, owner).forEach(add));
         for (var zones : List.of(game.playerBattlefields, game.phasedOutPermanents)) {
             game.orderedPlayerIds.forEach(player -> zones.getOrDefault(player, List.of())
                     .forEach(permanent -> permanent.cardsLeavingBattlefield().forEach(add)));
@@ -49,6 +50,11 @@ public final class PhysicalCards {
         game.playerSideboards.values().forEach(zone -> zone.forEach(card -> cards.remove(card.getId())));
         game.playerCommandZones.values().forEach(zone -> zone.forEach(card -> cards.remove(card.getId())));
         return cards;
+    }
+
+    /** The cards {@code owner} has in exile or in the ante zone, which the exile list holds too. */
+    private static List<Card> exiledOrAnted(GameData game, UUID owner) {
+        return game.exiledCards.stream().filter(exiled -> owner.equals(exiled.ownerId())).map(ExiledCardEntry::card).toList();
     }
 
     private static void addSpell(StackEntry entry, Consumer<Card> add) {
@@ -63,7 +69,7 @@ public final class PhysicalCards {
             if (game.playerDecks.getOrDefault(player, List.of()).contains(card)
                     || game.playerHands.getOrDefault(player, List.of()).contains(card)
                     || game.playerGraveyards.getOrDefault(player, List.of()).contains(card)
-                    || game.getPlayerExiledCards(player).contains(card)) return player;
+                    || exiledOrAnted(game, player).contains(card)) return player;
         }
         for (var zone : Stream.concat(game.playerBattlefields.entrySet().stream(),
                 game.phasedOutPermanents.entrySet().stream()).toList()) {

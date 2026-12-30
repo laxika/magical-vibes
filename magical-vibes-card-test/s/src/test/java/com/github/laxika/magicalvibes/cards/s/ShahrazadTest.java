@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.*;
 import static org.assertj.core.api.Assertions.*;
@@ -59,6 +60,26 @@ class ShahrazadTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(first);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyInAnyOrderElementsOf(second);
         assertThat(gd.playerGraveyards.get(player1.getId())).anyMatch(c -> c instanceof Shahrazad);
+    }
+
+    @Test
+    @DisplayName("Cards anted in the subgame go back into their owners' main-game libraries when it ends")
+    void antedCardsReturnFromTheSubgame() {
+        List<Card> first = library(20);
+        List<Card> second = library(20);
+        harness.setLibrary(player1, first);
+        harness.setLibrary(player2, second);
+        GameData child = cast();
+        for (var player : List.of(player1, player2)) {
+            child.addToAnte(player.getId(), child.playerDecks.get(player.getId()).removeFirst());
+        }
+
+        gs.surrender(child, player2);
+
+        // CR 730.5
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(first);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactlyInAnyOrderElementsOf(second);
+        assertThat(gd.antedCardIds).isEmpty();
     }
 
     @Test

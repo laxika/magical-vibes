@@ -375,6 +375,27 @@ class KarnLiberatedTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Anted cards are in their owners' decks in the new game and no longer in the ante")
+        void restartReturnsAntedCards() {
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            Card stamped = new GrizzlyBears();
+            stamped.setOwnerId(player1.getId());
+            Card unstamped = new GrizzlyBears();
+            gd.addToAnte(player1.getId(), stamped);
+            gd.addToAnte(player2.getId(), unstamped);
+
+            harness.activateAbility(player1, 0, 2, null, null);
+            harness.passBothPriorities();
+
+            // CR 728.2: every card of the restarted game is in the new one.
+            assertThat(gd.antedCardIds).isEmpty();
+            assertThat(gd.exiledCards).isEmpty();
+            assertThat(handAndLibrary(player1)).containsOnlyOnce(stamped);
+            assertThat(handAndLibrary(player2)).containsOnlyOnce(unstamped);
+        }
+
+        @Test
         @DisplayName("A spell on the stack as the game restarts is in its owner's deck in the new game")
         void restartReturnsSpellsOnTheStack() {
             Permanent karn = addReadyKarn(player1);
