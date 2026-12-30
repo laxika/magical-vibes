@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.cards.c.CivilServant;
+import com.github.laxika.magicalvibes.cards.f.FiveKidsInATrenchcoat;
+import com.github.laxika.magicalvibes.cards.k.KasminasTransmutation;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -11,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({JetmirNexusOfRevels.class, CivilServant.class})
+@CardUsed({JetmirNexusOfRevels.class, CivilServant.class, KasminasTransmutation.class, FiveKidsInATrenchcoat.class})
 class JetmirNexusOfRevelsTest extends BaseCardTest {
 
     @Test
@@ -143,5 +145,18 @@ class JetmirNexusOfRevelsTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             harness.addToBattlefield(player, new CivilServant());
         }
+    }
+
+    @Test
+    @DisplayName("A creature counting as five until a later Aura takes its abilities is one creature for Jetmir")
+    void countsCreaturesAfterTheirAbilitiesAreLost() {
+        Permanent kids = harness.addToBattlefieldAndReturn(player1, new FiveKidsInATrenchcoat());
+        Permanent jetmir = addJetmir();
+        assertThat(gqs.hasKeyword(gd, jetmir, Keyword.TRAMPLE)).isTrue();
+
+        harness.addToBattlefieldAndReturn(player2, new KasminasTransmutation()).setAttachedTo(kids.getId());
+
+        assertThat(gqs.hasKeyword(gd, jetmir, Keyword.VIGILANCE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, jetmir, Keyword.TRAMPLE)).isFalse();
     }
 }

@@ -87,7 +87,6 @@ import com.github.laxika.magicalvibes.model.effect.NonbasicLandsBecomeTypeEffect
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantCastSpellsFromZonesEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantCastOrActivateDuringYourTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.DoubleDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaReflectionEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceDamageAboveThresholdEffect;
@@ -518,12 +517,12 @@ class GameQueryServiceTest {
 
     /**
      * Creates a "lord" permanent on the given player's battlefield whose static effect
-     * is handled by the provided handler. Uses {@link DoubleDamageEffect} as a carrier
-     * effect — the actual behavior is defined entirely by the handler lambda.
+     * is handled by the provided handler. Its carrier is an effect of layers 6 and 7c, so
+     * that both the pass and the assembly run the handler; what it does is up to the handler alone.
      */
     private Permanent addLordWithHandler(UUID playerId,
                                          com.github.laxika.magicalvibes.service.effect.StaticEffectHandler handler) {
-        CardEffect carrierEffect = new DoubleDamageEffect();
+        CardEffect carrierEffect = new StaticBoostEffect(0, 0, Set.of(Keyword.FLYING), Subjects.otherPermanents());
         Card lordCard = createCreature("Test Lord", 1, 1, null);
         lordCard.addStaticEffect(carrierEffect);
         when(staticEffectRegistry.getHandler(carrierEffect)).thenReturn(handler);
@@ -533,7 +532,7 @@ class GameQueryServiceTest {
     /** Puts a face-up scheme into the player's command zone whose static effect is handled by the given handler. */
     private Card addSchemeWithHandler(UUID playerId,
                                       com.github.laxika.magicalvibes.service.effect.StaticEffectHandler handler) {
-        CardEffect carrierEffect = new DoubleDamageEffect();
+        CardEffect carrierEffect = new StaticBoostEffect(0, 0, Set.of(Keyword.FLYING), Subjects.otherPermanents());
         Card scheme = new Card();
         scheme.setName("Test Scheme");
         scheme.setType(CardType.SCHEME);
@@ -1449,7 +1448,7 @@ class GameQueryServiceTest {
     @Test
     @DisplayName("retains granted effects on a noncreature permanent")
     void retainsGrantedEffectsOnNoncreaturePermanent() {
-        CardEffect carrierEffect = new DoubleDamageEffect();
+        CardEffect carrierEffect = new StaticBoostEffect(0, 0, Set.of(Keyword.FLYING), Subjects.otherPermanents());
         CardEffect grantedEffect = new CantBeCounteredEffect();
         Card enchantment = new Card();
         enchantment.setName("Test Enchantment");

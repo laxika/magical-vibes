@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardStaticEffect;
+import com.github.laxika.magicalvibes.model.effect.WrappedGraveyardStaticEffect;
 import com.github.laxika.magicalvibes.model.effect.WrappedStackStaticEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -85,6 +86,7 @@ import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.effect.SetCreatureTypesToImprintedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
+import com.github.laxika.magicalvibes.model.effect.RareBoardInput;
 import com.github.laxika.magicalvibes.model.effect.StaticEffectTypes;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -135,8 +137,8 @@ import java.util.function.Predicate;
  * all see the rewritten text. Layer 5/6 static
  * effects are applied by invoking their legacy staticfx handlers into a throwaway accumulator and
  * harvesting the result into the states, so all scope/filter logic stays in one place; the
- * static-bonus assembly then suppresses those handlers' layered outputs (they are "managed") and
- * merges the finished states into the {@code StaticBonus}. <b>Sublayer 7b</b> (base P/T setting)
+ * static-bonus assembly then reads colors and abilities from the finished states alone and runs the
+ * handlers for power and toughness only. <b>Sublayer 7b</b> (base P/T setting)
  * is resolved by {@link #applyLayer7b}: every setter — static, floating one-shot, animation,
  * permanent exchange — applies in one timestamp order and the per-component winner lands in
  * {@code LayeredBoardState.basePt7b}, which the assembly merges over the 7a/intrinsic base.
@@ -147,11 +149,8 @@ import java.util.function.Predicate;
  * {@link GameQueryService#computeStaticBonus}, with scope and filter checks reading the layered
  * states via {@link #activeStateFor} while a pass is active.
  *
- * <p>Unmanaged layer 5/6 sources (conditional wrappers) keep their legacy additive
- * behavior: their grants union in on top of the layered result, outside timestamp order.
- *
  * <p><b>Dependency (CR 613.8)</b> overrides timestamp order within layers 4, 5, and 6: before a
- * layer's non-CDA instances apply, {@link #orderByDependency} trial-applies each ordered pair
+ * layer's non-CDA instances apply, {@link #applyInDependencyOrder} trial-applies each ordered pair
  * whose {@link DependencyFootprint}s overlap onto {@link RecordingCharacteristicState} copies and
  * compares the per-permanent operation fingerprints — effect A depends on effect B when applying B first changes whether A exists
  * (its source's abilities are gone, see {@link #staticSourceAbilitiesGone}), what A applies to,
@@ -243,9 +242,7 @@ public class LayerSystemService {
      * The finished layered board computation: per-permanent characteristic states, the resolved
      * land-type override per permanent (drives the land's intrinsic mana ability per CR 305.7),
      * the permanents each layer 3 or 4 effect applied to, per effect instance ({@code earlyTargets}: the later-layer
-     * parts of its ability apply to that same set, CR 613.6), the layer 5/6 effect instances whose
-     * color/ability outputs the pass applied in timestamp order ({@code managedL56Effects} —
-     * their legacy handlers run with layered outputs suppressed during assembly), the ids of
+     * parts of its ability apply to that same set, CR 613.6), the ids of
      * permanents whose layer 5/6 characteristics were modified ({@code l56Touched} — vetoes the
      * assembly's {@code StaticBonus.NONE} early-out), the timestamp-resolved sublayer-7b
      * base P/T per permanent ({@code basePt7b} — merged over the 7a/intrinsic base by the
@@ -266,7 +263,6 @@ public class LayerSystemService {
                                     Map<UUID, List<CardSubtype>> landTypeOverrides,
                                     Map<CardEffect, Set<UUID>> earlyTargets,
                                     Map<PermanentPredicate, Map<UUID, Boolean>> l4FilterVerdicts,
-                                    Set<CardEffect> managedL56Effects,
                                     Set<UUID> l56Touched,
                                     Map<UUID, BasePt> basePt7b,
                                     Set<UUID> switchedPt7d,
@@ -308,12 +304,6 @@ public class LayerSystemService {
         /** Records that the given effect applied to the permanent in layer 3 or 4. */
         void recordEarlyTarget(CardEffect effect, UUID permanentId) {
             earlyTargets.computeIfAbsent(withoutCondition(effect), key -> new HashSet<>()).add(permanentId);
-        }
-
-        /** True if the layer 5/6 pass applied this effect's color/ability contribution — the
-         *  legacy handler must run with layered accumulator outputs suppressed. */
-        public boolean isManagedL56(CardEffect effect) {
-            return managedL56Effects.contains(effect);
         }
     }
 
@@ -635,7 +625,7 @@ public class LayerSystemService {
     private static final boolean CACHE_DISABLED = Boolean.getBoolean("disableLayerBoardCache");
 
     /** Escape hatch: {@code -DdisableLayerDependencyPruning=true} trial-applies every pair of a
-     *  layer's instances in {@link #orderByDependency}, not only those whose footprints overlap. */
+     *  layer's instances in {@link #applyInDependencyOrder}, not only those whose footprints overlap. */
     private static final boolean DEPENDENCY_PRUNING_DISABLED = Boolean.getBoolean("disableLayerDependencyPruning");
 
     /** {@code -DverifyLayerDependencyPruning=true} (set for the test JVMs) also trial-applies pruned pairs, as
@@ -780,7 +770,7 @@ public class LayerSystemService {
                     verdicts.add(new ConditionVerdict(permanent.getId(), effect, conditionEvaluationService.isMet(gameData,
                             conditional.condition(), ConditionContext.forStaticEffect(permanent, controllerId))));
                 } else if (effect instanceof EnchantedPermanentConditionalEffect enchanted && permanent.isAttached()
-                        && ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter())) {
+                        && ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter(), Layer.L6_ABILITIES)) {
                     Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
                     verdicts.add(new ConditionVerdict(permanent.getId(), effect, host != null
                             && predicateEvaluationService.matchesStaticFilter(host, enchanted.filter(),
@@ -981,6 +971,7 @@ public class LayerSystemService {
      * copy swap, so no query can intervene today).
      */
     private static long computeBoardFingerprint(GameData gameData) {
+        Set<RareBoardInput> rareInputs = null;
         long h = 0x9E3779B97F4A7C15L;
         for (StackEntry spell : stackStaticSources(gameData)) {
             h = mix(h, System.identityHashCode(spell));
@@ -1044,6 +1035,13 @@ public class LayerSystemService {
                 h = mix(h, battlefield.size());
                 for (Permanent permanent : battlefield) {
                     h = hashPermanent(h, permanent);
+                    Set<RareBoardInput> read = permanent.getCard().getStaticEffectTypes().rareInputs();
+                    if (!read.isEmpty()) {
+                        if (rareInputs == null) {
+                            rareInputs = EnumSet.noneOf(RareBoardInput.class);
+                        }
+                        rareInputs.addAll(read);
+                    }
                 }
             }
             List<Card> commandZone = gameData.playerCommandZones.get(playerId);
@@ -1070,6 +1068,11 @@ public class LayerSystemService {
             List<Card> deck = gameData.playerDecks.get(playerId);
             h = mix(h, deck == null ? 0 : deck.size());
             h = mix(h, deck == null || deck.isEmpty() ? 0 : System.identityHashCode(deck.getFirst()));
+        }
+        if (rareInputs != null) {
+            for (RareBoardInput input : rareInputs) {
+                h = mix(h, input.hash(gameData));
+            }
         }
         // Conditional static abilities ask whether a player has an emblem, and which permanents have dealt damage: a
         // permanent is only ever added to those, so their sizes tell them apart.
@@ -1378,7 +1381,7 @@ public class LayerSystemService {
         Map<UUID, CharacteristicState> states = new HashMap<>();
         Map<UUID, PermanentSlot> slotsById = new HashMap<>();
         LayeredBoardState board = new LayeredBoardState(states, new HashMap<>(), new IdentityHashMap<>(),
-                new IdentityHashMap<>(), Collections.newSetFromMap(new IdentityHashMap<>()),
+                new IdentityHashMap<>(),
                 new HashSet<>(), new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashMap<>(),
                 new HashMap<>(), new HashSet<>());
         // Publish the in-flight board immediately: nested queries made by handlers during the
@@ -1453,12 +1456,16 @@ public class LayerSystemService {
     }
 
     private static LayerClassifier.LayerClassification classifyOrNull(CardEffect effect) {
+        return classifyOrNull(effect, false);
+    }
+
+    private static LayerClassifier.LayerClassification classifyOrNull(CardEffect effect, boolean ownStaticAbility) {
         // Most triggered and activated effects do not participate in continuous-effect layers.
         if (LayerClassifier.possibleLayers(effect.getClass()).isEmpty()) {
             return null;
         }
         try {
-            return LayerClassifier.classify(effect, false);
+            return LayerClassifier.classify(effect, ownStaticAbility);
         } catch (IllegalArgumentException unclassified) {
             // Effects without a layer classification (and wrappers around them) stay
             // legacy-only for now.
@@ -1498,6 +1505,50 @@ public class LayerSystemService {
     }
 
     /**
+     * Collects what one static ability of a permanent does in {@code layer}. An ability its card perpetually gained
+     * ({@code printed} is false) has the permanent's timestamp like a printed one, but defines no characteristic.
+     */
+    private void collectStaticInstance(GameData gameData, PermanentSlot slot, CardEffect effect, boolean printed,
+                                       Layer layer, List<TextReplacement> globalWordChange,
+                                       List<EffectInstance> instances) {
+        Permanent permanent = slot.permanent();
+        Pass active = activePass(gameData);
+        if (active != null && active.excludedProtectionSourceIds.contains(permanent.getId())
+                && isAttachmentProtectionGrant(effect)) {
+            return;
+        }
+        if (effect instanceof GraveyardStaticEffect || effect instanceof WrappedStackStaticEffect) {
+            return;
+        }
+        if (isConditionalWrapper(effect) && (!admitsConditionalWrapper(effect, layer)
+                || !printed && readsRareInput(effect))) {
+            refuseCondition(effect, layer, slot);
+            return;
+        }
+        LayerClassifier.LayerClassification classification = classifyOrNull(effect);
+        if (classification == null || !classification.layers().contains(layer)) {
+            return;
+        }
+        // Layer 3 (CR 613.2c): the pass applies the WORDS of the ability as rewritten
+        // by the source's text changes; the transform preserves the effect's class, so
+        // the classification of the original stands.
+        CardEffect rewritten = TextChangeTransformer.transform(
+                effect, gameData.textReplacements(permanent.getId()), globalWordChange);
+        long effectTimestamp = effect instanceof GrantColorEffect chosen && chosen.ofChosenColor()
+                && chosen.subject() instanceof PermanentSubject.Source
+                ? Math.max(timestampOf(permanent), permanent.getChosenColorTimestamp())
+                : timestampOf(permanent);
+        instances.add(new EffectInstance(slot, rewritten, effect, null,
+                printed && (classification.characteristicDefining() || isPrintedSelfColorDefinition(effect)),
+                effectTimestamp, slot.position()));
+    }
+
+    /** The fingerprint collects the rare inputs from printed abilities only, so no other ability may read one. */
+    private static boolean readsRareInput(CardEffect effect) {
+        return !RareBoardInput.readBy(List.of(effect)).isEmpty();
+    }
+
+    /**
      * Collects every effect instance classified into the given layer from all STATIC slots and
      * floating effects, ordered per CR 613.2b/613.7: characteristic-defining instances first,
      * then timestamp order; battlefield position breaks ties (test setups may still add
@@ -1514,38 +1565,14 @@ public class LayerSystemService {
                 continue;
             }
             for (CardEffect effect : slot.permanent().getCard().getStaticEffects()) {
-                Pass active = activePass(gameData);
-                if (active != null && active.excludedProtectionSourceIds.contains(slot.permanent().getId())
-                        && isAttachmentProtectionGrant(effect)) {
-                    continue;
-                }
-                if (effect instanceof GraveyardStaticEffect || effect instanceof WrappedStackStaticEffect) {
-                    continue;
-                }
-                if (isConditionalWrapper(effect) && !admitsConditionalWrapper(effect, layer)) {
-                    if (CONDITIONS_VERIFIED && (layer == Layer.L3_TEXT || layer == Layer.L4_TYPE)
-                            && appliesIn(effect, layer)) {
-                        throw new IllegalStateException("Only the pass changes names and types: make the condition of "
-                                + slot.permanent().getCard().getName() + " one that ConditionBoardStability knows");
+                collectStaticInstance(gameData, slot, effect, true, layer, globalWordChange, instances);
+            }
+            if (!gameData.perpetualAbilityGrants.isEmpty()) {
+                for (UUID cardId : perpetualCardIds(slot.permanent())) {
+                    for (CardEffect effect : gameData.perpetualStaticEffects(cardId)) {
+                        collectStaticInstance(gameData, slot, effect, false, layer, globalWordChange, instances);
                     }
-                    continue;
                 }
-                LayerClassifier.LayerClassification classification = classifyOrNull(effect);
-                if (classification == null || !classification.layers().contains(layer)) {
-                    continue;
-                }
-                // Layer 3 (CR 613.2c): the pass applies the WORDS of the ability as rewritten
-                // by the source's text changes; the transform preserves the effect's class, so
-                // the classification of the original stands.
-                CardEffect rewritten = TextChangeTransformer.transform(
-                        effect, gameData.textReplacements(slot.permanent().getId()), globalWordChange);
-                long effectTimestamp = effect instanceof GrantColorEffect chosen && chosen.ofChosenColor()
-                        && chosen.subject() instanceof PermanentSubject.Source
-                        ? Math.max(timestampOf(slot.permanent()), slot.permanent().getChosenColorTimestamp())
-                        : timestampOf(slot.permanent());
-                instances.add(new EffectInstance(slot, rewritten, effect, null,
-                        classification.characteristicDefining() || isPrintedSelfColorDefinition(effect),
-                        effectTimestamp, slot.position()));
             }
         }
         int graveyardPosition = slots.size();
@@ -1740,8 +1767,18 @@ public class LayerSystemService {
 
     /** A conditional static ability, which the pass applies only when {@link #admitsConditionalWrapper} lets it. */
     private static boolean isConditionalWrapper(CardEffect effect) {
-        return effect instanceof ConditionalEffect
-                || effect instanceof EnchantedPermanentConditionalEffect;
+        CardEffect ability = withoutZone(effect);
+        return ability instanceof ConditionalEffect
+                || ability instanceof EnchantedPermanentConditionalEffect;
+    }
+
+    /** The effect of a static ability that functions in a graveyard or on the stack, or {@code effect} itself. */
+    private static CardEffect withoutZone(CardEffect effect) {
+        return switch (effect) {
+            case WrappedGraveyardStaticEffect graveyard -> graveyard.wrapped();
+            case WrappedStackStaticEffect stack -> stack.wrapped();
+            default -> effect;
+        };
     }
 
     /**
@@ -1749,22 +1786,26 @@ public class LayerSystemService {
      * condition reads nothing beyond what {@link #computeBoardFingerprint} hashes ({@link ConditionBoardStability}), so
      * that a memoized board never holds an outdated verdict. Its effect then applies in timestamp and dependency order
      * with every other effect of that layer (CR 613.7, 613.8), its condition judged against the board as of the effects
-     * applied so far. Any other conditional static ability is applied by the static-bonus assembly, after the pass, its
-     * condition judged on every query.
+     * applied so far. A condition of layers 7a and 7c is judged by the static-bonus assembly, on every query.
      *
      * <p>The filter of an {@code EnchantedPermanentConditionalEffect} is its condition. In layer 6 one that may
      * take all abilities is admitted whatever its filter reads: an ability granted before it would survive it otherwise.
      *
-     * <p>Nothing but the pass changes names and types, so a condition of such an effect must be admitted. Test JVMs
+     * <p>Nothing but the pass applies layers 3 to 7b, so a condition of such an effect must be admitted. Test JVMs
      * throw when it isn't.
      */
     private static boolean admitsConditionalWrapper(CardEffect effect, Layer layer) {
+        CardEffect ability = withoutZone(effect);
+        if (ability != effect) {
+            // The fingerprint collects the rare inputs from permanents only.
+            return RareBoardInput.readBy(List.of(ability)).isEmpty() && admitsConditionalWrapper(ability, layer);
+        }
         if (effect instanceof EnchantedPermanentConditionalEffect enchanted) {
             return switch (layer) {
                 case L4_TYPE, L5_COLOR, L7B_SET_PT ->
-                        ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter());
+                        ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter(), layer);
                 case L6_ABILITIES -> losesEveryAbility(enchanted.ifMatch()) || losesEveryAbility(enchanted.ifNotMatch())
-                        || ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter());
+                        || ConditionBoardStability.readsOnlyFingerprintedState(enchanted.filter(), layer);
                 default -> false;
             };
         }
@@ -1774,15 +1815,38 @@ public class LayerSystemService {
         return switch (layer) {
             // The layer 3 step of the pass applies a conditional name and nothing else conditional.
             case L3_TEXT -> conditional.wrapped() instanceof SetNameEffect
-                    && ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition());
+                    && ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition(), layer);
             case L4_TYPE, L5_COLOR, L6_ABILITIES, L7B_SET_PT ->
-                    ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition());
+                    ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition(), layer);
             default -> false;
         };
     }
 
+    /** Throws in test JVMs when the pass leaves out a conditional effect of {@code layer}, which nothing else applies. */
+    private static void refuseCondition(CardEffect effect, Layer layer, PermanentSlot holder) {
+        if (CONDITIONS_VERIFIED && appliesIn(effect, layer)) {
+            throw new IllegalStateException("Only the pass applies " + layer + ": make the condition of "
+                    + holder.permanent().getCard().getName() + " one that ConditionBoardStability knows");
+        }
+    }
+
     private static boolean losesEveryAbility(CardEffect effect) {
         return effect instanceof LosesAllAbilitiesEffect loss && loss.losesEveryAbility();
+    }
+
+    /**
+     * Whether the effect, or an effect it wraps, does anything the pass leaves to the static-bonus assembly: a
+     * characteristic-defined power and toughness (CR 613.4a) or a change to them (CR 613.4c).
+     */
+    public static boolean appliesAfterThePass(CardEffect effect) {
+        LayerClassifier.LayerClassification classification = classifyOrNull(effect, true);
+        return classification == null || classification.layers().contains(Layer.L7A_CDA)
+                || classification.layers().contains(Layer.L7C_MODIFY_PT);
+    }
+
+    /** {@link #appliesAfterThePass}, or whether it sets a base power and toughness (CR 613.4b). */
+    public static boolean affectsPowerToughness(CardEffect effect) {
+        return appliesAfterThePass(effect) || appliesIn(effect, Layer.L7B_SET_PT);
     }
 
     /**
@@ -1872,9 +1936,7 @@ public class LayerSystemService {
             split++;
         }
         List<EffectInstance> rest = instances.subList(split, instances.size());
-        for (EffectInstance instance : orderByDependency(gameData, rest, slots, slotsById, board, applier)) {
-            applier.apply(gameData, instance, slots, slotsById, board);
-        }
+        applyInDependencyOrder(gameData, rest, slots, slotsById, board, applier);
     }
 
     /**
@@ -1906,15 +1968,16 @@ public class LayerSystemService {
     }
 
     /**
-     * CR 613.8: orders a layer's non-CDA instances so every effect applies after the effects it
+     * CR 613.8: applies a layer's non-CDA instances so that every effect applies after the effects it
      * depends on. The relation is computed by trial application against copies of the current
      * states: instance A's fingerprint is the map of per-permanent operations it produces (see
      * {@link RecordingCharacteristicState}); A depends on B when the fingerprint changes once B
      * is applied first — covering existence (A's source's ability is gone and A produces
      * nothing), the affected set (A's scope matches different permanents), and what A attempts
-     * to do. The relation is computed once against the layer-entry states (the CR strictly
-     * re-evaluates dependencies after each application; the difference is theoretical) and
-     * topologically sorted; independent effects and ties keep timestamp order, and the members
+     * to do. The relation is computed against the layer-entry states, and again for the remaining
+     * instances once an applied one wrote something one of them read (CR 613.8c): "has indestructible as
+     * long as it has defender" waits for a later grant of defender only after an earlier effect took
+     * defender away. Independent effects and ties keep timestamp order, and the members
      * of a dependency loop apply together in timestamp order, before any effect that waits for
      * the loop (CR 613.8b, {@link #firstClosedLoop}). Skipped entirely for 0 or 1
      * instances — the overwhelmingly common case.
@@ -1927,18 +1990,17 @@ public class LayerSystemService {
      * skipped pairs, a bounded sample of them on a layer with many instances
      * ({@link DependencyPairSample}), and throws when one is a dependency.</p>
      */
-    private List<EffectInstance> orderByDependency(GameData gameData, List<EffectInstance> instances,
-                                                   List<PermanentSlot> slots,
-                                                   Map<UUID, PermanentSlot> slotsById,
-                                                   LayeredBoardState board, InstanceApplier applier) {
-        if (instances.size() <= 1) {
-            return instances;
-        }
+    private void applyInDependencyOrder(GameData gameData, List<EffectInstance> instances,
+                                        List<PermanentSlot> slots, Map<UUID, PermanentSlot> slotsById,
+                                        LayeredBoardState board, InstanceApplier applier) {
         Pass pass = ACTIVE_PASS.get();
-        if (pass == null || pass.board != board) {
+        if (instances.size() <= 1 || pass == null || pass.board != board) {
             // Trials must swap the active pass's board; without one (never the case in
             // production — computeBoardState always runs under beginPass) keep timestamp order.
-            return instances;
+            for (EffectInstance instance : instances) {
+                applier.apply(gameData, instance, slots, slotsById, board);
+            }
+            return;
         }
         Map<EffectInstance, Trial> baseTrials = new IdentityHashMap<>();
         for (EffectInstance instance : instances) {
@@ -1946,16 +2008,12 @@ public class LayerSystemService {
         }
         Map<EffectInstance, Set<EffectInstance>> dependsOn = dependencyRelation(gameData, pass, instances,
                 baseTrials, slots, slotsById, board, applier);
-        if (dependsOn.isEmpty()) {
-            return instances;
-        }
         // Kahn's algorithm preferring the collection's (timestamp, position) order; when no
         // remaining instance is dependency-free a loop exists — CR 613.8b ignores the
         // dependencies within it and applies the loop in timestamp order.
         List<EffectInstance> remaining = new ArrayList<>(instances);
         Set<EffectInstance> remainingSet = Collections.newSetFromMap(new IdentityHashMap<>());
         remainingSet.addAll(remaining);
-        List<EffectInstance> ordered = new ArrayList<>(instances.size());
         while (!remaining.isEmpty()) {
             List<EffectInstance> picks = null;
             for (EffectInstance candidate : remaining) {
@@ -1969,12 +2027,36 @@ public class LayerSystemService {
                 picks = firstClosedLoop(remaining, remainingSet, dependsOn);
             }
             for (EffectInstance chosen : picks) {
-                ordered.add(chosen);
+                applier.apply(gameData, chosen, slots, slotsById, board);
                 remaining.removeIf(instance -> instance == chosen);
                 remainingSet.remove(chosen);
             }
+            if (remaining.size() > 1 && retryAffected(gameData, pass, picks, remaining, baseTrials, slots, slotsById,
+                    board, applier)) {
+                dependsOn = dependencyRelation(gameData, pass, remaining, baseTrials, slots, slotsById, board, applier);
+            }
         }
-        return ordered;
+    }
+
+    /**
+     * Tries each remaining instance again that read something the just {@code applied} ones wrote.
+     *
+     * @return whether there was one, so that what the remaining instances depend on may have changed (CR 613.8c)
+     */
+    private boolean retryAffected(GameData gameData, Pass pass, List<EffectInstance> applied,
+                                  List<EffectInstance> remaining, Map<EffectInstance, Trial> baseTrials,
+                                  List<PermanentSlot> slots, Map<UUID, PermanentSlot> slotsById,
+                                  LayeredBoardState board, InstanceApplier applier) {
+        boolean anyAffected = false;
+        for (EffectInstance instance : remaining) {
+            DependencyFootprint reads = baseTrials.get(instance).footprint();
+            if (applied.stream().anyMatch(done -> baseTrials.get(done).footprint().mayChangeWhatIsReadBy(reads))) {
+                baseTrials.put(instance, trial(gameData, pass, List.of(instance), List.of(), slots, slotsById, board,
+                        applier));
+                anyAffected = true;
+            }
+        }
+        return anyAffected;
     }
 
     /**
@@ -2134,7 +2216,7 @@ public class LayerSystemService {
      * it ({@link TrialStates}). The trial board copies the layer-4 filter verdicts (CR 613.6 —
      * later-layer parts keep the layer-4-determined sets during trials too), the land-type
      * overrides, the targets of layers 3 and 4 (what keeps a layer-6 part applying after its ability is
-     * removed) and the other side tables, while the managed-effect bookkeeping starts empty; all of it is discarded afterwards. The active pass's board is
+     * removed) and the other side tables; all of it is discarded afterwards. The active pass's board is
      * swapped for the duration so handlers and nested queries read the trial states.
      *
      * <p>A trial with nothing {@code first} records its {@link DependencyFootprint}: the states record
@@ -2153,7 +2235,7 @@ public class LayerSystemService {
         board.l4FilterVerdicts().forEach((filter, verdicts) -> trialVerdicts.put(filter, new HashMap<>(verdicts)));
         LayeredBoardState trialTables = new LayeredBoardState(trialStates,
                 new HashMap<>(board.landTypeOverrides()), copyEarlyTargets(board.earlyTargets()),
-                trialVerdicts, Collections.newSetFromMap(new IdentityHashMap<>()),
+                trialVerdicts,
                 new HashSet<>(board.l56Touched()), new HashMap<>(board.basePt7b()),
                 new HashSet<>(board.switchedPt7d()), new HashMap<>(), new HashMap<>(),
                 new HashMap<>(board.devotionModifiers()), new HashSet<>(board.selfInflictedLoseAll()));
@@ -2183,7 +2265,6 @@ public class LayerSystemService {
                 new ReadTrackingMap<>(tables.landTypeOverrides(), BoardTable.LAND_TYPE_OVERRIDES, footprint),
                 new ReadTrackingMap<>(tables.earlyTargets(), BoardTable.EARLY_TARGETS, footprint),
                 new ReadTrackingMap<>(tables.l4FilterVerdicts(), BoardTable.L4_FILTER_VERDICTS, footprint),
-                new ReadTrackingSet<>(tables.managedL56Effects(), BoardTable.MANAGED_L56_EFFECTS, footprint),
                 new ReadTrackingSet<>(tables.l56Touched(), BoardTable.L56_TOUCHED, footprint),
                 new ReadTrackingMap<>(tables.basePt7b(), BoardTable.BASE_PT_7B, footprint),
                 new ReadTrackingSet<>(tables.switchedPt7d(), BoardTable.SWITCHED_PT_7D, footprint),
@@ -2195,15 +2276,13 @@ public class LayerSystemService {
 
     /**
      * Records as written every side-table key whose entry differs between the layer-entry
-     * {@code board} and the {@code trial} tables after the instance applied. The managed-effect
-     * tables start empty in a trial, so every entry there was written by it.
+     * {@code board} and the {@code trial} tables after the instance applied.
      */
     private static void recordSideTableWrites(DependencyFootprint footprint, LayeredBoardState board,
                                               LayeredBoardState trial) {
         recordWrites(footprint, BoardTable.LAND_TYPE_OVERRIDES, board.landTypeOverrides(), trial.landTypeOverrides());
         recordWrites(footprint, BoardTable.EARLY_TARGETS, board.earlyTargets(), trial.earlyTargets());
         recordWrites(footprint, BoardTable.L4_FILTER_VERDICTS, board.l4FilterVerdicts(), trial.l4FilterVerdicts());
-        recordWrites(footprint, BoardTable.MANAGED_L56_EFFECTS, Collections.emptySet(), trial.managedL56Effects());
         recordWrites(footprint, BoardTable.L56_TOUCHED, board.l56Touched(), trial.l56Touched());
         recordWrites(footprint, BoardTable.BASE_PT_7B, board.basePt7b(), trial.basePt7b());
         recordWrites(footprint, BoardTable.SWITCHED_PT_7D, board.switchedPt7d(), trial.switchedPt7d());
@@ -3037,12 +3116,8 @@ public class LayerSystemService {
             return false;
         }
         boolean seeded = false;
-        List<UUID> cardIds = new ArrayList<>(List.of(permanent.getOriginalCard().getId()));
-        if (!cardIds.contains(permanent.getCard().getId())) {
-            cardIds.add(permanent.getCard().getId());
-        }
         List<ActivatedAbility> activated = new ArrayList<>();
-        for (UUID cardId : cardIds) {
+        for (UUID cardId : perpetualCardIds(permanent)) {
             for (Ability ability : gameData.perpetualAbilities(cardId)) {
                 switch (ability) {
                     case TriggeredAbility triggered -> {
@@ -3068,6 +3143,16 @@ public class LayerSystemService {
             }
         }
         return seeded;
+    }
+
+    /** The cards whose perpetual abilities {@code permanent} has: its own card, and the one it is a copy of. */
+    private static List<UUID> perpetualCardIds(Permanent permanent) {
+        if (permanent.getOriginalCard() == null) {
+            return List.of();
+        }
+        UUID own = permanent.getOriginalCard().getId();
+        UUID current = permanent.getCard().getId();
+        return own.equals(current) ? List.of(own) : List.of(own, current);
     }
 
     /**
@@ -3193,7 +3278,6 @@ public class LayerSystemService {
         // CR 305.7: a land-type setter removed the source's printed abilities in layer 4.
         // (A layer-6 lose-all is not retroactive on layer 5.)
         if (staticSourceAbilitiesGone(instance, board, false)) {
-            board.managedL56Effects().add(instance.original());
             return;
         }
         Map<UUID, CharacteristicState> states = board.states();
@@ -3249,7 +3333,7 @@ public class LayerSystemService {
             }
             return;
         }
-        applyStaticInstanceViaHandlers(gameData, instance, slots, board, true, colorHarvest);
+        applyStaticInstanceViaHandlers(gameData, instance, slots, board, colorHarvest);
     }
 
     /**
@@ -3466,7 +3550,8 @@ public class LayerSystemService {
         Map<UUID, CharacteristicState> states = board.states();
         if (instance.floating() != null) {
             if (instance.effect() instanceof GrantStaticEffectToSourceEffect grant) {
-                applyFloatingStaticGrant(gameData, instance, grant, slotsById, board);
+                applyFloatingStaticGrant(gameData, instance, grant, slots, slotsById, board, layerInstances,
+                        deferredGrants);
                 return;
             }
             for (PermanentSlot target : floatingTargets(gameData, instance, slots, slotsById, board)) {
@@ -3502,25 +3587,25 @@ public class LayerSystemService {
                                 true));
                     }
                     case RemoveKeywordEffect remove -> {
-                        state.removeKeyword(remove.keyword(), instance.timestamp());
+                        state.removeKeyword(remove.keyword());
                         board.recordProvenance(target.permanent().getId(),
                                 ModifierLine.abilities(provenanceSourceName(gameData, instance), Set.of(),
                                 Set.of(remove.keyword()), false));
                     }
                     case RemoveAllLandwalkAbilitiesEffect ignored -> {
-                        state.removeLandwalk(instance.timestamp());
+                        state.removeLandwalk();
                         board.recordProvenance(target.permanent().getId(),
                                 ModifierLine.abilities(provenanceSourceName(gameData, instance), Set.of(),
                                 Keyword.LANDWALK_MAP.keySet(), false));
                     }
                     case RemoveProtectionFromColorUntilEndOfTurnEffect remove ->
-                            state.removeProtectionColors(Set.of(remove.color()), instance.timestamp());
+                            state.removeProtectionColors(Set.of(remove.color()));
                     case RemoveAllProtectionUntilEndOfTurnEffect ignored ->
-                            state.removeAllProtection(instance.timestamp());
+                            state.removeAllProtection();
                     case LosesStaticAbilitiesEffect remove ->
                             state.removeStaticAbilities(remove.effectType());
                     case GrantKeywordEffect grant -> {
-                        state.addKeywords(grant.keywords(), instance.timestamp());
+                        state.addKeywords(grant.keywords());
                         board.recordProvenance(target.permanent().getId(),
                                 ModifierLine.abilities(provenanceSourceName(gameData, instance), grant.keywords(),
                                 Set.of(), false));
@@ -3558,9 +3643,11 @@ public class LayerSystemService {
                                     Set.of(), true));
                             continue;
                         }
-                        state.addStaticEffect(grant.effect(), instance.timestamp());
+                        state.addStaticEffect(grant.effect());
                         board.recordGrantedEffect(target.permanent().getId(),
                                 provenanceSourceName(gameData, instance), grant.effect());
+                        applyGrantedAbility(gameData, grant.effect(), target, instance.timestamp(), slots, slotsById,
+                                board, layerInstances, deferredGrants);
                     }
                     case GrantNonAbilityEffectEffect grant -> {
                         if (!(grant.subject() instanceof PermanentSubject.Target)) {
@@ -3572,7 +3659,7 @@ public class LayerSystemService {
                     }
                     case GrantTriggeredAbilityEffect grant -> {
                         state.addStaticEffect(GrantTriggeredAbilityEffectHandler.asGrantedInstance(grant,
-                                instance.floating().id()), instance.timestamp());
+                                instance.floating().id()));
                         board.recordGrantedEffect(target.permanent().getId(),
                                 provenanceSourceName(gameData, instance), grant);
                     }
@@ -3600,23 +3687,20 @@ public class LayerSystemService {
         boolean abilitiesGone = staticSourceAbilitiesGone(instance, board, true);
         CardEffect earlierPart = sameAbilityEarlierPart(instance.original());
         if (abilitiesGone && earlierPart == null) {
-            board.managedL56Effects().add(instance.original());
             return;
         }
         if (abilitiesGone && isSelfAnimation(withoutCondition(instance.original()))
                 && !board.earlyTargets(earlierPart).contains(instance.source().permanent().getId())) {
-            // An animation that never started to apply stays unmanaged, so that the assembly skips it with the
-            // source's other lost abilities.
+            // An animation that never started to apply is lost with the source's other abilities.
             return;
         }
         if (withoutCondition(instance.effect()) instanceof AnimatePermanentsEffect animate
                 && isSetAnimation(animate)) {
-            board.managedL56Effects().add(instance.original());
             for (PermanentSlot target : slots) {
                 UUID targetId = target.permanent().getId();
                 if (!animate.grantedKeywords().isEmpty()
                         && board.earlyTargets(instance.original()).contains(targetId)) {
-                    states.get(targetId).addKeywords(animate.grantedKeywords(), instance.timestamp());
+                    states.get(targetId).addKeywords(animate.grantedKeywords());
                     board.recordProvenance(targetId, ModifierLine.abilities(provenanceSourceName(gameData, instance),
                             animate.grantedKeywords(), Set.of(), false));
                     board.l56Touched().add(targetId);
@@ -3640,99 +3724,126 @@ public class LayerSystemService {
                 // Spark Rupture's (CR 613.1d).
                 return;
             }
-            CharacteristicState state = states.get(target.permanent().getId());
-            boolean touched = false;
-            // Removal before grants within one harvested instance: "loses all other
-            // abilities" never eats what the same printed ability grants.
-            if (harvested.isLosesAllAbilities()) {
-                state.loseAllAbilities(instance.timestamp());
-                board.clearGrantedEffects(target.permanent().getId());
-                if (instance.source() != null && target.permanent() == instance.source().permanent()) {
-                    // The source's own "creatures lose all abilities" (Dress Down animated by
-                    // Opalescence): its effect keeps applying to the rest of the board (CR 613.6).
-                    board.selfInflictedLoseAll().add(target.permanent().getId());
-                }
-                touched = true;
-            }
-            if (harvested.isLosesAllNonManaAbilities()) {
-                state.loseAllNonManaAbilities(instance.timestamp());
-                board.clearGrantedEffects(target.permanent().getId());
-                touched = true;
-            }
-            if (harvested.isTokenized()) {
-                state.setTokenized(true);
-                touched = true;
-            }
-            for (Keyword removed : harvested.getRemovedKeywords()) {
-                state.removeKeyword(removed, instance.timestamp());
-                touched = true;
-            }
-            if (!harvested.getKeywords().isEmpty()) {
-                state.addKeywords(harvested.getKeywords(), instance.timestamp());
-                touched = true;
-            }
-            board.recordProvenance(target.permanent().getId(),
-                    ModifierLine.abilities(provenanceSourceName(gameData, instance), harvested.getKeywords(),
-                            harvested.getRemovedKeywords(), harvested.isLosesAllAbilities()
-                                    || harvested.isLosesAllNonManaAbilities()));
-            if (!harvested.getProtectionColors().isEmpty()) {
-                state.addProtectionColors(harvested.getProtectionColors());
-                if (instance.source() == null || !instance.source().permanent().getId().equals(target.permanent().getId())) {
-                    ProtectionFromColorsEffect attributedProtection =
-                            new ProtectionFromColorsEffect(Set.copyOf(harvested.getProtectionColors()));
-                    board.recordGrantedEffect(target.permanent().getId(),
-                            provenanceSourceName(gameData, instance), attributedProtection);
-                }
-                touched = true;
-            }
-            if (!harvested.getGrantedActivatedAbilities().isEmpty()) {
-                harvested.getGrantedActivatedAbilities().forEach(state::addActivatedAbility);
-                touched = true;
-            }
-            if (!harvested.getGrantedEffects().isEmpty()) {
-                harvested.getGrantedEffects().forEach(effect -> {
-                    state.addStaticEffect(effect, instance.timestamp());
-                    board.recordGrantedEffect(target.permanent().getId(),
-                            provenanceSourceName(gameData, instance), effect);
-                    // The granted ability's own layer-6 part (an Equipment's "equipped creature has trample")
-                    // exists only while its new holder has the ability: it depends on a later "loses all
-                    // abilities" on the holder, waits for it and then applies nothing (CR 613.8a), as the
-                    // ability's 7c boost does once the removal cleared it from the holder's state.
-                    LayerClassifier.LayerClassification classification = classifyOrNull(effect);
-                    if (effect instanceof com.github.laxika.magicalvibes.model.effect.StaticBoostEffect
-                            && classification != null && classification.layers().contains(Layer.L6_ABILITIES)
-                            && staticEffectRegistry.getHandler(effect) != null
-                            && !lostToLaterAbilityLoss(gameData, layerInstances, instance.timestamp(),
-                            target.permanent().getId(), slots, slotsById, board)) {
-                        // It has the holder's timestamp or the grant's, whichever is later; a holder stamped anew
-                        // after the grant (Colossus Hammer equipped again under Rune of Flight) keeps its own
-                        // abilities first, so the granted part applies right after them (CR 613.7a).
-                        long holderTimestamp = timestampOf(target.permanent());
-                        long grantedTimestamp = Math.max(holderTimestamp, instance.timestamp());
-                        EffectInstance grantedInstance = new EffectInstance(target, effect, effect, null,
-                                classification.characteristicDefining(), grantedTimestamp, target.position());
-                        if (holderTimestamp > instance.timestamp()) {
-                            deferredGrants.add(grantedInstance);
-                        } else {
-                            applyL6Instance(gameData, grantedInstance, slots, slotsById, board, layerInstances,
-                                    deferredGrants);
-                        }
-                    }
-                });
-                touched = true;
-            }
-            if (!harvested.getNonAbilityEffects().isEmpty()) {
-                harvested.getNonAbilityEffects().forEach(effect -> {
-                    state.addNonAbilityEffect(effect);
-                    board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(gameData, instance),
-                            effect);
-                });
-                touched = true;
-            }
-            if (touched) {
-                board.l56Touched().add(target.permanent().getId());
-            }
+            harvestLayer6(gameData, instance, target, harvested, slots, slotsById, board, layerInstances,
+                    deferredGrants);
         });
+    }
+
+    /** Writes what a static ability's handler gave {@code target} in layer 6 to its state. */
+    private void harvestLayer6(GameData gameData, EffectInstance instance, PermanentSlot target,
+                               StaticBonusAccumulator harvested, List<PermanentSlot> slots,
+                               Map<UUID, PermanentSlot> slotsById, LayeredBoardState board,
+                               List<EffectInstance> layerInstances, List<EffectInstance> deferredGrants) {
+        CharacteristicState state = board.states().get(target.permanent().getId());
+        boolean touched = false;
+        // Removal before grants within one harvested instance: "loses all other
+        // abilities" never eats what the same printed ability grants.
+        if (harvested.isLosesAllAbilities()) {
+            state.loseAllAbilities(instance.timestamp());
+            board.clearGrantedEffects(target.permanent().getId());
+            if (instance.source() != null && target.permanent() == instance.source().permanent()) {
+                // The source's own "creatures lose all abilities" (Dress Down animated by
+                // Opalescence): its effect keeps applying to the rest of the board (CR 613.6).
+                board.selfInflictedLoseAll().add(target.permanent().getId());
+            }
+            touched = true;
+        }
+        if (harvested.isLosesAllNonManaAbilities()) {
+            state.loseAllNonManaAbilities(instance.timestamp());
+            board.clearGrantedEffects(target.permanent().getId());
+            touched = true;
+        }
+        if (harvested.isTokenized()) {
+            state.setTokenized(true);
+            touched = true;
+        }
+        if (harvested.isTurnFaceUpPrevented()) {
+            state.setTurnFaceUpPrevented(true);
+            touched = true;
+        }
+        for (Keyword removed : harvested.getRemovedKeywords()) {
+            state.removeKeyword(removed);
+            touched = true;
+        }
+        if (!harvested.getKeywords().isEmpty()) {
+            state.addKeywords(harvested.getKeywords());
+            touched = true;
+        }
+        board.recordProvenance(target.permanent().getId(),
+                ModifierLine.abilities(provenanceSourceName(gameData, instance), harvested.getKeywords(),
+                        harvested.getRemovedKeywords(), harvested.isLosesAllAbilities()
+                                || harvested.isLosesAllNonManaAbilities()));
+        if (!harvested.getProtectionColors().isEmpty()) {
+            state.addProtectionColors(harvested.getProtectionColors());
+            if (instance.source() == null || !instance.source().permanent().getId().equals(target.permanent().getId())) {
+                ProtectionFromColorsEffect attributedProtection =
+                        new ProtectionFromColorsEffect(Set.copyOf(harvested.getProtectionColors()));
+                board.recordGrantedEffect(target.permanent().getId(),
+                        provenanceSourceName(gameData, instance), attributedProtection);
+            }
+            touched = true;
+        }
+        if (!harvested.getGrantedActivatedAbilities().isEmpty()) {
+            harvested.getGrantedActivatedAbilities().forEach(state::addActivatedAbility);
+            touched = true;
+        }
+        if (!harvested.getGrantedEffects().isEmpty()) {
+            harvested.getGrantedEffects().forEach(effect -> {
+                state.addStaticEffect(effect);
+                board.recordGrantedEffect(target.permanent().getId(),
+                        provenanceSourceName(gameData, instance), effect);
+                applyGrantedAbility(gameData, effect, target, instance.timestamp(), slots, slotsById, board,
+                        layerInstances, deferredGrants);
+            });
+            touched = true;
+        }
+        if (!harvested.getNonAbilityEffects().isEmpty()) {
+            harvested.getNonAbilityEffects().forEach(effect -> {
+                state.addNonAbilityEffect(effect);
+                board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(gameData, instance),
+                        effect);
+            });
+            touched = true;
+        }
+        if (touched) {
+            board.l56Touched().add(target.permanent().getId());
+        }
+    }
+
+    /**
+     * Applies what a static ability {@code holder} was just given does in layer 6 (an Equipment's "equipped creature has
+     * trample", a Spacecraft's "other artifacts you control have hexproof"). It exists only while its holder has the
+     * ability: it depends on a later "loses all abilities" on the holder, waits for it and then applies nothing (CR
+     * 613.8a), as the ability's 7c boost does once the removal cleared it from the holder's state.
+     */
+    private void applyGrantedAbility(GameData gameData, CardEffect effect, PermanentSlot holder, long grantedAt,
+                                     List<PermanentSlot> slots, Map<UUID, PermanentSlot> slotsById,
+                                     LayeredBoardState board, List<EffectInstance> layerInstances,
+                                     List<EffectInstance> deferredGrants) {
+        // The mark of a triggered ability the holder has is no static ability that grants it onward.
+        if (effect instanceof GrantTriggeredAbilityEffect || !appliesIn(effect, Layer.L6_ABILITIES)
+                || staticEffectRegistry.getHandler(effect) == null
+                && staticEffectRegistry.getSelfHandler(effect) == null
+                || lostToLaterAbilityLoss(gameData, layerInstances, grantedAt, holder.permanent().getId(), slots,
+                slotsById, board)) {
+            return;
+        }
+        if (isConditionalWrapper(effect) && (readsRareInput(effect)
+                || !admitsConditionalWrapper(effect, Layer.L6_ABILITIES))) {
+            refuseCondition(effect, Layer.L6_ABILITIES, holder);
+            return;
+        }
+        // It has the holder's timestamp or the grant's, whichever is later; a holder stamped anew after the grant
+        // (Colossus Hammer equipped again under Rune of Flight) keeps its own abilities first, so the granted part
+        // applies right after them (CR 613.7a).
+        long holderTimestamp = timestampOf(holder.permanent());
+        EffectInstance granted = new EffectInstance(holder, effect, effect, null, false,
+                Math.max(holderTimestamp, grantedAt), holder.position());
+        if (holderTimestamp > grantedAt) {
+            deferredGrants.add(granted);
+        } else {
+            applyL6Instance(gameData, granted, slots, slotsById, board, layerInstances, deferredGrants);
+        }
     }
 
     /** What an emblem's ability gives each permanent it names: keywords, or an activated or triggered ability. */
@@ -3752,7 +3863,7 @@ public class LayerSystemService {
                     });
             case GrantTriggeredAbilityEffect grant -> applyEmblemGrant(gameData, emblem, grant.subject(), grant.filter(),
                     slots, board, (targetId, state) -> {
-                        state.addStaticEffect(grant, emblem.timestamp());
+                        state.addStaticEffect(grant);
                         board.recordGrantedEffect(targetId, emblem.source(), grant);
                     });
             default -> {
@@ -3762,7 +3873,7 @@ public class LayerSystemService {
 
     private static void grantEmblemKeywords(LayeredBoardState board, Emblem emblem, UUID targetId,
                                             CharacteristicState state, Set<Keyword> keywords) {
-        state.addKeywords(keywords, emblem.timestamp());
+        state.addKeywords(keywords);
         board.recordProvenance(targetId, ModifierLine.abilities(emblem.source(), keywords, Set.of(), false));
     }
 
@@ -3797,7 +3908,7 @@ public class LayerSystemService {
      */
     private static boolean hasLayer6Output(StaticBonusAccumulator harvested) {
         return harvested.isLosesAllAbilities() || harvested.isLosesAllNonManaAbilities()
-                || harvested.isTokenized()
+                || harvested.isTokenized() || harvested.isTurnFaceUpPrevented()
                 || !harvested.getKeywords().isEmpty() || !harvested.getRemovedKeywords().isEmpty()
                 || !harvested.getProtectionColors().isEmpty()
                 || !harvested.getGrantedActivatedAbilities().isEmpty()
@@ -3806,80 +3917,43 @@ public class LayerSystemService {
     }
 
     private void applyFloatingStaticGrant(GameData gameData, EffectInstance instance,
-                                           GrantStaticEffectToSourceEffect grant,
-                                           Map<UUID, PermanentSlot> slotsById,
-                                           LayeredBoardState board) {
+                                           GrantStaticEffectToSourceEffect grant, List<PermanentSlot> slots,
+                                           Map<UUID, PermanentSlot> slotsById, LayeredBoardState board,
+                                           List<EffectInstance> layerInstances,
+                                           List<EffectInstance> deferredGrants) {
         PermanentSlot source = instance.source();
         if (source == null) {
             return;
         }
-        StaticEffectHandler handler = staticEffectRegistry.getHandler(grant.staticEffect());
-        if (handler == null) {
-            if (staticEffectRegistry.getSelfHandler(grant.staticEffect()) != null) {
-                return;
-            }
+        CardEffect gained = grant.staticEffect();
+        if (staticEffectRegistry.getHandler(gained) == null && staticEffectRegistry.getSelfHandler(gained) == null) {
             // No layer applies such an ability: whoever asks the source for it does (toxic, a cleanup rule).
             CharacteristicState sourceState = board.states().get(source.permanent().getId());
             if (sourceState != null) {
-                sourceState.addStaticEffect(grant.staticEffect(), instance.timestamp());
+                sourceState.addStaticEffect(gained);
                 board.recordGrantedEffect(source.permanent().getId(), provenanceSourceName(gameData, instance),
-                        grant.staticEffect());
+                        gained);
                 board.l56Touched().add(source.permanent().getId());
             }
             return;
         }
-        CardEffect transformed = TextChangeTransformer.transform(
-                grant.staticEffect(), gameData.textReplacements(source.permanent().getId()),
+        if (isConditionalWrapper(gained)
+                && (readsRareInput(gained) || !admitsConditionalWrapper(gained, Layer.L6_ABILITIES))) {
+            refuseCondition(gained, Layer.L6_ABILITIES, source);
+            return;
+        }
+        CardEffect transformed = TextChangeTransformer.transform(gained,
+                gameData.textReplacements(source.permanent().getId()),
                 TextChangeTransformer.globalColorWordReplacements(gameData));
-        for (PermanentSlot target : slotsById.values()) {
-            applyFloatingStaticGrantToTarget(gameData, instance, source, target, handler, transformed, board);
-        }
-    }
-
-    private void applyFloatingStaticGrantToTarget(GameData gameData, EffectInstance instance,
-                                                  PermanentSlot source, PermanentSlot target,
-                                                  StaticEffectHandler handler, CardEffect transformed,
-                                                  LayeredBoardState board) {
-        StaticBonusAccumulator harvested = new StaticBonusAccumulator();
-        handler.apply(new StaticEffectContext(source.permanent(), target.permanent(), source.controllerId(),
-                source.controllerId().equals(target.controllerId()), gameData), transformed, harvested);
-
-        CharacteristicState state = board.states().get(target.permanent().getId());
-        if (harvested.isLosesAllAbilities()) {
-            state.loseAllAbilities(instance.timestamp());
-            board.clearGrantedEffects(target.permanent().getId());
-        }
-        if (harvested.isLosesAllNonManaAbilities()) {
-            state.loseAllNonManaAbilities(instance.timestamp());
-            board.clearGrantedEffects(target.permanent().getId());
-        }
-        for (Keyword removed : harvested.getRemovedKeywords()) {
-            state.removeKeyword(removed, instance.timestamp());
-        }
-        if (!harvested.getKeywords().isEmpty()) {
-            state.addKeywords(harvested.getKeywords(), instance.timestamp());
-        }
-        board.recordProvenance(target.permanent().getId(),
-                ModifierLine.abilities(provenanceSourceName(gameData, instance), harvested.getKeywords(),
-                        harvested.getRemovedKeywords(), harvested.isLosesAllAbilities()
-                                || harvested.isLosesAllNonManaAbilities()));
-        if (!harvested.getProtectionColors().isEmpty()) {
-            state.addProtectionColors(harvested.getProtectionColors());
-            board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(gameData, instance),
-                    new ProtectionFromColorsEffect(Set.copyOf(harvested.getProtectionColors())));
-        }
-        for (var ability : harvested.getGrantedActivatedAbilities()) {
-            state.addActivatedAbility(ability);
-        }
-        for (CardEffect effect : harvested.getGrantedEffects()) {
-            state.addStaticEffect(effect, instance.timestamp());
-            board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(gameData, instance), effect);
-        }
-        for (CardEffect effect : harvested.getNonAbilityEffects()) {
-            state.addNonAbilityEffect(effect);
-            board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(gameData, instance), effect);
-        }
-        board.l56Touched().add(target.permanent().getId());
+        // The source has the ability, so it applies to the source and to the others as a printed one does.
+        EffectInstance applied = new EffectInstance(source, transformed, gained, instance.floating(), false,
+                instance.timestamp(), instance.position());
+        applyStaticInstanceViaHandlers(gameData, applied, slots, board, (target, harvested) -> {
+            if (hasLayer6Output(harvested)) {
+                harvestLayer6(gameData, applied, target, harvested, slots, slotsById, board, layerInstances,
+                        deferredGrants);
+            }
+        });
     }
 
     // ===== sublayer 7b =====
@@ -3996,7 +4070,7 @@ public class LayerSystemService {
                                     provenanceSourceName(gameData, instance)));
                         }
                     } else {
-                        applyStaticInstanceViaHandlers(gameData, instance, slots, board, false, (target, harvested) -> {
+                        applyStaticInstanceViaHandlers(gameData, instance, slots, board, (target, harvested) -> {
                             if (abilitiesGone && !board.earlyTargets(sameAbilityEarlierPart)
                                     .contains(target.permanent().getId())) {
                                 return;
@@ -4056,7 +4130,7 @@ public class LayerSystemService {
                         && isSetAnimation(animate) -> addSetAnimationBasePtEntries(gameData, instance, animate, slots,
                         board, entries);
                 case ConditionalEffect ignored ->
-                        applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
+                        applyStaticInstanceViaHandlers(gameData, instance, slots, board,
                                 (target, harvested) -> {
                                     if (abilitiesGone && !board.earlyTargets(sameAbilityEarlierPart)
                                     .contains(target.permanent().getId())) {
@@ -4071,7 +4145,7 @@ public class LayerSystemService {
                                     }
                                 });
                 case EnchantedPermanentConditionalEffect ignored ->
-                        applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
+                        applyStaticInstanceViaHandlers(gameData, instance, slots, board,
                                 (target, harvested) -> {
                                     if (harvested.isBasePTOverridden()) {
                                         entries.add(new BasePtEntry(target.permanent().getId(),
@@ -4086,7 +4160,7 @@ public class LayerSystemService {
                                 lands.power(), lands.toughness(), instance.timestamp(), instance.position(),
                                 provenanceSourceName(gameData, instance))));
                 case EnchantedPermanentBecomesCreatureEffect ignored ->
-                        applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
+                        applyStaticInstanceViaHandlers(gameData, instance, slots, board,
                                 (target, harvested) -> {
                                     // Animate Artifact's "isn't a creature" was decided when the type change
                                     // applied, and the base P/T follows that decision (CR 613.6).
@@ -4102,7 +4176,7 @@ public class LayerSystemService {
                                     }
                                 });
                 case SetBasePowerToughnessToAmountEffect ignored ->
-                        applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
+                        applyStaticInstanceViaHandlers(gameData, instance, slots, board,
                                 (target, harvested) -> {
                                     if (harvested.isBasePTOverridden()) {
                                         entries.add(new BasePtEntry(target.permanent().getId(),
@@ -4238,33 +4312,19 @@ public class LayerSystemService {
         void accept(PermanentSlot target, StaticBonusAccumulator harvested);
     }
 
-    private void applyStaticInstanceViaHandlers(GameData gameData, EffectInstance instance,
-                                                List<PermanentSlot> slots, LayeredBoardState board,
-                                                HarvestConsumer harvest) {
-        applyStaticInstanceViaHandlers(gameData, instance, slots, board, true, harvest);
-    }
-
     /**
      * Applies one static-slot layered instance by invoking its legacy staticfx handler(s)
      * against every potential target into a throwaway accumulator (reusing all scope/filter
-     * logic), handing each per-target result to {@code harvest}. With {@code manage} the effect
-     * instance is marked managed so the static-bonus assembly suppresses the same handler's
-     * layer 5/6 outputs — other-layer outputs (a lord boost's 7c power) still run there. The
-     * 7b pass harvests unmanaged: its handlers' only output (the base-P/T override) is
-     * consumed from the board's 7b result, which the assembly merges over the accumulator.
+     * logic), handing each per-target result to {@code harvest}. The static-bonus assembly runs the
+     * same handler for its layer 7a and 7c outputs only (a lord boost's 7c power).
      */
     private void applyStaticInstanceViaHandlers(GameData gameData, EffectInstance instance,
                                                 List<PermanentSlot> slots, LayeredBoardState board,
-                                                boolean manage, HarvestConsumer harvest) {
+                                                HarvestConsumer harvest) {
         StaticEffectHandler handler = staticEffectRegistry.getHandler(instance.effect());
         StaticEffectHandler selfHandler = staticEffectRegistry.getSelfHandler(instance.effect());
         if (handler == null && selfHandler == null) {
             return;
-        }
-        if (manage) {
-            // Keyed by the ORIGINAL (pre-text-change) instance — the assembly's suppression
-            // check looks up the effect it iterates off the card's slot.
-            board.managedL56Effects().add(instance.original());
         }
         if (instance.planarSource() != null) {
             if (handler != null) {

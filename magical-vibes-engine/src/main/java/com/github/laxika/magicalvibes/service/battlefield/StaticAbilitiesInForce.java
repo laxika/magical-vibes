@@ -525,7 +525,7 @@ public class StaticAbilitiesInForce {
                 granted.addAll(types);
                 return false;
             });
-            return new StaticEffectTypes(own, granted);
+            return new StaticEffectTypes(own, granted, Set.of());
         });
     }
 

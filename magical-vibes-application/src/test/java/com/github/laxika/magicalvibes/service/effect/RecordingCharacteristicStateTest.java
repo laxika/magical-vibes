@@ -138,10 +138,10 @@ class RecordingCharacteristicStateTest {
         exists.read(Characteristic.STATIC_ABILITIES, PERMANENT_ID);
         exists.read(Characteristic.ABILITY_LOSS, PERMANENT_ID);
 
-        assertThat(writesOf(state -> state.addKeywords(List.of(Keyword.FLYING), 1L)).mayChangeWhatIsReadBy(exists))
+        assertThat(writesOf(state -> state.addKeywords(List.of(Keyword.FLYING))).mayChangeWhatIsReadBy(exists))
                 .isFalse();
-        assertThat(writesOf(state -> state.removeKeyword(Keyword.FLYING, 1L)).mayChangeWhatIsReadBy(exists)).isFalse();
-        assertThat(writesOf(state -> state.removeKeyword(Keyword.WARD, 1L)).mayChangeWhatIsReadBy(exists)).isTrue();
+        assertThat(writesOf(state -> state.removeKeyword(Keyword.FLYING)).mayChangeWhatIsReadBy(exists)).isFalse();
+        assertThat(writesOf(state -> state.removeKeyword(Keyword.WARD)).mayChangeWhatIsReadBy(exists)).isTrue();
         assertThat(writesOf(state -> state.loseAllAbilities(1L)).mayChangeWhatIsReadBy(exists)).isTrue();
     }
 

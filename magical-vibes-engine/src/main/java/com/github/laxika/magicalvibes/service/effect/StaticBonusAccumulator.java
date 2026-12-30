@@ -29,16 +29,7 @@ public class StaticBonusAccumulator {
     private boolean tokenized;
     private boolean selfBecomeCreature;
     private final List<ActivatedAbility> grantedActivatedAbilities = new ArrayList<>();
-    private final List<Long> grantedActivatedAbilityTimestamps = new ArrayList<>();
-    /**
-     * The timestamps are hash maps: the layered pass makes an accumulator per effect and permanent, most stay empty, and
-     * an empty {@code EnumMap} still holds a slot for every constant.
-     */
-    private final Map<Keyword, Long> keywordTimestamps = new HashMap<>();
-    private final Map<Keyword, Long> removedKeywordTimestamps = new HashMap<>();
-    private final Map<CardColor, Long> protectionTimestamps = new HashMap<>();
     private final List<CardEffect> grantedEffects = new ArrayList<>();
-    private final List<Long> grantedEffectTimestamps = new ArrayList<>();
     private final List<CardEffect> nonAbilityEffects = new ArrayList<>();
     private final Set<CardColor> grantedColors = EnumSet.noneOf(CardColor.class);
     private final List<CardSubtype> grantedSubtypes = new ArrayList<>();
@@ -54,27 +45,14 @@ public class StaticBonusAccumulator {
     private boolean turnFaceUpPrevented;
     private int devotionBonus;
     /**
-     * While {@code true}, layer 5/6 outputs (colors, keywords, keyword removals, ability loss,
-     * protection, granted abilities/effects) are discarded: the CR 613 layered pass already
-     * applied the current effect's color/ability contribution in timestamp order, and only the
-     * handler's other-layer outputs (7c power/toughness, 7b base P/T) may land here. Toggled by
-     * the static-bonus assembly around handlers whose effect instance the pass manages.
+     * While {@code true}, layer 5/6 outputs (colors, keywords, keyword removals, ability loss, protection, granted
+     * abilities and effects) are discarded: the layered pass applied them, and the static-bonus assembly runs a handler
+     * for its power and toughness only.
      */
     private boolean layeredOutputsSuppressed;
 
     public void setLayeredOutputsSuppressed(boolean layeredOutputsSuppressed) {
         this.layeredOutputsSuppressed = layeredOutputsSuppressed;
-    }
-
-    /**
-     * The timestamp of the static abilities whose handlers run next (CR 613.7a: their source's), given to each ability
-     * they grant or remove, so that the assembly orders it against the layered pass's removals and grants (CR 613.7);
-     * {@code null} when the assembly doesn't know it.
-     */
-    private Long grantTimestamp;
-
-    public void setGrantTimestamp(Long grantTimestamp) {
-        this.grantTimestamp = grantTimestamp;
     }
 
     public void addPower(int amount) {
@@ -96,38 +74,11 @@ public class StaticBonusAccumulator {
     public void addKeyword(Keyword keyword) {
         if (layeredOutputsSuppressed) return;
         keywords.add(keyword);
-        stamp(keywordTimestamps, keyword);
     }
 
     public void addKeywords(Set<Keyword> keywords) {
         if (layeredOutputsSuppressed) return;
         this.keywords.addAll(keywords);
-        keywords.forEach(keyword -> stamp(keywordTimestamps, keyword));
-    }
-
-    /** Records the timestamp of the running grant or removal, the latest one where several name the same key. */
-    private <K> void stamp(Map<K, Long> timestamps, K key) {
-        if (grantTimestamp != null) {
-            timestamps.merge(key, grantTimestamp, Math::max);
-        }
-    }
-
-    /**
-     * The latest timestamp among the grants of {@code keyword}: one with no known timestamp counts as the latest of
-     * all, as no removal is known to follow it.
-     */
-    public long keywordTimestamp(Keyword keyword) {
-        return keywordTimestamps.getOrDefault(keyword, Long.MAX_VALUE);
-    }
-
-    /** As {@link #keywordTimestamp}, for the removals of {@code keyword}. */
-    public long removedKeywordTimestamp(Keyword keyword) {
-        return removedKeywordTimestamps.getOrDefault(keyword, Long.MAX_VALUE);
-    }
-
-    /** As {@link #keywordTimestamp}, for the grants of protection from {@code color}. */
-    public long protectionTimestamp(CardColor color) {
-        return protectionTimestamps.getOrDefault(color, Long.MAX_VALUE);
     }
 
     public void setAnimatedCreature(boolean animatedCreature) {
@@ -177,7 +128,6 @@ public class StaticBonusAccumulator {
     public void addProtectionColors(Set<CardColor> colors) {
         if (layeredOutputsSuppressed) return;
         protectionColors.addAll(colors);
-        colors.forEach(color -> stamp(protectionTimestamps, color));
     }
 
     public Set<CardColor> getProtectionColors() {
@@ -187,12 +137,6 @@ public class StaticBonusAccumulator {
     public void addActivatedAbility(ActivatedAbility ability) {
         if (layeredOutputsSuppressed) return;
         grantedActivatedAbilities.add(ability);
-        grantedActivatedAbilityTimestamps.add(grantTimestamp);
-    }
-
-    /** The timestamp of each of {@link #getGrantedActivatedAbilities()}, in the same order ({@code null}: unknown). */
-    public List<Long> getGrantedActivatedAbilityTimestamps() {
-        return grantedActivatedAbilityTimestamps;
     }
 
     public List<ActivatedAbility> getGrantedActivatedAbilities() {
@@ -202,19 +146,10 @@ public class StaticBonusAccumulator {
     public void addGrantedEffect(CardEffect effect) {
         if (layeredOutputsSuppressed) return;
         grantedEffects.add(effect);
-        grantedEffectTimestamps.add(grantTimestamp);
     }
 
     public List<CardEffect> getGrantedEffects() {
         return grantedEffects;
-    }
-
-    /**
-     * The timestamp of each of {@link #getGrantedEffects()}, in the same order: its grant's, or {@code null} when it is
-     * unknown, so that an effect making the permanent lose its abilities removes it whatever its timestamp.
-     */
-    public List<Long> getGrantedEffectTimestamps() {
-        return grantedEffectTimestamps;
     }
 
     /**
@@ -265,7 +200,6 @@ public class StaticBonusAccumulator {
     public void removeKeyword(Keyword keyword) {
         if (layeredOutputsSuppressed) return;
         removedKeywords.add(keyword);
-        stamp(removedKeywordTimestamps, keyword);
     }
 
     public Set<Keyword> getRemovedKeywords() {

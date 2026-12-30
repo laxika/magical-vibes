@@ -1,17 +1,21 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
+import com.github.laxika.magicalvibes.cards.e.EmptyShrineKannushi;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NuisanceEngine;
+import com.github.laxika.magicalvibes.cards.s.SanctifierEnVec;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.y.YavimayaScion;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({PriestOfPossibility.class, SerraAngel.class, AvatarOfMight.class,
-        GrizzlyBears.class, YavimayaScion.class, NuisanceEngine.class, Unsummon.class})
+        GrizzlyBears.class, YavimayaScion.class, NuisanceEngine.class, Unsummon.class,
+        EmptyShrineKannushi.class, SanctifierEnVec.class})
 class PriestOfPossibilityTest extends BaseCardTest {
 
     @Test
@@ -122,5 +127,31 @@ class PriestOfPossibilityTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, priest, Keyword.TRAMPLE)).isTrue();
         assertThat(gqs.hasKeyword(gd, priest, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, priest, Keyword.VIGILANCE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Protection from each color among permanents you control follows the board once it is gained perpetually")
+    void perpetualProtectionReadsTheBoard() {
+        harness.setLibrary(player1, List.of(new EmptyShrineKannushi()));
+        Permanent priest = harness.enterBattlefieldAndReturn(player1, new PriestOfPossibility());
+        harness.passBothPriorities();
+
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.GREEN)).isFalse();
+
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.GREEN)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Protection from fixed colors gained perpetually protects from exactly those colors")
+    void perpetualProtectionFromFixedColors() {
+        harness.setLibrary(player1, List.of(new SanctifierEnVec()));
+        Permanent priest = harness.enterBattlefieldAndReturn(player1, new PriestOfPossibility());
+        harness.passBothPriorities();
+
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, priest, CardColor.GREEN)).isFalse();
     }
 }

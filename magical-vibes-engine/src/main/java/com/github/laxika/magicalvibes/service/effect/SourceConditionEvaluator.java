@@ -108,6 +108,7 @@ import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
+import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.HashSet;
@@ -529,6 +530,10 @@ final class SourceConditionEvaluator {
      * keyword state instead of recursing.
      */
     private boolean selfHasKeyword(GameData gameData, Permanent source, Keyword keyword) {
+        CharacteristicState layered = LayerSystemService.activeStateFor(source.getId());
+        if (layered != null) {
+            return layered.hasKeyword(keyword);
+        }
         Set<UUID> evaluating = SELF_KEYWORD_EVALUATION.get();
         if (!evaluating.add(source.getId())) {
             return source.hasKeyword(keyword);

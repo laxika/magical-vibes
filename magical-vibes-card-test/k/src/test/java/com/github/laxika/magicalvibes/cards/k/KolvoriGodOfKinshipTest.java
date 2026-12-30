@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.k;
 
-import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.e.EsikasChariot;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FynnTheFangbearer;
@@ -9,16 +8,19 @@ import com.github.laxika.magicalvibes.cards.m.MagdaBrazenOutlaw;
 import com.github.laxika.magicalvibes.cards.t.TheRinghartCrest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.CountAsCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({KolvoriGodOfKinship.class, TheRinghartCrest.class, Forest.class,
-        FynnTheFangbearer.class, JasperaSentinel.class, MagdaBrazenOutlaw.class, EsikasChariot.class})
+        FynnTheFangbearer.class, JasperaSentinel.class, MagdaBrazenOutlaw.class, EsikasChariot.class, KasminasTransmutation.class})
 class KolvoriGodOfKinshipTest extends BaseCardTest {
 
     @Test
@@ -279,5 +281,19 @@ class KolvoriGodOfKinshipTest extends BaseCardTest {
         card.setSubtypes(List.of(subtype));
         card.setSupertypes(legendary ? Set.of(CardSupertype.LEGENDARY) : Set.of());
         return card;
+    }
+
+    @Test
+    @DisplayName("A creature counting as five until a later Aura takes its abilities is one legendary creature")
+    void countsCreaturesAfterTheirAbilitiesAreLost() {
+        Card kidsCard = creature("Legendary Kids", CardSubtype.HUMAN, true);
+        kidsCard.addStaticEffect(new CountAsCreaturesEffect(5));
+        Permanent kids = harness.addToBattlefieldAndReturn(player1, kidsCard);
+        Permanent kolvori = harness.addToBattlefieldAndReturn(player1, new KolvoriGodOfKinship());
+        assertThat(gqs.hasKeyword(gd, kolvori, Keyword.VIGILANCE)).isTrue();
+
+        harness.addToBattlefieldAndReturn(player2, new KasminasTransmutation()).setAttachedTo(kids.getId());
+
+        assertThat(gqs.hasKeyword(gd, kolvori, Keyword.VIGILANCE)).isFalse();
     }
 }

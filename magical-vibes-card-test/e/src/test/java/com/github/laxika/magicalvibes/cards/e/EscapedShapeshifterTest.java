@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.a.AugurOfAutumn;
+import com.github.laxika.magicalvibes.cards.f.Flight;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HornedSliver;
 import com.github.laxika.magicalvibes.cards.s.SandstoneWarrior;
 import com.github.laxika.magicalvibes.cards.s.SoltariMonk;
@@ -27,8 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         SoltariMonk.class,
         SoltariPriest.class,
         TrainedArmodon.class,
-        WindDrake.class
-})
+        WindDrake.class, GrizzlyBears.class, Flight.class})
 class EscapedShapeshifterTest extends BaseCardTest {
 
     private Permanent shapeshifter() {
@@ -216,5 +217,17 @@ class EscapedShapeshifterTest extends BaseCardTest {
             assertThat(gqs.hasKeyword(gd, other, Keyword.FLYING)).isFalse();
             assertThat(gqs.protectionRules().hasProtectionFrom(gd, other, CardColor.BLACK)).isFalse();
         }
+    }
+
+    @Test
+    @DisplayName("Has flying when a later Aura gives an opponent's creature flying (CR 613.8a)")
+    void flyingWaitsForALaterGrant() {
+        harness.addToBattlefield(player1, new EscapedShapeshifter());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.FLYING)).isFalse();
+
+        harness.addToBattlefieldAndReturn(player2, new Flight()).setAttachedTo(bears.getId());
+
+        assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.FLYING)).isTrue();
     }
 }

@@ -148,6 +148,12 @@ public final class LayerClassifier {
     private record Entry(Set<Layer> possibleLayers, Rule rule) {
     }
 
+    /** A boost that grants keywords as well, and one that doesn't. The pass and the assembly ask about them often. */
+    private static final LayerClassification KEYWORDS_AND_BOOST =
+            new LayerClassification(Set.of(Layer.L6_ABILITIES, Layer.L7C_MODIFY_PT), false, false);
+    private static final LayerClassification BOOST =
+            new LayerClassification(Set.of(Layer.L7C_MODIFY_PT), false, false);
+
     private static final Map<Class<? extends CardEffect>, Entry> ENTRIES = buildEntries();
 
     private LayerClassifier() {
@@ -395,11 +401,7 @@ public final class LayerClassifier {
                 (effect, fromOwnStaticSlot) -> {
                     StaticBoostEffect boost = (StaticBoostEffect) effect;
                     boolean grantsKeywords = boost.grantedKeywords() != null && !boost.grantedKeywords().isEmpty();
-                    return new LayerClassification(
-                            grantsKeywords
-                                    ? Set.of(Layer.L6_ABILITIES, Layer.L7C_MODIFY_PT)
-                                    : Set.of(Layer.L7C_MODIFY_PT),
-                            false, false);
+                    return grantsKeywords ? KEYWORDS_AND_BOOST : BOOST;
                 }));
         map.put(DynamicStaticBoostEffect.class, fixed(Layer.L7C_MODIFY_PT));
         map.put(BoostEffect.class, fixed(Layer.L7C_MODIFY_PT));
@@ -413,11 +415,7 @@ public final class LayerClassifier {
                     var boost = (BoostCreaturesOfChosenPlayerModeEffect) effect;
                     boolean grantsKeywords = boost.grantedKeywords() != null
                             && !boost.grantedKeywords().isEmpty();
-                    return new LayerClassification(
-                            grantsKeywords
-                                    ? Set.of(Layer.L6_ABILITIES, Layer.L7C_MODIFY_PT)
-                                    : Set.of(Layer.L7C_MODIFY_PT),
-                            false, false);
+                    return grantsKeywords ? KEYWORDS_AND_BOOST : BOOST;
                 }));
         map.put(BoostCreaturesSharingColorWithTopCardEffect.class, fixed(Layer.L7C_MODIFY_PT));
         map.put(BoostCreaturesOfChosenSubtypeEffect.class, fixed(Layer.L7C_MODIFY_PT));

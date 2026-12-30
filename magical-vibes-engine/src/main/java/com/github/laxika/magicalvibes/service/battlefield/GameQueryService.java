@@ -71,7 +71,6 @@ import com.github.laxika.magicalvibes.model.effect.BoostCreaturesOfChosenColorEf
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LethalDamageModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.RequireFlagbearerTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.PlaneswalkersWithLoyaltyBecomeCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.PowerToughnessBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
@@ -5424,7 +5423,10 @@ public class GameQueryService {
             Permanent target, UUID targetControllerId, List<ModifierLine> explain,
             List<GrantedEffectAttribution> explainEffects) {
         boolean isNaturalCreature = hasCardType(target, CardType.CREATURE);
+        // The pass applied layers 3 to 7b (CR 613.1): what a handler run here gives in layers 5 and 6 is discarded.
         StaticBonusAccumulator accumulator = new StaticBonusAccumulator();
+        accumulator.setLayeredOutputsSuppressed(true);
+        boolean onBoard = board.states().containsKey(target.getId());
         UUID resolvedTargetControllerId = targetControllerId;
         if (resolvedTargetControllerId == null) {
             for (UUID playerId : gameData.orderedPlayerIds) {
@@ -5472,22 +5474,15 @@ public class GameQueryService {
                     }
                     StaticEffectHandler grantedHandler = staticEffectRegistry.getHandler(grantedEffect);
                     if (grantedHandler != null) {
-                        boolean managed = board.isManagedL56(grantedEffect);
-                        accumulator.setGrantTimestamp(
-                                grantedStaticAbilityTimestamp(sourceState, source, grantedEffect));
-                        accumulator.setLayeredOutputsSuppressed(managed);
-                        try {
-                            grantedHandler.apply(context, grantedEffect, accumulator);
-                        } finally {
-                            accumulator.setLayeredOutputsSuppressed(false);
-                        }
+                        grantedHandler.apply(context, grantedEffect, accumulator);
                     }
                 }
             }
-            // CR 613.7a: what an object's own static abilities grant has that object's timestamp.
-            accumulator.setGrantTimestamp(sourceSlot.timestamp());
             for (CardEffect effect : source.getCard().getStaticEffects()) {
                 if (source.isFaceDown()) {
+                    continue;
+                }
+                if (onBoard && !LayerSystemService.appliesAfterThePass(effect)) {
                     continue;
                 }
                 if (layerSystemService.isExcludedProtectionGrant(gameData, source.getId(), effect)) {
@@ -5500,9 +5495,6 @@ public class GameQueryService {
                         || sourceSlot.fromStack() != (effect instanceof WrappedStackStaticEffect)) {
                     continue;
                 }
-                if (appliedWhollyByThePass(effect) && board.states().containsKey(target.getId())) {
-                    continue;
-                }
                 if (effect instanceof EnchantedPermanentBecomesCreatureEffect becomes
                         && becomes.powerToughnessEqualsManaValue()
                         && !board.earlyTargets(effect).contains(target.getId())) {
@@ -5513,25 +5505,12 @@ public class GameQueryService {
                 }
                 StaticEffectHandler handler = staticEffectRegistry.getHandler(effect);
                 if (handler != null) {
-                    // Layer 5/6 outputs of pass-managed instances were applied in timestamp
-                    // order by the layered pass and merged in below; the handler still runs for
-                    // its other-layer outputs (a lord's 7c boost) with those adds discarded.
                     // The handler sees the layer-3 view of the ability — the source's text
                     // changes applied — matching what the layered pass applied.
-                    boolean layeredManaged = board.isManagedL56(effect);
-                    if (layeredManaged) {
-                        accumulator.setLayeredOutputsSuppressed(true);
-                    }
-                    try {
-                        handler.apply(context,
-                                TextChangeTransformer.transform(effect, gameData.textReplacements(source.getId()),
-                                        globalWordChange),
-                                accumulator);
-                    } finally {
-                        if (layeredManaged) {
-                            accumulator.setLayeredOutputsSuppressed(false);
-                        }
-                    }
+                    handler.apply(context,
+                            TextChangeTransformer.transform(effect, gameData.textReplacements(source.getId()),
+                                    globalWordChange),
+                            accumulator);
                 }
             }
             if (beforeSource != null) {
@@ -5547,37 +5526,34 @@ public class GameQueryService {
                     // This wrapper marks the triggered ability now possessed by the source;
                     // it is not another static ability that can grant itself onward.
                     if (effect instanceof GrantTriggeredAbilityEffect
-                            || effect instanceof StaticBoostEffect) {
+                            || effect instanceof StaticBoostEffect
+                            || onBoard && !LayerSystemService.appliesAfterThePass(effect)) {
                         continue;
                     }
                     StaticEffectHandler handler = staticEffectRegistry.getHandler(effect);
                     if (handler != null) {
-                        accumulator.setGrantTimestamp(grantedStaticAbilityTimestamp(sourceState, source, effect));
                         handler.apply(context, effect, accumulator);
                     }
                 }
             }
-            accumulator.setGrantTimestamp(null);
         }
         if (gameData.planechase != null) {
             UUID controller = gameData.planechase.controllerId;
             for (var planar : gameData.planechase.faceUp) {
                 StaticEffectContext context = new StaticEffectContext(null, target, controller,
                         controller.equals(resolvedTargetControllerId), gameData, planar);
-                accumulator.setGrantTimestamp(planar.getTimestamp());
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    StaticEffectHandler handler = staticEffectRegistry.getHandler(effect);
-                    if (handler == null) continue;
-                    accumulator.setLayeredOutputsSuppressed(board.isManagedL56(effect));
-                    try {
+                    StaticEffectHandler handler = onBoard && !LayerSystemService.appliesAfterThePass(effect)
+                            ? null : staticEffectRegistry.getHandler(effect);
+                    if (handler != null) {
                         handler.apply(context, effect, accumulator);
-                    } finally {
-                        accumulator.setLayeredOutputsSuppressed(false);
                     }
                 }
             }
         }
 
+        // An object with no state isn't in the pass: what gives it abilities below is kept.
+        accumulator.setLayeredOutputsSuppressed(onBoard);
         for (Emblem emblem : gameData.emblems) {
             List<Permanent> ownerBf = gameData.playerBattlefields.get(emblem.controllerId());
             // A last-known-information snapshot is no longer on the battlefield, but the controller the
@@ -5585,11 +5561,9 @@ public class GameQueryService {
             boolean targetUnderEmblemControl = ownerBf != null && ownerBf.contains(target)
                     || emblem.controllerId().equals(targetControllerId);
             if (!targetUnderEmblemControl) continue;
-            // On the battlefield the layered pass applied what the emblem does before sublayer 7c.
-            boolean layered = board.states().containsKey(target.getId());
             AccumulatorSnapshot beforeEmblem = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
             for (CardEffect effect : emblem.staticEffects()) {
-                if (effect instanceof GrantActivatedAbilityEffect grant && !layered
+                if (effect instanceof GrantActivatedAbilityEffect grant && !onBoard
                         && emblemNames(gameData, emblem, target, grant.subject())
                         && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
                     accumulator.addActivatedAbility(grant.ability());
@@ -5610,18 +5584,16 @@ public class GameQueryService {
                         && emblemFilterMatches(gameData, emblem, target, boost.filter())) {
                     accumulator.addPower(boost.powerBoost());
                     accumulator.addToughness(boost.toughnessBoost());
-                    if (!layered) {
-                        accumulator.addKeywords(boost.grantedKeywords());
-                    }
-                } else if (effect instanceof GrantKeywordEffect grant && !layered
+                    accumulator.addKeywords(boost.grantedKeywords());
+                } else if (effect instanceof GrantKeywordEffect grant && !onBoard
                         && emblemNames(gameData, emblem, target, grant.subject())
                         && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
                     accumulator.addKeywords(grant.keywords());
-                } else if (effect instanceof SetBasePowerToughnessEffect setPT && !layered
+                } else if (effect instanceof SetBasePowerToughnessEffect setPT && !onBoard
                         && emblemNames(gameData, emblem, target, setPT.subject())
                         && emblemFilterMatches(gameData, emblem, target, setPT.filter())) {
                     accumulator.setBasePTOverride(setPT.power(), setPT.toughness());
-                } else if (effect instanceof GrantTriggeredAbilityEffect grant && !layered
+                } else if (effect instanceof GrantTriggeredAbilityEffect grant && !onBoard
                         && emblemNames(gameData, emblem, target, grant.subject())
                         && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
                     accumulator.addGrantedEffect(grant);
@@ -5689,9 +5661,10 @@ public class GameQueryService {
         // Handle characteristic-defining abilities (self-referencing static effects like */* P/T)
         CharacteristicState state = board.states().get(target.getId());
         AccumulatorSnapshot beforeSelf = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
-        accumulator.setGrantTimestamp(target.getTimestamp());
+        accumulator.setLayeredOutputsSuppressed(true);
         for (CardEffect effect : target.getCard().getStaticEffects()) {
             if (target.isFaceDown()) continue;
+            if (onBoard && !LayerSystemService.appliesAfterThePass(effect)) continue;
             if (effect instanceof GraveyardStaticEffect || effect instanceof WrappedStackStaticEffect) {
                 continue;
             }
@@ -5704,7 +5677,7 @@ public class GameQueryService {
             if (state != null
                     && (state.isLosesAllAbilities() || state.isLosesAllNonManaAbilities()
                     || state.isPrintedAbilitiesRemoved())
-                    && !(board.isManagedL56(effect) && LayerSystemService.appliesDespiteAbilityLoss(effect))) {
+                    && !LayerSystemService.appliesDespiteAbilityLoss(effect)) {
                 continue;
             }
             StaticEffectHandler selfHandler = staticEffectRegistry.getSelfHandler(effect);
@@ -5719,39 +5692,27 @@ public class GameQueryService {
                         && state != null && state.isLosesAllAbilities()) {
                     continue;
                 }
-                boolean layeredManaged = board.isManagedL56(effect);
-                if (layeredManaged) {
-                    accumulator.setLayeredOutputsSuppressed(true);
-                }
-                try {
-                    StaticEffectContext selfContext = new StaticEffectContext(
-                            target, target, resolvedTargetControllerId, true, gameData);
-                    selfHandler.apply(selfContext,
-                            TextChangeTransformer.transform(effect, gameData.textReplacements(target.getId()),
-                                    globalWordChange),
-                            accumulator);
-                } finally {
-                    if (layeredManaged) {
-                        accumulator.setLayeredOutputsSuppressed(false);
-                    }
-                }
+                selfHandler.apply(new StaticEffectContext(
+                                target, target, resolvedTargetControllerId, true, gameData),
+                        TextChangeTransformer.transform(effect, gameData.textReplacements(target.getId()),
+                                globalWordChange),
+                        accumulator);
             }
         }
         if (state != null) {
             for (CardEffect effect : state.getGrantedStaticEffects()) {
                 // The wrapper is returned below as a granted ability, not re-applied as a grant.
-                if (effect instanceof GrantTriggeredAbilityEffect) {
+                if (effect instanceof GrantTriggeredAbilityEffect || !LayerSystemService.appliesAfterThePass(effect)) {
                     continue;
                 }
                 StaticEffectHandler selfHandler = staticEffectRegistry.getSelfHandler(effect);
                 if (selfHandler != null) {
-                    accumulator.setGrantTimestamp(grantedStaticAbilityTimestamp(state, target, effect));
                     selfHandler.apply(new StaticEffectContext(
                             target, target, resolvedTargetControllerId, true, gameData), effect, accumulator);
                 }
             }
         }
-        accumulator.setGrantTimestamp(null);
+        accumulator.setLayeredOutputsSuppressed(onBoard);
         if (beforeSelf != null) {
             // The 7a CDA base line — emitted before the board's 7b lines fold over it.
             GameText targetText = GameText.of(FaceDownVisibility.ref(gameData, target));
@@ -5844,181 +5805,80 @@ public class GameQueryService {
         if (!isNaturalCreature
                 && !animatedCreature
                 && !layeredTouched
-                && accumulator.getKeywords().isEmpty()
-                && (state != null || accumulator.getRemovedKeywords().isEmpty())
+                && (onBoard || accumulator.getKeywords().isEmpty()
+                && accumulator.getRemovedKeywords().isEmpty()
                 && accumulator.getGrantedActivatedAbilities().isEmpty()
-                && accumulator.getGrantedEffects().isEmpty()
-                && accumulator.getProtectionColors().isEmpty()
-                && accumulator.getGrantedColors().isEmpty()
+                && accumulator.getGrantedEffects().isEmpty())
                 && types.changesNothing()
                 && accumulator.getPower() == 0
                 && accumulator.getToughness() == 0
-                && !accumulator.isBasePTOverridden()
-                && !accumulator.isTurnFaceUpPrevented()
-                && !accumulator.isTokenized()) {
+                && !accumulator.isBasePTOverridden()) {
             return StaticBonus.NONE;
         }
 
-        // Merge the layered layer 5/6 results (applied in CR 613.7 timestamp order by the pass)
-        // with the unmanaged legacy accumulator outputs (conditional wrappers), which
-        // stay additive outside timestamp order. bonus.keywords() becomes the COMPLETE keyword
-        // set (printed included); bonus.removedKeywords() reports the seeded keywords the
-        // layered pass removed, so consumers and views see removals and re-grants correctly.
-        Set<Keyword> keywords = accumulator.getKeywords();
-        Set<Keyword> removedKeywords = accumulator.getRemovedKeywords();
-        Set<CardColor> grantedColors = accumulator.getGrantedColors();
-        boolean colorOverriding = accumulator.isColorOverriding();
-        Set<CardColor> protectionColors = accumulator.getProtectionColors();
-        Set<CardColor> removedProtectionColors = Set.of();
-        List<ActivatedAbility> grantedActivatedAbilities = accumulator.getGrantedActivatedAbilities();
-        List<CardEffect> grantedEffects = accumulator.getGrantedEffects();
-        boolean losesAllAbilities = accumulator.isLosesAllAbilities();
-        boolean losesAllNonManaAbilities = accumulator.isLosesAllNonManaAbilities();
-        if (state != null) {
-            boolean abilityGainProhibited = state.isAbilityGainProhibited();
-            Set<Keyword> mergedKeywords = new HashSet<>(state.getKeywords());
-            if (!abilityGainProhibited) {
-                for (Keyword granted : accumulator.getKeywords()) {
-                    if (state.keepsKeywordGrantedAt(granted, accumulator.keywordTimestamp(granted))) {
-                        mergedKeywords.add(granted);
-                    }
-                }
-            }
-            for (Keyword removed : accumulator.getRemovedKeywords()) {
-                long removedAt = accumulator.removedKeywordTimestamp(removed);
-                boolean grantedLater = state.gainedKeywordAfter(removed, removedAt)
-                        || accumulator.getKeywords().contains(removed)
-                        && accumulator.keywordTimestamp(removed) > removedAt;
-                if (!grantedLater) {
-                    mergedKeywords.remove(removed);
-                }
-            }
-            keywords = mergedKeywords;
-            Set<Keyword> mergedRemoved = new HashSet<>(accumulator.getRemovedKeywords());
-            mergedRemoved.removeAll(mergedKeywords);
-            for (Keyword seeded : state.getSeededKeywords()) {
-                if (!mergedKeywords.contains(seeded)) {
-                    mergedRemoved.add(seeded);
-                }
-            }
-            removedKeywords = mergedRemoved;
-            Set<CardColor> mergedColors = EnumSet.noneOf(CardColor.class);
-            mergedColors.addAll(state.getColors());
-            if (state.isColorsOverridden()) {
-                colorOverriding = true;
-            } else {
-                mergedColors.removeAll(state.getSeededColors());
-            }
-            mergedColors.addAll(accumulator.getGrantedColors());
-            grantedColors = mergedColors;
-            Set<CardColor> mergedProtection = EnumSet.noneOf(CardColor.class);
-            mergedProtection.addAll(state.getProtectionColors());
-            if (!abilityGainProhibited) {
-                for (CardColor granted : accumulator.getProtectionColors()) {
-                    if (state.keepsProtectionGrantedAt(granted, accumulator.protectionTimestamp(granted))) {
-                        mergedProtection.add(granted);
-                    }
-                }
-            }
-            protectionColors = mergedProtection;
-            Set<CardColor> stillRemovedProtection = EnumSet.noneOf(CardColor.class);
-            stillRemovedProtection.addAll(state.getRemovedProtectionColors());
-            stillRemovedProtection.removeAll(mergedProtection);
-            removedProtectionColors = stillRemovedProtection;
-            List<ActivatedAbility> mergedAbilities = new ArrayList<>(state.getGrantedActivatedAbilities());
-            if (!abilityGainProhibited) {
-                List<ActivatedAbility> assembled = accumulator.getGrantedActivatedAbilities();
-                for (int i = 0; i < assembled.size(); i++) {
-                    if (state.keepsAbilityGrantedAt(accumulator.getGrantedActivatedAbilityTimestamps().get(i),
-                            assembled.get(i).isManaAbility())) {
-                        mergedAbilities.add(assembled.get(i));
-                    }
-                }
-            }
-            grantedActivatedAbilities = mergedAbilities;
-            List<CardEffect> mergedEffects = new ArrayList<>(state.getGrantedStaticEffects());
-            Map<CardEffect, Integer> layeredOccurrences = new IdentityHashMap<>();
-            for (CardEffect effect : state.getGrantedStaticEffects()) {
-                layeredOccurrences.merge(effect, 1, Integer::sum);
-            }
-            if (!abilityGainProhibited) {
-                List<CardEffect> assembled = accumulator.getGrantedEffects();
-                for (int i = 0; i < assembled.size(); i++) {
-                    CardEffect effect = assembled.get(i);
-                    int overlap = layeredOccurrences.getOrDefault(effect, 0);
-                    if (overlap > 0) {
-                        layeredOccurrences.put(effect, overlap - 1);
-                    } else {
-                        Long grantedAt = accumulator.getGrantedEffectTimestamps().get(i);
-                        boolean ward = effect instanceof GrantTriggeredAbilityEffect grant && grant.grantsWard();
-                        Keyword instanceOf = ward ? Keyword.WARD
-                                : CharacteristicState.isHexproofVariant(effect) ? Keyword.HEXPROOF : null;
-                        if (instanceOf != null && grantedAt != null
-                                ? state.keepsKeywordGrantedAt(instanceOf, grantedAt)
-                                : state.keepsAbilityGrantedAt(grantedAt, false)
-                                && (!CharacteristicState.isLandwalk(effect) || state.keepsLandwalkGrantedAt(grantedAt))) {
-                            mergedEffects.add(effect);
-                            if (ward) {
-                                mergedKeywords.add(Keyword.WARD);
-                            }
-                        }
-                    }
-                }
-            }
-            // A rule another permanent's conditional static ability applies (Guardian Beast's "can't be enchanted",
-            // Siege Behemoth's) is no ability of this one: neither its losing abilities nor "can't gain abilities"
-            // stops it (CR 613.1f).
-            for (CardEffect effect : accumulator.getNonAbilityEffects()) {
-                int overlap = layeredOccurrences.getOrDefault(effect, 0);
-                if (overlap > 0) {
-                    layeredOccurrences.put(effect, overlap - 1);
-                } else {
-                    mergedEffects.add(effect);
-                }
-            }
-            grantedEffects = mergedEffects;
-            Set<Keyword> blockedKeywords = mergedEffects.stream()
-                    .filter(CantHaveOrGainKeywordEffect.class::isInstance)
-                    .map(effect -> ((CantHaveOrGainKeywordEffect) effect).keyword())
-                    .collect(java.util.stream.Collectors.toSet());
-            mergedKeywords.removeAll(blockedKeywords);
-            if (blockedKeywords.contains(Keyword.HEXPROOF)) {
-                mergedEffects.removeIf(CharacteristicState::isHexproofVariant);
-            }
-            keywords = mergedKeywords;
-            losesAllAbilities = state.isLosesAllAbilities() || accumulator.isLosesAllAbilities();
-            losesAllNonManaAbilities = state.isLosesAllNonManaAbilities()
-                    || accumulator.isLosesAllNonManaAbilities();
-        } else {
-            // The target is not on a battlefield (AI hypothetical evaluation of an uncast
-            // permanent), so the layered pass carries no state for it. bonus.keywords() must
-            // still be the complete set — reconstruct it with the legacy Permanent.hasKeyword
-            // semantics plus the accumulator's grants.
-            Set<Keyword> mergedKeywords = new HashSet<>(accumulator.getKeywords());
-            if (!gameData.losesAllAbilitiesByEffect(target)) {
-                mergedKeywords.addAll(target.getCard().getKeywords());
-            }
-            mergedKeywords.removeAll(accumulator.getRemovedKeywords());
-            keywords = mergedKeywords;
-        }
-
-        return new StaticBonus(accumulator.getPower(), accumulator.getToughness(), keywords,
-                protectionColors, removedProtectionColors, state != null && state.isPrintedProtectionRemoved(),
-                animatedCreature,
-                grantedActivatedAbilities, grantedEffects, grantedColors,
+        ColorsAndAbilities layered = state != null ? colorsAndAbilities(state)
+                : colorsAndAbilitiesOffTheBoard(gameData, target, accumulator);
+        return new StaticBonus(accumulator.getPower(), accumulator.getToughness(), layered.keywords(),
+                layered.protectionColors(), layered.removedProtectionColors(),
+                state != null && state.isPrintedProtectionRemoved(), animatedCreature,
+                layered.activatedAbilities(), layered.effects(), layered.colors(),
                 types.grantedSubtypes(), types.removedSubtypes(), types.grantedCardTypes(),
-                types.grantedSupertypes(), colorOverriding, types.cardTypeOverriding(),
-                removedKeywords, accumulator.isBasePTOverridden(),
+                types.grantedSupertypes(), layered.colorOverriding(), types.cardTypeOverriding(),
+                layered.removedKeywords(), accumulator.isBasePTOverridden(),
                 accumulator.getBasePowerOverride() != null ? accumulator.getBasePowerOverride() : 0,
                 accumulator.getBaseToughnessOverride() != null ? accumulator.getBaseToughnessOverride() : 0,
-                losesAllAbilities, losesAllNonManaAbilities, ptSwitched, types.name(),
-                accumulator.isTurnFaceUpPrevented(), accumulator.isTokenized());
+                state != null ? state.isLosesAllAbilities() : accumulator.isLosesAllAbilities(),
+                state != null ? state.isLosesAllNonManaAbilities() : accumulator.isLosesAllNonManaAbilities(),
+                ptSwitched, types.name(), state != null && state.isTurnFaceUpPrevented(),
+                state != null && state.isTokenized());
     }
 
-    /** Whether the layered pass applies all {@code effect} does, though it has a handler of its own. */
-    private static boolean appliedWhollyByThePass(CardEffect effect) {
-        return effect instanceof AllLandsAreCreaturesEffect
-                || effect instanceof PlaneswalkersWithLoyaltyBecomeCreaturesEffect;
+    /** What the finished layers 5 and 6 say about a permanent, as a {@link StaticBonus} words it. */
+    private record ColorsAndAbilities(Set<Keyword> keywords, Set<Keyword> removedKeywords, Set<CardColor> colors,
+                                      boolean colorOverriding, Set<CardColor> protectionColors,
+                                      Set<CardColor> removedProtectionColors,
+                                      List<ActivatedAbility> activatedAbilities, List<CardEffect> effects) {
+    }
+
+    /** Every keyword the permanent has, and what else it has beyond its own colors and abilities. */
+    private static ColorsAndAbilities colorsAndAbilities(CharacteristicState state) {
+        Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
+        keywords.addAll(state.getKeywords());
+        Set<Keyword> removedKeywords = EnumSet.noneOf(Keyword.class);
+        for (Keyword seeded : state.getSeededKeywords()) {
+            if (!keywords.contains(seeded)) {
+                removedKeywords.add(seeded);
+            }
+        }
+        Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
+        colors.addAll(state.getColors());
+        if (!state.isColorsOverridden()) {
+            colors.removeAll(state.getSeededColors());
+        }
+        Set<CardColor> protectionColors = EnumSet.noneOf(CardColor.class);
+        protectionColors.addAll(state.getProtectionColors());
+        Set<CardColor> removedProtectionColors = EnumSet.noneOf(CardColor.class);
+        removedProtectionColors.addAll(state.getRemovedProtectionColors());
+        removedProtectionColors.removeAll(protectionColors);
+        return new ColorsAndAbilities(keywords, removedKeywords, colors, state.isColorsOverridden(), protectionColors,
+                removedProtectionColors, new ArrayList<>(state.getGrantedActivatedAbilities()),
+                new ArrayList<>(state.getGrantedStaticEffects()));
+    }
+
+    /**
+     * The same for a permanent the pass has no state for, which left the battlefield or never entered: the keywords of
+     * its card and what the assembly found on its id (CR 608.2h).
+     */
+    private static ColorsAndAbilities colorsAndAbilitiesOffTheBoard(GameData gameData, Permanent permanent,
+                                                                    StaticBonusAccumulator found) {
+        Set<Keyword> keywords = new HashSet<>(found.getKeywords());
+        if (!gameData.losesAllAbilitiesByEffect(permanent)) {
+            keywords.addAll(permanent.getCard().getKeywords());
+        }
+        keywords.removeAll(found.getRemovedKeywords());
+        return new ColorsAndAbilities(keywords, found.getRemovedKeywords(), found.getGrantedColors(),
+                found.isColorOverriding(), found.getProtectionColors(), Set.of(),
+                found.getGrantedActivatedAbilities(), found.getGrantedEffects());
     }
 
     /**
@@ -6070,15 +5930,6 @@ public class GameQueryService {
                 Objects.equals(state.getName(), permanent.getCard().getName()) ? null : state.getName());
     }
 
-    /**
-     * The timestamp of the static ability {@code effect} an effect gave {@code holder} (CR 613.7a): its holder's or
-     * the grant's, whichever is later.
-     */
-    private static long grantedStaticAbilityTimestamp(CharacteristicState holderState, Permanent holder,
-                                                      CardEffect effect) {
-        return Math.max(holder.getTimestamp(), holderState.staticEffectTimestamp(effect));
-    }
-
     /** Hone counters grant their power bonus independently of any ability on the Equipment. */
     private int honeCounterPowerBonus(GameData gameData, Permanent target) {
         int powerBonus = 0;
@@ -6096,18 +5947,32 @@ public class GameQueryService {
     }
 
     /**
-     * Whether a battlefield permanent has anything for a static-bonus assembly to run: a printed static ability, a
-     * static ability the layered pass granted it, or a floating static grant to itself. A source with none would
-     * apply no handler, so the assembly leaves it out instead of visiting every permanent on the battlefield.
+     * Whether a battlefield permanent has anything for a static-bonus assembly to run: a static ability, printed or
+     * granted by the layered pass, that sets or changes power and toughness, or a floating static grant to itself. A
+     * source with none would add nothing, so the assembly leaves it out instead of visiting every permanent on the
+     * battlefield. An ability that sets base power and toughness counts for the objects outside the pass.
      */
-    private static boolean hasStaticEffectsToApply(LayerSystemService.LayeredBoardState board, Permanent source,
+    private boolean hasStaticEffectsToApply(LayerSystemService.LayeredBoardState board, Permanent source,
                                                    Set<UUID> selfStaticGrantSourceIds) {
-        if (!source.getCard().getStaticEffects().isEmpty()
+        if (anyAffectsPowerToughness(source.getCard().getStaticEffects())
                 || selfStaticGrantSourceIds.contains(source.getId())) {
             return true;
         }
         CharacteristicState state = board.states().get(source.getId());
-        return state != null && !state.getGrantedStaticEffects().isEmpty();
+        return state != null && anyAffectsPowerToughness(state.getGrantedStaticEffects());
+    }
+
+    /** Asked for every permanent each time the sources are collected, and most have no static ability: no stream. */
+    private boolean anyAffectsPowerToughness(List<CardEffect> effects) {
+        if (effects.isEmpty()) {
+            return false;
+        }
+        for (CardEffect effect : effects) {
+            if (staticEffectRegistry.getHandler(effect) != null && LayerSystemService.affectsPowerToughness(effect)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -6151,7 +6016,6 @@ public class GameQueryService {
                     handler = staticEffectRegistry.getHandler(grant.staticEffect());
                 }
                 if (handler != null) {
-                    accumulator.setGrantTimestamp(Math.max(source.getTimestamp(), floating.timestamp()));
                     handler.apply(context,
                             TextChangeTransformer.transform(grant.staticEffect(), gameData.textReplacements(source.getId()),
                                     globalWordChange),

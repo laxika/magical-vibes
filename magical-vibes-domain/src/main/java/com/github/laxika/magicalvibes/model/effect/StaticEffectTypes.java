@@ -10,10 +10,12 @@ import java.util.Set;
  *
  * @param own     the classes of the effects themselves, those inside a condition or a sequence instead of the wrapper
  * @param granted the types the effects can have permanents have ({@link CardEffect#grantedStaticEffectTypes()})
+ * @param rareInputs what their conditions ask about that a layered board depends on only for them
  */
-public record StaticEffectTypes(Set<Class<? extends CardEffect>> own, Set<Class<? extends CardEffect>> granted) {
+public record StaticEffectTypes(Set<Class<? extends CardEffect>> own, Set<Class<? extends CardEffect>> granted,
+                                Set<RareBoardInput> rareInputs) {
 
-    public static final StaticEffectTypes NONE = new StaticEffectTypes(Set.of(), Set.of());
+    public static final StaticEffectTypes NONE = new StaticEffectTypes(Set.of(), Set.of(), Set.of());
 
     public StaticEffectTypes {
         own = Set.copyOf(own);
@@ -30,7 +32,7 @@ public record StaticEffectTypes(Set<Class<? extends CardEffect>> own, Set<Class<
             addOwn(effect, own);
             granted.addAll(effect.grantedStaticEffectTypes());
         }
-        return new StaticEffectTypes(own, granted);
+        return new StaticEffectTypes(own, granted, RareBoardInput.readBy(effects));
     }
 
     /** Every type an object can answer for once it was given {@code effect}: its own, and what it grants in turn. */

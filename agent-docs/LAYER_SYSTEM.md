@@ -202,7 +202,7 @@ whole-battlefield pass for **layers 4, 5, and 6** (`LayeredBoardState`: per-perm
 `CharacteristicState`s, the resolved per-land type override, the permanents each layer 3 or 4 effect
 applied to (`earlyTargets`), kept per effect instance so the later-layer parts of its ability apply to that set (CR 613.6),
 the per-filter-instance layer-4 verdicts consumed per CR 613.6,
-the managed-L5/L6 effect instances, and the set of permanents whose color/ability state the
+and the set of permanents whose color/ability state the
 pass touched). Layer 4 is applied with hand-written semantics as in step 4. **Layers 5 and 6**
 apply their classified instances (static abilities + floating effects) in CDA-first, then
 (timestamp, position) order by invoking the legacy staticfx handlers into a throwaway
@@ -210,34 +210,34 @@ accumulator and harvesting the per-target result into the states (`applyStaticIn
 — all scope/filter logic stays in the handlers); floating one-shots (Incite, Merfolk
 Trickster, Wings of Velis Vel grants, one-shot keyword removals) apply directly per affected
 permanent. L5: additive grants add to the color set, setting effects replace it. L6: grants
-add; removals remove as of their timestamp; `LosesAllAbilitiesEffect` clears keywords,
+add; removals take what the permanent has at that point; `LosesAllAbilitiesEffect` clears keywords,
 protection, activated abilities and granted effects and records its timestamp; the object's
 own `*/*` CDA is suppressed in 7a when its abilities were lost (Maro → 0/0) WITHOUT undoing
-its earlier-layer contributions. The static-bonus assembly runs the legacy handlers with
-**layered outputs suppressed** for pass-managed instances (`StaticBonusAccumulator.setLayeredOutputsSuppressed`
-— a lord's 7c boost still lands) and merges the finished states into the `StaticBonus`:
-`keywords()` is now the COMPLETE final keyword set (printed included), `removedKeywords()` the
-seeded keywords the pass removed, `grantedColors()`/`colorOverriding()`/`protectionColors()`/
-`grantedActivatedAbilities()`/`grantedEffects()`/`losesAllAbilities()` come from the states.
+its earlier-layer contributions. The static-bonus assembly reads colors and abilities from the finished states alone
+(`GameQueryService.colorsAndAbilities`): `keywords()` is the complete final keyword set (printed included),
+`removedKeywords()` the seeded keywords the pass removed. It runs a static handler only for an effect that sets or
+changes power and toughness in layer 7a or 7c (`LayerSystemService.appliesAfterThePass`), and discards what the handler
+gives in layers 5 and 6 (`StaticBonusAccumulator.setLayeredOutputsSuppressed`).
 Off-battlefield targets (AI hypothetical scoring) have no state and fall back to legacy
-intrinsic reconstruction. **Unmanaged L5/L6 sources are applied by the assembly, not the
-pass:** the pass's state keeps the timestamps of its ability removals, and the merge drops a keyword, protection or
-ability the assembly grants with an earlier timestamp (CR 613.7; `CharacteristicState.keepsAbilityGrantedAt`,
-`StaticBonusAccumulator.setGrantTimestamp`). They are the
-conditional wrappers (`ConditionalEffect`, `EnchantedPermanentConditionalEffect`) the pass doesn't admit.
+intrinsic reconstruction.
+A static ability the pass gives a permanent applies its own layer 6 part right away, or in its place in the order
+(`applyGrantedAbility`): a granted lord, an Equipment's granted keyword, a Spacecraft's "other artifacts you control
+have hexproof".
 **`LayerSystemService.admitsConditionalWrapper`** lets the pass apply a conditional static ability in layers 3 to 7b,
 in timestamp and dependency order with every other effect, when `ConditionBoardStability` says its condition (or, for an
-`EnchantedPermanentConditionalEffect`, its filter) reads only what the board fingerprint (§10) hashes. The condition is
-judged against the board as of the effects applied so far. `ConditionBoardStability` is default-deny: list a new
+`EnchantedPermanentConditionalEffect`, its filter) reads only what the board fingerprint (§10) hashes and what the
+pass has worked out by that layer. Nothing else applies those layers, so test JVMs throw for a condition that isn't
+admitted. It is judged against the board as of the effects applied so far; one that reads what layer 6 itself decides (a
+keyword, "modified", a count of creatures, which a granted ability can raise) is a CR 613.8 dependency: it waits for
+the effects that would change its answer. `ConditionBoardStability` is default-deny: list a new
 condition, amount or filter there after checking what its evaluator reads, and hash what is missing in
-`computeBoardFingerprint`. What stays with the assembly, evaluated on every query, is a condition that reads a power or
-toughness, a keyword, a count of creatures (a permanent may count as more than one by a granted ability), or state that
-isn't hashed (unspent mana, the maximum hand size). An ability's 7c part always runs in the assembly.
+`computeBoardFingerprint`. An input that changes often and that few cards read (unspent mana, who was way behind this
+turn) is a `RareBoardInput`: hashed only while a permanent's own static ability reads it. A condition that
+reads a power or toughness can't be admitted; "can't be blocked if its power is 1 or less" is a rule
+of the game outside the layers (CR 613.11), so its card adds the rule itself and grants nothing. An ability's 7c part always runs in the assembly.
 Two limits: layer 3 admits only a conditional `SetNameEffect`, and layer 4 only an
 `EnchantedPermanentConditionalEffect` whose branches change nothing but types; one with a "loses all abilities" branch
-is admitted to layer 6 whatever its filter reads. A granted ability such an unmanaged grant adds keeps its source's timestamp
-(`StaticBonusAccumulator.getGrantedEffectTimestamps`, CR 613.7a), so the merge drops it only when the target
-lost its abilities after it (Caduceus attached after Turn to Frog keeps its quoted prevention).
+is admitted to layer 6 whatever its filter reads.
 `GameQueryService.hasKeyword` answers from `bonus.keywords()`;
 `getEffectiveColors`/`getEffectiveColor(GameData, Permanent)`/`hasColor` are the layered color
 queries used by protection (`hasProtectionFromSource` checks every source color), fear/
@@ -262,8 +262,7 @@ classification (§7) remains as the cross-LAYER bridge dependency cannot provide
 first-class: `LayerSystemService.applyLayer7b` (runs after L6) collects EVERY base-P/T setter
 into one flat entry list sorted by (timestamp, position) and applies it per component into
 `LayeredBoardState.basePt7b` — static setters (Lignify, Deep Freeze) harvested via their legacy
-handlers at the attach timestamp (harvested UNmanaged: the assembly's own accumulator write is
-overwritten by the merge, so no new suppression was needed); floating one-shot
+handlers at the attach timestamp; floating one-shot
 `SetBasePowerToughnessEffect`s at their resolution timestamp; March of the Machines' MV/MV at
 March's own timestamp (moved out of the assembly source loop), for the artifacts its layer-4 part animated; migrated animation base P/T (below). A setter with
 no stated duration (an exchange of life and power — Evra, Tree of Redemption — a chosen form, an
@@ -345,10 +344,10 @@ all five basic land types, the outlaws or a long list of choosable types; four o
 missing one, which is the word replaced. A string component marked `@RulesTextLabel` ("artifact creatures or white
 creatures") has its words replaced too; other strings, `Card`s and `ActivatedAbility`s aren't entered.
 An unchanged effect
-comes back as the SAME instance — the pass's managed/filter-verdict maps are identity-keyed.
+comes back as the SAME instance — the pass's early-target and filter-verdict maps are identity-keyed.
 Wiring: (a) `LayerSystemService.collectInstances` transforms every static-ability effect with its
 source's replacements before any layer applies it; `EffectInstance` carries the transformed
-effect plus the `original`, which keys `earlyTargets`/`managedL56Effects`
+effect plus the `original`, which keys `earlyTargets`
 (the assembly looks effects up by the instance it iterates off the card's static abilities);
 (b) `seedLegacyColorAndAbilityState` seeds the object's own printed protection with its
 replacements applied, plus protection tied to that object's chosen-as-enters color; (c)
@@ -357,8 +356,7 @@ object's own printed basic land types and creature types at seed time — a Mind
 comes from the types the state has (CR 305.6), so a dual land keeps the type that wasn't changed; no
 `landTypeOverrides` entry is made (that is for effects that set the type, CR 305.7); a spell on the stack reads its
 changed type line through `TextChangeTransformer.typeLineSubtypes`; (d) both handler loops in
-`GameQueryService.assembleStaticBonus` pass the transformed view to the legacy handlers (managed
-suppression still checks the original), so unmanaged outputs (7c boosts behind text-changed
+`GameQueryService.assembleStaticBonus` pass the transformed view to the legacy handlers, so what they do after the pass (7c boosts behind text-changed
 filters, self CDAs counting a text-changed land word) follow the rewritten text too;
 (e) the trigger pipeline (`TriggerIndex`'s listers, `EventAbilitySupport`, `SpellTriggers`, `EtbTriggerService`) reads each
 of the permanent's own triggered abilities through `TextChangeTransformer.readTriggeredAbility` before matching: its
@@ -496,6 +494,8 @@ changes are not effects: the pass seeds them from `GameData.perpetualCardKeyword
 `perpetualManaCostIncreases` and `perpetualCreatureTypeReplacedCardIds` by the permanent's own card, as part of its
 characteristics; `perpetualCardBasePowerToughness` is a 7b entry read from its card, then its physical card. A
 perpetual change belongs in these stores, not in a card's printed fields, so a copy copies the printed values (CR 707.2).
+A perpetually gained static ability (`GameData.perpetualAbilityGrants`) is collected as an instance like a printed one,
+with the permanent's timestamp, but is never characteristic-defining.
 A card's view off the battlefield (hand, graveyard, a reveal) adds them in `GameViewProjectionFactory.withPerpetualCharacteristics`:
 colours, mana cost, supertypes, `perpetualCardBasePowerToughness` with `perpetualCardPowerToughnessModifiers`, and keywords.
 Outside the layered pass a card's own colours, supertypes and mana cost are read through `GameData.colorsOf`, `supertypesOf`,
@@ -680,7 +680,7 @@ Reasoning behind the non-obvious mappings:
   as L4 + 7b (the fixed base P/T is a timestamped 7b entry, so a newer
   or older base-P/T setter such as Lignify or an animated Mishra's Factory wins by timestamp).
   `EnchantedPermanentBecomesCreatureEffect` with a named colour (Living Terrain's green) is likewise
-  L4 + L5 + 7b; its colour is harvested in layer 5 and managed, so a later colour-setting effect replaces it.
+  L4 + L5 + 7b; its colour is harvested in layer 5, so a later colour-setting effect replaces it.
 - **Changeling keyword grants are L4 + L6** (`GrantKeywordEffect` whose keywords contain
   `CHANGELING` → both layers, one timestamp): "gains all creature types" defines the object's
   creature types (CR 702.73a), a layer-4 contribution — so an Elf lord with an EARLIER
@@ -767,7 +767,7 @@ Within one layer/sublayer, effect A is **dependent** on effect B when (1) both a
 same layer, and (2) applying B first would change (a) whether A exists, (b) what A applies to,
 or (c) what A does. Dependent effects apply AFTER what they depend on, regardless of
 timestamps; within a dependency **loop** the dependencies are ignored and its effects apply in
-timestamp order (CR 613.8b). Implemented in `LayerSystemService.orderByDependency` for **layers 4, 5, and 6**
+timestamp order (CR 613.8b). Implemented in `LayerSystemService.applyInDependencyOrder` for **layers 4, 5, and 6**
 (step 11), running only when a layer has 2+ non-CDA instances — the 0/1 case (overwhelmingly
 common) skips the machinery entirely.
 
@@ -794,7 +794,7 @@ the detection function:
 ### Algorithm: trial application over operation fingerprints
 
 Before a layer's non-CDA instances apply (the CDA prefix applies first per CR 613.2b, outside
-the dependency relation), `orderByDependency`:
+the dependency relation), `applyInDependencyOrder`:
 
 1. Computes each instance A's **fingerprint**: trial-apply A onto `RecordingCharacteristicState`
    copies of the current states (a `CharacteristicState` subclass that logs every mutator call
@@ -890,9 +890,9 @@ hashes that face-down flag so abandoning a scheme invalidates the cached board.
 
 ### Limits
 
-- **Compute-once approximation:** the CR re-evaluates dependencies after each application;
-  we compute the relation once against the layer-entry states and topo-sort. The difference
-  is theoretical.
+- **Reevaluated after each application (CR 613.8c)**, but only when an applied instance wrote something a remaining one
+  read. Example: Manor Gargoyle's "has indestructible as long as it has defender" doesn't depend on a later grant of defender
+  until an earlier effect took defender away.
 - **Register one printed type change as one effect.** Dependencies relate effect instances, so "nontoken creatures
   you control are Forest lands" split into a `source()` grant and an `otherCreaturesYouControl()` grant is ordered as
   two unrelated effects: another effect waits only for the half that already changes something at layer entry. Use the
@@ -909,10 +909,7 @@ hashes that face-down flag so abandoning a scheme invalidates the cached board.
   another 7b entry (base P/T lives outside `CharacteristicState` during collection), and 7d
   switches only contribute parity. Layers 1-3 are outside the pass (L1/L2 are storage-derived,
   L3 applies at collection time).
-- The **assembly's `sourceAbilitiesGone` skip** also silences *unmanaged* legacy outputs
-  (conditional wrappers) of a stripped source, including any hypothetical L4/L5-ish wrapper
-  contribution that strictly should have survived a layer-6 lose-all — acceptable over-removal,
-  no current card hits it. The self-handler loop applies what a source that lost its abilities does to itself only when
+- The assembly's `sourceAbilitiesGone` skip leaves out the 7a and 7c parts of a stripped source. The self-handler loop applies what a source that lost its abilities does to itself only when
   it belongs to an ability that started to apply in layer 3 or 4 (`appliesDespiteAbilityLoss`, CR 613.6).
 
 ## 9. Known limitations
@@ -920,16 +917,12 @@ hashes that face-down flag so abandoning a scheme invalidates the cached board.
 The CR 613 migration and the move of every resolution-made change onto floating effects are complete; §11 sums up
 where the code stands. Open limitations:
 
-- **Dependency limits** (§8): computed once per layer, not re-evaluated per application;
-  blind to applicability conditions living outside `CharacteristicState`; 7b/7d and layers 1-3
-  are not dependency-ordered; the assembly's `sourceAbilitiesGone` skip can over-remove a
-  hypothetical conditional-wrapper contribution of a stripped source.
+- **Dependency limits** (§8): blind to applicability conditions living outside `CharacteristicState`; 7b/7d and layers 1-3
+  are not dependency-ordered.
 - **Names and types** come from the finished state alone: `GameQueryService.typeChange` turns it into the `StaticBonus`
   (subtypes gained and `removedSubtypes`, all card types when they changed, supertypes gained, the name). A type-changing
   effect has no static handler; only `applyL4Effect` applies it. A conditional one needs a condition
   `ConditionBoardStability` knows, else the pass leaves it out, and test JVMs throw.
-- **Unmanaged L5 sources** (conditional wrappers with a condition the pass can't read) still apply additively,
-  outside timestamp order; the L6 ones are ordered against removals at the merge (§5).
 - **L1 gaps**: tokens copying permanents (face-down ones: `PermanentCopierService.faceDownCopiableCard`), enters-as-copy replacement
   timing, and the unfrozen runtime copy card
   (`Card.freeze` hardening gap — also the board cache's one blind spot).
@@ -959,14 +952,13 @@ fingerprint of every input the board computation reads and reuses the cached boa
 `GameData.layeredBoardCache` slot — the domain module cannot reference the engine type) when
 the fingerprint is unchanged. What is **NOT cached**: the per-target `StaticBonus` assembly
 (and the per-`Pass` `bonusMemo`) still runs on every external query — assembly reads inputs the
-fingerprint deliberately does not cover (an emblem's 7c boosts, the conditions of the conditional wrappers the
-pass did not collect, turn/step state, amount evaluation), so caching it would be dishonest;
+fingerprint deliberately does not cover (an emblem's 7c boosts, the conditions of 7a and 7c effects, turn/step state, amount evaluation), so caching it would be dishonest;
 shrinking scope to the board only is the correctness-first trade. Dynamic amounts used by
 layer-7b base P/T setters are evaluated during board construction, so player life totals and recorded game losses are part
 of the board fingerprint. So are the cards a look back in time leaves out of graveyard counts
 (`graveyardLookBackExcludedCardIds`, while it isn't empty): the board computed as a batch's triggers are matched has a
 threshold off that is on right after it. The wrappers the
-pass DOES collect (§5) are exactly those whose conditions read only fingerprinted state
+pass collects (§5) are exactly those whose conditions read only fingerprinted state
 — that is what `ConditionBoardStability` decides, so widening it means widening
 `computeBoardFingerprint` too.
 
@@ -1116,8 +1108,7 @@ A stale fingerprint can only produce a false MISS (safe recompute); a false HIT 
 
 The flip side of the contract: **anything the fingerprint does not cover must not be read by
 the board computation.** Conditional wrappers are the enforced case: the pass applies one only when
-`ConditionBoardStability` lists its condition as reading hashed state, and the per-query assembly evaluates every
-other. In the test JVMs `-DverifyConditionBoardStability=true` judges every listed condition again on each reuse of a
+`ConditionBoardStability` lists its condition as reading hashed state. In the test JVMs `-DverifyConditionBoardStability=true` judges every listed condition again on each reuse of a
 board and throws when its answer changed.
 
 ### Safety invariants

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.cards.f.FiveKidsInATrenchcoat;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KasminasTransmutation;
 import com.github.laxika.magicalvibes.cards.r.RemnantOfTheRisingStar;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({JuganDefendsTheTemple.class, RemnantOfTheRisingStar.class, GrizzlyBears.class})
+@CardUsed({JuganDefendsTheTemple.class, RemnantOfTheRisingStar.class, GrizzlyBears.class,
+        KasminasTransmutation.class, FiveKidsInATrenchcoat.class})
 class JuganDefendsTheTempleTest extends BaseCardTest {
 
     @Test
@@ -275,5 +278,18 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("A creature counting as five until a later Aura takes its abilities is one modified creature")
+    void remnantCountsCreaturesAfterTheirAbilitiesAreLost() {
+        Permanent kids = harness.addToBattlefieldAndReturn(player1, new FiveKidsInATrenchcoat());
+        kids.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        Permanent remnant = addCreatureReady(player1, new RemnantOfTheRisingStar());
+        assertThat(gqs.hasKeyword(gd, remnant, Keyword.TRAMPLE)).isTrue();
+
+        harness.addToBattlefieldAndReturn(player2, new KasminasTransmutation()).setAttachedTo(kids.getId());
+
+        assertThat(gqs.hasKeyword(gd, remnant, Keyword.TRAMPLE)).isFalse();
     }
 }

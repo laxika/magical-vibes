@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.ControllerLifeTotal;
@@ -27,6 +26,7 @@ import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentPower;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
@@ -50,7 +50,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -203,44 +202,44 @@ class AmountComparisonMechanicTest extends BaseCardTest {
     @Test
     @DisplayName("Static abilities read creatures' total power as the layers leave it, their sources included")
     void staticTotalPower() {
-        assertFliesOnceMindStoneIsACreature(Conditions.creaturesTotalPowerAtLeast(9));
+        assertUnblockableOnceMindStoneIsACreature(Conditions.creaturesTotalPowerAtLeast(9));
     }
 
     @Test
     @DisplayName("Static abilities read creatures' total toughness as the layers leave it, their sources included")
     void staticTotalToughness() {
-        assertFliesOnceMindStoneIsACreature(Conditions.creaturesTotalToughnessAtLeast(9));
+        assertUnblockableOnceMindStoneIsACreature(Conditions.creaturesTotalToughnessAtLeast(9));
     }
 
     @Test
     @DisplayName("Static abilities read the greatest power and toughness among creatures, their own sources included")
     void staticGreatestPowerAndToughness() {
         Permanent power = harness.addToBattlefieldAndReturn(player1,
-                fliesIf(AmountComparison.atLeast(new GreatestPowerAmongControlled(), 3)));
+                unblockableIf(AmountComparison.atLeast(new GreatestPowerAmongControlled(), 3)));
         Permanent toughness = harness.addToBattlefieldAndReturn(player1,
-                fliesIf(AmountComparison.atLeast(new GreatestToughnessAmongControlled(), 3)));
-        assertThat(gqs.hasKeyword(gd, power, Keyword.FLYING)).isFalse();
-        assertThat(gqs.hasKeyword(gd, toughness, Keyword.FLYING)).isFalse();
+                unblockableIf(AmountComparison.atLeast(new GreatestToughnessAmongControlled(), 3)));
+        assertThat(gqs.hasCantBeBlocked(gd, power)).isFalse();
+        assertThat(gqs.hasCantBeBlocked(gd, toughness)).isFalse();
 
         harness.addToBattlefield(player1, new GloriousAnthem());
 
-        assertThat(gqs.hasKeyword(gd, power, Keyword.FLYING)).isTrue();
-        assertThat(gqs.hasKeyword(gd, toughness, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasCantBeBlocked(gd, power)).isTrue();
+        assertThat(gqs.hasCantBeBlocked(gd, toughness)).isTrue();
     }
 
     @Test
     @DisplayName("Static abilities read their own source's power and toughness as the layers leave them")
     void staticAbilityReadingItsOwnPowerAndToughness() {
-        Permanent power = harness.addToBattlefieldAndReturn(player1, fliesIf(Conditions.sourcePowerAtLeast(3)));
+        Permanent power = harness.addToBattlefieldAndReturn(player1, unblockableIf(Conditions.sourcePowerAtLeast(3)));
         Permanent toughness = harness.addToBattlefieldAndReturn(player1,
-                fliesIf(AmountComparison.atLeast(new SourceToughness(), 3)));
-        assertThat(gqs.hasKeyword(gd, power, Keyword.FLYING)).isFalse();
-        assertThat(gqs.hasKeyword(gd, toughness, Keyword.FLYING)).isFalse();
+                unblockableIf(AmountComparison.atLeast(new SourceToughness(), 3)));
+        assertThat(gqs.hasCantBeBlocked(gd, power)).isFalse();
+        assertThat(gqs.hasCantBeBlocked(gd, toughness)).isFalse();
 
         harness.addToBattlefield(player1, new GloriousAnthem());
 
-        assertThat(gqs.hasKeyword(gd, power, Keyword.FLYING)).isTrue();
-        assertThat(gqs.hasKeyword(gd, toughness, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasCantBeBlocked(gd, power)).isTrue();
+        assertThat(gqs.hasCantBeBlocked(gd, toughness)).isTrue();
     }
 
     @Test
@@ -352,24 +351,24 @@ class AmountComparisonMechanicTest extends BaseCardTest {
     }
 
     /** Two 2/2s with the ability, an anthem, and a Mind Stone that March of the Machines makes a 2/2 creature. */
-    private void assertFliesOnceMindStoneIsACreature(Condition condition) {
-        Permanent first = harness.addToBattlefieldAndReturn(player1, fliesIf(condition));
-        Permanent second = harness.addToBattlefieldAndReturn(player1, fliesIf(condition));
+    private void assertUnblockableOnceMindStoneIsACreature(Condition condition) {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, unblockableIf(condition));
+        Permanent second = harness.addToBattlefieldAndReturn(player1, unblockableIf(condition));
         harness.addToBattlefield(player1, new GloriousAnthem());
         harness.addToBattlefield(player1, new MindStone());
         harness.addToBattlefield(player2, new GrizzlyBears());
-        assertThat(gqs.hasKeyword(gd, first, Keyword.FLYING)).isFalse();
+        assertThat(gqs.hasCantBeBlocked(gd, first)).isFalse();
 
         harness.addToBattlefield(player1, new MarchOfTheMachines());
 
-        assertThat(gqs.hasKeyword(gd, first, Keyword.FLYING)).isTrue();
-        assertThat(gqs.hasKeyword(gd, second, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasCantBeBlocked(gd, first)).isTrue();
+        assertThat(gqs.hasCantBeBlocked(gd, second)).isTrue();
     }
 
-    private static Card fliesIf(Condition condition) {
+    /** The ability is a rule of the game, judged once every layer applied (CR 613.11). */
+    private static Card unblockableIf(Condition condition) {
         Card card = new GrizzlyBears();
-        card.addStaticEffect(new ConditionalEffect(condition,
-                new StaticBoostEffect(0, 0, Set.of(Keyword.FLYING), Subjects.source())));
+        card.addStaticEffect(new ConditionalEffect(condition, new CantBeBlockedEffect()));
         return card;
     }
 

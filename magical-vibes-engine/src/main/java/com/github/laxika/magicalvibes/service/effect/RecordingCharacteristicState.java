@@ -481,90 +481,17 @@ final class RecordingCharacteristicState extends CharacteristicState {
     }
 
     @Override
-    public boolean keepsLandwalkGrantedAt(Long timestamp) {
-        read(Characteristic.KEYWORDS);
-        return super.keepsLandwalkGrantedAt(timestamp);
-    }
-
-    @Override
-    public boolean keepsAbilityGrantedAt(Long grantTimestamp, boolean manaAbility) {
-        read(Characteristic.ABILITY_LOSS);
-        return super.keepsAbilityGrantedAt(grantTimestamp, manaAbility);
-    }
-
-    @Override
-    public boolean keepsKeywordGrantedAt(Keyword keyword, long grantTimestamp) {
-        read(Characteristic.KEYWORDS);
-        read(Characteristic.ABILITY_LOSS);
-        return super.keepsKeywordGrantedAt(keyword, grantTimestamp);
-    }
-
-    @Override
-    public boolean keepsProtectionGrantedAt(CardColor color, long grantTimestamp) {
-        read(Characteristic.KEYWORDS);
-        read(Characteristic.ABILITY_LOSS);
-        return super.keepsProtectionGrantedAt(color, grantTimestamp);
-    }
-
-    @Override
-    public boolean gainedKeywordAfter(Keyword keyword, long timestamp) {
-        read(Characteristic.KEYWORDS);
-        return super.gainedKeywordAfter(keyword, timestamp);
-    }
-
-    @Override
     public boolean isPrintedKeywordRemoved(Keyword keyword) {
         read(Characteristic.KEYWORDS);
         return super.isPrintedKeywordRemoved(keyword);
     }
 
     @Override
-    public long staticEffectTimestamp(CardEffect effect) {
-        read(Characteristic.STATIC_ABILITIES);
-        return super.staticEffectTimestamp(effect);
-    }
-
-    // The timestamped operations call the plain ones, which log what the effect attempts; the timestamp is no part of
-    // that.
-    @Override
-    public void addKeywords(Collection<Keyword> granted, long timestamp) {
-        write(Characteristic.KEYWORDS);
-        super.addKeywords(granted, timestamp);
-    }
-
-    @Override
-    public void removeKeyword(Keyword keyword, long timestamp) {
-        write(Characteristic.KEYWORDS);
-        super.removeKeyword(keyword, timestamp);
-    }
-
-    @Override
-    public void removeLandwalk(long timestamp) {
+    public void removeLandwalk() {
         log("removeLandwalk");
         write(Characteristic.KEYWORDS);
         write(Characteristic.STATIC_ABILITIES);
-        super.removeLandwalk(timestamp);
-    }
-
-    @Override
-    public void removeProtectionColors(Collection<CardColor> colors, long timestamp) {
-        write(Characteristic.KEYWORDS);
-        write(Characteristic.STATIC_ABILITIES);
-        super.removeProtectionColors(colors, timestamp);
-    }
-
-    @Override
-    public void removeAllProtection(long timestamp) {
-        write(Characteristic.KEYWORDS);
-        write(Characteristic.STATIC_ABILITIES);
-        super.removeAllProtection(timestamp);
-    }
-
-    @Override
-    public void addStaticEffect(CardEffect effect, long timestamp) {
-        write(Characteristic.KEYWORDS);
-        write(Characteristic.STATIC_ABILITIES);
-        super.addStaticEffect(effect, timestamp);
+        super.removeLandwalk();
     }
 
     @Override
@@ -686,5 +613,18 @@ final class RecordingCharacteristicState extends CharacteristicState {
         log("setTokenized:" + tokenized);
         write(Characteristic.TOKEN);
         super.setTokenized(tokenized);
+    }
+
+    @Override
+    public boolean isTurnFaceUpPrevented() {
+        read(Characteristic.STATIC_ABILITIES);
+        return super.isTurnFaceUpPrevented();
+    }
+
+    @Override
+    public void setTurnFaceUpPrevented(boolean turnFaceUpPrevented) {
+        log("setTurnFaceUpPrevented:" + turnFaceUpPrevented);
+        write(Characteristic.STATIC_ABILITIES);
+        super.setTurnFaceUpPrevented(turnFaceUpPrevented);
     }
 }

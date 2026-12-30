@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.f.FiveKidsInATrenchcoat;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KasminasTransmutation;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -11,7 +13,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DeadlyWanderings.class, GrizzlyBears.class, Opalescence.class})
+@CardUsed({DeadlyWanderings.class, GrizzlyBears.class, Opalescence.class, KasminasTransmutation.class,
+        FiveKidsInATrenchcoat.class})
 class DeadlyWanderingsTest extends BaseCardTest {
 
     @Test
@@ -102,5 +105,17 @@ class DeadlyWanderingsTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.DEATHTOUCH)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.LIFELINK)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature counting as five until a later Aura takes its abilities is the only creature")
+    void countsCreaturesAfterTheirAbilitiesAreLost() {
+        Permanent kids = harness.addToBattlefieldAndReturn(player1, new FiveKidsInATrenchcoat());
+        harness.addToBattlefield(player1, new DeadlyWanderings());
+        assertThat(gqs.hasKeyword(gd, kids, Keyword.DEATHTOUCH)).isFalse();
+
+        harness.addToBattlefieldAndReturn(player2, new KasminasTransmutation()).setAttachedTo(kids.getId());
+
+        assertThat(gqs.hasKeyword(gd, kids, Keyword.DEATHTOUCH)).isTrue();
     }
 }

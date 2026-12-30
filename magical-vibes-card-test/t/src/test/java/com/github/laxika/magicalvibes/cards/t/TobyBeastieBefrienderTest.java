@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.i.InnocuousRat;
+import com.github.laxika.magicalvibes.cards.k.KasminasTransmutation;
 import com.github.laxika.magicalvibes.cards.m.MidnightMayhem;
 import com.github.laxika.magicalvibes.cards.m.MirrorRoomFracturedRealm;
 import com.github.laxika.magicalvibes.model.Card;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.CountAsCreaturesEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TobyBeastieBefriender.class, InnocuousRat.class, MidnightMayhem.class, MirrorRoomFracturedRealm.class})
+@CardUsed({TobyBeastieBefriender.class, InnocuousRat.class, MidnightMayhem.class, MirrorRoomFracturedRealm.class,
+        KasminasTransmutation.class})
 class TobyBeastieBefrienderTest extends BaseCardTest {
 
     @Test
@@ -245,5 +248,25 @@ class TobyBeastieBefrienderTest extends BaseCardTest {
         token.setToken(true);
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, token);
         permanent.setSummoningSick(false);
+    }
+
+    @Test
+    @DisplayName("A creature counting as five until a later Aura takes its abilities is one creature token")
+    void countsTokensAfterTheirAbilitiesAreLost() {
+        Card kidsCard = new Card();
+        kidsCard.setName("Kids Token");
+        kidsCard.setType(CardType.CREATURE);
+        kidsCard.setPower(2);
+        kidsCard.setToughness(2);
+        kidsCard.setToken(true);
+        kidsCard.addStaticEffect(new CountAsCreaturesEffect(5));
+        Permanent kids = harness.addToBattlefieldAndReturn(player1, kidsCard);
+        castToby();
+        Permanent beast = findPermanent(player1, "Beast");
+        assertThat(gqs.hasKeyword(gd, beast, Keyword.FLYING)).isTrue();
+
+        harness.addToBattlefieldAndReturn(player2, new KasminasTransmutation()).setAttachedTo(kids.getId());
+
+        assertThat(gqs.hasKeyword(gd, beast, Keyword.FLYING)).isFalse();
     }
 }

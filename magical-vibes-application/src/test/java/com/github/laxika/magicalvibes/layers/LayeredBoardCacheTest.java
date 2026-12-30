@@ -1,27 +1,36 @@
 package com.github.laxika.magicalvibes.layers;
 
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.Dub;
 import com.github.laxika.magicalvibes.cards.e.ElvishChampion;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KnightOfLostCauses;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.cards.m.Maro;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.o.OzaiThePhoenixKing;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.amount.UnspentMana;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
-import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService.LayeredBoardState;
+import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,6 +44,7 @@ import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
@@ -385,5 +395,81 @@ class LayeredBoardCacheTest extends BaseCardTest {
             assertThat(gqs.isCreature(gd, mindStone)).isFalse();
             return null;
         });
+    }
+
+    @Test
+    @DisplayName("Unspent mana calls for a new board only while a permanent's ability asks about it")
+    void unspentManaMattersOnlyToAPermanentThatReadsIt() {
+        add(player1, new GrizzlyBears());
+        gqs.computeStaticBonus(gd, gd.playerBattlefields.get(player1.getId()).getFirst());
+        Object board = gd.layeredBoardCache;
+
+        harness.addMana(player1, ManaColor.RED, 1);
+        gqs.computeStaticBonus(gd, gd.playerBattlefields.get(player1.getId()).getFirst());
+        assertThat(gd.layeredBoardCache).isSameAs(board);
+
+        Permanent ozai = add(player1, new OzaiThePhoenixKing());
+        assertThat(gqs.hasKeyword(gd, ozai, Keyword.FLYING)).isFalse();
+        harness.addMana(player1, ManaColor.RED, 5);
+        assertThat(gqs.hasKeyword(gd, ozai, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Being way behind earlier in the turn calls for a new board only while an ability asks about it")
+    void wayBehindMattersOnlyToAPermanentThatReadsIt() {
+        Permanent bears = add(player1, new GrizzlyBears());
+        gqs.computeStaticBonus(gd, bears);
+        Object board = gd.layeredBoardCache;
+        gd.turnRecords.playersWhoWereWayBehind.add(player1.getId());
+        gqs.computeStaticBonus(gd, bears);
+        assertThat(gd.layeredBoardCache).isSameAs(board);
+
+        gd.turnRecords.playersWhoWereWayBehind.clear();
+        Permanent knight = add(player1, new KnightOfLostCauses());
+        assertThat(gqs.hasKeyword(gd, knight, Keyword.INDESTRUCTIBLE)).isFalse();
+        gd.turnRecords.playersWhoWereWayBehind.add(player1.getId());
+        assertThat(gqs.hasKeyword(gd, knight, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A condition on unspent mana in an ability given to a permanent is refused")
+    void grantedAbilityReadingUnspentManaIsRefused() {
+        assumeTrue(Boolean.getBoolean("verifyConditionBoardStability"),
+                "test JVMs run with -DverifyConditionBoardStability=true");
+        Card granter = new GrizzlyBears();
+        granter.addStaticEffect(new GrantEffectEffect(new ConditionalEffect(
+                AmountComparison.atLeast(UnspentMana.ofAnyKind(), 6),
+                new GrantKeywordEffect(Keyword.FLYING, Subjects.source())), Subjects.source()));
+        Permanent bears = add(player1, granter);
+
+        assertThatThrownBy(() -> gqs.hasKeyword(gd, bears, Keyword.FLYING))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Only the pass applies L6_ABILITIES");
+    }
+
+    @Test
+    @DisplayName("A static ability a card perpetually gained applies in layer 6 like a printed one")
+    void perpetualStaticAbilityGivesOthersKeywords() {
+        Permanent lord = add(player1, new GrizzlyBears());
+        Permanent other = add(player1, new GrizzlyBears());
+        gd.grantPerpetualAbility(lord.getOriginalCard().getId(), StaticAbility.of(
+                new GrantKeywordEffect(Keyword.FLYING, Subjects.otherCreaturesYouControl())));
+
+        assertThat(gqs.hasKeyword(gd, other, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, lord, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A static ability a permanent gains until end of turn gives the permanent itself what it names")
+    void gainedStaticAbilityNamesItsOwnSource() {
+        Permanent bears = add(player1, new GrizzlyBears());
+        Permanent other = add(player1, new GrizzlyBears());
+        gd.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), "Grizzly Bears", bears.getId(),
+                player1.getId(), new GrantStaticEffectToSourceEffect(new GrantEffectEffect(
+                        new GrantKeywordEffect(Keyword.FLYING, Subjects.source()), Subjects.source())),
+                bears.getId(), null, null, Duration.UNTIL_END_OF_TURN, 0));
+
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, other, Keyword.FLYING)).isFalse();
     }
 }

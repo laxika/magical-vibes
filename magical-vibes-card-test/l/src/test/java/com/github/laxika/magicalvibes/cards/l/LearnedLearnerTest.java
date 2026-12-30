@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KasminasTransmutation;
 import com.github.laxika.magicalvibes.cards.m.MinamoScrollkeeper;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,7 +16,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({LearnedLearner.class, MinamoScrollkeeper.class, GrizzlyBears.class, Spellbook.class})
+@CardUsed({LearnedLearner.class, MinamoScrollkeeper.class, GrizzlyBears.class, Spellbook.class,
+        KasminasTransmutation.class})
 class LearnedLearnerTest extends BaseCardTest {
 
     @Test
@@ -122,5 +125,17 @@ class LearnedLearnerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("A hand size ability lost to a later Aura doesn't give the draw ability (CR 613.8a)")
+    void handSizeIsJudgedAfterAbilitiesAreLost() {
+        Permanent learner = addCreatureReady(player1, new LearnedLearner());
+        Permanent scrollkeeper = harness.addToBattlefieldAndReturn(player1, new MinamoScrollkeeper());
+        assertThat(gqs.computeStaticBonus(gd, learner).grantedActivatedAbilities()).hasSize(1);
+
+        harness.addToBattlefieldAndReturn(player2, new KasminasTransmutation()).setAttachedTo(scrollkeeper.getId());
+
+        assertThat(gqs.computeStaticBonus(gd, learner).grantedActivatedAbilities()).isEmpty();
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.f.FiveKidsInATrenchcoat;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MishrasFactory;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -8,13 +9,15 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({KnightOfLostCauses.class, GrizzlyBears.class, MishrasFactory.class})
+@CardUsed({KnightOfLostCauses.class, GrizzlyBears.class, MishrasFactory.class, KasminasTransmutation.class,
+        FiveKidsInATrenchcoat.class})
 class KnightOfLostCausesTest extends BaseCardTest {
 
     @Test
@@ -148,5 +151,17 @@ class KnightOfLostCausesTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, knight)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, knight)).isEqualTo(5);
         assertThat(gqs.hasKeyword(gd, knight, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature counting as five until a later Aura takes its abilities is one creature of the opponent")
+    void countsCreaturesAfterTheirAbilitiesAreLost() {
+        Permanent kids = harness.addToBattlefieldAndReturn(player2, new FiveKidsInATrenchcoat());
+        Permanent knight = addKnight();
+        assertBoosted(knight);
+
+        harness.addToBattlefieldAndReturn(player2, new KasminasTransmutation()).setAttachedTo(kids.getId());
+
+        assertUnboosted(knight);
     }
 }

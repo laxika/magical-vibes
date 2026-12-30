@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.f.FiveKidsInATrenchcoat;
+import com.github.laxika.magicalvibes.cards.k.KasminasTransmutation;
 import com.github.laxika.magicalvibes.cards.m.MoorlandInquisitor;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -11,7 +13,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({HomicidalSeclusion.class, MoorlandInquisitor.class, Opalescence.class})
+@CardUsed({HomicidalSeclusion.class, MoorlandInquisitor.class, Opalescence.class, KasminasTransmutation.class,
+        FiveKidsInATrenchcoat.class})
 class HomicidalSeclusionTest extends BaseCardTest {
 
     @Test
@@ -121,5 +124,17 @@ class HomicidalSeclusionTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, enchantment)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, enchantment)).isEqualTo(6);
         assertThat(gqs.hasKeyword(gd, enchantment, Keyword.LIFELINK)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature counting as five until a later Aura takes its abilities is the only creature")
+    void countsCreaturesAfterTheirAbilitiesAreLost() {
+        Permanent kids = harness.addToBattlefieldAndReturn(player1, new FiveKidsInATrenchcoat());
+        harness.addToBattlefield(player1, new HomicidalSeclusion());
+        assertThat(gqs.hasKeyword(gd, kids, Keyword.LIFELINK)).isFalse();
+
+        harness.addToBattlefieldAndReturn(player2, new KasminasTransmutation()).setAttachedTo(kids.getId());
+
+        assertThat(gqs.hasKeyword(gd, kids, Keyword.LIFELINK)).isTrue();
     }
 }
