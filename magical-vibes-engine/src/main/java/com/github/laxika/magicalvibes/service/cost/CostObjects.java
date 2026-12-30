@@ -81,6 +81,11 @@ public record CostObjects(List<UUID> permanentIds, List<Card> handCards, List<Ca
         return new CostObjects(List.of(), List.of(), List.of(), List.of(), List.of(), cards);
     }
 
+    /** How many objects are named, spells on the stack aside. */
+    public int size() {
+        return permanentIds.size() + handCards.size() + graveyardCards.size() + exiledCards.size();
+    }
+
     /** Whether no object is named. */
     public boolean isEmpty() {
         return permanentIds.isEmpty() && handCards.isEmpty() && graveyardCards.isEmpty() && exiledCards.isEmpty()

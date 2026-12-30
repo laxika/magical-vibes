@@ -57,6 +57,16 @@ public class ReturnPermanentToHandCostHandler implements ChosenPermanentsCostHan
     }
 
     @Override
+    public CostQuestion question(CostContext context, ReturnPermanentToHandCost cost, int xValue) {
+        CostObjects candidates = candidates(context, cost, xValue);
+        return cost.anyNumber()
+                ? CostQuestion.anyNumber(candidates, cost.description() == null ? "permanents you control"
+                : cost.description(), "to return to their owner's hand")
+                : CostQuestion.exactly(cost.count(), candidates, cost.phrase(),
+                cost.count() == 1 ? "to return to its owner's hand" : "to return to their owner's hand");
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, ReturnPermanentToHandCost cost, int xValue, CostObjects objects) {
         List<UUID> ids = objects.permanentIds();
         if (!cost.anyNumber() && ids.size() != count(context, cost, xValue)) {

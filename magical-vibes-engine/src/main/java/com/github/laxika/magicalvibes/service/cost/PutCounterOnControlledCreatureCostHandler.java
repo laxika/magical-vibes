@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -82,6 +83,18 @@ public class PutCounterOnControlledCreatureCostHandler
                 .filter(permanent -> fits(context, cost, xValue, permanent))
                 .map(Permanent::getId)
                 .toList());
+    }
+
+    @Override
+    public CostQuestion question(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue) {
+        return CostQuestion.between(cost.optional() ? 0 : 1, 1, candidates(context, cost, xValue),
+                "a creature you control", "to put the counters on");
+    }
+
+    /** "Blight X" bounds no X itself: the spell does ({@code Card.getXValueCap}). */
+    @Override
+    public Optional<XBounds> xBounds(CostContext context, PutCounterOnControlledCreatureCost cost, CostObjects free) {
+        return cost.amount() instanceof XValue ? Optional.of(new XBounds(0, Integer.MAX_VALUE)) : Optional.empty();
     }
 
     @Override

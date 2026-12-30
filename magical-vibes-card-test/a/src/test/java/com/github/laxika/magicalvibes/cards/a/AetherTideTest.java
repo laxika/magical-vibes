@@ -71,7 +71,7 @@ class AetherTideTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.castSorceryWithDiscards(player1, 0, 1, List.of(targetId), List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("creature cards");
+                .hasMessageContaining("a creature card");
     }
 
     @Test

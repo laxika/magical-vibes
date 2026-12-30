@@ -172,7 +172,7 @@ public class CastPayability {
         return switch (cost) {
             case SacrificePermanentCost sacrifice -> "sacrifice " + sacrifice.exactPhrase();
             case TapMultiplePermanentsCost tap -> "tap " + tap.phrase(tap.fixedCount());
-            case ReturnPermanentToHandCost toHand -> "return " + toHand.description() + " to its owner's hand";
+            case ReturnPermanentToHandCost toHand -> "return " + toHand.phrase() + " to its owner's hand";
             case DiscardCardTypeCost discard -> "discard " + discard.cardPhrase();
             case DiscardRandomCardCost random -> "discard " + (random.count() == 1 ? "a card"
                     : random.count() + " cards") + " at random";

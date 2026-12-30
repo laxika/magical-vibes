@@ -109,6 +109,13 @@ public class WaterbendCostHandler implements CostHandler<WaterbendCost> {
     }
 
     @Override
+    public CostQuestion question(CostContext context, WaterbendCost cost, int xValue) {
+        int amount = cost.effectiveAmount(xValue);
+        return CostQuestion.between(0, mostTaps(context, cost, xValue), candidates(context, cost, xValue),
+                "untapped artifacts and creatures", "to tap, each paying for {1} of waterbend {" + amount + "},");
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, WaterbendCost cost, int xValue, CostObjects objects) {
         int amount = cost.effectiveAmount(xValue);
         if (objects.permanentIds().size() > amount) {

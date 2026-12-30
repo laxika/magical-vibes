@@ -17,4 +17,12 @@ public class ExileCardFromHandCostHandler extends HandCardCostHandler<ExileCardF
     public Class<ExileCardFromHandCost> costType() {
         return ExileCardFromHandCost.class;
     }
+
+    @Override
+    public CostQuestion question(CostContext context, ExileCardFromHandCost cost, int xValue) {
+        return cost.anyNumberForm()
+                ? CostQuestion.anyNumber(candidates(context, cost, xValue), "cards",
+                "to exile from your hand, each reducing the cost by {" + cost.genericReductionPerCard() + "},")
+                : super.question(context, cost, xValue);
+    }
 }

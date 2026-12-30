@@ -890,7 +890,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             case DiscardCardTypeCost discard -> {
                 String kind = discard.label() == null ? "" : discard.label() + " ";
                 String card = discard.count() > 1 ? CountWords.of(discard.count()) + " " + kind + "cards"
-                        : discard.label() == null ? "a card" : article(discard.label()) + " card";
+                        : discard.label() == null ? "a card" : CountWords.withArticle(discard.label()) + " card";
                 yield new Ransom(cost, "Discard " + card, "discards " + card, "discard " + card);
             }
             case DiscardRandomCardCost ignored ->
@@ -902,7 +902,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 String what = sacrifice.multiple()
                         ? CountWords.of(sacrifice.count()) + " "
                                 + (sacrifice.description() == null ? "permanents" : sacrifice.description())
-                        : article(sacrifice.description() == null ? "permanent" : sacrifice.description());
+                        : CountWords.withArticle(sacrifice.description() == null ? "permanent"
+                        : sacrifice.description());
                 yield new Ransom(cost, "Sacrifice " + what, "sacrifices " + what, "sacrifice " + what);
             }
             case PutCounterOnControlledCreatureCost blight -> new Ransom(cost, "Blight " + blight.count(),
@@ -963,7 +964,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                         "returns " + what + " to their owner's hand", "return " + what + " to their owner's hand");
             }
             case ReturnPermanentToHandCost toHand -> {
-                String what = article(toHand.description() == null ? "permanent you control" : toHand.description());
+                String what = toHand.phrase();
                 yield new Ransom(cost, "Return " + what + " to its owner's hand",
                         "returns " + what + " to its owner's hand", "return " + what + " to its owner's hand");
             }
@@ -1005,7 +1006,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                         "put " + cards + " from their graveyard on the bottom of their library");
             }
             case ReturnCardFromGraveyardToHandCost toHand -> {
-                String card = article(CardPredicateUtils.describeFilter(toHand.predicate()));
+                String card = CountWords.withArticle(CardPredicateUtils.describeFilter(toHand.predicate()));
                 yield new Ransom(cost, "Return " + card + " from your graveyard to your hand",
                         "returns " + card + " from their graveyard to their hand",
                         "return " + card + " from their graveyard to their hand");
@@ -1034,7 +1035,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 yield new Ransom(cost, "Flip " + coins, "flips " + coins, "flip " + coins);
             }
             case OpponentCreatesTokensCost tokens -> {
-                String what = tokens.count() == 1 ? article(tokens.tokenTemplate().tokenName() + " token")
+                String what = tokens.count() == 1
+                        ? CountWords.withArticle(tokens.tokenTemplate().tokenName() + " token")
                         : CountWords.of(tokens.count()) + " " + tokens.tokenTemplate().tokenName() + " tokens";
                 yield new Ransom(cost, "Have an opponent create " + what, "has an opponent create " + what,
                         "have an opponent create " + what);
@@ -1206,17 +1208,9 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             default -> kind.name().toLowerCase().replace('_', ' ') + " ";
         };
         if (count == 1) {
-            return article(name + "counter");
+            return CountWords.withArticle(name + "counter");
         }
         return CountWords.of(count) + " " + name + "counters";
-    }
-
-    /** "a creature", "an Island"; a description that already reads with its determiner ("another creature") as it is. */
-    private static String article(String noun) {
-        if (noun.startsWith("another ") || noun.startsWith("a ") || noun.startsWith("an ") || noun.startsWith("that ")) {
-            return noun;
-        }
-        return ("aeiou".indexOf(Character.toLowerCase(noun.charAt(0))) >= 0 ? "an " : "a ") + noun;
     }
 
     private String manaCost(GameData gameData, StackEntry entry, PayManaCost mana) {

@@ -14,7 +14,7 @@ public class AetherTide extends Card {
 
     public AetherTide() {
         addCastingCost(new DiscardXCardsCost(
-                new CardTypePredicate(CardType.CREATURE), "creature cards"));
+                new CardTypePredicate(CardType.CREATURE), "creature"));
         targetExactlyX(new PermanentPredicateTargetFilter(
                 new PermanentIsCreaturePredicate(), "Targets must be creatures"
         ), Integer.MAX_VALUE).addSpellEffect(ReturnToHandEffect.target());

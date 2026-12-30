@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
@@ -49,6 +50,13 @@ public class RevealCardFromHandCostHandler implements CostHandler<RevealCardFrom
     @Override
     public CostObjects candidates(CostContext context, RevealCardFromHandCost cost, int xValue) {
         return CostObjects.handCards(support.handCards(context, cost.predicate()));
+    }
+
+    @Override
+    public CostQuestion question(CostContext context, RevealCardFromHandCost cost, int xValue) {
+        return CostQuestion.between(cost.optional() ? 0 : 1, 1, candidates(context, cost, xValue),
+                cost.label() == null ? "a card" : CountWords.withArticle(cost.label() + " card"),
+                "to reveal from your hand");
     }
 
     @Override

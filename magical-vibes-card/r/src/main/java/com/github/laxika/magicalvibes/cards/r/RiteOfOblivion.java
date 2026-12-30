@@ -15,7 +15,7 @@ public class RiteOfOblivion extends Card {
 
     public RiteOfOblivion() {
         addCastingCost(new SacrificePermanentCost(
-                new PermanentNotPredicate(new PermanentIsLandPredicate()), "Sacrifice a nonland permanent"));
+                new PermanentNotPredicate(new PermanentIsLandPredicate()), "a nonland permanent"));
         target(TargetFilters.nonlandPermanent())
                 .addSpellEffect(new ExileTargetPermanentEffect());
         addCastingOption(new FlashbackCast("{2}{W}{B}"));

@@ -15,7 +15,7 @@ public class Abjure extends Card {
     public Abjure() {
         // As an additional cost to cast this spell, sacrifice a blue permanent.
         addCastingCost(new SacrificePermanentCost(
-                new PermanentColorInPredicate(Set.of(CardColor.BLUE)), "Sacrifice a blue permanent"));
+                new PermanentColorInPredicate(Set.of(CardColor.BLUE)), "a blue permanent"));
 
         // Counter target spell.
         addSpellEffect(new CounterSpellEffect());

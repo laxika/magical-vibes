@@ -27,7 +27,7 @@ public class AnchorToReality extends Card {
                 new PermanentAnyOfPredicate(List.of(
                         new PermanentIsArtifactPredicate(),
                         new PermanentIsCreaturePredicate())),
-                "Sacrifice an artifact or creature", false, false, true, false));
+                "an artifact or creature", false, false, true, false));
         addSpellEffect(new SearchLibraryEffect(
                 new CardAnyOfPredicate(List.of(
                         new CardSubtypePredicate(CardSubtype.EQUIPMENT),

@@ -304,10 +304,15 @@ public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel 
 
     /** What an exact count of permanents sacrifices, as a sentence names it: "a land", "two lands", "a permanent". */
     public String exactPhrase() {
-        if (count == 1) {
+        return phrase(count);
+    }
+
+    /** {@code number} of the permanents this sacrifices, as a sentence names them. */
+    public String phrase(int number) {
+        if (number == 1) {
             return description == null ? "a permanent" : description;
         }
-        return CountWords.of(count) + " " + (description == null ? "permanents" : description);
+        return CountWords.of(number) + " " + (description == null ? "permanents" : description);
     }
 
     /** True when the sacrifice records nothing about what was sacrificed and is not optional. */

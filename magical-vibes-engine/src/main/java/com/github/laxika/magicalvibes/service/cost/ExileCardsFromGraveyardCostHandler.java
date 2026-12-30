@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -98,6 +99,31 @@ public class ExileCardsFromGraveyardCostHandler implements CostHandler<ExileCard
                 .filter(card -> !cost.xForm() || card != context.source())
                 .filter(card -> !cost.manaValueEqualsX() || gameData.manaValueOf(card) == xValue)
                 .toList();
+    }
+
+    @Override
+    public CostQuestion question(CostContext context, ExileCardsFromGraveyardCost cost, int xValue) {
+        CostObjects candidates = candidates(context, cost, xValue);
+        String use = "to exile from your graveyard";
+        if (cost.anyNumberForm()) {
+            if (cost.minCardTypes() > 0) {
+                return new CostQuestion(candidates, 1, cost.maxCards(), 0, null, cost.minCardTypes(),
+                        "cards with " + CountWords.of(cost.minCardTypes()) + " or more card types among them", use);
+            }
+            return CostQuestion.between(0, cost.maxCards(), candidates, cost.maxCards() == 1 ? "a card" : "cards",
+                    cost.genericReductionPerCard() == 0 ? use
+                            : use + ", " + (cost.maxCards() == 1 ? "reducing" : "each reducing") + " the cost by {"
+                            + cost.genericReductionPerCard() + "},");
+        }
+        int count = cost.xForm() ? xValue : cost.count();
+        return CostQuestion.exactly(count, candidates, count == 1 ? "a card" : CountWords.of(count) + " cards", use);
+    }
+
+    /** An X as large as the graveyard cards that could be exiled. */
+    @Override
+    public Optional<XBounds> xBounds(CostContext context, ExileCardsFromGraveyardCost cost, CostObjects free) {
+        return cost.xForm() ? Optional.of(new XBounds(cost.requireAtLeastOne() ? 1 : 0, free.graveyardCards().size()))
+                : Optional.empty();
     }
 
     @Override

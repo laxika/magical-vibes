@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.MovedCard;
@@ -858,7 +859,8 @@ public class ResolutionCostPaymentService {
                 }
                 interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice
                         .builder(payerId, indices, GraveyardChoiceDestination.HAND,
-                                "Choose " + withArticle(CardPredicateUtils.describeFilter(toHand.predicate()))
+                                "Choose " + CountWords.withArticle(
+                                        CardPredicateUtils.describeFilter(toHand.predicate()))
                                         + " to return to your hand.")
                         .mandatory(true)
                         .build());
@@ -966,7 +968,7 @@ public class ResolutionCostPaymentService {
                 int count = pickCount(gameData, payer, cost, payment);
                 String kind = tap.description() != null ? tap.description() : count == 1 ? "permanent" : "permanents";
                 yield pick(gameData, payerId, unpromised(gameData, payer, cost, payment, earlier), count,
-                        "Choose " + (count == 1 ? tap.excludeSource() ? "another " + kind : withArticle(kind)
+                        "Choose " + (count == 1 ? tap.excludeSource() ? "another " + kind : CountWords.withArticle(kind)
                                 : count + " " + kind) + " to tap.");
             }
             case DiscardCardTypeCost discard -> pickCards(gameData, payerId,
@@ -1816,15 +1818,9 @@ public class ResolutionCostPaymentService {
             return "Choose " + sacrifice.count() + " "
                     + (sacrifice.description() == null ? "permanents" : sacrifice.description()) + " to sacrifice.";
         }
-        return "Choose " + (sacrifice.description() == null ? "a permanent" : withArticle(sacrifice.description()))
+        return "Choose " + (sacrifice.description() == null ? "a permanent"
+                : CountWords.withArticle(sacrifice.description()))
                 + " to sacrifice.";
-    }
-
-    public static String withArticle(String noun) {
-        if (noun.startsWith("another ") || noun.startsWith("a ") || noun.startsWith("an ") || noun.startsWith("that ")) {
-            return noun;
-        }
-        return ("aeiou".indexOf(Character.toLowerCase(noun.charAt(0))) >= 0 ? "an " : "a ") + noun;
     }
 
     /**

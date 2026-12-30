@@ -49,6 +49,12 @@ public class CasualtyCostHandler implements CostHandler<CasualtyCost> {
                 .toList());
     }
 
+    @Override
+    public CostQuestion question(CostContext context, CasualtyCost cost, int xValue) {
+        return CostQuestion.between(0, 1, candidates(context, cost, xValue), description(cost, xValue),
+                "to sacrifice for casualty");
+    }
+
     /**
      * Checks the creature a spell names for its casualty, if any, with the messages a caster reads
      * ({@link PermanentSacrificePaymentSupport#checkChosenForSpell}).

@@ -63,6 +63,14 @@ public class CollectEvidenceCostHandler implements CostHandler<CollectEvidenceCo
     }
 
     @Override
+    public CostQuestion question(CostContext context, CollectEvidenceCost cost, int xValue) {
+        int minimum = minimum(cost, xValue);
+        return new CostQuestion(candidates(context, cost, xValue), cost.optional() || minimum == 0 ? 0 : 1,
+                Integer.MAX_VALUE, 0, minimum, 0, "cards with total mana value " + minimum + " or greater",
+                "to exile from your graveyard to collect evidence");
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, CollectEvidenceCost cost, int xValue, CostObjects objects) {
         List<Card> cards = objects.graveyardCards();
         Set<Card> distinct = Collections.newSetFromMap(new IdentityHashMap<>());

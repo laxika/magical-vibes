@@ -51,6 +51,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntFunction;
@@ -530,8 +531,7 @@ public class CastCosts {
             return List.of();
         }
         List<PayableCost> costs = new ArrayList<>();
-        castingCostService.imposedSacrificeForSpell(gameData, face)
-                .ifPresent(imposed -> costs.add(part(IMPOSED_SACRIFICE, imposed, null)));
+        imposedSacrifice(gameData, face).ifPresent(costs::add);
         List<Integer> casualties = castingCostService.spellCastingAbilityGrantValues(gameData, playerId, face,
                 Keyword.CASUALTY, zone);
         for (int i = 0; i < casualties.size(); i++) {
@@ -550,6 +550,12 @@ public class CastCosts {
         }
         costs.addAll(spliceCosts(gameData, playerId, face, splicedHandCards));
         return List.copyOf(costs);
+    }
+
+    /** The sacrifices the permanents on the battlefield impose on the cast of {@code face} (Drought), as one part. */
+    Optional<PayableCost> imposedSacrifice(GameData gameData, Card face) {
+        return castingCostService.imposedSacrificeForSpell(gameData, face)
+                .map(imposed -> part(IMPOSED_SACRIFICE, imposed, null));
     }
 
     private static List<PayableCost> spliceCosts(GameData gameData, UUID playerId, Card face,

@@ -20,7 +20,7 @@ public class MercilessResolve extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentIsLandPredicate()
                 )),
-                "Sacrifice a creature or land"
+                "a creature or land"
         ));
         addSpellEffect(new DrawCardEffect(2));
     }

@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
-/** The number of objects a cost takes, as its text names it. */
+/** The words that go before the objects a cost takes, as its text names them. */
 public final class CountWords {
 
     private CountWords() {
@@ -15,5 +15,14 @@ public final class CountWords {
             case 5 -> "five";
             default -> String.valueOf(count);
         };
+    }
+
+    /** "a creature", "an Island"; a noun that already has its determiner ("another creature") as it is. */
+    public static String withArticle(String noun) {
+        if (noun.startsWith("another ") || noun.startsWith("a ") || noun.startsWith("an ")
+                || noun.startsWith("that ")) {
+            return noun;
+        }
+        return ("aeiou".indexOf(Character.toLowerCase(noun.charAt(0))) >= 0 ? "an " : "a ") + noun;
     }
 }

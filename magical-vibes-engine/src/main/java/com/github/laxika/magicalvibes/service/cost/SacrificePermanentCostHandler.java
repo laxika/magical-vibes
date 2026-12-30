@@ -80,6 +80,25 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
     }
 
     @Override
+    public CostQuestion question(CostContext context, SacrificePermanentCost cost, int xValue) {
+        CostObjects candidates = candidates(context, cost, xValue);
+        String use = "to sacrifice";
+        if (cost.anyNumberForm()) {
+            return CostQuestion.between(0, cost.count(), candidates,
+                    cost.description() == null ? "permanents" : cost.description(), use);
+        }
+        int count = count(context, cost, xValue);
+        return CostQuestion.between(cost.optional() ? 0 : count, count, candidates, cost.phrase(count), use);
+    }
+
+    /** An X as large as the permanents that could be sacrificed. */
+    @Override
+    public Optional<XBounds> xBounds(CostContext context, SacrificePermanentCost cost, CostObjects free) {
+        return cost.xForm() ? Optional.of(new XBounds(cost.requireAtLeastOne() ? 1 : 0, free.permanentIds().size()))
+                : Optional.empty();
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, SacrificePermanentCost cost, int xValue, CostObjects objects) {
         if (context.purpose() == CostPurpose.SPELL_CAST) {
             return checkForSpell(context, cost, xValue, objects.permanentIds());

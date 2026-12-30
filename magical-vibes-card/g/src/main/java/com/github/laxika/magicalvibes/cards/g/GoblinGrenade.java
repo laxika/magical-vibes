@@ -22,7 +22,7 @@ public class GoblinGrenade extends Card {
     public GoblinGrenade() {
         addCastingCost(new SacrificePermanentCost(
                 new PermanentHasSubtypePredicate(CardSubtype.GOBLIN),
-                "Sacrifice a Goblin"
+                "a Goblin"
         ));
         addSpellEffect(DealDamageEffect.toAnyTarget(5));
     }

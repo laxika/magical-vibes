@@ -54,6 +54,25 @@ public interface CostHandler<C extends CostEffect> {
     CostObjects candidates(CostContext context, C cost, int xValue);
 
     /**
+     * What a cast asks its caster to choose for {@code cost}, paid with the X {@code xValue}: its {@link #candidates},
+     * how many of them, and what for. What only the cast knows, the mana left to pay or the objects its other costs
+     * take, the caller narrows. A cost a cast pays without naming an object, or names one at a time, has no question.
+     *
+     * @throws IllegalStateException when the cost has none
+     */
+    default CostQuestion question(CostContext context, C cost, int xValue) {
+        throw new IllegalStateException("A cast doesn't ask for the objects of " + cost.getClass().getSimpleName());
+    }
+
+    /**
+     * The least and the most X may be for the X of {@code cost} (CR 107.3a), {@code free} the {@link #candidates} no
+     * other cost takes (CR 118.3); empty for a cost X is no part of, or whose X another cost or the spell bounds.
+     */
+    default Optional<XBounds> xBounds(CostContext context, C cost, CostObjects free) {
+        return Optional.empty();
+    }
+
+    /**
      * Why {@code objects} don't pay {@code cost} in full, asked before anything is paid (CR 601.2h); empty when each
      * object is a candidate and there are as many as the cost takes.
      */

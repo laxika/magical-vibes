@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -117,6 +118,15 @@ public class PayLifeCostHandler implements CostHandler<PayLifeCost> {
             return Optional.of(GameText.plain("Not enough life to pay " + amount + " life (have " + life + ")"));
         }
         return Optional.empty();
+    }
+
+    /** An X as large as the payer's life, none when they can't pay life (CR 119.4, 119.8). */
+    @Override
+    public Optional<XBounds> xBounds(CostContext context, PayLifeCost cost, CostObjects free) {
+        return cost.amount() instanceof XValue
+                ? Optional.of(new XBounds(0, gameQueryService.canPayLifeForCosts(context.gameData(), context.payerId())
+                ? Math.max(0, context.gameData().getLife(context.payerId())) : 0, true))
+                : Optional.empty();
     }
 
     @Override

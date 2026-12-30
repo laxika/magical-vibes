@@ -15,7 +15,7 @@ public class FodderLaunch extends Card {
     public FodderLaunch() {
         addCastingCost(new SacrificePermanentCost(
                 new PermanentHasSubtypePredicate(CardSubtype.GOBLIN),
-                "Sacrifice a Goblin"
+                "a Goblin"
         ));
         addSpellEffect(BoostEffect.target(-5, -5));
         addSpellEffect(DealDamageEffect.to(Subjects.controllerOf(Subjects.target()), 5));

@@ -30,7 +30,7 @@ public class Harrow extends Card {
 
     public Harrow() {
         // As an additional cost to cast this spell, sacrifice a land.
-        addCastingCost(new SacrificePermanentCost(new PermanentIsLandPredicate(), "Sacrifice a land"));
+        addCastingCost(new SacrificePermanentCost(new PermanentIsLandPredicate(), "a land"));
 
         // Search your library for up to two basic land cards, put them onto the battlefield, then shuffle.
         addSpellEffect(new SearchLibraryEffect(

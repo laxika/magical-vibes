@@ -29,6 +29,16 @@ public class DiscardXCardsCostHandler extends HandCardCostHandler<DiscardXCardsC
         return cost.randomSelection() ? CostObjects.NONE : super.candidates(context, cost, xValue);
     }
 
+    /**
+     * An X as large as the hand cards that could be discarded; for a random discard, which offers none to choose, those
+     * it could take.
+     */
+    @Override
+    public Optional<XBounds> xBounds(CostContext context, DiscardXCardsCost cost, CostObjects free) {
+        return Optional.of(new XBounds(0, cost.randomSelection() ? eligible(context, cost, 0).size()
+                : free.handCards().size()));
+    }
+
     @Override
     public Optional<GameText> check(CostContext context, DiscardXCardsCost cost, int xValue, CostObjects objects) {
         if (!cost.randomSelection()) {

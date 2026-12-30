@@ -7192,7 +7192,7 @@ public class SpellCastingService {
         for (CastCosts.PayableCost part : parts) {
             if (part.key().choosesAlternative() && request.names(part.key()) && request.payment(part.key()).isEmpty()
                     && part.cost() instanceof CostEffect cost) {
-                UnnamedCastCost unnamed = unnamedObject(gameData, playerId, face, part.key(), cost, request,
+                UnnamedCastCost unnamed = unnamedObject(gameData, playerId, face, part, cost, request,
                         targetsAnnounced);
                 if (unnamed != null) {
                     return unnamed;
@@ -7205,12 +7205,13 @@ public class SpellCastingService {
             return null;
         }
         for (CostEffect cost : costs) {
-            CostKey key = parts.stream().filter(part -> part.cost() == cost).map(CastCosts.PayableCost::key)
-                    .findFirst().orElse(null);
-            if (key == null || request.names(key)) {
+            CastCosts.PayableCost part = parts.stream().filter(listed -> listed.cost() == cost).findFirst()
+                    .orElse(null);
+            if (part == null || request.names(part.key())) {
                 continue;
             }
-            UnnamedCastCost unnamed = unnamedObject(gameData, playerId, face, key, cost, request, targetsAnnounced);
+            UnnamedCastCost unnamed = unnamedObject(gameData, playerId, face, part, cost, request,
+                    targetsAnnounced);
             if (unnamed != null) {
                 return unnamed;
             }
@@ -7229,34 +7230,36 @@ public class SpellCastingService {
     }
 
     /**
-     * The question for the object {@code cost}, a single sacrifice, discard or behold keyed {@code key}, takes for the
+     * The question for the object {@code cost}, a single sacrifice, discard or behold as {@code part}, takes for the
      * cast of {@code face}, among those {@code request} names for no other cost, or {@code null} when it is none of
      * those or no object can pay it. A discard is asked only for a spell that targets nothing, whose targets the
      * question would come before, unless {@code targetsAnnounced}.
      */
-    private UnnamedCastCost unnamedObject(GameData gameData, UUID playerId, Card face, CostKey key, CostEffect cost,
-                                          CastRequest request, boolean targetsAnnounced) {
-        if (cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple() && !sacrifice.optional()
-                || cost instanceof BeholdAndExileCost) {
-            CostCandidates question = castCostQuestions.singleObject(gameData, playerId, face, key, cost);
-            Set<UUID> named = request.costPayments().stream().filter(payment -> !payment.key().equals(key))
-                    .flatMap(payment -> payment.permanentIds().stream()).collect(Collectors.toSet());
-            List<UUID> candidates = question == null ? List.of()
-                    : question.objectIds().stream().filter(id -> !named.contains(id)).toList();
-            return candidates.isEmpty() ? null
-                    : new UnnamedCastCost(key, candidates, List.of(), question.prompt());
+    private UnnamedCastCost unnamedObject(GameData gameData, UUID playerId, Card face, CastCosts.PayableCost part,
+                                          CostEffect cost, CastRequest request, boolean targetsAnnounced) {
+        boolean discards = cost instanceof DiscardCardTypeCost discard && discard.count() == 1;
+        if (discards ? !targetsAnnounced && (EffectResolution.needsTarget(face)
+                || EffectResolution.needsSpellTarget(face.getCastingCostsAndSpellEffects()))
+                : !(cost instanceof BeholdAndExileCost || cost instanceof SacrificePermanentCost sacrifice
+                && !sacrifice.multiple() && !sacrifice.optional())) {
+            return null;
         }
-        if (cost instanceof DiscardCardTypeCost discard && discard.count() == 1 && (targetsAnnounced
-                || !EffectResolution.needsTarget(face)
-                && !EffectResolution.needsSpellTarget(face.getCastingCostsAndSpellEffects()))) {
-            List<Integer> indices = new ArrayList<>(additionalSpellCostService.validDiscardCostIndices(gameData,
-                    playerId, face, discard));
-            request.costPayments().stream().filter(payment -> !payment.key().equals(key))
-                    .forEach(payment -> indices.removeAll(payment.handCardIndices()));
-            return indices.isEmpty() ? null : new UnnamedCastCost(key, List.of(), indices,
-                    "Choose a card to discard to cast " + face.getName() + ".");
+        CostCandidates question = castCostQuestions.candidates(gameData, playerId, new CastCostQuestions.Cast(
+                gameData.castSourceOf(playerId).zone(), face, face, request, false, null, null), part);
+        List<CostPayment> others = request.costPayments().stream()
+                .filter(payment -> !payment.key().equals(part.key())).toList();
+        if (discards) {
+            List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+            List<Integer> indices = new ArrayList<>(question.cards().stream().map(hand::indexOf).toList());
+            others.forEach(payment -> indices.removeAll(payment.handCardIndices()));
+            return indices.isEmpty() ? null
+                    : new UnnamedCastCost(part.key(), List.of(), indices, question.prompt());
         }
-        return null;
+        Set<UUID> named = others.stream().flatMap(payment -> payment.permanentIds().stream())
+                .collect(Collectors.toSet());
+        List<UUID> candidates = question.objectIds().stream().filter(id -> !named.contains(id)).toList();
+        return candidates.isEmpty() ? null
+                : new UnnamedCastCost(part.key(), candidates, List.of(), question.prompt());
     }
 
     /**

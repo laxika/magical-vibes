@@ -57,6 +57,12 @@ public class TapCreaturesForManaCostHandler implements CostHandler<TapCreaturesF
     }
 
     @Override
+    public CostQuestion question(CostContext context, TapCreaturesForManaCost cost, int xValue) {
+        return CostQuestion.anyNumber(candidates(context, cost, xValue), "untapped creatures",
+                "to tap, each paying for {1},");
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, TapCreaturesForManaCost cost, int xValue, CostObjects objects) {
         return support.check(context, objects.permanentIds(), creature(context), false,
                 "You may select only creatures you control");

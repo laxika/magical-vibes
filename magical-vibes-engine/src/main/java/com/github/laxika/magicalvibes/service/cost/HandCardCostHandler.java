@@ -82,6 +82,14 @@ public abstract class HandCardCostHandler<C extends HandCardCost> implements Cos
     }
 
     @Override
+    public CostQuestion question(CostContext context, C cost, int xValue) {
+        CostObjects candidates = candidates(context, cost, xValue);
+        String use = "to " + cost.payVerb() + (cost.exilesPaidCards() ? " from your hand" : "");
+        int count = cost.requiredCount(xValue);
+        return CostQuestion.exactly(count, candidates, cost.cardPhrase(count), use);
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, C cost, int xValue, CostObjects objects) {
         List<Card> cards = objects.handCards();
         int required = cost.requiredCount(xValue);

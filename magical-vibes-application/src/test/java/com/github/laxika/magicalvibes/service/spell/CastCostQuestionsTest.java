@@ -1,9 +1,13 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.cards.CardPrinting;
+import com.github.laxika.magicalvibes.cards.CardScanner;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.cards.c.CollectiveEffort;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.model.CastingOption;
 import com.github.laxika.magicalvibes.cards.a.ALittleChat;
 import com.github.laxika.magicalvibes.cards.b.BurnAtTheStake;
 import com.github.laxika.magicalvibes.cards.c.ChampionOfTheClachan;
@@ -42,8 +46,12 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -459,6 +467,43 @@ class CastCostQuestionsTest extends BaseCardTest {
 
             assertThat(questions().costChoices(gd, player1.getId(), cast)).isEmpty();
             assertThat(questions().delve(gd, player1.getId(), cast, CostKey.additional(0))).isNull();
+        }
+    }
+
+    @Test
+    @DisplayName("Every additional, optional and alternative cost of every card can be asked for")
+    void everyCastCostHasAQuestion() {
+        Set<Class<?>> seen = new HashSet<>();
+        Set<String> unasked = new TreeSet<>();
+        CardScanner.scan().values().stream().flatMap(Collection::stream).map(CardPrinting::factory)
+                .forEach(factory -> {
+                    Card card = factory.get();
+                    if (seen.add(card.getClass())) {
+                        askEveryCost(card, unasked);
+                    }
+                });
+        assertThat(unasked).as("a cost record whose handler has no question(...)").isEmpty();
+    }
+
+    private void askEveryCost(Card card, Set<String> unasked) {
+        List<CastCosts.PayableCost> parts = new ArrayList<>(
+                CastCosts.additionalCostParts(card.getCastingCosts(), card));
+        for (CastingOption option : card.getCastingOptions()) {
+            parts.addAll(CastCosts.parts(option.costs()));
+        }
+        List<String> repeated = card.getCastingCosts().stream()
+                .filter(RepeatableAdditionalManaCost.class::isInstance).map(RepeatableAdditionalManaCost.class::cast)
+                .flatMap(cost -> cost.paymentOptions().stream()).map(option -> option.manaCost()).toList();
+        parts.addAll(GameTestEngineContext.get().getBean(CastCosts.class)
+                .optionalCosts(gd, card, true, true, repeated));
+        for (CastCosts.PayableCost part : parts) {
+            try {
+                castingCostService().costCandidates(gd, player1.getId(), card, Zone.HAND,
+                        CastRequest.forCard(card.getId())
+                                .openSteps(EnumSet.of(CastStep.MODES)).repeatedAdditionalCosts(repeated).build(), part);
+            } catch (IllegalStateException e) {
+                unasked.add(card.getClass().getSimpleName() + ": " + e.getMessage());
+            }
         }
     }
 }

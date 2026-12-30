@@ -16,7 +16,7 @@ public class Renewal extends Card {
     public Renewal() {
         // As an additional cost to cast this spell, sacrifice a land.
         addCastingCost(new SacrificePermanentCost(
-                new PermanentIsLandPredicate(), "Sacrifice a land", false));
+                new PermanentIsLandPredicate(), "a land", false));
 
         // Search your library for a basic land card, put that card onto the battlefield, then shuffle.
         addSpellEffect(new SearchLibraryEffect(

@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 public class MagmaRift extends Card {
 
     public MagmaRift() {
-        addCastingCost(new SacrificePermanentCost(new PermanentIsLandPredicate(), "Sacrifice a land"));
+        addCastingCost(new SacrificePermanentCost(new PermanentIsLandPredicate(), "a land"));
         addSpellEffect(DealDamageEffect.toTargetCreature(5));
     }
 }

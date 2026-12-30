@@ -61,6 +61,12 @@ public class TapMultiplePermanentsCostHandler implements ChosenPermanentsCostHan
     }
 
     @Override
+    public CostQuestion question(CostContext context, TapMultiplePermanentsCost cost, int xValue) {
+        int count = count(context, cost, xValue);
+        return CostQuestion.exactly(count, candidates(context, cost, xValue), cost.phrase(count), "to tap");
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, TapMultiplePermanentsCost cost, int xValue, CostObjects objects) {
         int required = count(context, cost, xValue);
         if (objects.permanentIds().size() != required) {
