@@ -243,6 +243,7 @@ import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastGrants;
+import com.github.laxika.magicalvibes.service.combat.CombatTaxes;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.testutil.FakeConnection;
@@ -2551,6 +2552,7 @@ class MediumAiDecisionEngineTest {
         @BeforeEach
         void setUpMocks() {
             Mockito.lenient().when(mockGameQueryService.castGrants()).thenReturn(Mockito.mock(CastGrants.class));
+            Mockito.lenient().when(mockGameQueryService.combatTaxes()).thenReturn(Mockito.mock(CombatTaxes.class));
             Mockito.lenient().when(mockGameQueryService.computeStaticBonus(any(), any()))
                     .thenReturn(GameQueryService.StaticBonus.NONE);
             UUID gameId = UUID.randomUUID();

@@ -183,7 +183,7 @@ public class CombatCostPaymentService {
 
     private List<CostEffect> costsOf(GameData gameData, Permanent creature, boolean attacking) {
         List<CostEffect> costs = new ArrayList<>();
-        for (CardEffect effect : gameQueryService.combatCostEffects(gameData, creature)) {
+        for (CardEffect effect : gameQueryService.combatTaxes().combatCostEffects(gameData, creature)) {
             if (effect instanceof CantAttackOrBlockUnlessPaysEffect unlessPays && unlessPays.nonManaCostOf(attacking)) {
                 costs.add(unlessPays.cost());
             }

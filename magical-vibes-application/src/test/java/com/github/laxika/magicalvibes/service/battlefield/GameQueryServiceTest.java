@@ -131,6 +131,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDoesNotCauseLifeLossEffect;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.service.cast.CastGrants;
+import com.github.laxika.magicalvibes.service.combat.CombatTaxes;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -290,6 +291,8 @@ class GameQueryServiceTest {
         AmountEvaluationService amountEvaluationService = new AmountEvaluationService(evaluator, gqs);
         ReflectionTestUtils.setField(gqs, "amountEvaluationService", amountEvaluationService);
         ReflectionTestUtils.setField(gqs, "castGrants", new CastGrants(gqs, evaluator, amountEvaluationService));
+        ReflectionTestUtils.setField(gqs, "combatTaxes",
+                new CombatTaxes(gqs, conditionEvaluationService, amountEvaluationService, evaluator));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();

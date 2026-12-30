@@ -477,14 +477,14 @@ public class CombatBlockService {
             Permanent blocker = defenderBattlefield.get(assignment.blockerIndex());
 
             // Additional cost to declare this block (e.g. Hipparion — {1} to block power 3+).
-            total += gameQueryService.getBlockManaTax(gameData, blocker, attacker);
+            total += gameQueryService.combatTaxes().getBlockManaTax(gameData, blocker, attacker);
             if (blockerIndices.add(assignment.blockerIndex())) {
                 // Board-wide mana tax to block at all (Archangel of Tithes, War Cadence): once per
                 // unique blocker, however many attackers it blocks.
-                total += gameQueryService.getGlobalBlockManaTax(gameData, blocker);
+                total += gameQueryService.combatTaxes().getGlobalBlockManaTax(gameData, blocker);
             } else {
-                total -= gameQueryService.getEnchantedCreatureBlockerTax(gameData, blocker);
-                total -= gameQueryService.getPerCreatureBlockTax(gameData, blocker);
+                total -= gameQueryService.combatTaxes().getEnchantedCreatureBlockerTax(gameData, blocker);
+                total -= gameQueryService.combatTaxes().getPerCreatureBlockTax(gameData, blocker);
             }
         }
         return total;
@@ -527,7 +527,7 @@ public class CombatBlockService {
             Permanent blocker = defenderBattlefield.get(assignment.blockerIndex());
 
             // Board-wide life tax (Heat Wave): once per unique qualifying blocker.
-            int lifeTax = gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker);
+            int lifeTax = gameQueryService.combatTaxes().getGlobalBlockLifeTax(gameData, blocker, attacker);
             if (lifeTax > 0) {
                 blockLifeTaxByBlocker.merge(blocker.getId(), lifeTax, Math::max);
             }
@@ -1442,7 +1442,7 @@ public class CombatBlockService {
             for (int blockerIdx : requirements.blockable) {
                 Permanent blocker = defenderBattlefield.get(blockerIdx);
                 if (combatCostPaymentService.hasBlockCost(gameData, blocker)
-                        || gameQueryService.getGlobalBlockManaTax(gameData, blocker) > 0) {
+                        || gameQueryService.combatTaxes().getGlobalBlockManaTax(gameData, blocker) > 0) {
                     continue;
                 }
                 List<Integer> blockableAttackers = new ArrayList<>();
@@ -1450,8 +1450,8 @@ public class CombatBlockService {
                 for (int attackerIdx : requirements.attackers) {
                     Permanent attacker = attackerBattlefield.get(attackerIdx);
                     if (blockLegalityService.canBlockAttacker(blockContext, blocker, attacker)
-                            && gameQueryService.getBlockManaTax(gameData, blocker, attacker) == 0
-                            && gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker) == 0) {
+                            && gameQueryService.combatTaxes().getBlockManaTax(gameData, blocker, attacker) == 0
+                            && gameQueryService.combatTaxes().getGlobalBlockLifeTax(gameData, blocker, attacker) == 0) {
                         blockableAttackers.add(attackerIdx);
                         ableBlockers[attackerIdx]++;
                         obeyable += requirements.mustBlockAttacker[blockerIdx][attackerIdx];

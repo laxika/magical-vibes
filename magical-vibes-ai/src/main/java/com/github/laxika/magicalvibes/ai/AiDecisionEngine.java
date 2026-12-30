@@ -2162,9 +2162,9 @@ public abstract class AiDecisionEngine {
                 Permanent attacker = attackerBattlefield.get(attackerIdx);
                 if (!canBlockPair(gameData, blocker, attacker, defenderBattlefield)
                         || !hasBlockCapacity(gameData, assignments, attackerIdx, blockerIdx, attacker)
-                        || gameQueryService.getBlockManaTax(gameData, blocker, attacker) > 0
-                        || gameQueryService.getGlobalBlockManaTax(gameData, blocker) > 0
-                        || gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker) > 0) {
+                        || gameQueryService.combatTaxes().getBlockManaTax(gameData, blocker, attacker) > 0
+                        || gameQueryService.combatTaxes().getGlobalBlockManaTax(gameData, blocker) > 0
+                        || gameQueryService.combatTaxes().getGlobalBlockLifeTax(gameData, blocker, attacker) > 0) {
                     continue;
                 }
                 List<BlockerAssignment> original = List.copyOf(assignments);

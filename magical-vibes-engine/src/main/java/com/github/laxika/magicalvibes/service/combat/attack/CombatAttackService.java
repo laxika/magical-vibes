@@ -350,7 +350,7 @@ public class CombatAttackService {
             Permanent attacker = battlefield.get(index);
             UUID chosenTargetId = attackTargets == null ? null : attackTargets.get(index);
             UUID targetId = chosenTargetId == null ? gameQueryService.getOpponentId(gameData, playerId) : chosenTargetId;
-            return gameQueryService.getCreatureAttackTax(gameData, attacker) > 0
+            return gameQueryService.combatTaxes().getCreatureAttackTax(gameData, attacker) > 0
                     || validTargetIds.contains(targetId)
                     && (castingCostService.getAttackPaymentPerCreature(gameData, playerId, targetId, attacker) > 0
                     || !castingCostService.getPhyrexianAttackPaymentsPerCreature(gameData, playerId, targetId).isEmpty());
@@ -511,7 +511,7 @@ public class CombatAttackService {
                         defenderTax, Integer::sum);
             }
             totalTax += defenderTax;
-            selfTaxTotal += gameQueryService.getCreatureAttackTax(gameData, attacker);
+            selfTaxTotal += gameQueryService.combatTaxes().getCreatureAttackTax(gameData, attacker);
             attackLifeTaxTotal += castingCostService.getAttackLifePaymentPerCreature(
                     gameData, playerId, resolvedTargets.get(idx), attacker);
         }
@@ -1416,7 +1416,7 @@ public class CombatAttackService {
      * creature to tap, permanents to sacrifice or permanents to return to hand.
      */
     private boolean requiresNonManaAttackCost(GameData gameData, UUID playerId, Permanent creature) {
-        return gameQueryService.getCreatureAttackTax(gameData, creature) > 0
+        return gameQueryService.combatTaxes().getCreatureAttackTax(gameData, creature) > 0
                 || combatCostPaymentService.hasAttackCost(gameData, creature);
     }
 
