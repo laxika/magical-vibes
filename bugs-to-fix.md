@@ -694,3 +694,21 @@ that can't be paid can't be chosen (CR 118.3). Casts from a graveyard and from t
 Likely fix: in the exile branch of `CastLegality`, when the source's permission is the only one that covers the card, ask
 `optionCosts.canPayAll` with `castCosts.permissionCostRecords` of the `CastSource.Exile`, as
 `graveyardPermissionCostsPayable` does. `checkExileCast` shows when the counters aren't owed (a direct play permission).
+
+---
+
+## 753. "You may cast spells from your hand" alternative costs also apply to another player's hand
+
+**Found:** 2026-12-30, while giving every cast a source (entry 139)
+
+**Rule.** A card in an opponent's hand isn't in "your hand" (a hand holds only its owner's cards, CR 400.3). Omniscience: "You may cast
+spells from your hand without paying their mana costs."
+
+**What the engine does.** With Sen Triplets and Omniscience, `playFromHandOf` casts a Grizzly Bears from the opponent's hand for free. The
+checks read `sourceZone == Zone.HAND` in `GameQueryService` (`handAlternativeCostsInScope`, `findGrantedBlitzAlternateCast`,
+`findGrantedEvokeAlternateCast`, `isApplicableZeroAlternative`, `affordableSelection`, the permanent alternative costs): every grant with
+`fromHandOnly` or `allowedZones` HAND. The effect of such a grant is confirmed by a test with Omniscience only; the others, and printed and
+granted warp, read the same check and weren't tried.
+
+**Likely fix.** Pass whether the hand is another player's (`CastSource.isAnotherPlayersHand`, as `CostModificationContext` has it), for
+the cast and for the offers in `CastLegality`. Fits stage 4 of entry 139, where a source's rules get one class.
