@@ -711,3 +711,13 @@ is right.) Seen by reading the stack in a test that casts such a card with `cast
 
 **Likely fix.** A form of the trigger that also asks for the permission: the cast event would have to carry which permission
 it used, as the exile rules know it (`ExileCastRules.Use`).
+
+---
+
+## 755. A cast's costs don't agree on which objects its other costs leave free
+
+**Found:** entry 138 stage 5, `CastCostQuestions.candidates`. For an additional, kicker or buyback cost the question still offers an object the cast already names for another cost; the cast is then refused as a whole. For a permission's or an alternative cost every named object is left out, even where tapping a permanent for one cost and sacrificing it for the other is legal.
+
+**What happens:** the first offers an answer that can't be paid, the second hides a legal one. Rule 601.2h (costs are paid in any order), 118.3 (a tapped permanent can't be tapped).
+
+**Likely fix:** leave out what `ChosenPermanentsCostHandler.permanentUse` and `CostHandler.cardsTaken` say two costs can't share, for every part alike.
