@@ -2047,7 +2047,7 @@ public class CastAnnouncer {
      * resolution cast names it, CR 702.35a); the same the cast's check of the announced division reads.
      */
     private int divisionTotal(GameData gameData, UUID playerId, CardEffect division, int xValue) {
-        boolean madness = SpellCastingService.castForMadnessCost(gameData, playerId);
+        boolean madness = CastDivision.castForMadnessCost(gameData, playerId);
         return switch (division) {
             case DealDividedDamageEffect damage -> amountEvaluationService.evaluate(gameData, damage.totalDamage(),
                     AmountContext.forCasting(playerId, xValue, madness));

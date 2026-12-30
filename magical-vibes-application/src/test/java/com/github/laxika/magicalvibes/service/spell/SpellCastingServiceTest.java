@@ -508,9 +508,13 @@ class SpellCastingServiceTest {
         com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups graveyardTargetGroups =
                 new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(gameQueryService,
                         predicateEvaluationService, amountEvaluationService);
+        com.github.laxika.magicalvibes.service.target.TargetabilityService targetabilityService =
+                new com.github.laxika.magicalvibes.service.target.TargetabilityService(gameQueryService);
         castModes = new CastModes(graveyardTargetGroups, castingPermissionService, conditionEvaluationService);
+        CastDivision castDivision = new CastDivision(gameQueryService, predicateEvaluationService,
+                targetLegalityService, targetabilityService, amountEvaluationService, conditionEvaluationService);
         svc = new SpellCastingService(landPlayService, castSources, libraryTopCastRules,
-                exileCastRules, graveyardCastRules, spellManaPayment, castCostPayment, castModes, null,
+                exileCastRules, graveyardCastRules, spellManaPayment, castCostPayment, castModes, castDivision, null,
                 graveyardTargetGroups,
                 gameQueryService, predicateEvaluationService,
                 manaSpendRules,
@@ -521,7 +525,7 @@ class SpellCastingServiceTest {
                         new com.github.laxika.magicalvibes.service.cost.OptionCosts(costHandlerRegistry, lifeSupport)),
                 landPlayLegality,
                 turnProgressionService,
-                targetLegalityService, new com.github.laxika.magicalvibes.service.target.TargetabilityService(gameQueryService),
+                targetLegalityService,
                 new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
                 amountEvaluationService, conditionEvaluationService,
                 additionalSpellCostService,
