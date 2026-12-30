@@ -906,7 +906,7 @@ public class GraveyardCastRules implements CastSourceRules<CastSource.Graveyard,
                 GameData.GraveyardCardCastPermission permission = consumeCardPermission(gameData,
                         playerId, card, use.source().grant() instanceof GameData.GraveyardCardCastPermission grant
                                 ? grant : null, gameData.graveyardCardCastGrants(card.getId()));
-                SpellCastingService.deferSpellCastCostTriggers(gameData, stackBeforeRiders);
+                CastCostPayment.deferSpellCastCostTriggers(gameData, stackBeforeRiders);
                 if (permission != null && permission.exileInsteadOfGraveyard()) {
                     spell.setExileInsteadOfGraveyard(true);
                 }

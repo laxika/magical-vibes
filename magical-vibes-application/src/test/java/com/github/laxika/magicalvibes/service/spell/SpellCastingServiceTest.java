@@ -500,9 +500,12 @@ class SpellCastingServiceTest {
                 new BattlefieldCastRules(gameQueryService, permanentRemovalService));
         spellManaPayment = new SpellManaPayment(castSources, gameQueryService, manaSpendRules, gameLogService,
                 castingCostService, castingPermissionService, lifeSupport);
+        CastCostPayment castCostPayment = new CastCostPayment(castSources, spellManaPayment,
+                new PrePaymentQuestions(lifeSupport, departureService), gameQueryService, predicateEvaluationService,
+                gameLogService, castingCostService, castingPermissionService, additionalSpellCostService,
+                costHandlerRegistry, optionCosts, lifeSupport);
         svc = new SpellCastingService(landPlayService, castSources, libraryTopCastRules,
-                exileCastRules, graveyardCastRules, spellManaPayment,
-                new PrePaymentQuestions(lifeSupport, departureService), null,
+                exileCastRules, graveyardCastRules, spellManaPayment, castCostPayment, null,
                 new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(gameQueryService,
                         predicateEvaluationService, amountEvaluationService),
                 gameQueryService, predicateEvaluationService,
@@ -518,20 +521,19 @@ class SpellCastingServiceTest {
                 new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
                 amountEvaluationService, conditionEvaluationService,
                 additionalSpellCostService,
-                costHandlerRegistry,
                 optionCosts,
                 castCosts,
-                mutationCoordinator, lifeSupport,
+                mutationCoordinator,
                 new SpellCastFinalizer(gameQueryService, predicateEvaluationService,
                         gameLogService, spellEvents, targetTriggers),
                 playerInputService);
-        org.springframework.test.util.ReflectionTestUtils.setField(svc, "permanentSacrificePaymentSupport",
+        org.springframework.test.util.ReflectionTestUtils.setField(castCostPayment, "permanentSacrificePaymentSupport",
                 sacrificeSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "castAnnouncer", castAnnouncer);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "permanentTapPaymentSupport",
                 new com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport(gameQueryService,
                         predicateEvaluationService, gameLogService, null));
-        org.springframework.test.util.ReflectionTestUtils.setField(svc, "counterPaymentSupport",
+        org.springframework.test.util.ReflectionTestUtils.setField(castCostPayment, "counterPaymentSupport",
                 new com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport(gameQueryService, null,
                         gameLogService, null));
         player1Id = UUID.randomUUID();

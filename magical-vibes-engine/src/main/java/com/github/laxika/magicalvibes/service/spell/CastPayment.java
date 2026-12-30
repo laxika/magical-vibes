@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
 
 /**
  * What paying a spell's total cost (CR 601.2h) leaves for its stack entry and its stamps.
- * {@code SpellCastingService.payTotalCost} fills it for both kinds of spell; the components only a permanent spell's
+ * {@code CastCostPayment.payTotalCost} fills it for both kinds of spell; the components only a permanent spell's
  * payment produces are {@code null} or 0 for an instant or sorcery.
  *
  * @param additionalCostPayment               what the additional costs paid: the sacrificed, exiled, tapped and
@@ -26,7 +26,7 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
  *                                            the mana spent where the card reads them
  * @param casualtyCopies                      how many granted casualty abilities were paid, each copying the spell
  */
-record CastPayment(SpellCastingService.AdditionalCostPayment additionalCostPayment, KickerEffect kickerEffect,
+record CastPayment(CastCostPayment.AdditionalCostPayment additionalCostPayment, KickerEffect kickerEffect,
                    boolean waterbendCostPaid, AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject,
                    int phyrexianManaPaidWithLife,
                    int alternateCostSacrificedToughness, Integer webSlingingReturnedCreatureManaValue, int xOnStack,

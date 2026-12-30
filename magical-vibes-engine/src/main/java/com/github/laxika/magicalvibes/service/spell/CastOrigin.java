@@ -20,7 +20,7 @@ import java.util.List;
  *                           characteristics or with the granted Adventure its caster names
  * @param printedHandCard    the printed card in hand when the card is cast with other characteristics, else null
  */
-record CastOrigin(SpellCastingService.CastStartState castStart, ManaPool casterPool, CastSource castSource,
+record CastOrigin(CastCostPayment.CastStartState castStart, ManaPool casterPool, CastSource castSource,
                   int handCostIndex, List<Card> handEarly, Card physicalSourceCard, Card printedHandCard) {
 
     /** The zone the card is cast from. */

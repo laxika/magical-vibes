@@ -41,7 +41,7 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
                    List<String> repeatedAdditionalCosts, boolean buyback, boolean overloaded,
                    CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType, boolean waterbendPaid,
                    boolean adventure, boolean giftPromised, UUID chosenAdditionalCostObjectId,
-                   List<CastCosts.PayableCost> additionalParts, SpellCastingService.CastAssistanceTaps assistanceTaps,
+                   List<CastCosts.PayableCost> additionalParts, CastCostPayment.CastAssistanceTaps assistanceTaps,
                    String announcedAlternativeCostId, Scope scope) {
 
     /**
@@ -54,7 +54,7 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
         boolean kicked = kicked(gameData, player.getId(), request);
         List<UUID> conspireCreatureIds =
                 CastCosts.conspirePayments(request.costPayments()).stream().flatMap(List::stream).toList();
-        SpellCastingService.CastAssistanceTaps assistanceTaps = new SpellCastingService.CastAssistanceTaps();
+        CastCostPayment.CastAssistanceTaps assistanceTaps = new CastCostPayment.CastAssistanceTaps();
         String announcedAlternativeCostId = gameData.announcedAlternativeCostId;
         return new CastContext(gameData, player, request, request.cardIndex(), request.xValue(),
                 request.targetId(), request.damageAssignments(), request.targetIds(),
