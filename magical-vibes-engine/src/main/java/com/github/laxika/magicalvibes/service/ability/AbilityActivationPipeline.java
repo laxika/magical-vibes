@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaPayment;
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -278,7 +277,7 @@ public class AbilityActivationPipeline {
         }
 
         activationCosts.payWithMana(costContext, costs, request.x());
-        payMana(gameData, playerId, source.card(), paysMana ? (manaCost != null ? manaCost : "{0}") : null,
+        ManaPayment manaSpent = payMana(gameData, playerId, source.card(), paysMana ? (manaCost != null ? manaCost : "{0}") : null,
                 request.x(), costChange, request.phyrexianLifeCount());
         int xValue = activationCosts.pay(costContext, costs, request.x(), costObjects).xValue();
         UUID attackTargetId = attacker != null ? returnNinjutsuAttacker(gameData, source, attacker) : null;
@@ -288,11 +287,12 @@ public class AbilityActivationPipeline {
         activationLegality.recordUse(gameData, source, listed, abilityIndex);
 
         if (AbilityActivationService.isManaAbility(ability) && (activatedFromCardZone(source) || fromHand)) {
-            resolveManaAbilityNow(gameData, player, source, ability, xValue);
+            resolveManaAbilityNow(gameData, player, source, ability, xValue, manaSpent);
             return;
         }
         StackEntry entry = abilityStackEntryFactory.create(gameData, source, playerId, ability,
                 resolutionEffects(ability, attackTargetId), request, xValue);
+        entry.setActivationMana(manaSpent);
         putOnStack(gameData, player, source, ability, entry);
         if (fromHand) {
             handAbilitySteps.afterActivated(gameData, playerId, source.card(), ability, request, xValue, discarded);
@@ -330,18 +330,13 @@ public class AbilityActivationPipeline {
 
     /**
      * Pays {@code manaCost} and {@code costChange} more generic mana for an ability of {@code card} ({@code null}
-     * when nothing is paid), recording how much mana from Treasures was spent on it.
+     * when nothing is paid) and returns the mana spent.
      */
-    private void payMana(GameData gameData, UUID playerId, Card card, String manaCost, int xValue, int costChange,
-                         Integer phyrexianLifeCount) {
-        int treasureMana = 0;
-        if (manaCost != null) {
-            ManaPayment spent = gameData.playerManaPools.get(playerId).recordSpending(() ->
-                    abilityActivationService.payManaCostFor(gameData, playerId, activating(card), manaCost, xValue,
-                            costChange, phyrexianLifeCount));
-            treasureMana = spent.count(ManaSourceTrait.TREASURE);
-        }
-        gameData.abilityActivationTreasureManaSpent.put(card.getId(), treasureMana);
+    private ManaPayment payMana(GameData gameData, UUID playerId, Card card, String manaCost, int xValue,
+                                int costChange, Integer phyrexianLifeCount) {
+        return manaCost == null ? ManaPayment.NONE : gameData.playerManaPools.get(playerId).recordSpending(() ->
+                abilityActivationService.payManaCostFor(gameData, playerId, activating(card), manaCost, xValue,
+                        costChange, phyrexianLifeCount));
     }
 
     /**
@@ -373,11 +368,11 @@ public class AbilityActivationPipeline {
      * receive priority (CR 603.3).
      */
     private void resolveManaAbilityNow(GameData gameData, Player player, ActivationSources.ResolvedSource source,
-                                       ActivatedAbility ability, int xValue) {
+                                       ActivatedAbility ability, int xValue, ManaPayment manaSpent) {
         gameData.pendingManaAbilityTriggers.addAll(gameData.pendingActivatedAbilityCostTriggers);
         gameData.pendingActivatedAbilityCostTriggers.clear();
         abilityActivationService.emitManaAbilityActivatedOffBattlefield(gameData, player.getId(), source.card(),
-                ability, ability.getEffects(), xValue, source.zone());
+                ability, ability.getEffects(), xValue, source.zone(), manaSpent);
         abilityActivationService.resolveCardManaAbility(gameData, player, source.card(), ability, xValue);
         if (source.zone() == Zone.HAND && ability.isExilesSourceFromHand()) {
             gameLogService.append(gameData, GameLog.textCardText(

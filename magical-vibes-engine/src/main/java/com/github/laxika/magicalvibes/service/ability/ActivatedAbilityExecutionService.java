@@ -541,6 +541,7 @@ public class ActivatedAbilityExecutionService {
             StackEntry abilitySnapshot = abilityStackEntryFactory.manaAbilityOfPermanent(gameData, permanent,
                     playerId, ability, snapshotEffects, effectiveXValue, effectiveTargetId, targetZone, targetIds,
                     damageAssignments);
+            abilitySnapshot.setActivationMana(paid.manaSpent());
             // CR 602.2b, CR 601.2i: "whenever [a player] activates an ability" abilities trigger once the costs
             // are paid; a mana ability's wait for the next time a player would receive priority (CR 603.3).
             spellEvents.activated(gameData, new SpellEvents.Activation(
@@ -690,7 +691,7 @@ public class ActivatedAbilityExecutionService {
                         ability, snapshotEffects, effectiveXValue, effectiveTargetId, targetZone, targetIds,
                         damageAssignments, markAsNonTargetingForSacCreatureCost, chosenCostPermanentIds,
                         sacrificedSourceSnapshot, sacrificedAttachedEquipmentIds, costResults.sacrificedCardIds(),
-                        costResults.discardedCard(), exiledCostCardSnapshot, costResults.exiledCardIds(),
+                        costResults.discardedCard(), exiledCostCardSnapshot, costResults.exiledCardIds(), paid.manaSpent(),
                         // The source of the damage of an ability an Equipment grants is that Equipment when a cost
                         // sacrificed or unattached it ("The source of the damage is Blazing Torch").
                         sacrificedEquipmentCard != null ? sacrificedEquipmentCard : costResults.unattachedEquipment()));

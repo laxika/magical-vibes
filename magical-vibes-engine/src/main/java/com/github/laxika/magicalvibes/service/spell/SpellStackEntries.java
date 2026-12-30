@@ -123,7 +123,7 @@ public class SpellStackEntries {
         Card card = prepared.card();
         Card castCharacteristics = prepayment.castCharacteristics();
         Card stackCard = castCharacteristics;
-        List<CardEffect> spellEffects = choices.pendingSpliceCosts().isEmpty()
+        List<CardEffect> spellEffects = choices.splicedCards().abilities().isEmpty()
                 ? List.of() : choices.filteredSpellEffects();
         UUID targetId = targets.targetId;
         List<UUID> targetIds = targets.targetIds;
@@ -377,6 +377,8 @@ public class SpellStackEntries {
         entry.setSacrificedToughness(cast.alternateCostSacrificedToughness());
         entry.setAdditionalEnterCounters(cast.paidEnterCounters());
         entry.setManaSpentOnCast(cast.manaSpent());
+        entry.setSplicedCardNames(cast.splicedCards().names());
+        entry.getGrantedKeywordsWhileOnStack().addAll(cast.splicedCards().keywords());
         entry.setConspireCopies(cast.conspireCopies());
         entry.setCasualtyCopies(cast.casualtyCopies());
         entry.setCastWithWarp(cast.usingWarpAlternativeCost()

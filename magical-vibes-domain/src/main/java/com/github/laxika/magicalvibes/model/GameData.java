@@ -327,18 +327,6 @@ public class GameData {
     private final Map<UUID, Map<String, Integer>> spellNameCastCountsThisGame = new ConcurrentHashMap<>();
     /** Per-player count of cards cycled this game, keyed by card name. */
     private final Map<UUID, Map<String, Integer>> cardNameCycleCountsThisGame = new ConcurrentHashMap<>();
-    /**
-     * Mana spent and mana value of each spell countered this game, keyed by its targetable id. A
-     * counter removes the spell from the stack, so later effects of the same spell read it from here.
-     */
-    public final Map<UUID, CounteredSpellManaCost> counteredSpellManaCosts = new ConcurrentHashMap<>();
-    /**
-     * Names of the cards spliced onto a spell (CR 702.47), keyed by host spell card instance id.
-     * Populated as splice costs are paid and read while the spell is on the stack (Minamo's Meddling).
-     */
-    public final Map<UUID, List<String>> spellCastSplicedNames = new ConcurrentHashMap<>();
-    /** Keywords granted to a spell while on the stack by cards spliced onto it, keyed by host spell id. */
-    public final Map<UUID, Set<Keyword>> spellCastSplicedKeywords = new ConcurrentHashMap<>();
     /** The game's current day/night designation. */
     public DayNight dayNight = DayNight.NEITHER;
     /** The player who currently is the monarch, or {@code null} when no player is monarch. */
@@ -380,9 +368,6 @@ public class GameData {
     public record PerpetualBasePowerToughness(Integer power, Integer toughness, long timestamp) {
     }
 
-    /** Mana spent to cast a countered spell and that spell's mana value at the time it was on the stack. */
-    public record CounteredSpellManaCost(int manaSpent, int manaValue) {
-    }
     /**
      * Perpetual base-power/base-toughness setters keyed by physical card identity, each with the timestamp of the
      * effect that set it. They apply as base power and toughness (CR 613.4b) to the card on the battlefield and
@@ -479,14 +464,6 @@ public class GameData {
      * {@link #imprintedCards}. Overwritten by each new note.
      */
     public final Map<UUID, Map<ManaColor, Integer>> notedMana = new ConcurrentHashMap<>();
-    /**
-     * Mana that was just spent to activate an ability, per color, keyed by the source permanent's
-     * card id. Written by {@code AbilityActivationService} at activation time so a "note the mana
-     * spent to pay this activation cost" effect can read it when the ability resolves.
-     */
-    public final Map<UUID, Map<ManaColor, Integer>> abilityActivationManaSpent = new ConcurrentHashMap<>();
-    /** Amount of Treasure-produced mana spent on the last activated ability of each card, by the card's id. */
-    public final Map<UUID, Integer> abilityActivationTreasureManaSpent = new ConcurrentHashMap<>();
     @InCopies(value = InCopies.Treatment.LEFT_OUT,
             why = "Filled with the lists the copy itself makes, which stamp what enters.")
     public final Map<UUID, List<Permanent>> playerBattlefields = new ConcurrentHashMap<>();
@@ -6013,28 +5990,21 @@ public class GameData {
         recordPileGroupingOrGuess(pendingEffectResolutionEntry);
     }
 
-    public void recordCounteredSpellManaCost(UUID spellTargetableId, int manaSpent, int manaValue) {
-        counteredSpellManaCosts.put(spellTargetableId, new CounteredSpellManaCost(manaSpent, manaValue));
-    }
-
     /** The mana {@code playerId} spent to cast spells this turn. */
     public int getManaSpentToCastSpellsThisTurn(UUID playerId) {
         return CastHistory.manaSpentToCast(turnHistory(), playerId);
     }
 
     /**
-     * Forgets every cast-time snapshot of {@code spellCardId} (the spliced names and keywords, the mana with riders its
-     * payments spent that the cast hasn't claimed, its use of a permission to spend mana of any type) as a new cast of that card begins: a card that left the stack unresolved
-     * (countered into its owner's hand) is a new object (CR 400.7), so its next cast must not read what an earlier one
-     * spent. Does nothing while a spell with that card is on the stack or resolving, since a copy cast shares its
-     * original's card id.
+     * Forgets what an earlier cast of {@code spellCardId} noted while it paid and never claimed (the mana with riders it
+     * spent, its use of a permission to spend mana of any type), as a new cast of that card begins: a cast that failed,
+     * or whose card left the stack unresolved, is no part of this one (CR 400.7). Does nothing while a spell with that
+     * card is on the stack or resolving, since a copy cast shares its original's card id.
      */
-    public void forgetEarlierCastSnapshots(UUID spellCardId) {
+    public void forgetEarlierPayments(UUID spellCardId) {
         if (spellCardId == null || isSpellOnStackOrResolving(spellCardId)) {
             return;
         }
-        spellCastSplicedNames.remove(spellCardId);
-        spellCastSplicedKeywords.remove(spellCardId);
         turnRecords.spellsPaidUsingPendingAnyManaType.remove(spellCardId);
         playerManaPools.values().forEach(pool -> pool.forgetSpentSpellRiderMana(spellCardId));
     }
@@ -6049,30 +6019,6 @@ public class GameData {
     /** How many Treasure tokens {@code playerId} created this turn ({@link EntryHistory#countTreasuresCreatedBy}). */
     public int getTreasureTokensCreatedThisTurn(UUID playerId) {
         return EntryHistory.countTreasuresCreatedBy(turnHistory(), playerId);
-    }
-
-    public void setSpellCastSplicedNames(UUID spellCardId, List<String> names) {
-        spellCastSplicedNames.put(spellCardId, List.copyOf(names));
-    }
-
-    public List<String> getSpellCastSplicedNames(UUID spellCardId) {
-        return spellCastSplicedNames.getOrDefault(spellCardId, List.of());
-    }
-
-    public void clearSpellCastSplicedNames(UUID spellCardId) {
-        spellCastSplicedNames.remove(spellCardId);
-    }
-
-    public void setSpellCastSplicedKeywords(UUID spellCardId, Set<Keyword> keywords) {
-        spellCastSplicedKeywords.put(spellCardId, Set.copyOf(keywords));
-    }
-
-    public Set<Keyword> getSpellCastSplicedKeywords(UUID spellCardId) {
-        return spellCastSplicedKeywords.getOrDefault(spellCardId, Set.of());
-    }
-
-    public void clearSpellCastSplicedKeywords(UUID spellCardId) {
-        spellCastSplicedKeywords.remove(spellCardId);
     }
 
     /** Records a completed dungeon for the player, preserving both the legacy flag and its name. */

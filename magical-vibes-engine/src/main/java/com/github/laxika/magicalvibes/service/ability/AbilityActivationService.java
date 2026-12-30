@@ -1165,13 +1165,13 @@ public class AbilityActivationService {
 
     /**
      * The activation of {@code ability}, a mana ability of {@code card} activated from {@code sourceZone} (a graveyard,
-     * a hand), now that its costs are paid (CR 602.2b, 601.2i), with the entry it would have been on the stack: an
+     * a hand), now that its costs are paid (CR 602.2b, 601.2i), {@code manaSpent} among them, with the entry it would have been on the stack: an
      * ability of a card that isn't a permanent. The "whenever [a player] activates an ability" abilities it triggers
      * wait for the next time a player would receive priority, as a mana ability's do (CR 603.3).
      */
     void emitManaAbilityActivatedOffBattlefield(GameData gameData, UUID playerId, Card card,
                                                         ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                                        int xValue, Zone sourceZone) {
+                                                        int xValue, Zone sourceZone, ManaPayment manaSpent) {
         List<CardEffect> effects = abilityEffects.stream()
                 .filter(effect -> !(effect instanceof CostEffect))
                 .toList();
@@ -1179,6 +1179,7 @@ public class AbilityActivationService {
                 card.getName() + "'s ability", new ArrayList<>(effects))
                 .xValue(xValue).build();
         wouldBe.setSourceZone(sourceZone);
+        wouldBe.setActivationMana(manaSpent);
         int stackBefore = gameData.stack.size();
         spellEvents.activated(gameData, new SpellEvents.Activation(playerId, wouldBe, ability, null, playerId, true));
         if (gameData.stack.size() > stackBefore) {
@@ -1836,30 +1837,22 @@ public class AbilityActivationService {
 
         // Pay mana cost (including targeting tax if applicable)
         activationCosts.payWithMana(costContext, ActivationCosts.costsOf(ability), effectiveXValue);
-        if (abilityCost != null) {
+        ManaPayment manaSpent = ManaPayment.NONE;
+        if (abilityCost != null || genericChange > 0) {
             ManaPool payingPool = gameData.playerManaPools.get(playerId);
-            EnumMap<ManaColor, Integer> manaBefore = payingPool.getAllManaTotals();
+            ManaSpendContext spendContext = activationContext(gameData, playerId, permanent, ability);
             payingPool.beginSpendLog();
-            ManaPayment unitsSpent;
             try {
-                payManaCost(effectiveManaCost, gameData, playerId, activationContext(gameData, playerId, permanent,
-                        ability), effectiveXValue, genericChange,
-                        ability.getXColorRestrictions(), request.phyrexianLifeCount());
+                if (abilityCost != null) {
+                    payManaCost(effectiveManaCost, gameData, playerId, spendContext, effectiveXValue, genericChange,
+                            ability.getXColorRestrictions(), request.phyrexianLifeCount());
+                } else {
+                    // No mana cost of its own, but a tax on it is paid.
+                    new ManaCost("{" + genericChange + "}").pay(payingPool, spendContext, 0, 0);
+                }
             } finally {
-                unitsSpent = payingPool.endSpendLog();
+                manaSpent = payingPool.endSpendLog();
             }
-            recordActivationManaSpent(gameData, permanent, manaBefore, payingPool.getAllManaTotals(),
-                    unitsSpent.count(ManaSourceTrait.TREASURE));
-        } else if (genericChange > 0) {
-            // No base mana cost but targeting tax applies — pay generic mana for the tax
-            ManaPool pool = gameData.playerManaPools.get(playerId);
-            ManaCost taxCost = new ManaCost("{" + genericChange + "}");
-            ManaSpendContext taxContext = activationContext(gameData, playerId, permanent, ability);
-            ManaPayment unitsSpent = pool.recordSpending(() -> taxCost.pay(pool, taxContext, 0, 0));
-            gameData.abilityActivationTreasureManaSpent.put(permanent.getCard().getId(),
-                    unitsSpent.count(ManaSourceTrait.TREASURE));
-        } else {
-            gameData.abilityActivationTreasureManaSpent.put(permanent.getCard().getId(), 0);
         }
 
         castingCostService.getActivatedAbilityTaxByController(
@@ -1887,7 +1880,7 @@ public class AbilityActivationService {
         completeActivationAndRecord(gameData, player, permanent, ability, activationEffects, effectiveIndex,
                 new PaidActivation(effectiveXValue, targetId, targetZone, targetIds, damageAssignments, nonTargeting,
                         chosenCostPermanentIds, ActivationCosts.costsOf(costs), costObjects,
-                        trackedExiledCardSnapshot(activationEffects, permanent)));
+                        trackedExiledCardSnapshot(activationEffects, permanent), manaSpent));
     }
 
     /** Checks {@code objects} against {@code cost} and pays it through its handler. */
@@ -2749,25 +2742,6 @@ public class AbilityActivationService {
         if (phyrexianLifeCost > 0) {
             lifeSupport.applyLifePayment(gameData, playerId, phyrexianLifeCost, "Phyrexian mana");
         }
-    }
-
-    /**
-     * Records the per-color mana just spent on this permanent's activation cost, so a
-     * {@code NoteManaSpentForActivationEffect} on the ability can read it back when it resolves
-     * (Ice Cauldron). Keyed by card id like the imprint map, and overwritten on every activation.
-     */
-    private void recordActivationManaSpent(GameData gameData, Permanent permanent,
-                                           EnumMap<ManaColor, Integer> before, EnumMap<ManaColor, Integer> after,
-                                           int treasureManaSpent) {
-        EnumMap<ManaColor, Integer> spent = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            int amount = before.getOrDefault(color, 0) - after.getOrDefault(color, 0);
-            if (amount > 0) {
-                spent.put(color, amount);
-            }
-        }
-        gameData.abilityActivationManaSpent.put(permanent.getCard().getId(), spent);
-        gameData.abilityActivationTreasureManaSpent.put(permanent.getCard().getId(), treasureManaSpent);
     }
 
     private static CostContext activationCostContext(GameData gameData, UUID playerId, Card source,

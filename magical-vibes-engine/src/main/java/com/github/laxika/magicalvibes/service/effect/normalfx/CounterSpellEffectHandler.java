@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CounteredSpellMana;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -128,6 +129,10 @@ public class CounterSpellEffectHandler implements NormalEffectHandlerBean {
     private boolean counter(GameData gameData, StackEntry entry, StackEntry targetEntry,
                             CounteredSpellDestination destination) {
         rememberTargetPlayerOfCounteredAbility(gameData, targetEntry);
+        if (!StackEntryType.ABILITIES.contains(targetEntry.getEntryType())) {
+            entry.setCounteredSpellMana(new CounteredSpellMana(targetEntry.getTargetableId(),
+                    targetEntry.getManaSpentOnCast().total(), gameData.spellManaValueOf(targetEntry)));
+        }
         return switch (destination) {
             case GRAVEYARD -> counterSupport.counterSpell(gameData, entry, targetEntry);
             case EXILE -> counterSupport.counterSpellAndExile(gameData, entry, targetEntry);

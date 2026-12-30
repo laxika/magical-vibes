@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaUnit;
 
 import java.util.Map;
 
-/** Mana spent to cast a spell, for tests that put the spell or its permanent into the game without casting it. */
+/** Mana that was spent, for tests that put a spell, its permanent or an ability into the game without paying for it. */
 public final class SpentMana {
 
     private SpentMana() {
@@ -17,7 +17,11 @@ public final class SpentMana {
 
     /** {@code amount} mana of {@code color} from a source with {@code traits}. */
     public static ManaSpentOnCast of(ManaColor color, int amount, ManaSourceTrait... traits) {
-        return ManaSpentOnCast.of(new ManaPayment(
-                Map.of(ManaUnit.of(color, ManaProvenance.of(traits)), amount)), Map.of());
+        return ManaSpentOnCast.of(payment(color, amount, traits), Map.of());
+    }
+
+    /** A payment of {@code amount} mana of {@code color} from a source with {@code traits}. */
+    public static ManaPayment payment(ManaColor color, int amount, ManaSourceTrait... traits) {
+        return new ManaPayment(Map.of(ManaUnit.of(color, ManaProvenance.of(traits)), amount));
     }
 }

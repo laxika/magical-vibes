@@ -267,10 +267,8 @@ public class StackEntry {
     private final Map<CounterType, Integer> enteringCounters = new EnumMap<>(CounterType.class);
     /** Card id of the spell whose stack object is the source of this ability. */
     @Setter private UUID sourceStackCardId;
-    /** Colored mana spent to activate this ability, snapshotted so later activations cannot overwrite it. */
-    @Setter private Map<ManaColor, Integer> activationManaSpent = Map.of();
-    /** Amount of Treasure-produced mana spent to activate this ability, snapshotted at activation. */
-    @Setter private int activationTreasureManaSpent;
+    /** The mana spent to activate this ability. */
+    @Setter private ManaPayment activationMana = ManaPayment.NONE;
     /** Loyalty counters removed from the source to pay this loyalty ability's cost, snapshotted at activation. */
     @Setter private int activationLoyaltyCountersRemoved;
     /**
@@ -280,6 +278,8 @@ public class StackEntry {
      * of it once it has left (CR 608.2h).
      */
     @Setter private ManaSpentOnCast manaSpentOnCast = ManaSpentOnCast.NONE;
+    /** The names of the cards spliced onto this spell as it was cast (CR 702.47): "a card spliced onto that spell". */
+    private List<String> splicedCardNames = List.of();
     /** The additional +1/+1 counters the additional costs paid for the spell have its permanent enter with, which its
      *  copies keep (CR 707.10). */
     @Setter private int additionalEnterCounters;
@@ -687,6 +687,8 @@ public class StackEntry {
     @Setter private Card triggeringPermanentLastKnownCard;
     /** Controller of the spell targeted by a counter effect, retained after that spell leaves the stack. */
     @Setter private UUID counteredSpellControllerId;
+    /** The mana of the spell this spell or ability countered last while it resolves, or {@code null}. */
+    @Setter private CounteredSpellMana counteredSpellMana;
     /**
      * The permanent the ability targeted by a counter effect came from, recorded as the counter effect resolves and
      * retained after that ability leaves the stack ("destroy that permanent"); {@code null} for a spell target or an
@@ -2107,10 +2109,10 @@ public class StackEntry {
         this.targetIdOverriddenForEffectResolution = false;
         this.resolvingEffectTargetGroup = null;
         this.sourceStackCardId = null;
-        this.activationManaSpent = Map.of();
-        this.activationTreasureManaSpent = 0;
+        this.activationMana = ManaPayment.NONE;
         this.activationLoyaltyCountersRemoved = 0;
         this.manaSpentOnCast = ManaSpentOnCast.NONE;
+        this.splicedCardNames = List.of();
         this.copy = false;
         this.castCopy = false;
         this.nonTargeting = false;
@@ -3023,6 +3025,24 @@ public class StackEntry {
      */
     public boolean isUncastCopy() {
         return copy && !castCopy;
+    }
+
+    /**
+     * The names of the cards spliced onto this spell as it was cast. A copy that wasn't cast has their text (CR 707.10),
+     * but no card was spliced onto it.
+     */
+    public List<String> getSplicedCardNames() {
+        return isUncastCopy() ? List.of() : splicedCardNames;
+    }
+
+    /** Records the {@code names} of the cards spliced onto this spell. */
+    public void setSplicedCardNames(List<String> names) {
+        this.splicedCardNames = List.copyOf(names);
+    }
+
+    /** How much mana from Treasures was spent to activate this ability. */
+    public int getActivationTreasureManaSpent() {
+        return activationMana.count(ManaSourceTrait.TREASURE);
     }
 
     /**

@@ -100,12 +100,6 @@ public class SpellCastFinalizer {
             CastOfferRounds.cast(gameData, castEntry.getPhysicalCard() != null
                     ? castEntry.getPhysicalCard().getId() : card.getId());
         }
-        if (castEntry != null) {
-            castEntry.getGrantedKeywordsWhileOnStack()
-                    .addAll(gameData.getSpellCastSplicedKeywords(card.getId()));
-        }
-        gameData.clearSpellCastSplicedKeywords(card.getId());
-
         if (castEntry != null && castEntry.wasKicked()) {
             for (CardEffect staticEffect : card.getStaticEffects()) {
                 if (staticEffect instanceof GrantKeywordsToKickedSpellEffect marker) {

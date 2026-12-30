@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
@@ -1919,6 +1920,7 @@ class ActivatedAbilityExecutionServiceTest {
                 .map(CostEffect.class::cast)
                 .toList();
         service.completeActivation(gameData, player, permanent, ability, abilityEffects, new PaidActivation(xValue,
-                targetId, targetZone, null, null, nonTargeting, List.of(), costs, null, null));
+                targetId, targetZone, null, null, nonTargeting, List.of(), costs, null, null,
+                ManaPayment.NONE));
     }
 }

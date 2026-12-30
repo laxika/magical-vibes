@@ -38,7 +38,7 @@ public class CastCreatureFromHandFaceDownEffectHandler implements NormalEffectHa
             return;
         }
 
-        Map<ManaColor, Integer> manaSpent = entry.getActivationManaSpent();
+        Map<ManaColor, Integer> manaSpent = entry.getActivationMana().countByColor();
         ManaPool spentPool = new ManaPool();
         manaSpent.forEach(spentPool::add);
         List<Card> eligible = hand.stream()

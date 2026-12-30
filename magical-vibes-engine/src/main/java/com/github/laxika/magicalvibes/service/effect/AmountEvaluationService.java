@@ -1321,7 +1321,7 @@ public class AmountEvaluationService {
      */
     private static int colorsSpentToActivate(AmountContext ctx) {
         return ctx.stackEntry() == null ? 0
-                : (int) ctx.stackEntry().getActivationManaSpent().entrySet().stream()
+                : (int) ctx.stackEntry().getActivationMana().countByColor().entrySet().stream()
                         .filter(spent -> spent.getKey() != ManaColor.COLORLESS && spent.getValue() > 0)
                         .count();
     }

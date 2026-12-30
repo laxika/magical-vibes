@@ -91,7 +91,6 @@ import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -1187,7 +1186,7 @@ public class SpellCastingService {
         CastCostPayment.CastStartState castStart = CastCostPayment.CastStartState.of(gameData, playerId);
         List<Card> castSourceCards = gameData.castingSourceCards(playerId);
         if (cardIndex >= 0 && cardIndex < castSourceCards.size()) {
-            gameData.forgetEarlierCastSnapshots(castSourceCards.get(cardIndex).getId());
+            gameData.forgetEarlierPayments(castSourceCards.get(cardIndex).getId());
         }
 
         ManaPool casterPool = gameData.playerManaPools.get(playerId);
@@ -1851,11 +1850,11 @@ public class SpellCastingService {
                 alternateCostSacrificePermanentIds, imposedSacrificePermanentIds,
                 CastCosts.objectsWhere(ctx.additionalParts(), castRequest.costPayments(),
                         part -> part.action() != CostAction.BEHOLD).permanents());
-        List<SpliceEffect> pendingSpliceCosts = resolveAndAppendSpliceEffects(
+        SplicedCards splicedCards = resolveAndAppendSpliceEffects(
                 gameData, playerId, gameData.playerHands.get(playerId), card, handCostIndex, spliceHandCardIndices, filteredSpellEffects);
         List<ChosenCost> spliceCosts = CastCosts.chosenCosts(
-                pendingSpliceCosts.stream().flatMap(splice -> splice.costs().stream()).toList(),
-                CastCosts.spliceParts(pendingSpliceCosts), castRequest.costPayments(),
+                splicedCards.abilities().stream().flatMap(splice -> splice.costs().stream()).toList(),
+                CastCosts.spliceParts(splicedCards.abilities()), castRequest.costPayments(),
                 gameData.playerHands.getOrDefault(playerId, List.of()),
                 gameData.playerGraveyards.getOrDefault(playerId, List.of()));
         if (card.getAdditionalCostPerExtraTarget() > 0
@@ -2019,7 +2018,7 @@ public class SpellCastingService {
         }
         return new SpellChoices(extraTargetCount, perTargetCost, hasXCost, perTargetManaCost, filteredSpellEffects,
                 hasCreatureSpellAdditionalCountersCost, additionalCosts, casualtyValues, casualtyCreatureIds,
-                pendingSpliceCosts, spliceCosts, repeatedAdditionalCosts, escalateModeCount, escalateManaSuffix,
+                splicedCards, spliceCosts, repeatedAdditionalCosts, escalateModeCount, escalateManaSuffix,
                 collectEvidenceCostPaid, teamworkCostPaid, beholdPowerSnapshot, wasModal, modeEncoding, modalModeCount,
                 preservePrintedModeManaCost, targetIds, dividedDamageTargetGroupSizes, castModalBackFace, castFace,
                 effectiveXValue);
@@ -2591,23 +2590,22 @@ public class SpellCastingService {
 
     /**
      * Resolves splice (CR 702.47): validates each chosen hand card has a matching {@link SpliceEffect},
-     * appends that card's SPELL effects onto the host spell, and returns the splice costs to pay.
+     * appends that card's SPELL effects onto the host spell, and returns the spliced cards, whose costs are to be paid.
      * Indices are pre-removal hand indices (same convention as discard-as-cost). Cards remain in hand.
      */
-    private List<SpliceEffect> resolveAndAppendSpliceEffects(GameData gameData, UUID playerId, List<Card> hand,
-                                                             Card hostSpell, int spellCardIndex,
-                                                             List<Integer> spliceHandCardIndices,
-                                                             List<CardEffect> filteredSpellEffects) {
+    private SplicedCards resolveAndAppendSpliceEffects(GameData gameData, UUID playerId, List<Card> hand,
+                                                               Card hostSpell, int spellCardIndex,
+                                                               List<Integer> spliceHandCardIndices,
+                                                               List<CardEffect> filteredSpellEffects) {
         if (spliceHandCardIndices.isEmpty()) {
-            return List.of();
+            return SplicedCards.NONE;
         }
         if (!(hostSpell.hasType(CardType.INSTANT) || hostSpell.hasType(CardType.SORCERY))) {
             throw new IllegalStateException("Splice can only be used when casting an instant or sorcery");
         }
         Set<Integer> seen = new HashSet<>();
-        List<SpliceEffect> costs = new ArrayList<>();
+        List<SpliceEffect> abilities = new ArrayList<>();
         List<String> splicedNames = new ArrayList<>();
-        Set<Keyword> splicedKeywords = EnumSet.noneOf(Keyword.class);
         for (Integer rawIndex : spliceHandCardIndices) {
             if (rawIndex == null || rawIndex == spellCardIndex || !seen.add(rawIndex)) {
                 throw new IllegalStateException("Invalid splice card index");
@@ -2637,9 +2635,8 @@ public class SpellCastingService {
                 hostSpell.setAllowSharedTargets(true);
             }
             filteredSpellEffects.addAll(splicedEffects);
-            costs.add(splice);
+            abilities.add(splice);
             splicedNames.addAll(CardNames.of(spliceCard));
-            splicedKeywords.addAll(splice.splicedKeywords());
             gameLogService.append(gameData, GameLog.builder()
                     .text(gameData.playerIdToName.get(playerId) + " splices ")
                     .card(spliceCard)
@@ -2648,9 +2645,7 @@ public class SpellCastingService {
                     .text(".")
                     .build());
         }
-        gameData.setSpellCastSplicedNames(hostSpell.getId(), splicedNames);
-        gameData.setSpellCastSplicedKeywords(hostSpell.getId(), splicedKeywords);
-        return costs;
+        return new SplicedCards(abilities, splicedNames);
     }
 
     private GraveyardCardLocation findGraveyardCardLocation(GameData gameData, UUID playerId, UUID cardId) {

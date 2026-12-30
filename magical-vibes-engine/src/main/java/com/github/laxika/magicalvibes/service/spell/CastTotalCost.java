@@ -278,7 +278,7 @@ public class CastTotalCost {
                 + (kicker != null && kicker.hasManaCost() ? kicker.cost() : "")
                 + (buyback != null && buyback.hasManaCost() ? castingCostService.buybackManaCost(
                         ctx.gameData(), ctx.player().getId(), card, buyback) : "")
-                + castCostPayment.spliceManaCostSuffix(choices.pendingSpliceCosts());
+                + castCostPayment.spliceManaCostSuffix(choices.splicedCards().abilities());
     }
 
     /**

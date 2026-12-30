@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 /**
  * Resolves {@link CounterSpellAndDiscardSplicedNamesEffect}: counters the target spell, then its
  * controller reveals their hand and discards every card sharing a name with a card spliced onto that
- * spell. The spliced names were recorded at cast time in {@link GameData#spellCastSplicedNames}.
+ * spell ({@link StackEntry#getSplicedCardNames}).
  */
 @Component
 @RequiredArgsConstructor
@@ -42,11 +42,10 @@ public class CounterSpellAndDiscardSplicedNamesEffectHandler implements NormalEf
         }
 
         UUID controllerId = targetEntry.getControllerId();
-        List<String> splicedNames = gameData.getSpellCastSplicedNames(targetEntry.getTargetableId());
+        List<String> splicedNames = targetEntry.getSplicedCardNames();
         if (counterSupport.findCounterTarget(gameData, targetCardId, entry) != null) {
             counterSupport.counterSpell(gameData, entry, targetEntry);
         }
-        gameData.clearSpellCastSplicedNames(targetEntry.getTargetableId());
 
         if (controllerId == null) {
             return;

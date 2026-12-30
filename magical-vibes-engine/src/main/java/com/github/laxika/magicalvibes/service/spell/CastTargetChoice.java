@@ -335,7 +335,7 @@ public class CastTargetChoice {
         }
         validateCastTimeCreatureTypeChoice(gameData, playerId, targetId, targetIds,
                 targetingSpellEffects, chosenCreatureType);
-        boolean splicedTextTargets = !choices.pendingSpliceCosts().isEmpty()
+        boolean splicedTextTargets = !choices.splicedCards().abilities().isEmpty()
                 && (EffectResolution.needsSpellCastTarget(targetingSpellEffects, false, false)
                 || targetingSpellEffects.stream().anyMatch(EffectResolution::targetsSpellOnStack));
         if (!splicedTextTargets) {

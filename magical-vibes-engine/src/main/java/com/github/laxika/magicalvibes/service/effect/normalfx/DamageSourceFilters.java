@@ -81,7 +81,7 @@ class DamageSourceFilters {
 
     private static Set<CardColor> activationColors(StackEntry entry) {
         Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
-        for (ManaColor mana : entry.getActivationManaSpent().keySet()) {
+        for (ManaColor mana : entry.getActivationMana().countByColor().keySet()) {
             if (mana != ManaColor.COLORLESS) {
                 colors.add(CardColor.valueOf(mana.name()));
             }

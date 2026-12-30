@@ -29,7 +29,7 @@ class GameDataSpellRiderManaTest {
     @Test
     @DisplayName("A new cast of the card begins without the rider mana an earlier, unfinished cast spent")
     void newCastForgetsEarlierRiderMana() {
-        gameData.forgetEarlierCastSnapshots(spell.getId());
+        gameData.forgetEarlierPayments(spell.getId());
 
         assertThat(pool.takeSpentSpellRiderMana(spell.getId()).units()).isEmpty();
     }
@@ -37,7 +37,7 @@ class GameDataSpellRiderManaTest {
     @Test
     @DisplayName("Another card's cast leaves the rider mana kept for this one")
     void otherCastKeepsRiderMana() {
-        gameData.forgetEarlierCastSnapshots(new Card().getId());
+        gameData.forgetEarlierPayments(new Card().getId());
 
         assertThat(pool.takeSpentSpellRiderMana(spell.getId()).total()).isEqualTo(1);
     }

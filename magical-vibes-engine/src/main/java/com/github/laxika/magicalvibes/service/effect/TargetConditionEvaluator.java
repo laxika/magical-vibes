@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounteredSpellMana;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
@@ -178,7 +179,7 @@ final class TargetConditionEvaluator {
                 if (targetSpell != null) {
                     yield targetSpell.getManaSpentOnCast().total() < gameData.spellManaValueOf(targetSpell);
                 }
-                GameData.CounteredSpellManaCost countered = gameData.counteredSpellManaCosts.get(ctx.targetId());
+                CounteredSpellMana countered = counteredTargetSpell(ctx);
                 yield countered != null && countered.manaSpent() < countered.manaValue();
             }
             case TargetSpellManaValueAtMostGreatestControlledPermanentManaValue ignored ->
@@ -193,8 +194,7 @@ final class TargetConditionEvaluator {
                     // "counter target spell. If it was ..." reads it after the counter has removed it.
                     Card lastKnown = ctx.targetId() == null ? null
                             : gameQueryService.findCardById(gameData, ctx.targetId());
-                    GameData.CounteredSpellManaCost countered = ctx.targetId() == null ? null
-                            : gameData.counteredSpellManaCosts.get(ctx.targetId());
+                    CounteredSpellMana countered = counteredTargetSpell(ctx);
                     if ((lastKnown != null || countered != null)
                             && c.filter() instanceof com.github.laxika.magicalvibes.model.filter.StackEntryMaxManaValuePredicate maxValue) {
                         // Its mana value as it last was on the stack: X as chosen, 0 for a face-down one, which is
@@ -440,5 +440,11 @@ final class TargetConditionEvaluator {
             return ctx.targetId();
         }
         return gameQueryService.findPermanentController(gameData, ctx.targetId());
+    }
+
+    /** The target spell as the resolving spell or ability countered it, or {@code null} if it didn't. */
+    private static CounteredSpellMana counteredTargetSpell(ConditionContext ctx) {
+        CounteredSpellMana countered = ctx.resolvingEntry() == null ? null : ctx.resolvingEntry().getCounteredSpellMana();
+        return countered != null && countered.spellId().equals(ctx.targetId()) ? countered : null;
     }
 }

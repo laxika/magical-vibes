@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.ability;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
@@ -34,27 +35,29 @@ import java.util.UUID;
  * @param costObjects            the objects chosen for each of {@code costs}, at the same position; none for a cost
  *                               that takes what the ability names for it itself (its source, its granter)
  * @param exiledCostCardSnapshot the card of a permanent exiled for a cost that tracks it, or {@code null}
+ * @param manaSpent              the mana spent on it
  * @param resolutionCountKey     which of the permanent's abilities it is, for one that counts its own resolutions
  *                               ({@code StackEntry.getResolutionCountKey()}), else {@code null}
  */
 public record PaidActivation(int xValue, UUID targetId, Zone targetZone, List<UUID> targetIds,
                              Map<UUID, Integer> damageAssignments, boolean nonTargeting,
                              List<UUID> chosenCostPermanentIds, List<CostEffect> costs, List<CostObjects> costObjects,
-                             Card exiledCostCardSnapshot, String resolutionCountKey) {
+                             Card exiledCostCardSnapshot, ManaPayment manaSpent, String resolutionCountKey) {
 
     /** An activation of an ability that doesn't count its resolutions. */
     public PaidActivation(int xValue, UUID targetId, Zone targetZone, List<UUID> targetIds,
                           Map<UUID, Integer> damageAssignments, boolean nonTargeting,
                           List<UUID> chosenCostPermanentIds, List<CostEffect> costs, List<CostObjects> costObjects,
-                          Card exiledCostCardSnapshot) {
+                          Card exiledCostCardSnapshot, ManaPayment manaSpent) {
         this(xValue, targetId, targetZone, targetIds, damageAssignments, nonTargeting, chosenCostPermanentIds, costs,
-                costObjects, exiledCostCardSnapshot, null);
+                costObjects, exiledCostCardSnapshot, manaSpent, null);
     }
 
     /** This activation, of the ability its source counts the resolutions of under {@code key}. */
     public PaidActivation withResolutionCountKey(String key) {
         return key == null ? this : new PaidActivation(xValue, targetId, targetZone, targetIds, damageAssignments,
-                nonTargeting, chosenCostPermanentIds, costs, costObjects, exiledCostCardSnapshot, key);
+                nonTargeting, chosenCostPermanentIds, costs, costObjects, exiledCostCardSnapshot, manaSpent,
+                key);
     }
 
     /** The permanents chosen for the costs that tap chosen permanents ("Tap an untapped Merfolk you control"). */

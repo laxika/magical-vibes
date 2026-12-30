@@ -477,10 +477,10 @@ Why: handlers find target cards by id, so each of them would otherwise affect th
 Owner: `StackEntry`, `PermanentRemovalService`.
 Why: an ability of a sacrificed source still reads them.
 
-### Cast-time snapshots belong to one cast (CR 400.7)
-The mana-spent, colour and splice snapshots kept by card id are forgotten as a new cast of that card begins, so a spell returned to hand unresolved and cast again reads only its new cast. What was spent goes with the object: the `StackEntry` gets a `ManaSpentOnCast` as the spell becomes cast and the permanent it becomes gets that record, a permanent spell entering as a copy included, while a copy of a spell has none (CR 702.44b, 707.10). Amounts and conditions read the source permanent's record first and the maps only for a spell being cast.
-Owner: `GameData.forgetEarlierCastSnapshots`, called by each `SpellCastingService` cast path.
-Why: the Treasure and artifact maps merge, so Kalain read both casts' Treasure mana.
+### What was paid for a spell or ability is on its entry (CR 400.7, 400.7d, 608.2h)
+The payment returns the mana it spent. A spell's `StackEntry` has it as a `ManaSpentOnCast` (an assisting player's mana included, CR 702.132a) with the names of the cards spliced onto it, and so has the event that it was cast; the permanent it becomes gets the same record, a permanent spell entering as a copy included, while a copy of a spell has none (CR 707.10). An ability's entry has its `ManaPayment` (`getActivationMana`). `GameData` keeps none of it by card id, so nothing has to be cleared: "mana spent to cast it" is read from the permanent, the spell or the spell as it last existed (`SourceCastMana`). What a cast notes before its spell exists (rider mana, a permission to spend mana of any type) is forgotten as the card is cast again.
+Owner: `SpellManaPayment.PaidMana`, `SpellStackEntries.stampCast`, `PaidActivation`, `SourceCastMana`; `GameData.forgetEarlierPayments`.
+Why: maps by card id were cleared when any ability with that card resolved, so a spell whose cascade resolved first had no colors spent on it.
 
 ### What an effect gives a spell is on its entry (CR 400.7, 400.7a, 707.2)
 "Can't be countered", keywords for the permanent it becomes (by duration), riot, entering counters, subtypes and abilities gained on entry are fields of the spell's `StackEntry`, never `GameData` state keyed by the card id: they go with the spell, so the same card cast again has none of them. `CopySupport` doesn't copy them, as they are effects on the original; what the copy effect itself gives ("the copy gains haste") is granted to each copy made. The entry is on the stack before any of them is given (`SpellEvents.cast`, `stampCast`), so an undone cast leaves nothing.

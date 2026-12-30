@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.service.cost.ChosenCost;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalCosts;
 
@@ -23,7 +22,7 @@ import java.util.UUID;
  *                                               the request announces them
  * @param casualtyValues                         the casualty values the request pays, one per casualty creature
  * @param casualtyCreatureIds                    the creatures sacrificed for casualty
- * @param pendingSpliceCosts                     the splice abilities of the cards spliced onto the spell
+ * @param splicedCards                           the cards spliced onto the spell
  * @param spliceCosts                            the splice costs of those cards with the permanents that pay them
  * @param repeatedAdditionalCosts                the repetitions of a repeatable cost still to pay, empty once
  *                                               multikicker's payments are bound to the extra targets
@@ -48,7 +47,7 @@ import java.util.UUID;
 record SpellChoices(int extraTargetCount, int perTargetCost, boolean hasXCost, String perTargetManaCost,
                     List<CardEffect> filteredSpellEffects, boolean hasCreatureSpellAdditionalCountersCost,
                     AdditionalCosts additionalCosts, List<Integer> casualtyValues,
-                    List<UUID> casualtyCreatureIds, List<SpliceEffect> pendingSpliceCosts,
+                    List<UUID> casualtyCreatureIds, SplicedCards splicedCards,
                     List<ChosenCost> spliceCosts, List<String> repeatedAdditionalCosts, int escalateModeCount,
                     String escalateManaSuffix, boolean collectEvidenceCostPaid,
                     boolean teamworkCostPaid, SpellStackEntries.BeholdPowerSnapshot beholdPowerSnapshot,

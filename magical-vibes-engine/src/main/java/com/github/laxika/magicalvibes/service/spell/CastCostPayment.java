@@ -256,7 +256,7 @@ public class CastCostPayment {
         AdditionalCosts additionalCosts = choices.additionalCosts();
         List<Integer> casualtyValues = choices.casualtyValues();
         List<UUID> casualtyCreatureIds = choices.casualtyCreatureIds();
-        List<SpliceEffect> pendingSpliceCosts = choices.pendingSpliceCosts();
+        List<SpliceEffect> pendingSpliceCosts = choices.splicedCards().abilities();
         List<ChosenCost> spliceCosts = choices.spliceCosts();
         List<String> repeatedAdditionalCosts = choices.repeatedAdditionalCosts();
         UUID targetId = targets.targetId;

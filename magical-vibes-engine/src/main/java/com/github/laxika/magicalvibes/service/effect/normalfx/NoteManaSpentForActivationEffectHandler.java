@@ -39,7 +39,7 @@ public class NoteManaSpentForActivationEffectHandler implements NormalEffectHand
         }
 
         UUID sourceCardId = source.getCard().getId();
-        var spent = entry.getActivationManaSpent();
+        var spent = entry.getActivationMana().countByColor();
         EnumMap<ManaColor, Integer> noted = new EnumMap<>(ManaColor.class);
         if (spent != null) {
             noted.putAll(spent);

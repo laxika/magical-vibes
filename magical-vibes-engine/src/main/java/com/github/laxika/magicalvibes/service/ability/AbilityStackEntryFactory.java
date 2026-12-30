@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
@@ -7,7 +8,6 @@ import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -262,6 +262,7 @@ public class AbilityStackEntryFactory {
      * @param discardedCardSnapshot  the card a random discard cost discarded, or {@code null}
      * @param exiledCostCardSnapshot the card a cost exiled or moved out of exile, or {@code null}
      * @param exiledCardIds          the cards its graveyard-exile cost exiled that its effects read
+     * @param manaSpent              the mana spent on it
      * @param damageSourceCard       the card that is the source of its damage when it isn't the permanent (the
      *                               sacrificed or unattached Equipment), or {@code null}
      */
@@ -271,7 +272,8 @@ public class AbilityStackEntryFactory {
                                boolean nonTargeting, List<UUID> chosenCostPermanentIds,
                                Permanent sacrificedSourceSnapshot, List<UUID> sacrificedAttachedEquipmentIds,
                                List<UUID> sacrificedCardIds, Card discardedCardSnapshot,
-                               Card exiledCostCardSnapshot, List<UUID> exiledCardIds, Card damageSourceCard) {
+                               Card exiledCostCardSnapshot, List<UUID> exiledCardIds, ManaPayment manaSpent,
+                               Card damageSourceCard) {
     }
 
     /**
@@ -442,9 +444,7 @@ public class AbilityStackEntryFactory {
                 .filter(java.util.Objects::nonNull)
                 .map(exiled -> exiled.card())
                 .toList());
-        Map<ManaColor, Integer> manaSpent = gameData.abilityActivationManaSpent.get(cardId);
-        entry.setActivationManaSpent(manaSpent == null ? Map.of() : Map.copyOf(manaSpent));
-        entry.setActivationTreasureManaSpent(gameData.abilityActivationTreasureManaSpent.getOrDefault(cardId, 0));
+        entry.setActivationMana(activation.manaSpent());
         if (ability.getLoyaltyCost() != null && !ability.isSparkAbility()) {
             entry.setActivationLoyaltyCountersRemoved(gameData.activationLoyaltyCountersRemoved);
         }

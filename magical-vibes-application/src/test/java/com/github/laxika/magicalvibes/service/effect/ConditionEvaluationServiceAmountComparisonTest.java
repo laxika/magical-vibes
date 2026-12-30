@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.testutil.SpentMana;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -253,7 +254,7 @@ class ConditionEvaluationServiceAmountComparisonTest {
     @Test
     @DisplayName("A comparison inside an amount reads the entry that amount is read for")
     void insideAnAmount() {
-        entry.setActivationTreasureManaSpent(2);
+        entry.setActivationMana(SpentMana.payment(ManaColor.RED, 2, ManaSourceTrait.TREASURE));
         DynamicAmount amount = new FixedIfCondition(
                 AmountComparison.atLeast(new TreasureManaSpentToActivate(), 2), 7, 1);
 

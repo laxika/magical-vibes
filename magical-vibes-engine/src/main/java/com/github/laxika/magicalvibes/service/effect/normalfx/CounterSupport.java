@@ -130,11 +130,6 @@ public class CounterSupport {
      */
     public boolean counterSpell(GameData gameData, UUID counterControllerId, String counterDescription,
                                 StackEntry target) {
-        if (target.getEntryType() != StackEntryType.ACTIVATED_ABILITY
-                && target.getEntryType() != StackEntryType.TRIGGERED_ABILITY) {
-            gameData.recordCounteredSpellManaCost(target.getTargetableId(),
-                    target.getManaSpentOnCast().total(), gameData.spellManaValueOf(target));
-        }
         gameData.stack.remove(target);
 
         stateTriggerService.cleanupResolvedStateTrigger(gameData, target);
