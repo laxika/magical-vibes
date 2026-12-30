@@ -41,7 +41,6 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -160,16 +159,19 @@ class ExileCastRules implements CastSourceRules<CastSource.Exile, ExileCastRules
             throw new IllegalStateException("Card can't be cast from exile");
         }
         boolean adventure = request.adventure();
-        boolean directPermission = castingPermissionService.exilePlayPermissionAdmits(
+        // An effect that instructs or allows the cast as it resolves is its permission (CR 608.2g): no other that covers
+        // the card is used, neither its uses nor its costs nor its free play.
+        boolean usesPermission = resolution == null;
+        boolean directPermission = usesPermission && castingPermissionService.exilePlayPermissionAdmits(
                 gameData, playerId, cardId, face, adventure);
-        OptionalInt sourceCounterCost = castingPermissionService.findAdditionalCounterCostFromSource(
+        boolean sourceCounterCost = usesPermission && castingPermissionService.findAdditionalCounterCostFromSource(
+                gameData, playerId, cardId, face).isPresent();
+        boolean sourceFreeCast = usesPermission && castingPermissionService.hasFreeCastFromExiledWithSource(
                 gameData, playerId, cardId, face);
-        boolean sourceFreeCast = castingPermissionService.hasFreeCastFromExiledWithSource(
-                gameData, playerId, cardId, face);
-        boolean sourceCastPermission = castingPermissionService.hasCastFromExiledWithSourcePermission(
-                gameData, playerId, cardId, face);
-        boolean collectionCounterPermission = castingPermissionService.hasCollectionCounterPermission(
-                gameData, playerId, cardId, face);
+        boolean sourceCastPermission = usesPermission
+                && castingPermissionService.hasCastFromExiledWithSourcePermission(gameData, playerId, cardId, face);
+        boolean collectionCounterPermission = usesPermission
+                && castingPermissionService.hasCollectionCounterPermission(gameData, playerId, cardId, face);
         if (waterbend && !castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(
                 gameData, playerId, cardId, face)) {
             throw new IllegalStateException("No permission to waterbend for this exiled card");
@@ -194,10 +196,9 @@ class ExileCastRules implements CastSourceRules<CastSource.Exile, ExileCastRules
                         && (!option.onlyIfExiledByOwnHandAbility()
                         || ExileCast.OWN_HAND_ABILITY_LINK.equals(entry.abilityLink())))
                 .isPresent();
-        // An effect that instructs or allows the cast as it resolves is the permission (CR 608.2g).
-        boolean hasPermission = resolution != null || ownExileCast || (cast.castingFaceDown()
+        boolean hasPermission = !usesPermission || ownExileCast || (cast.castingFaceDown()
                 ? castingPermissionService.exileFaceDownCastPermitted(gameData, playerId, cardId, face)
-                : directPermission || sourceCounterCost.isPresent() || sourceCastPermission
+                : directPermission || sourceCounterCost || sourceCastPermission
                 || collectionCounterPermission || waterbend || foretell || flashforward || plotCast);
         if (!hasPermission) {
             if (gameData.plottedCardIds.contains(cardId) && playerId.equals(entry.ownerId())) {
@@ -210,7 +211,7 @@ class ExileCastRules implements CastSourceRules<CastSource.Exile, ExileCastRules
         // Checked before a counter-removal cost asks which counters it removes.
         cast.castLegality().run();
         String priceManaCost = resolution == null ? null : resolution.replacementManaCost();
-        boolean directFree = gameData.exilePlayWithoutPayingManaCost(cardId)
+        boolean directFree = usesPermission && gameData.exilePlayWithoutPayingManaCost(cardId)
                 && (directPermission || gameData.exilePlayPermission(cardId).isEmpty());
         boolean freePlay = chosenAlternativeCost == null && !gameData.castAnnouncesManaCost()
                 && (directFree || sourceFreeCast || plotCast || priceManaCost != null);
@@ -231,7 +232,7 @@ class ExileCastRules implements CastSourceRules<CastSource.Exile, ExileCastRules
                 throw new IllegalStateException("Exile play limit has been reached");
             }
         }
-        List<ChosenCost> costs = directPermission ? List.of()
+        List<ChosenCost> costs = directPermission || !usesPermission ? List.of()
                 : permissionCosts.check(gameData, player, face, face, source, cast.xValue(), request);
         List<UUID> waterbendIds = waterbend
                 ? CastCosts.objectsFor(CastCosts.alternativeCostParts(chosenAlternativeCost), request.costPayments(),
@@ -294,7 +295,7 @@ class ExileCastRules implements CastSourceRules<CastSource.Exile, ExileCastRules
      */
     @Override
     public void stamp(GameData gameData, UUID playerId, StackEntry spell, Card card, CastSource.Exile source, Use use) {
-        if (use.plotCast()) {
+        if (use.plotCast() || source.resolution() != null) {
             gameData.removeFromExile(use.cardId());
         } else {
             playPermissionUse.leaveExile(gameData, playerId, use.cardId(), use.sourceFreeCast(),
