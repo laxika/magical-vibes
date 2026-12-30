@@ -3,22 +3,31 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
+import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.a.AshlingTheLimitless;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfWill;
 import com.github.laxika.magicalvibes.cards.d.DrannithMagistrate;
 import com.github.laxika.magicalvibes.cards.e.Evangelize;
 import com.github.laxika.magicalvibes.cards.e.ExperimentalFrenzy;
 import com.github.laxika.magicalvibes.cards.h.HiddenNursery;
 import com.github.laxika.magicalvibes.cards.j.JungleBasin;
+import com.github.laxika.magicalvibes.cards.n.NebulaDragon;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
+import com.github.laxika.magicalvibes.cards.t.TannukSteadfastSecond;
+import com.github.laxika.magicalvibes.cards.t.TheCaldaia;
 import com.github.laxika.magicalvibes.cards.v.Vesuva;
 import com.github.laxika.magicalvibes.cards.v.VolcanicOffering;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.planar.PlanarObject;
+import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
@@ -36,7 +45,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SenTriplets.class, Shock.class, ProdigalPyromancer.class, Forest.class, GrizzlyBears.class,
         Evangelize.class, VolcanicOffering.class, JungleBasin.class, ExperimentalFrenzy.class,
-        DrannithMagistrate.class, HiddenNursery.class, AvatarOfWill.class, Spelunking.class, Vesuva.class})
+        DrannithMagistrate.class, HiddenNursery.class, AvatarOfWill.class, Spelunking.class, Vesuva.class,
+        Omniscience.class, TheCaldaia.class, AshlingTheLimitless.class, AirElemental.class, TannukSteadfastSecond.class,
+        NebulaDragon.class, SliverWeftwinder.class})
 class SenTripletsTest extends BaseCardTest {
 
     /** Resolve Sen Triplets' upkeep trigger with {@code target} chosen; play1 controls Sen. */
@@ -185,6 +196,112 @@ class SenTripletsTest extends BaseCardTest {
                 .getPlayableIndicesFromHandOf(gd, player1.getId(), player2.getId())).doesNotContain(0);
         assertThatThrownBy(() -> gs.playFromHandOf(gd, player1, player2.getId(),
                 () -> harness.castCreature(player1, 0))).hasMessageContaining("Not enough mana");
+    }
+
+    @Test
+    @DisplayName("Omniscience's \"from your hand\" doesn't cast a spell in the opponent's hand for free")
+    void omniscienceIsNotForTheOpponentsHand() {
+        harness.addToBattlefield(player1, new Omniscience());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+        lockOpponent(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        assertNotOffered();
+        assertRefusedFromOpponentsHand(() -> harness.castCreature(player1, 0));
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castCreature(player1, 0));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Omniscience casts a spell in its controller's own hand for free while Sen Triplets opens another")
+    void omniscienceIsForTheCastersOwnHand() {
+        harness.addToBattlefield(player1, new Omniscience());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+        lockOpponent(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The blitz The Caldaia gives spells cast from your hand isn't for a spell in the opponent's hand")
+    void grantedBlitzIsNotForTheOpponentsHand() {
+        gd.planechase = new PlanechaseState();
+        gd.planechase.controllerId = player1.getId();
+        gd.planechase.faceUp.add(new PlanarObject(new TheCaldaia(), gd.nextTimestamp()));
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new SliverWeftwinder()));
+        lockOpponent(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertRefusedFromOpponentsHand(() -> harness.castNaming(HandAlternativeCost.Source.GRANTED_BLITZ.id(),
+                () -> harness.castCreatureWithAlternateCost(player1, 0, List.of())));
+    }
+
+    @Test
+    @DisplayName("The evoke Ashling gives spells cast from your hand isn't for a spell in the opponent's hand")
+    void grantedEvokeIsNotForTheOpponentsHand() {
+        harness.addToBattlefield(player1, new AshlingTheLimitless());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new AirElemental()));
+        lockOpponent(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertNotOffered();
+        assertRefusedFromOpponentsHand(() -> harness.castNaming(HandAlternativeCost.Source.GRANTED_EVOKE.id(),
+                () -> harness.castCreatureWithEvoke(player1, 0, null)));
+    }
+
+    @Test
+    @DisplayName("The warp Tannuk gives cards in your hand isn't for a card in the opponent's hand")
+    void grantedWarpIsNotForTheOpponentsHand() {
+        harness.addToBattlefield(player1, new TannukSteadfastSecond());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new NebulaDragon()));
+        lockOpponent(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertNotOffered();
+        String warp = harness.permanentAlternativeCostId(player1, "Tannuk, Steadfast Second");
+        assertRefusedFromOpponentsHand(() -> harness.castNaming(warp,
+                () -> harness.castCreature(player1, 0, player2.getId())));
+    }
+
+    @Test
+    @DisplayName("A card's own warp casts it only from its caster's hand, not from the opponent's (CR 702.185a)")
+    void printedWarpIsNotForTheOpponentsHand() {
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new SliverWeftwinder()));
+        lockOpponent(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertNotOffered();
+        assertRefusedFromOpponentsHand(() -> harness.castCreatureWithAlternateCost(player1, 0, List.of()));
+    }
+
+    /** That no card of the opponent's hand is offered to Sen Triplets' controller with the mana they have. */
+    private void assertNotOffered() {
+        assertThat(GameTestEngineContext.get().getBean(GameActionAvailabilityService.class)
+                .getPlayableIndicesFromHandOf(gd, player1.getId(), player2.getId())).isEmpty();
+    }
+
+    private void assertRefusedFromOpponentsHand(Runnable cast) {
+        int cardsInHand = gd.playerHands.get(player2.getId()).size();
+        assertThatThrownBy(() -> gs.playFromHandOf(gd, player1, player2.getId(), cast))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(cardsInHand);
     }
 
     @Test

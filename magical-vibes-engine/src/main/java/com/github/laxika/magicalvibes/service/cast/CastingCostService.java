@@ -1861,8 +1861,7 @@ public class CastingCostService {
                 && (!altCost.firstSpellOfCasterTurnOnly() || gameData.getSpellsCastThisTurn(playerId).isEmpty())
                 && altCost.nonManaCost() == null
                 && new ManaCost(altCost.manaCostFor(gameData.manaValueOf(card))).getManaValue() == 0
-                && (sourceZone == Zone.HAND || !altCost.fromHandOnly())
-                && (altCost.allowedZones() == null || altCost.allowedZones().contains(sourceZone))
+                && gameQueryService.alternativeCostReaches(gameData, playerId, card, sourceZone, altCost)
                 && matchesAlternativeCostPredicate(gameData, playerId, card, altCost.filter())) {
             if (altCost.manaValueCapCounter() == null && altCost.manaValueCapAmount() == null) {
                 return true;
@@ -2086,8 +2085,7 @@ public class CastingCostService {
     private AlternativeCostSelection affordableSelection(GameData gameData, UUID playerId, Card card, ManaPool pool,
                                                          ToIntFunction<String> additionalCostFor, Zone sourceZone,
                                                          Permanent perm, AlternativeCostForSpellsEffect altCost) {
-        if ((sourceZone != Zone.HAND && altCost.fromHandOnly())
-                || (altCost.allowedZones() != null && !altCost.allowedZones().contains(sourceZone))
+        if (!gameQueryService.alternativeCostReaches(gameData, playerId, card, sourceZone, altCost)
                 || (altCost.controllerTurnOnly() && !playerId.equals(gameData.activePlayerId))
                 || (altCost.oncePerTurn() && gameData.turnRecords.freeCastPermissionsUsed.contains(perm.getId()))
                 || !manaValueCapSatisfied(gameData, playerId, perm, card, altCost)

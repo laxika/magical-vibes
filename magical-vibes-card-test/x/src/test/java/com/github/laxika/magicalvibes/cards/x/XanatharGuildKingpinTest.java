@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.OneWithTheMultiverse;
 import com.github.laxika.magicalvibes.cards.k.KozilekTheGreatDistortion;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.v.VoidmageProdigy;
@@ -26,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({XanatharGuildKingpin.class, Forest.class, GrizzlyBears.class, Shock.class,
         FutureSight.class, VoidmageProdigy.class, KozilekTheGreatDistortion.class, Boomerang.class,
-        BolassCitadel.class})
+        BolassCitadel.class,
+        OneWithTheMultiverse.class})
 class XanatharGuildKingpinTest extends BaseCardTest {
 
     private void resolveUpkeepTrigger(Card topCard) {
@@ -56,6 +58,23 @@ class XanatharGuildKingpinTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player2.getId())).doesNotContain(bears);
+    }
+
+    @Test
+    @DisplayName("One with the Multiverse's \"your library\" doesn't cast the opponent's top spell for free")
+    void oneWithTheMultiverseIsNotForTheOpponentsLibrary() {
+        harness.addToBattlefield(player1, new OneWithTheMultiverse());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        GrizzlyBears bears = new GrizzlyBears();
+        resolveUpkeepTrigger(bears);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.castFromLibraryTopOf(player1, player2))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).contains(bears);
     }
 
     @Test

@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Emblem;
@@ -2087,7 +2088,7 @@ public class GameQueryService {
         }
         for (var active : staticAbilitiesInForce.controlledBy(gameData, playerId, BlitzGrantingEffect.class)) {
             BlitzGrantingEffect grant = active.effect();
-            if ((sourceZone == Zone.HAND || !grant.fromHandOnly())
+            if ((!grant.fromHandOnly() || castsFromOwnHand(gameData, playerId, card, sourceZone))
                     && predicateEvaluationService.matchesCardPredicate(
                     card, grant.blitzGrantFilter(), null, gameData, playerId, null, null, xValue)
                     && (grant.blitzCost() != null || gameData.baseManaCostOf(card) != null)) {
@@ -2130,9 +2131,9 @@ public class GameQueryService {
                                                                   Integer xValue, Zone sourceZone) {
         List<HandAlternativeCost> costs = new ArrayList<>();
         // Plotting a card is a special action, so its plot cost is no cost to cast it for (CR 116.2k).
-        // Warp casts a card only from a hand (CR 702.185a).
-        if (!card.getKeywords().contains(Keyword.PLOT)
-                && (sourceZone == Zone.HAND || !card.getKeywords().contains(Keyword.WARP))) {
+        // Warp casts a card only from its caster's hand (CR 702.185a).
+        if (!card.getKeywords().contains(Keyword.PLOT) && (!card.getKeywords().contains(Keyword.WARP)
+                || castsFromOwnHand(gameData, playerId, card, sourceZone))) {
             card.getCastingOption(AlternateHandCast.class).map(HandAlternativeCost::printed).ifPresent(costs::add);
         }
         findGrantedProwlAlternateCast(gameData, playerId, card)
@@ -2160,8 +2161,8 @@ public class GameQueryService {
         card.getCastingOption(BestowCast.class)
                 .map(BestowCast::manaCostString).map(HandAlternativeCost::bestow)
                 .ifPresent(costs::add);
-        if (sourceZone == Zone.HAND
-                && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
+        if (gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.WARP)
+                && castsFromOwnHand(gameData, playerId, card, sourceZone)) {
             costs.add(HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WARP,
                     new AlternateHandCast("{0}")));
         }
@@ -2240,8 +2241,7 @@ public class GameQueryService {
             AlternativeCostForSpellsEffect grant = active.effect();
             Permanent source = active.permanent();
             if (source == null
-                    || (grant.allowedZones() != null && !grant.allowedZones().contains(sourceZone))
-                    || (sourceZone != Zone.HAND && grant.fromHandOnly())
+                    || !alternativeCostReaches(gameData, playerId, card, sourceZone, grant)
                     || (grant.controllerTurnOnly() && !playerId.equals(gameData.activePlayerId))
                     || (grant.oncePerTurn() && gameData.turnRecords.freeCastPermissionsUsed.contains(source.getId()))
                     || !permanentAlternativeCostCapAllows(gameData, playerId, source, card, grant)
@@ -2262,6 +2262,45 @@ public class GameQueryService {
             }
         }
         return costs;
+    }
+
+    /**
+     * Whether {@code grant} offers its alternative cost to {@code card} cast by {@code playerId} from
+     * {@code sourceZone}: "from your hand" and "from [zones]" mean the caster's own (CR 400.3), not an opponent's hand
+     * (Sen Triplets) or library (Xanathar) they may cast from.
+     */
+    public boolean alternativeCostReaches(GameData gameData, UUID playerId, Card card, Zone sourceZone,
+                                          AlternativeCostForSpellsEffect grant) {
+        if (!grant.fromHandOnly() && grant.allowedZones() == null) {
+            return true;
+        }
+        return (!grant.fromHandOnly() || sourceZone == Zone.HAND)
+                && (grant.allowedZones() == null || grant.allowedZones().contains(sourceZone))
+                && castsFromOwnZone(gameData, playerId, card, sourceZone);
+    }
+
+    /** Whether {@code playerId} casts {@code card} from {@code sourceZone}, their own hand ("from your hand"). */
+    private boolean castsFromOwnHand(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
+        return sourceZone == Zone.HAND && castsFromOwnZone(gameData, playerId, card, sourceZone);
+    }
+
+    /**
+     * Whether {@code card}, cast by {@code playerId} from {@code sourceZone}, comes from that player's own hand,
+     * library or graveyard: the player whose zone holds it, or, once the cast has taken it from there, the one its
+     * source names. A card in another zone counts as the player's own.
+     */
+    private boolean castsFromOwnZone(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
+        UUID ownerId = zoneOwnerOf(gameData, card, sourceZone);
+        if (ownerId == null) {
+            ownerId = switch (gameData.castSourceOf(playerId)) {
+                case CastSource.AnotherPlayersHand hand -> hand.ownerId();
+                case CastSource.Hand hand -> hand.ownerId();
+                case CastSource.LibraryTop top -> top.libraryOwnerId();
+                case CastSource.Library library -> library.ownerId();
+                default -> null;
+            };
+        }
+        return ownerId == null || ownerId.equals(playerId);
     }
 
     /** Whether {@code card}'s mana value is within the cap {@code grant} sets by {@code source}'s counters or an amount. */
@@ -2336,7 +2375,7 @@ public class GameQueryService {
         }
         for (var active : staticAbilitiesInForce.controlledBy(gameData, playerId, EvokeGrantingEffect.class)) {
             EvokeGrantingEffect grant = active.effect();
-            if ((sourceZone == Zone.HAND || !grant.fromHandOnly())
+            if ((!grant.fromHandOnly() || castsFromOwnHand(gameData, playerId, card, sourceZone))
                     && predicateEvaluationService.matchesCardPredicate(
                     card, grant.evokeGrantFilter(), null, gameData, playerId)) {
                 return Optional.of(new AlternateHandCast(grant.evokeCost()));
@@ -2996,7 +3035,13 @@ public class GameQueryService {
      * card in exile, or one not found in such a zone, counts as the player's own.
      */
     private boolean isInOwnZone(GameData gameData, Card card, Zone zone, UUID playerId) {
-        UUID zoneOwnerId = switch (zone) {
+        UUID zoneOwnerId = zoneOwnerOf(gameData, card, zone);
+        return zoneOwnerId == null || zoneOwnerId.equals(playerId);
+    }
+
+    /** The player whose {@code zone} (graveyard, hand or library) holds {@code card}, or {@code null} for none. */
+    private UUID zoneOwnerOf(GameData gameData, Card card, Zone zone) {
+        return switch (zone) {
             case GRAVEYARD -> findGraveyardOwnerById(gameData, card.getId());
             case HAND -> gameData.orderedPlayerIds.stream()
                     .filter(id -> LayerSystemService.handOf(gameData, id).stream()
@@ -3008,7 +3053,6 @@ public class GameQueryService {
                     .findFirst().orElse(null);
             default -> null;
         };
-        return zoneOwnerId == null || zoneOwnerId.equals(playerId);
     }
 
     /**
