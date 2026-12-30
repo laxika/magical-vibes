@@ -1219,14 +1219,19 @@ public final class AiCostPlanner {
 
     /** The additional costs of the modes {@code request} chose of {@code spell} (CR 601.2b), none while they are open. */
     static List<CostEffect> chosenModeCosts(Card spell, CastRequest request) {
+        return chosenModes(spell, request).stream().flatMap(mode -> mode.effectsForSelection().stream())
+                .filter(CostEffect.class::isInstance).map(CostEffect.class::cast).toList();
+    }
+
+    /** The modes {@code request} chose of {@code spell} (CR 601.2b), none while they are open or when it isn't modal. */
+    static List<ChooseOneEffect.ChooseOneOption> chosenModes(Card spell, CastRequest request) {
         if (request.isOpen(CastStep.MODES)) {
             return List.of();
         }
         return spell.getCastingCostsAndSpellEffects().stream()
                 .filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast).findFirst()
                 .map(modal -> modal.selectedModes(request.xValue()).orElse(List.of()).stream()
-                        .flatMap(mode -> modal.options().get(mode).effectsForSelection().stream())
-                        .filter(CostEffect.class::isInstance).map(CostEffect.class::cast).toList())
+                        .map(modal.options()::get).toList())
                 .orElse(List.of());
     }
 

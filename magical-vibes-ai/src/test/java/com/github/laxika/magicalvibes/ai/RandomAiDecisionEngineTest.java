@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.t.TerrorOfThePeaks;
+import com.github.laxika.magicalvibes.cards.g.GlimpseTheCore;
+import com.github.laxika.magicalvibes.cards.k.KillianInkDuelist;
+import com.github.laxika.magicalvibes.cards.t.TalismanOfUnity;
+import com.github.laxika.magicalvibes.cards.d.DimirSignet;
 import com.github.laxika.magicalvibes.cards.d.DuelForDominance;
 import com.github.laxika.magicalvibes.cards.k.KrrikSonOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.s.SilvergillMentor;
@@ -4848,6 +4852,55 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.stack).anyMatch(entry -> entry.getCard() == bond && entry.getXValue() == 5);
             // Four {R} for 12 life, and 5 life for X.
             assertThat(gameData.getLife(aiPlayer.getId())).isEqualTo(2);
+        }
+    }
+
+    @Test
+    @CardUsed({GlimpseTheCore.class, TalismanOfUnity.class, DimirSignet.class, StrongBack.class, KillianInkDuelist.class,
+            GrizzlyBears.class, Forest.class})
+    @DisplayName("Does not begin a targetless mode it can't pay for because of a cost reduction for targeting")
+    void doesNotCountOnTargetingReductionForTargetlessMode() {
+        for (boolean reducesOnlyAuras : List.of(true, false)) {
+            for (boolean payable : List.of(false, true)) {
+                GameTestHarness harness = new GameTestHarness();
+                harness.skipMulligan();
+                Player aiPlayer = harness.getPlayer1();
+                GameData gameData = harness.getGameData();
+                if (reducesOnlyAuras) {
+                    Permanent bears = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+                    harness.addToBattlefieldAndReturn(aiPlayer, new StrongBack()).setAttachedTo(bears.getId());
+                } else {
+                    harness.addToBattlefield(aiPlayer, new KillianInkDuelist());
+                }
+                // The Signet takes the Talisman's one mana, so the two never make {1}{G} together.
+                harness.addToBattlefield(aiPlayer, new TalismanOfUnity());
+                harness.addToBattlefield(aiPlayer, new DimirSignet());
+                if (payable) {
+                    harness.addToBattlefield(aiPlayer, new Forest());
+                }
+                GlimpseTheCore glimpse = new GlimpseTheCore();
+                harness.setHand(aiPlayer, List.of(glimpse));
+                harness.setLibrary(aiPlayer, List.of(new Forest()));
+                harness.forceActivePlayer(aiPlayer);
+                harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+                harness.clearPriorityPassed();
+                RandomAiDecisionEngine engine = createEngine(harness, aiPlayer, new Random(0));
+                FuzzLogWatcher watcher = FuzzLogWatcher.install();
+                try {
+                    engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+                    assertThat(watcher.drainFailures()).isEmpty();
+                } finally {
+                    watcher.uninstall();
+                }
+                if (payable) {
+                    assertThat(gameData.stack).hasSize(1);
+                    assertThat(gameData.playerHands.get(aiPlayer.getId())).isEmpty();
+                } else {
+                    assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(glimpse);
+                    assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+                }
+            }
         }
     }
 

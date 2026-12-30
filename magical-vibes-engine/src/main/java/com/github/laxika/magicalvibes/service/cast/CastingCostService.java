@@ -1019,6 +1019,18 @@ public class CastingCostService {
     }
 
     /**
+     * As {@link #hasTargetingSpellCostReduction(GameData, UUID)}, for {@code playerId}'s spell {@code card} cast as
+     * itself: a reduction for other spells, as Strong Back's for Auras is for a sorcery, doesn't count. A bestowed card
+     * is cast as an Aura spell (CR 702.103b), which {@code card} doesn't tell.
+     */
+    public boolean hasTargetingSpellCostReduction(GameData gameData, UUID playerId, Card card) {
+        return gameQueryService.activeStaticEffects(gameData, ModifyCostForTargetingEffect.class).stream()
+                .anyMatch(active -> active.effect().amount() < 0
+                        && active.effect().scope().names(active.controllerId(), playerId)
+                        && changes(gameData, active.effect(), active, playerId, card, null, null));
+    }
+
+    /**
      * The one reader of {@link ModifyCostForTargetingEffect}: the signed generic change the modifiers on every
      * battlefield make to {@code payerId}'s spell {@code spell}, or to their activated ability {@code ability} of
      * {@code abilitySource}, with {@code targets} chosen. Each modifier whose scope names the payer and which changes

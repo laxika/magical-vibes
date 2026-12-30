@@ -144,7 +144,8 @@ creature" (`PermanentIsSourcePermanentPredicate`), "enchanted creature" (`Perman
 alternative costs too: Killian's ruling), activation (`getTargetingAbilityCostReduction`, capped at the ability's
 generic mana by `AbilityActivationService`) and the playability preview (`hasTargetingSpellCostReduction` +
 `getTargetingSpellCostReduction`, tried by `CastLegality` over each legal target and the largest
-legal target set).
+legal target set). `hasTargetingSpellCostReduction` with a card tells whether a reduction's `spellFilter` matches that
+card cast as itself, which the AI's payment check asks; a bestow cast needs the one without.
 
 ## Buyback-cost reductions
 

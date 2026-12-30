@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -180,8 +181,8 @@ public class CastCostChoice {
         }
         boolean untargeted = request.targetId() == null && request.targetIds().isEmpty()
                 && request.damageAssignments() == null;
-        if (untargeted && mayTarget(card) && (castingCostService.hasTargetBasedCastCostReduction(card)
-                || castingCostService.hasTargetingSpellCostReduction(gameData, playerId))) {
+        if (untargeted && mayTarget(card, request) && (castingCostService.hasTargetBasedCastCostReduction(card)
+                || castingCostService.hasTargetingSpellCostReduction(gameData, playerId, card))) {
             return false;
         }
         CastCostQuestions.LeastPayment owed = castingCostService.leastPayment(gameData, playerId, card,
@@ -191,15 +192,41 @@ public class CastCostChoice {
                 candidate.zone(), request, alternative, owed, additionalGeneric));
     }
 
-    /** Whether the spell {@code card} may choose targets as it is cast, in any of its modes (CR 601.2c). */
-    private static boolean mayTarget(Card card) {
+    /**
+     * Whether the spell {@code card} may choose targets as it is cast (CR 601.2c): in any of its modes while they are
+     * open, else in those {@code request} chose, as a mode not chosen gives it no targets (CR 700.2c).
+     */
+    private static boolean mayTarget(Card card, CastRequest request) {
         if (EffectResolution.isTargetlessPermanentSpell(card)) {
             return false;
+        }
+        List<ChooseOneEffect.ChooseOneOption> chosen = AiCostPlanner.chosenModes(card, request);
+        if (!chosen.isEmpty()) {
+            return chosen.stream().anyMatch(CastCostChoice::mayTarget)
+                    || mayTargetBesides(card, card.getCastingCostsAndSpellEffects().stream()
+                    .filter(effect -> !ChooseOneEffect.isCastersModal(effect)).toList());
         }
         return card.isAura() || card.getKeywords().contains(Keyword.MUTATE) || !card.getTargetGroups().isEmpty()
                 || card.getCastTimeTargetFilter() != null || EffectResolution.needsSpellCastTarget(card)
                 || EffectResolution.needsSpellTarget(card) || EffectResolution.needsDamageDistribution(card)
                 || card.getCastingCostsAndSpellEffects().stream().anyMatch(ChooseOneEffect.class::isInstance);
+    }
+
+    private static boolean mayTarget(ChooseOneEffect.ChooseOneOption mode) {
+        return mode.targetFilter() != null || mode.targetFilters() != null
+                || mayTarget(mode.effectsForSelection(), false, false);
+    }
+
+    /** Whether {@code card} may choose targets for what isn't one of its modes, {@code effects} being its other ones. */
+    private static boolean mayTargetBesides(Card card, List<CardEffect> effects) {
+        return card.isAura() || card.getKeywords().contains(Keyword.MUTATE) || !card.getTargetGroups().isEmpty()
+                || card.getCastTimeTargetFilter() != null
+                || mayTarget(effects, card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
+    }
+
+    private static boolean mayTarget(List<CardEffect> effects, boolean aura, boolean enchantPlayer) {
+        return EffectResolution.needsSpellCastTarget(effects, aura, enchantPlayer)
+                || EffectResolution.needsSpellTarget(effects) || EffectResolution.needsDamageDistribution(effects);
     }
 
     /** Whether anything of {@code candidate}'s cast could be counted that the AI doesn't pay with, before it is priced. */

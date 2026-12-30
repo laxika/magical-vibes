@@ -53,6 +53,7 @@ import com.github.laxika.magicalvibes.model.effect.KeywordCost;
 import com.github.laxika.magicalvibes.model.effect.ModifyCostForTargetingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilityKind;
+import com.github.laxika.magicalvibes.model.filter.CardIsAuraPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerEnchantedBySourcePredicate;
 import com.github.laxika.magicalvibes.model.effect.ModifyKeywordCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MinimumSpellCostEffect;
@@ -1786,6 +1787,21 @@ class CastingCostServiceTest {
             assertThat(svc.hasPerTargetCastCostIncrease(gd, player1Id)).isTrue();
             assertThat(svc.getMinimumPerTargetCastCostIncrease(gd, player1Id, 1)).isEqualTo(1);
             assertThat(svc.getMinimumPerTargetCastCostIncrease(gd, player1Id, 0)).isZero();
+        }
+
+        @Test
+        @DisplayName("Only a reduction for the spell being cast counts as a targeting reduction for it")
+        void hasTargetingSpellCostReductionFollowsSpellFilter() {
+            var auras = new CardIsAuraPredicate();
+            addModifier(player1Id, ModifyCostForTargetingEffect.spellsTargeting(null, -3, CostModificationScope.SELF)
+                    .ofSpells(auras));
+            Card aura = new Card();
+            Card sorcery = new Card();
+            when(predicateEvaluationService.matchesCardPredicate(any(), eq(auras), any(), any(), any()))
+                    .thenAnswer(inv -> inv.getArgument(0) == aura);
+
+            assertThat(svc.hasTargetingSpellCostReduction(gd, player1Id, aura)).isTrue();
+            assertThat(svc.hasTargetingSpellCostReduction(gd, player1Id, sorcery)).isFalse();
         }
 
         @Test
