@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostBySharedCreatureTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -38,15 +36,12 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.effect.StaticBonusAccumulator;
 import com.github.laxika.magicalvibes.service.effect.StaticEffectContext;
-import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import java.util.Collection;
 import java.util.Collections;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -124,7 +119,7 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
 
     @Override
     public boolean isCreature(GameData gameData, Permanent permanent) {
-        return isEffectivelyCreature(gameData, permanent, hasAnimateArtifactEffect(gameData));
+        return isEffectivelyCreature(gameData, permanent);
     }
 
     @Override
@@ -137,29 +132,18 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
         return matchesStaticFilter(context, permanent, filter);
     }
 
-    public boolean isEffectivelyCreature(GameData gameData, Permanent permanent, boolean hasAnimateArtifacts) {
-        if (permanent.isFaceDown()) return true;
-        CharacteristicState activeState = LayerSystemService.activeStateFor(permanent.getId());
-        if (activeState != null && activeState.hasCardType(CardType.CREATURE)) return true;
-        if (activeState == null && permanent.getCard().hasType(CardType.CREATURE)) return true;
-        if (gameData != null && gameData.animatedByFloatingEffect(permanent.getId())) return true;
-        // With a layered state the animation's layer-4 type change is in it (CR 613.1d); without one its filter is
-        // judged on the permanent's own characteristics.
-        if (hasAnimateArtifacts && activeState == null && gameData != null
-                && gameQueryService.isAnimatedByPrintedStaticAnimation(gameData, permanent,
-                permanent.getCard().getId(), false)) {
-            return true;
+    /**
+     * Whether {@code permanent} is a creature in the layers applied so far; without a layered state (it isn't on the
+     * battlefield), judged from what it has of its own.
+     */
+    public boolean isEffectivelyCreature(GameData gameData, Permanent permanent) {
+        CharacteristicState state = LayerSystemService.activeStateFor(permanent.getId());
+        if (state != null) {
+            return state.hasCardType(CardType.CREATURE);
         }
-        boolean land = activeState != null
-                ? activeState.hasCardType(CardType.LAND)
-                : permanent.getCard().hasType(CardType.LAND);
-        if (gameData != null && land
-                && matchesAnimateLand(gameData, permanent,
-                        activeState != null ? activeState.getSubtypes() : permanent.getCard().getSubtypes())) {
-            return true;
-        }
-        if (gameData != null) return gameQueryService.hasSelfBecomeCreatureEffect(gameData, permanent);
-        return false;
+        return permanent.isFaceDown() ? permanent.getFaceDownCardTypes().contains(CardType.CREATURE)
+                : permanent.getCard().hasType(CardType.CREATURE)
+                || gameData != null && gameQueryService.isAnimatedWithoutState(gameData, permanent);
     }
 
     public void applySelfOnlyConditionalStaticEffect(StaticEffectContext context, CardEffect wrapped, StaticBonusAccumulator accumulator) {
@@ -274,8 +258,8 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
 
     /**
      * Adds the +1/+1 {@code permanent} gets for each other permanent {@code boost} counts for it. This compares every
-     * creature with every permanent, so the counted ones are narrowed by their creature types first: whether one is a
-     * creature can take a scan of the whole board (an animated land).
+     * creature with every permanent, so the counted ones are narrowed by their creature types first: the filter can
+     * take a scan of the whole board.
      */
     void applySharedCreatureTypeBoost(StaticEffectContext context, Permanent permanent,
                                       BoostBySharedCreatureTypeEffect boost, StaticBonusAccumulator accumulator) {
@@ -283,8 +267,7 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
         if (creatureTypes.isEmpty()) return;
         GameData gameData = context.gameData();
         PermanentPredicate filter = boost.filter();
-        boolean hasAnimateArtifacts = hasAnimateArtifactEffect(gameData);
-        if (!isEffectivelyCreature(gameData, permanent, hasAnimateArtifacts)
+        if (!isEffectivelyCreature(gameData, permanent)
                 || !matchesStaticFilter(context, permanent, filter)) {
             return;
         }
@@ -294,7 +277,7 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
             if (other.getId().equals(permanent.getId())) return;
             if (Collections.disjoint(creatureTypes, predicateEvaluationService.recursionSafeCreatureSubtypes(other))) return;
             if (filter == null
-                    ? isEffectivelyCreature(gameData, other, hasAnimateArtifacts)
+                    ? isEffectivelyCreature(gameData, other)
                     : matchesStaticFilter(context, other, filter)) {
                 count[0]++;
             }
@@ -312,52 +295,5 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
                 .withSourceCardId(context.sourceCard().getId())
                 .withSourceControllerId(context.sourceControllerId())
                 .withSourcePermanentSnapshot(context.source());
-    }
-
-    /**
-     * Whether a face-up battlefield permanent prints an {@link AnimateNoncreatureArtifactsEffect} (March of the
-     * Machines, Opalescence): the cheap gate before {@link #isEffectivelyCreature} judges what it animates. A
-     * face-down one has no abilities (CR 708.2).
-     */
-    public boolean hasAnimateArtifactEffect(GameData gameData) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-            if (bf == null) continue;
-            for (Permanent source : bf) {
-                if (source.isFaceDown()) continue;
-                for (CardEffect e : source.getCard().getStaticEffects()) {
-                    if (e instanceof AnimateNoncreatureArtifactsEffect) return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Whether a face-up battlefield permanent's {@link AllLandsAreCreaturesEffect} animates {@code permanent}, a land
-     * with {@code subtypes}, reading the required land type through the source's own text changes (Magical Hack).
-     * A face-down source has no abilities (CR 708.2).
-     */
-    public boolean matchesAnimateLand(GameData gameData, Permanent permanent,
-                                      Collection<CardSubtype> subtypes) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-            if (bf == null) continue;
-            for (Permanent source : bf) {
-                if (source.isFaceDown()) continue;
-                for (CardEffect printed : source.getCard().getStaticEffects()) {
-                    if (!(printed instanceof AllLandsAreCreaturesEffect)) continue;
-                    CardEffect e = TextChangeTransformer.transform(printed, gameData.textReplacements(source.getId()));
-                    if (e instanceof AllLandsAreCreaturesEffect animateLands
-                            && subjectResolutionService.names(gameData, source, playerId,
-                                    bf.contains(permanent), permanent, animateLands.subject(), this)
-                            && (animateLands.requiredSubtype() == null
-                                    || subtypes.contains(animateLands.requiredSubtype()))) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
     }
 }

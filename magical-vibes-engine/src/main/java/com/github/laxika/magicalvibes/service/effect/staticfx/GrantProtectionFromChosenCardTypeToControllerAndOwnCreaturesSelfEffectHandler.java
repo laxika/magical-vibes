@@ -33,8 +33,7 @@ public class GrantProtectionFromChosenCardTypeToControllerAndOwnCreaturesSelfEff
     public void apply(StaticEffectContext context, CardEffect effect, StaticBonusAccumulator accumulator) {
         CardType chosenType = context.source().getChosenCardType();
         if (chosenType != null
-                && support.isEffectivelyCreature(context.gameData(), context.source(),
-                support.hasAnimateArtifactEffect(context.gameData()))) {
+                && support.isEffectivelyCreature(context.gameData(), context.source())) {
             accumulator.addGrantedEffect(new ProtectionFromCardTypesEffect(Set.of(chosenType)));
         }
     }

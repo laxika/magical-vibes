@@ -105,9 +105,7 @@ generic handlers — do NOT add per-condition handlers:
   handler reads the card's subject as it is: whether a set includes the source is the card's choice of subject
   (`allPermanents()` vs `otherPermanents()`, `permanentsYouControl()` vs `otherPermanentsYouControl()`), not a per-verb
   reading.
-- `boolean isEffectivelyCreature(Permanent permanent, boolean hasAnimateArtifacts)`
-- `boolean isEffectivelyCreature(GameData gameData, Permanent permanent, boolean hasAnimateArtifacts)`
-- `boolean hasAnimateArtifactEffect(GameData gameData)`
+- `boolean isEffectivelyCreature(GameData gameData, Permanent permanent)` — from the layered state
 - `void applySelfOnlyConditionalStaticEffect(StaticEffectContext context, CardEffect wrapped, StaticBonusAccumulator accumulator)`
 
 ## Adding a new static effect handler

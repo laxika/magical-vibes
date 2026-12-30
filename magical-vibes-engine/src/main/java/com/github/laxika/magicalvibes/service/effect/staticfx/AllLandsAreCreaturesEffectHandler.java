@@ -36,8 +36,7 @@ public class AllLandsAreCreaturesEffectHandler implements StaticEffectHandlerBea
         if (support.namesBeyondSource(context, e.subject(), null)
                 && (e.requiredSubtype() == null
                         || gameQueryService.hasEffectiveSubtype(
-                                context.gameData(), context.target(), e.requiredSubtype()))
-                && !gameQueryService.hasSelfBecomeCreatureEffect(context.gameData(), context.target())) {
+                                context.gameData(), context.target(), e.requiredSubtype()))) {
             accumulator.setAnimatedCreature(true);
             accumulator.setBasePTOverride(e.power(), e.toughness());
             accumulator.addGrantedCardType(CardType.CREATURE);

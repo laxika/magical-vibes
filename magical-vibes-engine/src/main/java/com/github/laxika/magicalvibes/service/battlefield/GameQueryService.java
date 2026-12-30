@@ -57,7 +57,6 @@ import com.github.laxika.magicalvibes.model.effect.AllowExtraLoyaltyActivationEf
 import com.github.laxika.magicalvibes.model.effect.AllowExtraPowerUpActivationEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowLoyaltyActivationAtInstantSpeedEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
-import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageWithToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachedPermanentRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatDamageAssignmentEffect;
@@ -73,7 +72,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LethalDamageModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.RequireFlagbearerTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.PowerToughnessBoostEffect;
-import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
@@ -3230,25 +3228,25 @@ public class GameQueryService {
 
     boolean isCreatureWithBonus(GameData gameData, Permanent permanent, StaticBonus bonus) {
         if (hasEffectiveCardType(permanent, bonus, CardType.CREATURE)) return true;
-        if (bonus.cardTypeOverriding()) return false;
-        if (gameData.animatedByFloatingEffect(permanent.getId())) return true;
-        // A permanent on the battlefield, or judged as it enters, answers from its layered state (the bonus above), where
-        // the animation applied in layer 4 to what it matched then (CR 613.1d).
-        if (isAnimatedByPrintedStaticAnimation(gameData, permanent, permanent.getCard().getId(), false)
-                && findPermanentById(gameData, permanent.getId()) == null) {
-            return true;
+        if (bonus.cardTypeOverriding() || LayerSystemService.activeStateFor(permanent.getId()) != null
+                || findPermanentById(gameData, permanent.getId()) != null) {
+            // On the battlefield, or judged as it enters, a permanent has a layered state, and the bonus its card types.
+            return false;
         }
-        // A card off the battlefield (a card moving between other zones, judged as a permanent) has the card types it
-        // perpetually gained; on the battlefield the layered state above holds them.
-        if (!permanent.isFaceDown()
-                && gameData.perpetualCardTypes.getOrDefault(permanent.getCard().getId(), Set.of())
-                .contains(CardType.CREATURE)
-                && findPermanentById(gameData, permanent.getId()) == null) {
-            return true;
-        }
-        if (hasEffectiveCardType(permanent, bonus, CardType.LAND) && matchesAnimateLand(gameData, permanent)) return true;
-        if (hasAuraBecomeCreatureEffect(gameData, permanent)) return true;
-        return hasSelfBecomeCreatureEffect(gameData, permanent);
+        return isAnimatedWithoutState(gameData, permanent);
+    }
+
+    /**
+     * Whether an effect makes {@code permanent}, which isn't on the battlefield and has no layered state (a departure
+     * snapshot, a card of another zone judged as a permanent), a creature: judged from what it has of its own.
+     */
+    public boolean isAnimatedWithoutState(GameData gameData, Permanent permanent) {
+        return gameData.animatedByFloatingEffect(permanent.getId())
+                || !permanent.isFaceDown() && gameData.perpetualCardTypes
+                .getOrDefault(permanent.getCard().getId(), Set.of()).contains(CardType.CREATURE)
+                || isAnimatedByPrintedStaticAnimation(gameData, permanent, permanent.getCard().getId(), false)
+                || hasCardType(permanent, CardType.LAND) && matchesAnimateLand(gameData, permanent)
+                || hasAuraBecomeCreatureEffect(gameData, permanent);
     }
 
     /**
@@ -3389,32 +3387,6 @@ public class GameQueryService {
                             return true;
                         }
                     }
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Returns {@code true} if the permanent has a conditional self-scope
-     * {@link AnimatePermanentsEffect} and its condition is currently met.
-     *
-     * <p>Callable from inside static-bonus assembly and from the layered queries alike: the
-     * animation condition is recursion-safe wherever it has to be, because
-     * {@link #isStaticEvaluationActive()} sees the assembly the caller is in. Checking it with
-     * the fully layered queries from inside one (Rusted Relic's metalcraft counting artifacts
-     * through the layered {@code isArtifact}) re-enters the assembly and recurses forever.
-     */
-    public boolean hasSelfBecomeCreatureEffect(GameData gameData, Permanent permanent) {
-        for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-            if (effect instanceof ConditionalEffect conditional
-                    && conditional.wrapped() instanceof AnimatePermanentsEffect animate
-                    && animate.subject() instanceof PermanentSubject.Source) {
-                UUID controllerId = findPermanentController(gameData, permanent.getId());
-                if (controllerId == null) continue;
-                ConditionContext context = ConditionContext.forPermanent(permanent, controllerId);
-                if (conditionEvaluationService.isMet(gameData, conditional.condition(), context)) {
-                    return true;
                 }
             }
         }
@@ -5551,6 +5523,10 @@ public class GameQueryService {
                     board.replayL4Contribution(effect, target.getId(), accumulator);
                     continue;
                 }
+                if (effect instanceof AllLandsAreCreaturesEffect && board.states().containsKey(target.getId())) {
+                    // The pass applied all of it.
+                    continue;
+                }
                 if (effect instanceof EnchantedPermanentBecomesCreatureEffect becomes
                         && becomes.powerToughnessEqualsManaValue()
                         && !board.hasL4Contribution(effect, target.getId())) {
@@ -5914,7 +5890,7 @@ public class GameQueryService {
         }
         if (state != null) {
             accumulator.getGrantedSubtypes()
-                    .removeIf(subtype -> LayerSystemService.lacksCardTypeFor(target, state, subtype));
+                    .removeIf(subtype -> LayerSystemService.lacksCardTypeFor(state, subtype));
         }
 
         // Sublayer 7d: the parity of the active floating switch effects, resolved by the
@@ -5923,10 +5899,12 @@ public class GameQueryService {
 
         boolean layeredTouched = state != null
                 && (board.l56Touched().contains(target.getId()) || basePt7b != null || ptSwitched);
-        boolean isSelfAnimated = gameData.animatedByFloatingEffect(target.getId()) || accumulator.isSelfBecomeCreature();
+        // Whether an effect made it a creature: the finished layer 4 says so (CR 613.1d).
+        boolean animatedCreature = state != null ? !isNaturalCreature && state.hasCardType(CardType.CREATURE)
+                : accumulator.isAnimatedCreature() || accumulator.isSelfBecomeCreature()
+                || gameData.animatedByFloatingEffect(target.getId());
         if (!isNaturalCreature
-                && !accumulator.isAnimatedCreature()
-                && !isSelfAnimated
+                && !animatedCreature
                 && !layeredTouched
                 && accumulator.getKeywords().isEmpty()
                 && (state != null || accumulator.getRemovedKeywords().isEmpty())
@@ -6094,7 +6072,7 @@ public class GameQueryService {
 
         return new StaticBonus(accumulator.getPower(), accumulator.getToughness(), keywords,
                 protectionColors, removedProtectionColors, state != null && state.isPrintedProtectionRemoved(),
-                accumulator.isAnimatedCreature() || isSelfAnimated,
+                animatedCreature,
                 grantedActivatedAbilities, grantedEffects, grantedColors,
                 accumulator.getGrantedSubtypes(), accumulator.getGrantedCardTypes(),
                 accumulator.getGrantedSupertypes(), colorOverriding,

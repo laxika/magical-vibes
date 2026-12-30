@@ -39,13 +39,12 @@ public class BoostByOtherCreaturesWithSameNameSelfEffectHandler implements Stati
         }
         GameData gameData = context.gameData();
         List<String> sourceNames = sameNameCheckNames(context.source());
-        boolean hasAnimateArtifacts = support.hasAnimateArtifactEffect(gameData);
 
         final int[] count = {0};
         gameData.forEachPermanent((playerId, permanent) -> {
             if (permanent.getId().equals(context.sourceId())) return;
             if (boost.onlyControlled() && !playerId.equals(context.sourceControllerId())) return;
-            if (!support.isEffectivelyCreature(gameData, permanent, hasAnimateArtifacts)) return;
+            if (!support.isEffectivelyCreature(gameData, permanent)) return;
             if (!CardNames.share(sourceNames, sameNameCheckNames(permanent))) return;
             count[0]++;
         });

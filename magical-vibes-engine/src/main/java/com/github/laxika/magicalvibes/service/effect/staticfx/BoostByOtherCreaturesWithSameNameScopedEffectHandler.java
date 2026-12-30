@@ -35,13 +35,12 @@ public class BoostByOtherCreaturesWithSameNameScopedEffectHandler implements Sta
         }
         Permanent boosted = context.target();
         List<String> names = BoostByOtherCreaturesWithSameNameSelfEffectHandler.sameNameCheckNames(boosted);
-        boolean hasAnimateArtifacts = support.hasAnimateArtifactEffect(context.gameData());
 
         final int[] count = {0};
         context.gameData().forEachPermanent((playerId, permanent) -> {
             if (permanent.getId().equals(boosted.getId())) return;
             if (boost.onlyControlled() && !playerId.equals(context.sourceControllerId())) return;
-            if (!support.isEffectivelyCreature(context.gameData(), permanent, hasAnimateArtifacts)) return;
+            if (!support.isEffectivelyCreature(context.gameData(), permanent)) return;
             if (!CardNames.share(names, BoostByOtherCreaturesWithSameNameSelfEffectHandler.sameNameCheckNames(permanent))) {
                 return;
             }

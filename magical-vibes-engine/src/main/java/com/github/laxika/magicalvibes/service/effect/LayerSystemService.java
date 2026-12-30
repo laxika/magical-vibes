@@ -1631,6 +1631,10 @@ public class LayerSystemService {
                     continue;
                 }
                 if (isConditionalWrapper(effect) && !admitsConditionalWrapper(effect, layer)) {
+                    if (CONDITIONS_VERIFIED && layer == Layer.L4_TYPE && isSelfAnimation(withoutCondition(effect))) {
+                        throw new IllegalStateException("Only the pass can make a permanent a creature: make the condition of "
+                                + slot.permanent().getCard().getName() + " one that ConditionBoardStability knows");
+                    }
                     continue;
                 }
                 LayerClassifier.LayerClassification classification = classifyOrNull(effect);
@@ -1913,6 +1917,7 @@ public class LayerSystemService {
         if (effect instanceof ConditionalEffect && isSelfAnimation(inner)
                 || isSetAnimation(inner)
                 || inner instanceof AnimateNoncreatureArtifactsEffect
+                || inner instanceof AllLandsAreCreaturesEffect
                 || inner instanceof EnchantedPermanentBecomesCreatureEffect) {
             // "As long as it's your turn, Gideon is a 4/4 creature", "each other non-Aura enchantment is a creature
             // ... base power and base toughness each equal to its mana value" (with or without "as long as you
@@ -2683,21 +2688,20 @@ public class LayerSystemService {
                 }
             }
             case AllLandsAreCreaturesEffect animateLands -> {
-                // NOT managed: the handler runs during assembly to fill the fixed base P/T and
-                // creature-ness. Here the layered pass only adds the creature card type so later
-                // layers' type/subtype filters see the land as a creature (Nature's Revolt = all
-                // lands; Living Lands = only lands with the required land subtype).
+                // The lands it names now are the ones its colour and base P/T apply to (CR 613.6), those that
+                // were creatures already included. The assembly has nothing to add.
                 for (PermanentSlot target : slots) {
                     if (isSource(instance, target)) continue;
                     Permanent permanent = target.permanent();
                     CharacteristicState state = states.get(permanent.getId());
-                    if (state.hasCardType(CardType.LAND) && !state.hasCardType(CardType.CREATURE)
+                    if (state.hasCardType(CardType.LAND)
                             && subjectResolutionService.names(gameData, instance.source().permanent(),
                                     instance.source().controllerId(), target.controllerId(), permanent,
                                     animateLands.subject(), typeLayerReads)
                             && (animateLands.requiredSubtype() == null
                                     || state.hasSubtype(animateLands.requiredSubtype()))) {
                         state.addCardType(CardType.CREATURE);
+                        board.recordStaticAnimation(instance.original(), permanent.getId());
                     }
                 }
             }
@@ -3209,39 +3213,18 @@ public class LayerSystemService {
     private static void removeSubtypesWithoutCardTypes(List<PermanentSlot> slots, LayeredBoardState board) {
         for (PermanentSlot slot : slots) {
             CharacteristicState state = board.states().get(slot.permanent().getId());
-            boolean animatedOutsideTheBoard = maybeCreatureOutsideTheBoard(slot.permanent());
-            SUBTYPES_BY_CARD_TYPES.forEach((cardTypes, subtypes) -> {
-                if (!animatedOutsideTheBoard || !cardTypes.contains(CardType.CREATURE)) {
-                    state.removeSubtypesWithoutCardType(cardTypes, subtypes);
-                }
-            });
+            removeSubtypesOfLostCardTypes(state);
         }
-    }
-
-    /**
-     * Whether the permanent can be a creature without its layered state showing it: one that prints an "as long as ..., it's a creature" ability whose condition the board can't bake in
-     * ({@link #admitsConditionalWrapper}).
-     */
-    private static boolean maybeCreatureOutsideTheBoard(Permanent permanent) {
-        for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-            if (effect instanceof ConditionalEffect conditional
-                    && conditional.wrapped() instanceof AnimatePermanentsEffect
-                    && !admitsConditionalWrapper(effect, Layer.L4_TYPE)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
      * Whether the finished layer 4 left the permanent without a card type the subtype corresponds to, so that it
      * doesn't have the subtype whatever effect gives it one (CR 205.3d).
      */
-    public static boolean lacksCardTypeFor(Permanent permanent, CharacteristicState state, CardSubtype subtype) {
+    public static boolean lacksCardTypeFor(CharacteristicState state, CardSubtype subtype) {
         for (Map.Entry<Set<CardType>, Predicate<CardSubtype>> entry : SUBTYPES_BY_CARD_TYPES.entrySet()) {
             if (entry.getValue().test(subtype)) {
-                return entry.getKey().stream().noneMatch(state::hasCardType)
-                        && !(entry.getKey().contains(CardType.CREATURE) && maybeCreatureOutsideTheBoard(permanent));
+                return entry.getKey().stream().noneMatch(state::hasCardType);
             }
         }
         return false;
@@ -3396,11 +3379,16 @@ public class LayerSystemService {
             }
             board.l56Touched().add(target.permanent().getId());
         };
-        // Kormus Bell names the colour its animated lands become, but the effect must NOT be marked
-        // managed here: its handler still has to run in the accumulator pass to fill the base P/T
-        // and creature-ness (see the layer-4 case). Only the colour is harvested at this layer.
-        boolean manage = !(instance.effect() instanceof AllLandsAreCreaturesEffect);
-        applyStaticInstanceViaHandlers(gameData, instance, slots, board, manage, colorHarvest);
+        if (instance.effect() instanceof AllLandsAreCreaturesEffect animateLands) {
+            if (animateLands.color() != null) {
+                for (UUID animated : board.animatedBy(instance.original())) {
+                    states.get(animated).overrideColors(Set.of(animateLands.color()));
+                    board.l56Touched().add(animated);
+                }
+            }
+            return;
+        }
+        applyStaticInstanceViaHandlers(gameData, instance, slots, board, true, colorHarvest);
     }
 
     /**
@@ -4066,16 +4054,14 @@ public class LayerSystemService {
 
     /**
      * The sublayer-7b part of a mana-value animation: each permanent the instance animated in layer 4 has base power
-     * and toughness equal to its mana value (CR 613.4b, 613.6), at the instance's timestamp. An artifact or enchantment
-     * that animates itself is left to its own animation's base P/T.
+     * and toughness equal to its mana value (CR 613.4b, 613.6), at the instance's timestamp.
      */
     private void addManaValueBasePtEntries(GameData gameData, EffectInstance instance, List<PermanentSlot> slots,
                                            LayeredBoardState board, List<BasePtEntry> entries) {
         Set<UUID> animated = board.animatedBy(instance.original());
         for (PermanentSlot target : slots) {
             Permanent permanent = target.permanent();
-            if (animated.contains(permanent.getId())
-                    && !gameQueryService.hasSelfBecomeCreatureEffect(gameData, permanent)) {
+            if (animated.contains(permanent.getId())) {
                 int manaValue = gameQueryService.getPermanentManaValue(gameData, permanent);
                 entries.add(new BasePtEntry(permanent.getId(), manaValue, manaValue,
                         instance.timestamp(), instance.position(), provenanceSourceName(gameData, instance)));
@@ -4233,17 +4219,10 @@ public class LayerSystemService {
                                                 provenanceSourceName(gameData, instance)));
                                     }
                                 });
-                case AllLandsAreCreaturesEffect ignored ->
-                        applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
-                                (target, harvested) -> {
-                                    if (harvested.isBasePTOverridden()) {
-                                        entries.add(new BasePtEntry(target.permanent().getId(),
-                                                harvested.getBasePowerOverride(),
-                                                harvested.getBaseToughnessOverride(),
-                                                instance.timestamp(), instance.position(),
-                                                provenanceSourceName(gameData, instance)));
-                                    }
-                                });
+                case AllLandsAreCreaturesEffect lands ->
+                        board.animatedBy(instance.original()).forEach(animated -> entries.add(new BasePtEntry(animated,
+                                lands.power(), lands.toughness(), instance.timestamp(), instance.position(),
+                                provenanceSourceName(gameData, instance))));
                 case EnchantedPermanentBecomesCreatureEffect ignored ->
                         applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
                                 (target, harvested) -> {

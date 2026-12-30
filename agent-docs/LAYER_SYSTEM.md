@@ -266,9 +266,7 @@ into one flat entry list sorted by (timestamp, position) and applies it per comp
 handlers at the attach timestamp (harvested UNmanaged: the assembly's own accumulator write is
 overwritten by the merge, so no new suppression was needed); floating one-shot
 `SetBasePowerToughnessEffect`s at their resolution timestamp; March of the Machines' MV/MV at
-March's own timestamp (moved out of the assembly source loop; still gated off for
-self-animating artifacts via `hasSelfBecomeCreatureEffect`, which needed a `@Lazy
-GameQueryService` in `LayerSystemService`); migrated animation base P/T (below). A setter with
+March's own timestamp (moved out of the assembly source loop), for the artifacts its layer-4 part animated; migrated animation base P/T (below). A setter with
 no stated duration (an exchange of life and power — Evra, Tree of Redemption — a chosen form, an
 as-enters base P/T) is a `PERMANENT` floating `SetBasePowerToughnessEffect` on the permanent with
 the timestamp it got as it was made (CR 611.2a, 613.7b). Entries are per-component — a
@@ -673,15 +671,14 @@ Reasoning behind the non-obvious mappings:
   setter, instead). Incite "becomes red" and Grand Architect "becomes blue" replace colors
   (CR 105.3) → `BecomeColorsEffect` is setting unless `additive` ("in addition", Indigo Faerie). Nim Deathmantle "is black"
   (no "in addition") → setting (`overriding=true`).
-- **`AllLandsAreCreaturesEffect` is L4, plus L5 when it names a colour.** The creature type is a
-  layer-4 contribution; the fixed base P/T and creature-ness are filled by the effect's handler in
-  the accumulator pass, so the layer-4 case deliberately does NOT mark the effect managed. Kormus
+- **`AllLandsAreCreaturesEffect` is L4, plus L5 when it names a colour.** The pass applies all of it: layer 4
+  records the lands it applied to (`recordStaticAnimation`), also those already creatures, and layers 5 and 7b give
+  exactly these lands the colour and the base P/T, even when the source lost its abilities in between (CR 613.6). Kormus
   Bell ("All Swamps are 1/1 **black** creatures") additionally sets the colour — a land has no mana
   cost and is therefore colourless (CR 202.2), so without a layer-5 contribution a later-layer lord
-  reading the layer-5 state (Bad Moon's "black creatures get +1/+1") would not see the black. The
-  L5 pass harvests only the colour from the same handler and, again, leaves the effect unmanaged so
-  the accumulator pass still runs it. Living Lands and Nature's Revolt pass no colour and classify
-  as L4 + 7b (the fixed base P/T is harvested from the handler as a timestamped 7b entry, so a newer
+  reading the layer-5 state (Bad Moon's "black creatures get +1/+1") would not see the black.
+  Living Lands and Nature's Revolt pass no colour and classify
+  as L4 + 7b (the fixed base P/T is a timestamped 7b entry, so a newer
   or older base-P/T setter such as Lignify or an animated Mishra's Factory wins by timestamp).
   `EnchantedPermanentBecomesCreatureEffect` with a named colour (Living Terrain's green) is likewise
   L4 + L5 + 7b; its colour is harvested in layer 5 and managed, so a later colour-setting effect replaces it.
@@ -941,8 +938,10 @@ where the code stands. Open limitations:
   fall through to the read without a game: that answers "false" for "controlled by" or "is blocked", which a test for a
   missing bonus doesn't notice.
 - **Conditions in a dependency loop** (CR 613.8b) may be judged twice with different answers; no pair of cards does it.
-- **Printed animation gates**: `StaticEffectSupport.hasAnimateArtifactEffect` and `matchesAnimateLand` read the abilities a
-  source prints, not the ones it gained or lost (refactors-to-do.md entry 143).
+- **Creature or not**: with a layered state, only the state's card types say so (`StaticEffectSupport.isEffectivelyCreature`,
+  `GameQueryService.isCreature`). `GameQueryService.isAnimatedWithoutState` is for permanents without one (a departed
+  permanent, a card of another zone judged as a permanent); it reads the abilities sources print, not those they gained
+  or lost (refactors-to-do.md entry 143).
 
 ## 10. Board cache (cross-query memoization, step 13)
 

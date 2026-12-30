@@ -96,7 +96,7 @@ class BoostBySharedCreatureTypeEffectHandlerTest {
 
         assertThat(boostOf(target).getPower()).isZero();
 
-        verify(gameQueryService, never()).hasSelfBecomeCreatureEffect(any(), same(forest));
-        verify(gameQueryService).hasSelfBecomeCreatureEffect(any(), same(kindred));
+        verify(gameQueryService, never()).isAnimatedWithoutState(any(), same(forest));
+        verify(gameQueryService).isAnimatedWithoutState(any(), same(kindred));
     }
 }

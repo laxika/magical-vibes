@@ -22,9 +22,7 @@ public class AllCreaturesAreTokensEffectHandler implements StaticEffectHandlerBe
     @Override
     public void apply(StaticEffectContext context, CardEffect effect, StaticBonusAccumulator accumulator) {
         if (staticEffectSupport.isEffectivelyCreature(
-                context.gameData(), context.target(),
-                context.gameData() != null
-                        && staticEffectSupport.hasAnimateArtifactEffect(context.gameData()))) {
+                context.gameData(), context.target())) {
             accumulator.setTokenized(true);
         }
     }

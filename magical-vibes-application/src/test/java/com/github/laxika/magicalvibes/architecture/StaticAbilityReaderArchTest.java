@@ -100,9 +100,7 @@ class StaticAbilityReaderArchTest {
                     "GameQueryService#assembleStaticBonusUnguarded",
                     "GameQueryService#hasStaticEffectsToApply",
                     "PermanentCharacteristicPredicateEvaluator#hasRecursionSafeProtectionFrom",
-                    "ShrinkEnchantedCreatureEffectHandler#baseToughnessWithoutOverride",
-                    "StaticEffectSupport#hasAnimateArtifactEffect",
-                    "StaticEffectSupport#matchesAnimateLand")),
+                    "ShrinkEnchantedCreatureEffectHandler#baseToughnessWithoutOverride")),
             Map.entry("types, colors, control and words, which layers 2 to 5 decide before abilities are known (CR "
                     + "613.1); the reader would ask the layers back", Set.of(
                     "CreatureControlService#ensureControlAuraEffects",
@@ -114,7 +112,6 @@ class StaticAbilityReaderArchTest {
                     "GameQueryService#getEffectiveCardColors",
                     "GameQueryService#hasAllZoneCreatureTypeOverride",
                     "GameQueryService#hasAuraBecomeCreatureEffect",
-                    "GameQueryService#hasSelfBecomeCreatureEffect",
                     "GameQueryService#isAnimatedByPrintedStaticAnimation",
                     "GameQueryService#latestMatchingSupertypeRemovalTimestamp",
                     "GameQueryService#matchesAnimateLand",
