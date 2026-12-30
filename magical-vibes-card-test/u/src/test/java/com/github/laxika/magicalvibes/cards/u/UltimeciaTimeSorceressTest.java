@@ -183,9 +183,7 @@ class UltimeciaTimeSorceressTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(ultimecia.isTransformed()).isFalse();
-        for (int i = 0; i < 8; i++) {
-            harness.handleGraveyardCardChosen(player1, 1);
-        }
+        harness.handleMultipleCardsChosen(player1, graveyard.subList(1, 9).stream().map(Card::getId).toList());
 
         assertThat(ultimecia.isTransformed()).isTrue();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(retained);
@@ -224,10 +222,7 @@ class UltimeciaTimeSorceressTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        for (int i = 0; i < 8; i++) {
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-            harness.handleGraveyardCardChosen(player1, 0);
-        }
+        harness.handleMultipleCardsChosen(player1, graveyard.subList(0, 8).stream().map(Card::getId).toList());
         harness.passBothPriorities();
 
         assertThat(ultimecia.isTransformed()).isTrue();

@@ -45,14 +45,12 @@ class TaintedSpecterTest extends BaseCardTest {
     void puttingCardOnLibraryDealsNoDamage() {
         setupSpecter();
         harness.addToBattlefield(player2, new BayFalcon());
-        NobleElephant elephant = new NobleElephant();
-        harness.setHand(player2, List.of(elephant));
+        harness.setHand(player2, List.of(new NobleElephant()));
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleMultipleCardsChosen(player2, List.of(elephant.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId()).getFirst().getName()).isEqualTo("Noble Elephant");

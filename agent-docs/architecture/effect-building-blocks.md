@@ -544,7 +544,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `UnlessPaysEffectHandler.alternatives` as the cost it names and paid through that cost's case; an `AlternativeEchoCostEffect` makes it
   `AnyOfCost({0}, echo cost)`; "when its echo cost is paid" is `ifPaid` = `QueueReflexiveAbilityEffect` (a trigger on the stack).
 - `ResolutionCostPaymentService` (`service/effect/cost`, D25): a cost a resolving effect asks any player for (CR 118.12, 118.12a). A new
-  ransom kind is a case here. `couldPossiblyPay(gd, payerId, cost, sourceCard)` (takes the resolving entry) answers "no" only when it
+  ransom kind needs only its `CostHandler`: `pay` asks the handler's `question` (unasked when no more can be chosen than it takes),
+  judges the answer with its `check`, asks the death replacements of what it says is `sacrificed`, and pays; a case here is for a
+  payment that isn't one choice of objects (mana, an X, counters or opponents picked one by one). `couldPossiblyPay(gd, payerId, cost, sourceCard)` (takes the resolving entry) answers "no" only when it
   is certain (owner's rule): life alone that `canPayLife` refuses (CR 119.4, 119.8); mana the pool can't pay ({B} as life under K'rrik
   included) **and** no mana source at all (`hasManaSource`: a permanent with an intrinsic or an activated mana ability, printed or
   granted, tapped or not; another player's "any player may activate" mana ability; an owned card in hand, graveyard, exile or the

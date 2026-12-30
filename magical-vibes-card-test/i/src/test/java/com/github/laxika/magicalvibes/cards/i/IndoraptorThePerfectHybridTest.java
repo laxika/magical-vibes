@@ -166,7 +166,7 @@ class IndoraptorThePerfectHybridTest extends BaseCardTest {
                 .isInstanceOfSatisfying(ChoiceContext.ZoneMoveChoice.class,
                         choice -> assertThat(choice.subject()).isInstanceOfSatisfying(
                                 ChoiceContext.ZoneMoveChoice.Subject.OfPermanent.class,
-                                subject -> assertThat(subject.inDepartureBatch()).isTrue()));
+                                subject -> assertThat(subject.permanentId()).isEqualTo(zombie.getId())));
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(zombie);
         assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrifices Gravebane Zombie")).isEmpty();
 

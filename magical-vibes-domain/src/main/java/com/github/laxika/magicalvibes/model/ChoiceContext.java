@@ -1467,16 +1467,15 @@ public sealed interface ChoiceContext {
      * time, the permanent and the kind of the next counter removed ({@code ResolutionCostPaymentService}); the asking
      * resolution resumes once {@code remaining} reaches zero.
      *
-     * @param payerId           who pays
-     * @param cost              the ransom
-     * @param sourcePermanentId the asking entry's source, left out when the cost says so
-     * @param remaining         the counters still to remove, this pick included
-     * @param permanentOptions  each option's permanent and counter kind, by option key
-     * @param picked            the counters picked so far, removed together with the last pick
+     * @param payerId          who pays
+     * @param cost             the ransom
+     * @param remaining        the counters still to remove, this pick included
+     * @param permanentOptions each option's permanent and counter kind, by option key
+     * @param picked           the counters picked so far, removed together with the last pick
      */
     record ResolutionCostCounterRemoval(UUID payerId,
                                         com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost cost,
-                                        UUID sourcePermanentId, int remaining,
+                                        int remaining,
                                         Map<String, CounterSelection> permanentOptions,
                                         List<CounterSelection> picked)
             implements ChoiceContext {

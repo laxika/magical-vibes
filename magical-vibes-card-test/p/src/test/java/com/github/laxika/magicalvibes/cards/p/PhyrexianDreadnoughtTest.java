@@ -230,14 +230,12 @@ class PhyrexianDreadnoughtTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Dreadnought alone is a legal twelve-power sacrifice payment")
+    @DisplayName("Dreadnought alone is a legal twelve-power sacrifice payment, the only one, so it isn't asked for")
     void canChooseDreadnoughtAsTheOnlySacrifice() {
         castDreadnought();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(
-                harness.getPermanentId(player1, "Phyrexian Dreadnought")));
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         harness.assertInGraveyard(player1, "Phyrexian Dreadnought");
         harness.assertNotOnBattlefield(player1, "Phyrexian Dreadnought");

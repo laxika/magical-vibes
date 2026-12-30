@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
@@ -60,6 +61,13 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
             resolutionCostPaymentService.getObject().checkPermanentChoice(gameData, payment.payerId(), chosenId,
                     payment);
         }
+    }
+
+    /** Only a permanent chosen to be sacrificed as a cost leaves before the answer changes anything else. */
+    @Override
+    public boolean killsBeforeChangingAnything(PermanentChoiceContext context, UUID chosenId) {
+        return context instanceof PermanentChoiceContext.ResolutionCostPayment payment
+                && payment.cost() instanceof SacrificePermanentCost;
     }
 
     @Override

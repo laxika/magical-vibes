@@ -124,7 +124,7 @@ class DragonsApproachTest extends BaseCardTest {
 
     @Test
     @CardUsed(TheWarDoctor.class)
-    @DisplayName("The spell and the four cards are exiled in one event, also when the cards are picked one at a time")
+    @DisplayName("The spell and the four cards the player picks are exiled in one event")
     void exilesFiveCardsInOneEvent() {
         Permanent doctor = harness.addToBattlefieldAndReturn(player1, new TheWarDoctor());
         harness.setGraveyard(player1, List.of(new DragonsApproach(), new DragonsApproach(), new DragonsApproach(),
@@ -135,9 +135,8 @@ class DragonsApproachTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMayAbilityChosen(player1, true);
-        for (int pick = 0; pick < 4; pick++) {
-            harness.handleGraveyardCardChosen(player1, 0);
-        }
+        harness.handleMultipleCardsChosen(player1, gd.playerGraveyards.get(player1.getId()).subList(0, 4).stream()
+                .map(Card::getId).toList());
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(5);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -184,10 +183,9 @@ class DragonsApproachTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 17);
         harness.handleMayAbilityChosen(player1, true);
-        for (int pick = 0; pick < 4; pick++) {
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-            harness.handleGraveyardCardChosen(player1, 0);
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
+                .hasSize(5).doesNotContain(unrelated, opposingCopy);
+        harness.handleMultipleCardsChosen(player1, chosen.stream().map(Card::getId).toList());
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId)

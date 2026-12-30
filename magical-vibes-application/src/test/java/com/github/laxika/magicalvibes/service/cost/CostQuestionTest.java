@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromControlledPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -155,5 +156,39 @@ class CostQuestionTest extends BaseCardTest {
                 .isEqualTo(5);
         assertThat(xBounds(counters, CostObjects.permanents(List.of(giant.getId()))).maximum()).isEqualTo(2);
         assertThat(xBounds(new PayLifeCost(new XValue()), CostObjects.NONE)).isEqualTo(new XBounds(0, 7, true));
+    }
+
+    @Test
+    @DisplayName("Creatures sacrificed for their total power are asked for by that power, not by a number")
+    void creaturesWithTotalPower() {
+        UUID bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId();
+        UUID giant = harness.addToBattlefieldAndReturn(player1, new HillGiant()).getId();
+
+        CostQuestion question = question(new SacrificeCreaturesWithTotalPowerCost(4), 0);
+
+        assertThat(question.candidates().permanentIds()).containsExactly(bears, giant);
+        assertThat(question.sentence()).isEqualTo("Choose creatures with total power 4 or greater to sacrifice");
+    }
+
+    @Test
+    @DisplayName("Exiling a whole graveyard takes every card of it, so nothing is left to choose")
+    void wholeGraveyard() {
+        harness.setGraveyard(player1, List.of(new GrizzlyBears(), new HillGiant()));
+
+        CostQuestion question = question(ExileCardsFromGraveyardCost.all(), 0);
+
+        assertThat(question.minimum()).isEqualTo(2);
+        assertThat(question.candidates().graveyardCards()).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A permanent described without its article is asked for with it")
+    void descriptionGetsItsArticle() {
+        land();
+
+        assertThat(question(new SacrificePermanentCost(LAND, "untapped land", false), 0).sentence())
+                .isEqualTo("Choose an untapped land to sacrifice");
+        assertThat(question(new SacrificePermanentCost(LAND, "another land", false), 0).sentence())
+                .isEqualTo("Choose another land to sacrifice");
     }
 }

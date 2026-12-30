@@ -68,16 +68,16 @@ class DrakeFamiliarTest extends BaseCardTest {
     @DisplayName("An opponent's enchantment can be returned to its owner's hand")
     void opponentEnchantmentCanBeReturned() {
         UUID creatureId = harness.addToBattlefieldAndReturn(player2, new DrakeFamiliar()).getId();
-        harness.addToBattlefield(player2, new DoublingSeason());
+        UUID enchantmentId = harness.addToBattlefieldAndReturn(player2, new DoublingSeason()).getId();
+        UUID ownEnchantmentId = harness.addToBattlefieldAndReturn(player1, new DoublingSeason()).getId();
 
         castDrakeFamiliar();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
-        UUID enchantmentId = findPermanent(player2, "Doubling Season").getId();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .contains(enchantmentId)
+                .containsExactlyInAnyOrder(enchantmentId, ownEnchantmentId)
                 .doesNotContain(creatureId);
         harness.handlePermanentChosen(player1, enchantmentId);
 
@@ -96,10 +96,7 @@ class DrakeFamiliarTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-
-        UUID enchantmentId = findPermanent(player1, "Doubling Season").getId();
-        harness.handlePermanentChosen(player1, enchantmentId);
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         harness.assertOnBattlefield(player1, "Drake Familiar");
         harness.assertNotOnBattlefield(player1, "Doubling Season");
@@ -124,7 +121,7 @@ class DrakeFamiliarTest extends BaseCardTest {
     @DisplayName("An enchantment can still be returned after Drake Familiar leaves the battlefield")
     void canReturnEnchantmentAfterSourceLeaves() {
         UUID opponentDrakeId = harness.addToBattlefieldAndReturn(player2, new DrakeFamiliar()).getId();
-        UUID enchantmentId = harness.addToBattlefieldAndReturn(player2, new DoublingSeason()).getId();
+        harness.addToBattlefield(player2, new DoublingSeason());
         harness.castFromHand(player1, new DrakeFamiliar(), "{1}{U}");
         harness.passBothPriorities();
         UUID drakeId = findPermanent(player1, "Drake Familiar").getId();
@@ -136,7 +133,6 @@ class DrakeFamiliarTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, enchantmentId);
 
         harness.assertNotOnBattlefield(player1, "Drake Familiar");
         harness.assertInHand(player1, "Drake Familiar");

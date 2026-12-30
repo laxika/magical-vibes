@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -146,7 +148,7 @@ public class ExileCardsFromGraveyardCostHandler implements CostHandler<ExileCard
             return Optional.of(CostQuestion.between(cost.requireAtLeastOne() ? 1 : 0, Integer.MAX_VALUE, candidates,
                     "cards", use));
         }
-        int count = cost.xForm() ? xValue : cost.count();
+        int count = cost.allForm() ? candidates.size() : cost.xForm() ? xValue : cost.count();
         return Optional.of(CostQuestion.exactly(count, candidates,
                 count == 1 ? "a card" : CountWords.of(count) + " cards",
                 cost.fromSingleGraveyard() ? "to exile from a single graveyard" : use));
@@ -222,6 +224,10 @@ public class ExileCardsFromGraveyardCostHandler implements CostHandler<ExileCard
         List<Card> exiled = cost.form() == ExileCardsFromGraveyardCost.Form.ANY_NUMBER && cost.minCardTypes() == 0
                 ? support.exileLinkedToSpell(context, cards, context::endLogLine)
                 : support.exile(context, cards);
+        if (context.entry() != null) {
+            context.entry().recordStep(StepKind.EXILE, StepOutcome.ofObjects(
+                    cards.stream().map(Card::getId).toList(), List.of(context.payerId())));
+        }
         return new PaidCost(exiled, List.of(), x);
     }
 

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Set;
 
-/** The chosen graveyard cards pay the cost a resolving effect asked for, or one payment of it. */
+/** The chosen cards pay the cost a resolving effect asked for, or one payment of it. */
 @Component
 @RequiredArgsConstructor
 public class ResolutionCostCardsContinuation
@@ -28,13 +28,13 @@ public class ResolutionCostCardsContinuation
     @Override
     public void validate(GameData gameData, Player player, CardChoiceContext.ResolutionCostPayment context,
                          List<Card> chosen) {
-        resolutionCostPaymentService.getObject().checkGraveyardCards(gameData, context, chosen);
+        resolutionCostPaymentService.getObject().checkCards(gameData, player, context, chosen);
     }
 
     @Override
     public Epilogue apply(GameData gameData, Player player, CardChoiceContext.ResolutionCostPayment context,
                           List<Card> chosen) {
-        return resolutionCostPaymentService.getObject().completeGraveyardCards(gameData, player, context, chosen)
+        return resolutionCostPaymentService.getObject().completeCards(gameData, player, context, chosen)
                 ? Epilogue.FINISH : Epilogue.NEXT_PROMPT;
     }
 }

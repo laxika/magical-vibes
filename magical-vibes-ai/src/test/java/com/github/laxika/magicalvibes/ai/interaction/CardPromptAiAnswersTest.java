@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCos
 import com.github.laxika.magicalvibes.model.effect.ExileNonlandCardFromTargetHandOrGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOnTopOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardEffect;
@@ -185,15 +186,18 @@ class CardPromptAiAnswersTest {
     static Stream<Arguments> cheapestPrompts() {
         return Stream.of(
                 Arguments.of(Named.of("two cards of its graveyard to exile as a cost",
-                        new ExileCardsFromGraveyardCost(2, null)), 2, 2),
+                        new CardChoiceContext.ActivationCost(new ExileCardsFromGraveyardCost(2, null))), 2, 2),
                 Arguments.of(Named.of("cards of its graveyard to collect evidence with",
-                        new CollectEvidenceCost(4)), 0, 3));
+                        new CardChoiceContext.ActivationCost(new CollectEvidenceCost(4))), 0, 3),
+                Arguments.of(Named.of("two cards of its graveyard to exile for an effect that asks for it",
+                        new CardChoiceContext.ResolutionCostPayment(new ExileCardsFromGraveyardCost(2, null),
+                                List.of())), 2, 2));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("cheapestPrompts")
     @DisplayName("The AI pays a graveyard exile cost with as many cards as it takes, the cheapest first")
-    void exilesTheCheapestCards(CostEffect cost, int minimum, int maximum) throws Exception {
+    void exilesTheCheapestCards(CardChoiceContext context, int minimum, int maximum) throws Exception {
         AiGameActions gameActions = mock(AiGameActions.class);
         GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
         List<Card> cards = Stream.of("{5}", "{1}", "{3}").map(manaCost -> {
@@ -202,7 +206,7 @@ class CardPromptAiAnswersTest {
             return card;
         }).toList();
         PendingInteraction interaction = new PendingInteraction.CardPick(AI, cards,
-                SelectionCount.atLeast(minimum, maximum), TEXT, new CardChoiceContext.ActivationCost(cost));
+                SelectionCount.atLeast(minimum, maximum), TEXT, context);
 
         AiInteractionStrategies.forInteraction(interaction).answer(interaction,
                 new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
@@ -217,6 +221,9 @@ class CardPromptAiAnswersTest {
                         forEffect(new ExileNonlandCardFromTargetHandOrGraveyardEffect(true)), 1),
                 expensive("cards in hand to put on the library", SelectionCount.exactly(2),
                         new CardChoiceContext.PutOnLibrary(HandToLibraryPlacement.TOP), 2),
+                expensive("a card in hand to put on the library for an effect that asks for it",
+                        SelectionCount.exactly(1), new CardChoiceContext.ResolutionCostPayment(
+                                new PutCardFromHandOnTopOfLibraryCost(), List.of()), 1),
                 expensive("cards in hand to swap for the top of the library", SelectionCount.upTo(3),
                         forEffect(new ScrollRackEffect()), 1));
     }

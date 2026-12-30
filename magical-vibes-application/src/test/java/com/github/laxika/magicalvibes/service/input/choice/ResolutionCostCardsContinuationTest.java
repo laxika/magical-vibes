@@ -45,7 +45,7 @@ class ResolutionCostCardsContinuationTest {
     void waitsForTheNextPayment() {
         var upkeep = new CardChoiceContext.ResolutionCostPayment(
                 PutCardsFromGraveyardOnBottomOfLibraryCost.fromSingleGraveyard(2, 2), List.of());
-        when(payments.completeGraveyardCards(gameData, player, upkeep, chosen)).thenReturn(false, true);
+        when(payments.completeCards(gameData, player, upkeep, chosen)).thenReturn(false, true);
 
         assertThat(continuation.apply(gameData, player, upkeep, chosen)).isEqualTo(Epilogue.NEXT_PROMPT);
         assertThat(continuation.apply(gameData, player, upkeep, chosen)).isEqualTo(Epilogue.FINISH);
@@ -55,10 +55,10 @@ class ResolutionCostCardsContinuationTest {
     @DisplayName("Cards that don't pay the cost are refused before anything is paid")
     void refusesCardsThatDoNotPay() {
         var evidence = new CardChoiceContext.ResolutionCostPayment(new CollectEvidenceCost(4), List.of());
-        doThrow(new IllegalStateException("Not enough")).when(payments).checkGraveyardCards(gameData, evidence, chosen);
+        doThrow(new IllegalStateException("Not enough")).when(payments).checkCards(gameData, player, evidence, chosen);
 
         assertThatThrownBy(() -> continuation.validate(gameData, player, evidence, chosen))
                 .isInstanceOf(IllegalStateException.class).hasMessage("Not enough");
-        verify(payments, never()).completeGraveyardCards(any(), any(), any(), any());
+        verify(payments, never()).completeCards(any(), any(), any(), any());
     }
 }

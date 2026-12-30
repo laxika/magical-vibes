@@ -50,10 +50,7 @@ class FaerieImpostorTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-
-        UUID stagId = harness.getPermanentId(player1, "Axebane Stag");
-        harness.handlePermanentChosen(player1, stagId);
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         harness.assertOnBattlefield(player1, "Faerie Impostor");
         harness.assertNotOnBattlefield(player1, "Axebane Stag");
@@ -77,15 +74,15 @@ class FaerieImpostorTest extends BaseCardTest {
     @Test
     @DisplayName("Faerie Impostor itself is never offered as the creature to return")
     void impostorIsNotAValidReturnChoice() {
-        harness.addToBattlefield(player1, new AxebaneStag());
+        UUID firstStagId = harness.addToBattlefieldAndReturn(player1, new AxebaneStag()).getId();
+        UUID secondStagId = harness.addToBattlefieldAndReturn(player1, new AxebaneStag()).getId();
 
         castImpostor();
 
         harness.handleMayAbilityChosen(player1, true);
 
-        UUID impostorId = harness.getPermanentId(player1, "Faerie Impostor");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .doesNotContain(impostorId);
+                .containsExactlyInAnyOrder(firstStagId, secondStagId);
     }
 
     @Test
@@ -108,7 +105,7 @@ class FaerieImpostorTest extends BaseCardTest {
     @Test
     @DisplayName("An animated Keyrune can be returned as the only other creature")
     void animatedArtifactCanBeReturned() {
-        UUID keyruneId = harness.addToBattlefieldAndReturn(player1, new AzoriusKeyrune()).getId();
+        harness.addToBattlefield(player1, new AzoriusKeyrune());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, 1, null, null);
@@ -118,7 +115,6 @@ class FaerieImpostorTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, keyruneId);
 
         harness.assertOnBattlefield(player1, "Faerie Impostor");
         harness.assertInHand(player1, "Azorius Keyrune");

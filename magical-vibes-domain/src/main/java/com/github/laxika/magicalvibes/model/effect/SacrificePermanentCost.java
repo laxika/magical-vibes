@@ -310,7 +310,7 @@ public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel 
     /** {@code number} of the permanents this sacrifices, as a sentence names them. */
     public String phrase(int number) {
         if (number == 1) {
-            return description == null ? "a permanent" : description;
+            return description == null ? "a permanent" : CountWords.withArticle(description);
         }
         return CountWords.of(number) + " " + (description == null ? "permanents" : description);
     }

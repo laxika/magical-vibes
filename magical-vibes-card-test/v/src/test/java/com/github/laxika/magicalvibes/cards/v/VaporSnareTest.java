@@ -36,6 +36,7 @@ class VaporSnareTest extends BaseCardTest {
     void returningLandKeepsAuraAttached() {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent otherLand = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent opposingLand = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         castVaporSnare(creature);
@@ -47,13 +48,14 @@ class VaporSnareTest extends BaseCardTest {
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).containsExactly(land.getId()).doesNotContain(opposingLand.getId());
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(land.getId(), otherLand.getId())
+                .doesNotContain(opposingLand.getId());
 
         harness.handlePermanentChosen(player1, land.getId());
 
         harness.assertOnBattlefield(player1, "Vapor Snare");
         harness.assertInHand(player1, "Forest");
-        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(land);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(otherLand).doesNotContain(land);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(findPermanent(player1, "Vapor Snare"));
     }
 
@@ -103,13 +105,12 @@ class VaporSnareTest extends BaseCardTest {
     @DisplayName("Payment is required again on the next controller upkeep")
     void paymentIsRequiredEveryUpkeep() {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
-        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
         castVaporSnare(creature);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, land.getId());
 
         advanceToUpkeep(player2);
         advanceToUpkeep(player1);
@@ -135,7 +136,6 @@ class VaporSnareTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, land.getId());
 
         harness.assertInHand(player2, "Forest");
         harness.assertNotInHand(player1, "Forest");

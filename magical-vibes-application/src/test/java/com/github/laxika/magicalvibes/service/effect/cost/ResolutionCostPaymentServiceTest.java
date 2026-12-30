@@ -120,23 +120,14 @@ class ResolutionCostPaymentServiceTest {
     }
 
     @Test
-    @DisplayName("A permanent chosen for a cost no permanent choice pays is refused before anything changes")
-    void permanentChoiceForAnUnpayableCostIsRefused() {
-        var context = new com.github.laxika.magicalvibes.model.PermanentChoiceContext.ResolutionCostPayment(
-                new DiscardHandCost(), payerId, new GrizzlyBears(), payerId);
-
-        assertThatThrownBy(() -> service.checkPermanentChoice(gd, payerId, UUID.randomUUID(), context))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageStartingWith("No permanent choice pays");
-    }
-
-    @Test
-    @DisplayName("A permanent chosen for a cost paid one permanent at a time is not refused by the check")
-    void permanentChoiceForAReturnCostPassesTheCheck() {
+    @DisplayName("A permanent that doesn't pay the cost asked for is refused before anything changes")
+    void permanentThatDoesNotPayTheCostIsRefused() {
         var context = new com.github.laxika.magicalvibes.model.PermanentChoiceContext.ResolutionCostPayment(
                 new ReturnPermanentToHandCost(new PermanentTruePredicate()), payerId, new GrizzlyBears(), payerId);
 
-        service.checkPermanentChoice(gd, payerId, UUID.randomUUID(), context);
+        assertThatThrownBy(() -> service.checkPermanentChoice(gd, payerId, UUID.randomUUID(), context))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Chosen permanent not found on battlefield");
     }
 
     @Test
@@ -830,11 +821,13 @@ class ResolutionCostPaymentServiceTest {
             assertThat(service.canPay(gd, payerId, two, null)).isFalse();
 
             Permanent second = new Permanent(new GrizzlyBears());
-            gd.playerBattlefields.get(payerId).add(second);
+            Permanent third = new Permanent(new GrizzlyBears());
+            gd.playerBattlefields.get(payerId).addAll(List.of(second, third));
             assertThat(service.pay(gd, payer, two, payment(null)))
                     .isEqualTo(ResolutionCostPaymentService.Outcome.ASKING);
-            verify(input).beginMultiPermanentChoice(eq(gd), eq(payerId), eq(List.of(first.getId(), second.getId())),
-                    eq(2), any(), eq("Choose 2 Forests you control to return to their owner's hand."));
+            verify(input).beginMultiPermanentChoice(eq(gd), eq(payerId),
+                    eq(List.of(first.getId(), second.getId(), third.getId())), eq(2), any(),
+                    eq("Choose two Forests you control to return to their owner's hand."));
         }
 
         @Test
