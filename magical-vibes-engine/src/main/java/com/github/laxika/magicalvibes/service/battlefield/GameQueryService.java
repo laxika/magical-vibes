@@ -3688,17 +3688,6 @@ public class GameQueryService {
      * Keyword check against a pre-computed static bonus, for callers that read many keywords
      * off the same permanent (mirrors {@link #getEffectivePower(Permanent, StaticBonus)}).
      */
-    /**
-     * Returns {@code true} when a floating "loses all abilities" effect on the permanent is stamped
-     * after the given timestamp, so abilities granted at that timestamp are removed by it (CR 613.7).
-     */
-    private boolean hasLaterLosesAllAbilitiesEffect(GameData gameData, UUID permanentId, long timestamp) {
-        return gameData.floatingEffects.stream()
-                .anyMatch(other -> other.effect() instanceof LosesAllAbilitiesEffect loss && loss.losesEveryAbility()
-                        && permanentId.equals(other.affectedPermanentId())
-                        && other.timestamp() > timestamp);
-    }
-
     public boolean hasKeyword(Permanent permanent, StaticBonus bonus, Keyword keyword) {
         if (bonus == StaticBonus.NONE) {
             return permanent.hasKeyword(keyword);
@@ -5648,17 +5637,17 @@ public class GameQueryService {
         }
 
         for (Emblem emblem : gameData.emblems) {
-            // CR 613.7a: an emblem's static abilities have the emblem's timestamp.
-            accumulator.setGrantTimestamp(emblem.timestamp());
             List<Permanent> ownerBf = gameData.playerBattlefields.get(emblem.controllerId());
             // A last-known-information snapshot is no longer on the battlefield, but the controller the
             // caller supplied still has its emblem apply to it.
             boolean targetUnderEmblemControl = ownerBf != null && ownerBf.contains(target)
                     || emblem.controllerId().equals(targetControllerId);
             if (!targetUnderEmblemControl) continue;
+            // On the battlefield the layered pass applied what the emblem does before sublayer 7c.
+            boolean layered = board.states().containsKey(target.getId());
             AccumulatorSnapshot beforeEmblem = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
             for (CardEffect effect : emblem.staticEffects()) {
-                if (effect instanceof GrantActivatedAbilityEffect grant
+                if (effect instanceof GrantActivatedAbilityEffect grant && !layered
                         && emblemNames(gameData, emblem, target, grant.subject())
                         && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
                     accumulator.addActivatedAbility(grant.ability());
@@ -5679,16 +5668,18 @@ public class GameQueryService {
                         && emblemFilterMatches(gameData, emblem, target, boost.filter())) {
                     accumulator.addPower(boost.powerBoost());
                     accumulator.addToughness(boost.toughnessBoost());
-                    accumulator.addKeywords(boost.grantedKeywords());
-                } else if (effect instanceof GrantKeywordEffect grant
+                    if (!layered) {
+                        accumulator.addKeywords(boost.grantedKeywords());
+                    }
+                } else if (effect instanceof GrantKeywordEffect grant && !layered
                         && emblemNames(gameData, emblem, target, grant.subject())
                         && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
                     accumulator.addKeywords(grant.keywords());
-                } else if (effect instanceof SetBasePowerToughnessEffect setPT
+                } else if (effect instanceof SetBasePowerToughnessEffect setPT && !layered
                         && emblemNames(gameData, emblem, target, setPT.subject())
                         && emblemFilterMatches(gameData, emblem, target, setPT.filter())) {
                     accumulator.setBasePTOverride(setPT.power(), setPT.toughness());
-                } else if (effect instanceof GrantTriggeredAbilityEffect grant
+                } else if (effect instanceof GrantTriggeredAbilityEffect grant && !layered
                         && emblemNames(gameData, emblem, target, grant.subject())
                         && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
                     accumulator.addGrantedEffect(grant);
@@ -5705,9 +5696,8 @@ public class GameQueryService {
 
         // Resolved P/T boosts ("gets +3/+3 until end of turn", Riding the Dilu Horse's indefinite buff): floating
         // PowerToughnessBoostEffects on this permanent with their own durations. They have no static-slot
-        // source, so they are read here rather than through a handler: the additive +X/+Y (7c, CR 613.4c) and
-        // granted keywords (layer 6) apply while the effect lasts; several stack additively. Each is attributed to
-        // the card that made it.
+        // source, so they are read here rather than through a handler: the additive +X/+Y (7c, CR 613.4c) applies
+        // while the effect lasts; several stack additively. Each is attributed to the card that made it.
         // A permanent that left has the boosts it had as it left: its last-known information (CR 608.2h).
         List<FloatingContinuousEffect> departedEffects = gameData.departedPermanentEffects.get(target.getId());
         synchronized (gameData.floatingEffects) {
@@ -5723,13 +5713,6 @@ public class GameQueryService {
                     AccumulatorSnapshot beforeBuff = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
                     accumulator.addPower(buff.powerBoost());
                     accumulator.addToughness(buff.toughnessBoost());
-                    // The merge below orders the keywords against the layered pass's removals; a departed permanent
-                    // has no layered state to order them against.
-                    if (board.states().containsKey(target.getId())
-                            || !hasLaterLosesAllAbilitiesEffect(gameData, target.getId(), floating.timestamp())) {
-                        accumulator.setGrantTimestamp(floating.timestamp());
-                        accumulator.addKeywords(buff.keywords());
-                    }
                     if (beforeBuff != null) {
                         ModifierLine line = beforeBuff.diff(floating.sourceCardName() != null
                                 ? FaceDownVisibility.effectSource(gameData, floating)
@@ -5977,7 +5960,7 @@ public class GameQueryService {
         }
 
         // Merge the layered layer 5/6 results (applied in CR 613.7 timestamp order by the pass)
-        // with the unmanaged legacy accumulator outputs (emblems, conditional wrappers), which
+        // with the unmanaged legacy accumulator outputs (conditional wrappers), which
         // stay additive outside timestamp order. bonus.keywords() becomes the COMPLETE keyword
         // set (printed included); bonus.removedKeywords() reports the seeded keywords the
         // layered pass removed, so consumers and views see removals and re-grants correctly.

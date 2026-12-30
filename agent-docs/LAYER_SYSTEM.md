@@ -224,7 +224,7 @@ Off-battlefield targets (AI hypothetical scoring) have no state and fall back to
 intrinsic reconstruction. **Unmanaged L5/L6 sources are applied by the assembly, not the
 pass:** the pass's state keeps the timestamps of its ability removals, and the merge drops a keyword, protection or
 ability the assembly grants with an earlier timestamp (CR 613.7; `CharacteristicState.keepsAbilityGrantedAt`,
-`StaticBonusAccumulator.setGrantTimestamp`). They are emblems and the
+`StaticBonusAccumulator.setGrantTimestamp`). They are the
 conditional wrappers (`ConditionalEffect`, `EnchantedPermanentConditionalEffect`) the pass doesn't admit.
 **`LayerSystemService.admitsConditionalWrapper`** lets the pass apply a conditional static ability in layers 3 to 7b,
 in timestamp and dependency order with every other effect, when `ConditionBoardStability` says its condition (or, for an
@@ -442,7 +442,9 @@ Each source is classified into one or more layers:
 1. **Static abilities of battlefield permanents** — the existing `addStaticEffect` effects
    (anthems, lords, Blood Moon, Humility-likes, aura/equipment grants). See
    `STATIC_EFFECT_HANDLERS.md` for the current handler inventory that must be re-classified.
-2. **Emblems** (`GameData.emblems`).
+2. **Emblems** (`GameData.emblems`): sources without a permanent. The pass applies their keyword and ability grants in
+   layer 6 (`LayerSystemService.applyEmblemGrant`) and their base P/T setters in 7b, with the emblem's timestamp
+   (CR 613.7a); the assembly adds only their 7c boosts.
 3. **Floating effects** created by resolved spells/abilities (`FloatingContinuousEffect`,
    stored on `GameData`). Every change a resolution makes to a permanent, a player, a card or the game rules
    is one of these, ended by its `Duration` (below); no `Permanent` or `GameData` field holds such a change.
@@ -927,7 +929,7 @@ where the code stands. Open limitations:
   blind to applicability conditions living outside `CharacteristicState`; 7b/7d and layers 1-3
   are not dependency-ordered; the assembly's `sourceAbilitiesGone` skip can over-remove a
   hypothetical conditional-wrapper contribution of a stripped source.
-- **Unmanaged L5 sources** (emblems, conditional wrappers with a condition the pass can't read) still apply additively,
+- **Unmanaged L5 sources** (conditional wrappers with a condition the pass can't read) still apply additively,
   outside timestamp order; the L6 ones are ordered against removals at the merge (§5).
 - **L1 gaps**: tokens copying permanents (face-down ones: `PermanentCopierService.faceDownCopiableCard`), enters-as-copy replacement
   timing, and the unfrozen runtime copy card
@@ -956,7 +958,7 @@ fingerprint of every input the board computation reads and reuses the cached boa
 `GameData.layeredBoardCache` slot — the domain module cannot reference the engine type) when
 the fingerprint is unchanged. What is **NOT cached**: the per-target `StaticBonus` assembly
 (and the per-`Pass` `bonusMemo`) still runs on every external query — assembly reads inputs the
-fingerprint deliberately does not cover (what emblems do, the conditions of the conditional wrappers the
+fingerprint deliberately does not cover (an emblem's 7c boosts, the conditions of the conditional wrappers the
 pass did not collect, turn/step state, amount evaluation), so caching it would be dishonest;
 shrinking scope to the board only is the correctness-first trade. Dynamic amounts used by
 layer-7b base P/T setters are evaluated during board construction, so player life totals and recorded game losses are part

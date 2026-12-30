@@ -65,6 +65,7 @@ import com.github.laxika.magicalvibes.model.effect.IncreaseDevotionEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesStaticAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.PrimevalCounterEffect;
+import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.NonbasicLandsBecomeTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllLandwalkAbilitiesEffect;
@@ -115,6 +116,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
@@ -145,7 +147,7 @@ import java.util.function.Predicate;
  * {@link GameQueryService#computeStaticBonus}, with scope and filter checks reading the layered
  * states via {@link #activeStateFor} while a pass is active.
  *
- * <p>Unmanaged layer 5/6 sources (conditional wrappers, emblems) keep their legacy additive
+ * <p>Unmanaged layer 5/6 sources (conditional wrappers) keep their legacy additive
  * behavior: their grants union in on top of the layered result, outside timestamp order.
  *
  * <p><b>Dependency (CR 613.8)</b> overrides timestamp order within layers 4, 5, and 6: before a
@@ -1074,14 +1076,14 @@ public class LayerSystemService {
      * <li>player life totals and turns taken, which dynamic base P/T setters may read while
      *     producing layer-7b entries;</li>
      * <li>what the conditions of conditional static abilities ask ({@link ConditionBoardStability}): each player's
-     *     poison counters, speed, city's blessing, enduring story, completed dungeons, library size and emblems, which
+     *     poison counters, speed, city's blessing, enduring story, completed dungeons, library size and emblems (which never change), which
      *     permanents have dealt damage, and whether each permanent is monstrous, renowned or solved, was cast or
      *     devoured a creature;</li>
      * <li>{@code timestampCounter} as stamp-event insurance.</li>
      * </ul>
      *
      * <p>NOT covered (assembly-only inputs — the per-target {@code StaticBonus} is rebuilt on
-     * every query and only the finished board is cached): what an emblem's abilities do, the conditions of the
+     * every query and only the finished board is cached): an emblem's 7c boosts, the conditions of the
      * conditional wrappers the pass did not collect, amount evaluation beyond the fields above.
      * The wrappers the pass DOES collect are exactly those
      * whose conditions read only what is hashed here — that is what
@@ -1464,15 +1466,16 @@ public class LayerSystemService {
      * STATIC slot. {@code effect} is the layer-3 view of the ability — the source's text
      * replacements already applied by {@link TextChangeTransformer} — while {@code original}
      * is the untransformed instance from the card's slot, which keys the identity-based
-     * managed/contribution maps the static-bonus assembly looks effects up by.
+     * managed/contribution maps the static-bonus assembly looks effects up by. A plane, phenomenon
+     * or emblem has no permanent: {@code planarSource} or {@code emblem} is set instead.
      */
     private record EffectInstance(PermanentSlot source, CardEffect effect, CardEffect original,
                                   FloatingContinuousEffect floating,
                                   boolean characteristicDefining, long timestamp, int position,
-                                  com.github.laxika.magicalvibes.model.planar.PlanarObject planarSource) {
+                                  com.github.laxika.magicalvibes.model.planar.PlanarObject planarSource, Emblem emblem) {
         EffectInstance(PermanentSlot source, CardEffect effect, CardEffect original,
                        FloatingContinuousEffect floating, boolean characteristicDefining, long timestamp, int position) {
-            this(source, effect, original, floating, characteristicDefining, timestamp, position, null);
+            this(source, effect, original, floating, characteristicDefining, timestamp, position, null, null);
         }
     }
 
@@ -1733,7 +1736,23 @@ public class LayerSystemService {
                     var classification = classifyOrNull(effect);
                     if (classification != null && classification.layers().contains(layer)) {
                         instances.add(new EffectInstance(null, effect, effect, null, false,
-                                planar.getTimestamp(), Integer.MAX_VALUE, planar));
+                                planar.getTimestamp(), Integer.MAX_VALUE, planar, null));
+                    }
+                }
+            }
+        }
+        if (layer == Layer.L6_ABILITIES) {
+            // CR 114.4: an emblem's abilities function in the command zone; CR 613.7a: with the emblem's timestamp. Its
+            // base power and toughness are read by the layer 7b step itself, and none changes anything else before 7c.
+            synchronized (gameData.emblems) {
+                for (Emblem emblem : gameData.emblems) {
+                    for (CardEffect effect : emblem.staticEffects()) {
+                        LayerClassifier.LayerClassification classification = isConditionalWrapper(effect)
+                                ? null : classifyOrNull(effect);
+                        if (classification != null && classification.layers().contains(layer)) {
+                            instances.add(new EffectInstance(null, effect, effect, null, false, emblem.timestamp(),
+                                    Integer.MAX_VALUE, null, emblem));
+                        }
                     }
                 }
             }
@@ -3638,6 +3657,10 @@ public class LayerSystemService {
                                  Map<UUID, PermanentSlot> slotsById, LayeredBoardState board,
                                  List<EffectInstance> layerInstances,
                                  List<EffectInstance> deferredGrants) {
+        if (instance.emblem() != null) {
+            applyEmblemGrant(gameData, instance, slots, board);
+            return;
+        }
         Map<UUID, CharacteristicState> states = board.states();
         if (instance.floating() != null) {
             if (instance.effect() instanceof GrantStaticEffectToSourceEffect grant) {
@@ -3907,6 +3930,59 @@ public class LayerSystemService {
                 board.l56Touched().add(target.permanent().getId());
             }
         });
+    }
+
+    /** What an emblem's ability gives each permanent it names: keywords, or an activated or triggered ability. */
+    private void applyEmblemGrant(GameData gameData, EffectInstance instance, List<PermanentSlot> slots,
+                                  LayeredBoardState board) {
+        Emblem emblem = instance.emblem();
+        switch (instance.effect()) {
+            case StaticBoostEffect boost -> applyEmblemGrant(gameData, emblem, boost.subject(), boost.filter(), slots,
+                    board, (targetId, state) -> grantEmblemKeywords(board, emblem, targetId, state,
+                            boost.grantedKeywords()));
+            case GrantKeywordEffect grant -> applyEmblemGrant(gameData, emblem, grant.subject(), grant.filter(), slots,
+                    board, (targetId, state) -> grantEmblemKeywords(board, emblem, targetId, state, grant.keywords()));
+            case GrantActivatedAbilityEffect grant -> applyEmblemGrant(gameData, emblem, grant.subject(), grant.filter(),
+                    slots, board, (targetId, state) -> {
+                        state.addActivatedAbility(grant.ability());
+                        board.recordGrantedEffect(targetId, emblem.source(), grant);
+                    });
+            case GrantTriggeredAbilityEffect grant -> applyEmblemGrant(gameData, emblem, grant.subject(), grant.filter(),
+                    slots, board, (targetId, state) -> {
+                        state.addStaticEffect(grant, emblem.timestamp());
+                        board.recordGrantedEffect(targetId, emblem.source(), grant);
+                    });
+            default -> {
+            }
+        }
+    }
+
+    private static void grantEmblemKeywords(LayeredBoardState board, Emblem emblem, UUID targetId,
+                                            CharacteristicState state, Set<Keyword> keywords) {
+        state.addKeywords(keywords, emblem.timestamp());
+        board.recordProvenance(targetId, ModifierLine.abilities(emblem.source(), keywords, Set.of(), false));
+    }
+
+    private void applyEmblemGrant(GameData gameData, Emblem emblem, PermanentSubject subject, PermanentPredicate filter,
+                                  List<PermanentSlot> slots, LayeredBoardState board,
+                                  BiConsumer<UUID, CharacteristicState> grant) {
+        for (PermanentSlot target : slots) {
+            if (namesByEmblem(gameData, emblem, target, subject, filter)) {
+                UUID targetId = target.permanent().getId();
+                grant.accept(targetId, board.states().get(targetId));
+                board.l56Touched().add(targetId);
+            }
+        }
+    }
+
+    /** Whether an ability of {@code emblem} over {@code subject} and {@code filter} applies to {@code target}. */
+    private boolean namesByEmblem(GameData gameData, Emblem emblem, PermanentSlot target, PermanentSubject subject,
+                                  PermanentPredicate filter) {
+        return subject instanceof PermanentSubject.ControlledBy
+                && subjectResolutionService.names(gameData, null, emblem.controllerId(), target.controllerId(),
+                target.permanent(), subject, layeredTypeReads)
+                && predicateEvaluationService.matchesStaticFilter(target.permanent(), filter,
+                FilterContext.of(gameData).withSourceControllerId(emblem.controllerId()));
     }
 
     /**
@@ -4293,16 +4369,12 @@ public class LayerSystemService {
 
         for (Emblem emblem : gameData.emblems) {
             for (CardEffect emblemEffect : emblem.staticEffects()) {
-                if (!(emblemEffect instanceof SetBasePowerToughnessEffect setPt)
-                        || !(setPt.subject() instanceof PermanentSubject.ControlledBy)) {
+                if (!(emblemEffect instanceof SetBasePowerToughnessEffect setPt)) {
                     continue;
                 }
                 for (PermanentSlot target : slots) {
                     Permanent permanent = target.permanent();
-                    if (!subjectResolutionService.names(gameData, null, emblem.controllerId(),
-                            target.controllerId(), permanent, setPt.subject(), layeredTypeReads)
-                            || !predicateEvaluationService.matchesStaticFilter(permanent, setPt.filter(),
-                            FilterContext.of(gameData).withSourceControllerId(emblem.controllerId()))) {
+                    if (!namesByEmblem(gameData, emblem, target, setPt.subject(), setPt.filter())) {
                         continue;
                     }
                     entries.add(new BasePtEntry(permanent.getId(), setPt.power(), setPt.toughness(),
