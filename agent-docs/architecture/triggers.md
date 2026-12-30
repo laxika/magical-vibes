@@ -371,7 +371,7 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   another zone: "a red source"). With a filter only for some kinds of source, no other kind matches. An Aura's or
   Equipment's trigger names the attached permanent (`enchantedCreatureDealsDamageToPlayer()`), never "this".
 - `DamageDealtTriggers` matches them against all the hits (`DamageDealtEvent.Hit`, one per source and recipient) of one
-  damage event at once. Combat: the step's. Noncombat: `GameData.pendingDamageDealt`, emitted as `DealtTogether` when
+  damage event at once. Combat: the step's. Noncombat: `GameData.damageInProgress`, emitted as `DealtTogether` when
   the damage event ends (`DamageSupport.flushDamageDealt`), so nothing sees part of an event. The watchers are
   `TriggerIndex.damageCandidates`, one pass per event: permanents and face-up schemes, emblems, delayed abilities,
   planes, and cards elsewhere only where the condition's zones say it functions (CR 113.6b). With no candidate it stops

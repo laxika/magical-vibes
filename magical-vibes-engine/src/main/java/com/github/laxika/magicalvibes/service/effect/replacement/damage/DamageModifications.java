@@ -164,8 +164,7 @@ public class DamageModifications {
     }
 
     private static boolean isUsedInOpenEvent(GameData gameData, Applicable<?> effect) {
-        return effect.floating() != null && gameData.nextDamageShieldsUsedInOpenEvent.stream()
-                .anyMatch(used -> used.id().equals(effect.floating().id()));
+        return effect.floating() != null && gameData.damageInProgress.isUsed(effect.floating());
     }
 
     /**
@@ -187,7 +186,7 @@ public class DamageModifications {
         if (effect.amount() instanceof PreventedAmount.NextTime
                 && PreventionRiders.isDamageEventOpen(gameData, damage.combat())) {
             DamageMatch match = effect.damage();
-            gameData.nextDamageShieldsUsedInOpenEvent.add(match.sourceId() != null || match.coversAnySource() ? floating
+            gameData.damageInProgress.use(match.sourceId() != null || match.coversAnySource() ? floating
                     : floating.withEffect(effect.inForceAs(match.withDealerNamed(sourceId(damage)))));
         }
     }
@@ -251,7 +250,7 @@ public class DamageModifications {
                     active.permanent() == null ? null : active.permanent().getId(), active.card(),
                     active.controllerId()), active.sourceKey(), active.sourceId(), active.source(), null));
         }
-        for (FloatingContinuousEffect used : List.copyOf(gameData.nextDamageShieldsUsedInOpenEvent)) {
+        for (FloatingContinuousEffect used : gameData.damageInProgress.usedNextTimeEffects()) {
             if (type.isInstance(used.effect())) {
                 found.add(ofFloating(gameData, type, used));
             }

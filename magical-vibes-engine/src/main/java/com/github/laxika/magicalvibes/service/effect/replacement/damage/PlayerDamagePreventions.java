@@ -123,7 +123,7 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
         ctx.gameData().endFloatingEffect(waiting);
         UUID sourceControllerId = ctx.sourceControllerId() != null ? ctx.sourceControllerId() : eye.sourceControllerId();
         if (sourceControllerId != null) {
-            ctx.gameData().pendingEyeForAnEyeReflections.add(new EyeForAnEyeReflection(sourceControllerId, ctx.amount(),
+            ctx.gameData().damageInProgress.reflected(new EyeForAnEyeReflection(sourceControllerId, ctx.amount(),
                     eye.eyeCard(), eye.eyeControllerId()));
         }
         return new ApplyResult.Applied<>(ctx.event());

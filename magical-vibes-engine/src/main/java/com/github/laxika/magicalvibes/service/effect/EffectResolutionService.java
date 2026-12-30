@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.CollectingDamageStep;
 import com.github.laxika.magicalvibes.model.ControlledCardPlay;
 import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.TextReplacement;
@@ -634,7 +635,7 @@ public class EffectResolutionService {
                             DepartureService.discardAnsweredRerunBatch(gameData);
                         }
                         damageJournalService.endEffect(gameData);
-                        gameData.collectingDamageEvent = null;
+                        gameData.collectingDamageStep = null;
                     }
                 } else {
                     log.warn("No handler for effect: {}", effectToResolve.getClass().getSimpleName());
@@ -787,9 +788,8 @@ public class EffectResolutionService {
             return;
         }
         gameData.pendingSimultaneousDamage.removeIf(pending ->
-                pending.event().equals(gameData.openDamageEvent) && pending.stepIndex() == index);
-        gameData.collectingDamageEvent = gameData.openDamageEvent;
-        gameData.collectingDamageStep = index;
+                pending.event().equals(gameData.damageInProgress.event()) && pending.stepIndex() == index);
+        gameData.collectingDamageStep = new CollectingDamageStep(gameData.damageInProgress.event(), index);
     }
 
     private boolean shouldSkipAcceptedOncePerTurnMay(GameData gameData, StackEntry entry, MayEffect may) {

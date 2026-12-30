@@ -70,7 +70,7 @@ class CounterReplacementOrderInDamageTest extends BaseCardTest {
         assertThat(countersPut(target)).isEqualTo(order.of(3));
         harness.assertInGraveyard(player1, "Puncture Blast");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.pendingDamageCounters).isEmpty();
+        assertThat(gd.damageInProgress.takeCounters()).isEmpty();
     }
 
     @ParameterizedTest(name = "{0}")

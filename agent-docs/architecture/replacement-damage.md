@@ -218,7 +218,7 @@ Owner: `DamageSupport` (`endOpenDamageEvent`).
 Why: a prevention applies once, and no step sees what another dealt.
 
 ### The counters damage results in are put together, once ordered (CR 120.4c, 616.1)
-The -1/-1 and poison counters of a damage event are held and put as it ends: one player's sources put one placement on each permanent or player, so a replacement applies to all of it once (Vizier of Remedies' ruling), and the affected player orders the replacements where that matters. Noncombat: `GameData.pendingDamageCounters`, put by `endOpenDamageEvent` before the lifelink gains. Combat: the same list, put by `endCombatDamageEvent` once all of the step's damage is dealt; the parked step goes on with the answer (`AfterPlannedCounters.CombatDamage`), before any state-based action. Combat damage isn't an effect (`CounterCause.COMBAT_DAMAGE`).
+The -1/-1 and poison counters of a damage event are held and put as it ends: one player's sources put one placement on each permanent or player, so a replacement applies to all of it once (Vizier of Remedies' ruling), and the affected player orders the replacements where that matters. Noncombat: `GameData.damageInProgress`, put by `endOpenDamageEvent` before the lifelink gains. Combat: the same list, put by `endCombatDamageEvent` once all of the step's damage is dealt; the parked step goes on with the answer (`AfterPlannedCounters.CombatDamage`), before any state-based action. Combat damage isn't an effect (`CounterCause.COMBAT_DAMAGE`).
 Owner: `DamageSupport` (`holdDamageCounters`, `putDamageCounters`, `endCombatDamageEvent`).
 
 ### Damage several sources deal one recipient at once is one event for it (CR 603.2c, 615.13)

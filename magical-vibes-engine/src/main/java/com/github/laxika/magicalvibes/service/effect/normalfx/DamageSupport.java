@@ -393,7 +393,7 @@ public class DamageSupport {
 
     /** Whether the counters damage puts wait for the end of the open damage event. */
     private static boolean holdsDamageCounters(GameData gameData, DamageEvent part) {
-        return part.combat() || gameData.effectResolutionDepth > 0 && gameData.openDamageEvent != null;
+        return part.combat() || gameData.effectResolutionDepth > 0 && gameData.damageInProgress.event() != null;
     }
 
     /**
@@ -405,16 +405,7 @@ public class DamageSupport {
         if (part.combat()) {
             counters = counters.putBy(CounterCause.COMBAT_DAMAGE);
         }
-        List<ChoiceContext.PlannedCounters> pending = gameData.pendingDamageCounters;
-        for (int i = 0; i < pending.size(); i++) {
-            ChoiceContext.PlannedCounters held = pending.get(i);
-            int total = SaturatingMath.add(held.count(), counters.count());
-            if (held.withCount(total).equals(counters.withCount(total))) {
-                pending.set(i, held.withCount(total));
-                return;
-            }
-        }
-        pending.add(counters);
+        gameData.damageInProgress.counters(counters);
     }
 
     /**
@@ -422,10 +413,8 @@ public class DamageSupport {
      * the order of their replacements (CR 616.1): the counters are put with the answer.
      */
     private boolean putDamageCounters(GameData gameData) {
-        if (gameData.pendingDamageCounters.isEmpty()) return true;
-        List<ChoiceContext.PlannedCounters> counters = List.copyOf(gameData.pendingDamageCounters);
-        gameData.pendingDamageCounters.clear();
-        return simultaneousCounterSupport.getObject().put(gameData, gameData.resolvingEntry, counters);
+        List<ChoiceContext.PlannedCounters> counters = gameData.damageInProgress.takeCounters();
+        return counters.isEmpty() || simultaneousCounterSupport.getObject().put(gameData, gameData.resolvingEntry, counters);
     }
 
     /** "Exile it instead if it would die": the damaged creature of an entry that exiles the creatures it damages. */
@@ -454,7 +443,7 @@ public class DamageSupport {
                 : sourceCard != null ? sourceCard.getId() : null;
         if (part.combat()) {
             // No spell or ability causes the life combat damage gains (CR 120.3f).
-            holdLifelinkGain(gameData, new PendingLifelinkGain(sourceId, gainingPlayerId, part.amount(), sourceCard,
+            gameData.damageInProgress.lifelink(new PendingLifelinkGain(sourceId, gainingPlayerId, part.amount(), sourceCard,
                     null, null));
             return;
         }
@@ -493,7 +482,7 @@ public class DamageSupport {
         }
         if (controllerId == null) controllerId = entry.getDamageSourceControllerId();
         if (controllerId == null) controllerId = entry.getControllerId();
-        gameData.pendingProliferateLinks.merge(controllerId, damage, Integer::sum);
+        gameData.damageInProgress.proliferate(controllerId, damage);
     }
 
     /**
@@ -502,9 +491,8 @@ public class DamageSupport {
      * the next player.
      */
     private boolean flushProliferateLinks(GameData gameData) {
-        while (!gameData.pendingProliferateLinks.isEmpty()) {
-            Map.Entry<UUID, Integer> next = gameData.pendingProliferateLinks.entrySet().iterator().next();
-            gameData.pendingProliferateLinks.remove(next.getKey());
+        Map.Entry<UUID, Integer> next;
+        while ((next = gameData.damageInProgress.takeProliferating()) != null) {
             proliferateHandler.getObject().begin(gameData, next.getKey(), next.getValue());
             if (gameData.interaction.isAwaitingInput()) return false;
         }
@@ -519,20 +507,8 @@ public class DamageSupport {
                     sourceCard, entry.getEntryType(), sourceControllerId);
             return;
         }
-        holdLifelinkGain(gameData, new PendingLifelinkGain(sourceId, gainingPlayerId, amount, sourceCard,
+        gameData.damageInProgress.lifelink(new PendingLifelinkGain(sourceId, gainingPlayerId, amount, sourceCard,
                 entry.getEntryType(), sourceControllerId));
-    }
-
-    /** Adds {@code gain} to what its source gains as the damage event ends: one gain for all it dealt in the event. */
-    private static void holdLifelinkGain(GameData gameData, PendingLifelinkGain gain) {
-        List<PendingLifelinkGain> pending = gameData.pendingLifelinkGains;
-        for (int i = 0; i < pending.size(); i++) {
-            if (pending.get(i).isSameEvent(gain.sourceId(), gain.playerId())) {
-                pending.set(i, pending.get(i).plus(gain.amount()));
-                return;
-            }
-        }
-        pending.add(gain);
     }
 
     /**
@@ -579,7 +555,7 @@ public class DamageSupport {
         } finally {
             gameData.damageDealtAtOnceDepth--;
             if (gameData.damageDealtAtOnceDepth == 0 && !damageJournalService.isHoldingEvents(gameData)) {
-                gameData.pendingDamageDealt.addAll(gameData.damageDealtAtOnce);
+                gameData.damageInProgress.dealt(gameData.damageDealtAtOnce);
                 gameData.damageDealtAtOnce = null;
                 if (gameData.effectResolutionDepth == 0) {
                     flushDamageDealt(gameData);
@@ -651,7 +627,7 @@ public class DamageSupport {
             gameData.damageDealtAtOnce.add(dealt);
             return;
         }
-        gameData.pendingDamageDealt.add(dealt);
+        gameData.damageInProgress.dealt(List.of(dealt));
         if (gameData.effectResolutionDepth == 0) {
             flushDamageDealt(gameData);
         }
@@ -659,10 +635,10 @@ public class DamageSupport {
 
     /** Matches the damage dealt in the damage event that ends. */
     private static void flushDamageDealt(GameData gameData) {
-        if (gameData.pendingDamageDealt.isEmpty()) return;
-        DamageDealtEvent.DealtTogether dealt = new DamageDealtEvent.DealtTogether(gameData.pendingDamageDealt);
-        gameData.pendingDamageDealt.clear();
-        gameData.rulesEvents.occur(dealt);
+        List<DamageDealtEvent.Hit> dealt = gameData.damageInProgress.takeDealt();
+        if (!dealt.isEmpty()) {
+            gameData.rulesEvents.occur(new DamageDealtEvent.DealtTogether(dealt));
+        }
     }
 
     /**
@@ -673,10 +649,9 @@ public class DamageSupport {
      */
     public boolean beginDamageEvent(GameData gameData, StackEntry entry, int index) {
         ResolutionDamageEvent event = new ResolutionDamageEvent(entry.getTargetableId(), entry.damageEventAt(index));
-        if (event.equals(gameData.openDamageEvent)) return true;
+        if (event.equals(gameData.damageInProgress.event())) return true;
         if (!endOpenDamageEvent(gameData)) return false;
-        gameData.nextDamageShieldsUsedInOpenEvent.clear();
-        gameData.openDamageEvent = event;
+        gameData.damageInProgress.begin(event);
         return true;
     }
 
@@ -729,11 +704,9 @@ public class DamageSupport {
      */
     public boolean endCombatDamageEvent(GameData gameData) {
         if (!applyPreventionRiders(gameData)) return false;
-        if (!gameData.pendingDamageCounters.isEmpty()) {
-            List<ChoiceContext.PlannedCounters> counters = List.copyOf(gameData.pendingDamageCounters);
-            gameData.pendingDamageCounters.clear();
-            if (!simultaneousCounterSupport.getObject().putCombatDamageCounters(gameData, counters)) return false;
-        }
+        List<ChoiceContext.PlannedCounters> counters = gameData.damageInProgress.takeCounters();
+        if (!counters.isEmpty()
+                && !simultaneousCounterSupport.getObject().putCombatDamageCounters(gameData, counters)) return false;
         flushLifelinkGains(gameData);
         return flushProliferateLinks(gameData);
     }
@@ -744,10 +717,7 @@ public class DamageSupport {
         preventionRiders.getObject().applyPending(gameData, false, () -> flushDamageDealt(gameData));
         flushDamageDealt(gameData);
         flushLifelinkGains(gameData);
-        gameData.pendingProliferateLinks.clear();
-        gameData.pendingDamageCounters.clear();
-        gameData.nextDamageShieldsUsedInOpenEvent.clear();
-        gameData.openDamageEvent = null;
+        gameData.damageInProgress.end();
     }
 
     /**
@@ -756,7 +726,7 @@ public class DamageSupport {
      * answered like one an effect raises: this runs again and replays what was already dealt.
      */
     private boolean dealSimultaneousDamage(GameData gameData) {
-        ResolutionDamageEvent open = gameData.openDamageEvent;
+        ResolutionDamageEvent open = gameData.damageInProgress.event();
         if (open == null) return true;
         List<PendingSimultaneousDamage> held = gameData.pendingSimultaneousDamage.stream()
                 .filter(pending -> pending.event().equals(open))
@@ -775,7 +745,7 @@ public class DamageSupport {
         }
         if (gameData.damageJournal != null) return false;
         gameData.pendingSimultaneousDamage.removeAll(held);
-        gameData.nextDamageShieldsUsedInOpenEvent.clear();
+        gameData.damageInProgress.dropUsedNextTimeEffects();
         return true;
     }
 
@@ -830,7 +800,7 @@ public class DamageSupport {
      * raised waits for its player.
      */
     private boolean applyPreventionRiders(GameData gameData) {
-        if (gameData.pendingPreventionRiders.isEmpty()) return true;
+        if (!gameData.damageInProgress.hasPreventionRiders()) return true;
         preventionRiders.getObject().applyPending(gameData, true, () -> flushDamageDealt(gameData));
         return !gameData.interaction.isAwaitingInput();
     }
@@ -853,12 +823,9 @@ public class DamageSupport {
      * reduces the player's life total below the floor only if they lose more than they also gain (CR 120.4d).
      */
     private void flushFlooredDamage(GameData gameData) {
-        if (gameData.pendingFlooredDamage.isEmpty()) return;
-        Map<UUID, Integer> floored = new LinkedHashMap<>(gameData.pendingFlooredDamage);
-        gameData.pendingFlooredDamage.clear();
-        floored.forEach((playerId, damage) -> {
+        gameData.damageInProgress.takeFloored().forEach((playerId, damage) -> {
             int gained = 0;
-            for (PendingLifelinkGain gain : gameData.pendingLifelinkGains) {
+            for (PendingLifelinkGain gain : gameData.damageInProgress.lifelinkGains()) {
                 if (gain.playerId().equals(playerId)) {
                     gained = SaturatingMath.add(gained,
                             lifeSupport.expectedLifeGain(gameData, playerId, gain.amount()));
@@ -871,10 +838,7 @@ public class DamageSupport {
 
     private void flushLifelinkGains(GameData gameData) {
         flushFlooredDamage(gameData);
-        if (gameData.pendingLifelinkGains.isEmpty()) return;
-        List<PendingLifelinkGain> gains = new ArrayList<>(gameData.pendingLifelinkGains);
-        gameData.pendingLifelinkGains.clear();
-        for (PendingLifelinkGain gain : gains) {
+        for (PendingLifelinkGain gain : gameData.damageInProgress.takeLifelinkGains()) {
             lifeSupport.applyGainLife(gameData, gain.playerId(), gain.amount(), "lifelink",
                     gain.sourceCard(), gain.sourceEntryType(), gain.sourceControllerId());
         }
@@ -1274,15 +1238,15 @@ public class DamageSupport {
      * the effect again (see {@link DamageJournalService}); other damage that becomes due while a
      * replacement decision is outstanding waits in {@code GameData.pendingReplacementEvents}.
      *
-     * <p>While a step of a simultaneous damage event is dispatched ({@code GameData.collectingDamageEvent}), the
+     * <p>While a step of a simultaneous damage event is dispatched ({@code GameData.collectingDamageStep}), the
      * step's own damage is not dealt here: it is held in {@code GameData.pendingSimultaneousDamage} until the event
      * ends, and the value returned for it is the unmodified amount. Damage other damage causes is never held.
      */
     private int processDamageEvent(GameData gameData, DamageEvent event) {
-        if (gameData.collectingDamageEvent != null && damageJournalService.isEffectDamage(gameData)) {
+        if (gameData.collectingDamageStep != null && damageJournalService.isEffectDamage(gameData)) {
             // A step of a simultaneous damage event: held until the event ends (dealSimultaneousDamage).
             gameData.pendingSimultaneousDamage.add(new PendingSimultaneousDamage(
-                    gameData.collectingDamageEvent, gameData.collectingDamageStep, event,
+                    gameData.collectingDamageStep.event(), gameData.collectingDamageStep.index(), event,
                     event.entry().isExilesCreaturesDamaged()));
             return event.toPermanent() ? event.amount() : 0;
         }
@@ -1668,7 +1632,7 @@ public class DamageSupport {
         if (!lifeLosing.isEmpty()) {
             loseLifeToDamage(gameData, playerId, lifeLosing);
         }
-        if (!gameData.pendingFlooredDamage.containsKey(playerId)) {
+        if (!gameData.damageInProgress.isFloored(playerId)) {
             finishLifeLossDeparture(gameData, playerId);
         }
         for (DamageEvent part : parts) {
@@ -1736,9 +1700,9 @@ public class DamageSupport {
                 || lifeSupport.replaceLifeLossWithShield(gameData, playerId)) {
             return;
         }
-        if (combat || gameData.pendingFlooredDamage.containsKey(playerId) || gameData.effectResolutionDepth > 0
+        if (combat || gameData.damageInProgress.isFloored(playerId) || gameData.effectResolutionDepth > 0
                 && DamageLifeLoss.isCappedByFloor(gameQueryService, gameData, playerId, damage)) {
-            gameData.pendingFlooredDamage.merge(playerId, damage, SaturatingMath::add);
+            gameData.damageInProgress.floored(playerId, damage);
         } else {
             loseLifeToDamage(gameData, playerId, damage, 0);
         }
@@ -1779,13 +1743,7 @@ public class DamageSupport {
      * source's controller as a fresh damage event dealt by Eye for an Eye.
      */
     public void processEyeForAnEyeReflections(GameData gameData) {
-        if (gameData.pendingEyeForAnEyeReflections.isEmpty()) return;
-
-        List<com.github.laxika.magicalvibes.model.EyeForAnEyeReflection> toProcess =
-                new ArrayList<>(gameData.pendingEyeForAnEyeReflections);
-        gameData.pendingEyeForAnEyeReflections.clear();
-
-        for (var reflection : toProcess) {
+        for (var reflection : gameData.damageInProgress.takeReflections()) {
             StackEntry tempEntry = StackEntry.carrier(reflection.eyeCard(),
                     reflection.eyeControllerId(),
                     reflection.eyeCard().getName() + "'s reflection",

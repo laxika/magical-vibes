@@ -234,7 +234,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
             DamageMatcher matcher, GameQueryService gameQueryService) {
         Function<C, List<FloatingContinuousEffect>> applicable = ctx -> Stream.concat(
                         ctx.gameData().shieldEffects(NextDamageDoublingShield.class).stream(),
-                        List.copyOf(ctx.gameData().nextDamageShieldsUsedInOpenEvent).stream()
+                        ctx.gameData().damageInProgress.usedNextTimeEffects().stream()
                                 .filter(used -> used.effect() instanceof NextDamageDoublingShield))
                 .filter(doubling -> {
                     var shield = (NextDamageDoublingShield) doubling.effect();
@@ -253,9 +253,8 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                             .filter(effect -> effect.id().toString().equals(instance)).findFirst().orElseThrow();
                     ctx.gameData().endFloatingEffect(doubling);
                     // All the damage the source deals at once is doubled, so it still applies to the rest of it.
-                    if (PreventionRiders.isDamageEventOpen(ctx.gameData(), ctx.combat())
-                            && !ctx.gameData().nextDamageShieldsUsedInOpenEvent.contains(doubling)) {
-                        ctx.gameData().nextDamageShieldsUsedInOpenEvent.add(doubling);
+                    if (PreventionRiders.isDamageEventOpen(ctx.gameData(), ctx.combat())) {
+                        ctx.gameData().damageInProgress.use(doubling);
                     }
                     return new ApplyResult.Applied<>(ctx.event().withAmount(SaturatingMath.multiply(
                             SaturatingMath.multiply(ctx.amount(), 2),

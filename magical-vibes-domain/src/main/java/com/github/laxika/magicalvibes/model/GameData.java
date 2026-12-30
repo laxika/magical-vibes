@@ -1157,42 +1157,11 @@ public class GameData {
      * their cards return together once all of it has left (CR 610.3d).
      */
     public final List<UUID> departedExileReturnSourceIds = Collections.synchronizedList(new ArrayList<>());
-    /** The effects about the next time a source would deal damage that the damage event or combat damage step being dealt
-     *  already used up: all the damage the source deals in it is one instance (CR 615.8), so they still apply to the rest
-     *  of it and are dropped once it is dealt. */
-    public final List<FloatingContinuousEffect> nextDamageShieldsUsedInOpenEvent =
-            Collections.synchronizedList(new ArrayList<>());
-    /** What the prevention effects of the open damage event or combat damage step still do for the damage they
-     *  prevented, added up per effect and done once the event is dealt (CR 615.5). */
-    public final List<PendingPreventionRider> pendingPreventionRiders = Collections.synchronizedList(new ArrayList<>());
+    /** The damage event being dealt and what its damage results in as it ends. */
+    public final DamageInProgress damageInProgress = new DamageInProgress();
     /** The damage each prevention effect whose rider waits for the next end step has prevented, by the id of its floating
      *  effect; read and dropped as its delayed triggered ability resolves ({@code ForPreventedDamageEffect}). */
     public final Map<UUID, Integer> damagePreventedForLater = new ConcurrentHashMap<>();
-    /** Pending Eye for an Eye reflected damage to deal after a shield matches (populated by
-     *  DamagePreventionService, consumed by the damage-dealing services). */
-    public final List<EyeForAnEyeReflection> pendingEyeForAnEyeReflections = Collections.synchronizedList(new ArrayList<>());
-    /** Lifelink gains summed per source and player during the open damage event of a resolution;
-     *  applied as one life-gain event each when that damage event ends. */
-    public final List<PendingLifelinkGain> pendingLifelinkGains = new ArrayList<>();
-    /**
-     * Noncombat damage of the open damage event that a life floor (Worship, Ali from Cairo) would cap for each player:
-     * its loss of life waits for the event to end, when the life lifelink gives them for the same event is known
-     * (CR 120.4d).
-     */
-    public final Map<UUID, Integer> pendingFlooredDamage = new LinkedHashMap<>();
-    /** The noncombat damage dealt in the open damage event of a resolution, one event for each source and recipient;
-     *  the abilities that see damage dealt trigger on all of it together as that event ends (CR 603.2c). */
-    public final List<com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.Hit> pendingDamageDealt =
-            new ArrayList<>();
-    /** Times each player is to proliferate for damage their proliferatelink sources dealt in the open damage event. */
-    public final Map<UUID, Integer> pendingProliferateLinks = new java.util.LinkedHashMap<>();
-    /** The damage event the resolving spell or ability is in, or null outside a resolution. */
-    public ResolutionDamageEvent openDamageEvent;
-    /**
-     * The -1/-1 and poison counters the damage of {@link #openDamageEvent} puts, before their replacements: they are put
-     * together as that event ends (CR 120.4c), one player's on one permanent or player as one placement.
-     */
-    public final List<ChoiceContext.PlannedCounters> pendingDamageCounters = new ArrayList<>();
     /** The damage-dealt events of damage several sources are dealing at once ({@code DamageSupport.dealAtOnce}),
      *  matched once all of it is dealt; kept while a replacement-order prompt of that damage waits, else null. */
     public List<com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.Hit> damageDealtAtOnce;
@@ -1274,10 +1243,8 @@ public class GameData {
      */
     public final List<com.github.laxika.magicalvibes.model.replacement.PendingSimultaneousDamage>
             pendingSimultaneousDamage = new ArrayList<>();
-    /** The simultaneous damage event whose step is being dispatched, or null when none is. */
-    public ResolutionDamageEvent collectingDamageEvent;
-    /** The effect index of the step {@link #collectingDamageEvent} is dispatching. */
-    public int collectingDamageStep;
+    /** The step of a simultaneous damage event being dispatched, or {@code null} when none is. */
+    public CollectingDamageStep collectingDamageStep;
     /**
      * Replacement events that became due while another one awaited its player's decision. They are
      * handled in order, with the effects applicable at that time, once no decision is pending.

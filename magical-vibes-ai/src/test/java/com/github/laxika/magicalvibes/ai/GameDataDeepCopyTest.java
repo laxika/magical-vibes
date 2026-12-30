@@ -488,14 +488,13 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsPendingDamageDealt() {
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, new GrizzlyBears(),
                 player1.getId(), "Damage", List.of());
-        gd.pendingDamageDealt.add(new DamageDealtEvent.ToPlayer(
-                new DamageDealtEvent.Dealer(entry.getCard(), null, null, player1.getId(), entry), player2.getId(), 2));
+        gd.damageInProgress.dealt(List.of(new DamageDealtEvent.ToPlayer(
+                new DamageDealtEvent.Dealer(entry.getCard(), null, null, player1.getId(), entry), player2.getId(), 2)));
 
         GameData copy = gd.simulationCopy();
-        assertThat(copy.pendingDamageDealt).hasSize(1);
-        copy.pendingDamageDealt.clear();
+        assertThat(copy.damageInProgress.takeDealt()).hasSize(1);
 
-        assertThat(gd.pendingDamageDealt).hasSize(1);
+        assertThat(gd.damageInProgress.takeDealt()).hasSize(1);
     }
 
     @Test

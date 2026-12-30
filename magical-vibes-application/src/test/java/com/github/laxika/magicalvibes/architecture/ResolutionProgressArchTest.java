@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CloneOperationState;
 import com.github.laxika.magicalvibes.model.CoinFlipReplay;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.CombatRecords;
+import com.github.laxika.magicalvibes.model.DamageInProgress;
 import com.github.laxika.magicalvibes.model.DiscardInProgress;
 import com.github.laxika.magicalvibes.model.DungeonProgress;
 import com.github.laxika.magicalvibes.model.EntryProgress;
@@ -65,6 +66,7 @@ class ResolutionProgressArchTest {
             entry(CombatDamageState.class, "the combat damage step, a turn-based action (CR 510)"),
             entry(CoinFlipReplay.class, "a coin flip a replacement's question stopped, like the event other questions stop"),
             entry(DiscardInProgress.class, "an event under way: the cards a player discards together, also for a cost"),
+            entry(DamageInProgress.class, "the damage event being dealt, which a combat damage step has without an entry"),
             entry(RingState.class, "game state: a player's Ring and its bearer"),
             entry(PlanechaseState.class, "game state: the planar deck and the face-up plane"),
             entry(DungeonProgress.class, "game state: where a player's venture marker is"),
@@ -111,9 +113,6 @@ class ResolutionProgressArchTest {
                     "pendingEntryBatchAsEntersIds", "pendingEntryCopyChoices", "pendingDepartureBatch",
                     "pendingRegenerationControlChanges")),
             entry("an open damage event or the combat damage step", List.of(
-                    "pendingPreventionRiders",
-                    "pendingEyeForAnEyeReflections", "pendingLifelinkGains", "pendingFlooredDamage",
-                    "pendingDamageDealt", "pendingProliferateLinks", "pendingDamageCounters",
                     "pendingSimultaneousDamage")),
             entry("an event stopped by a replacement's question", List.of(
                     "pendingReplacementEvents",

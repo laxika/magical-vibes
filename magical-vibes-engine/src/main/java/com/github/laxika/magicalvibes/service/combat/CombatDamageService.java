@@ -1595,7 +1595,7 @@ public class CombatDamageService {
      */
     private void processCollectedCombatDamage(GameData gameData, CombatDamageState state) {
         // The step's damage is one "next time" for Shadowbane's shared shield (CR 510.2), and only this step's.
-        gameData.nextDamageShieldsUsedInOpenEvent.clear();
+        gameData.damageInProgress.dropUsedNextTimeEffects();
         List<DamageEvent> events = new ArrayList<>();
         state.collectedPortions.forEach((recipientId, portions) -> {
             DamageEvent event = combatDamageEvent(gameData, recipientId, portions);
@@ -1639,7 +1639,7 @@ public class CombatDamageService {
                     return;
                 }
             }
-            gameData.nextDamageShieldsUsedInOpenEvent.clear();
+            gameData.damageInProgress.dropUsedNextTimeEffects();
         } finally {
             gameData.combatDamageStateInProgress = previous;
         }

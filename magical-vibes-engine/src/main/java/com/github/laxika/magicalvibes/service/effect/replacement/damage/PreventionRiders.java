@@ -46,20 +46,12 @@ public class PreventionRiders {
             apply(gameData, rider, false);
             return;
         }
-        List<PendingPreventionRider> pending = gameData.pendingPreventionRiders;
-        for (int i = 0; i < pending.size(); i++) {
-            if (pending.get(i).isSameRider(rider)) {
-                pending.set(i, pending.get(i).withPrevented(
-                        SaturatingMath.add(pending.get(i).prevented(), rider.prevented())));
-                return;
-            }
-        }
-        pending.add(rider);
+        gameData.damageInProgress.prevented(rider);
     }
 
     /** Whether the damage being dealt belongs to a combat damage step or to a resolution's damage event. */
     static boolean isDamageEventOpen(GameData gameData, boolean combatDamage) {
-        return combatDamage || gameData.openDamageEvent != null || gameData.effectResolutionDepth > 0;
+        return combatDamage || gameData.damageInProgress.event() != null || gameData.effectResolutionDepth > 0;
     }
 
     /**
@@ -71,8 +63,8 @@ public class PreventionRiders {
      */
     public void applyPending(GameData gameData, boolean withDamageCounters, Runnable betweenEffects) {
         Object previous = null;
-        while (!gameData.pendingPreventionRiders.isEmpty() && !gameData.interaction.isAwaitingInput()) {
-            PendingPreventionRider pending = gameData.pendingPreventionRiders.removeFirst();
+        while (gameData.damageInProgress.hasPreventionRiders() && !gameData.interaction.isAwaitingInput()) {
+            PendingPreventionRider pending = gameData.damageInProgress.takePreventionRider();
             if (previous != null && !previous.equals(pending.effect())) {
                 betweenEffects.run();
             }
@@ -123,13 +115,13 @@ public class PreventionRiders {
                     continue;
                 }
                 if (withDamageCounters && putsCountersOnTriggering(effect)) {
-                    gameData.pendingDamageCounters.add(new ChoiceContext.PlannedCounters(pending.triggeringPermanentId(),
+                    gameData.damageInProgress.separateCounters(new ChoiceContext.PlannedCounters(pending.triggeringPermanentId(),
                             ((PutCountersEffect) effect).counterType(), pending.prevented(), pending.controllerId()));
                     continue;
                 }
                 effectHandlerRegistry.getHandler(effect).resolve(gameData, entry, effect);
                 if (gameData.interaction.isAwaitingInput() && i + 1 < rider.effects().size()) {
-                    gameData.pendingPreventionRiders.addFirst(pending.withRider(
+                    gameData.damageInProgress.resumeWith(pending.withRider(
                             rider.doing(rider.effects().subList(i + 1, rider.effects().size()))));
                     return;
                 }
