@@ -41,6 +41,18 @@ class ConvokePaymentSupportTest {
                 .isNull();
     }
 
+    @Test
+    @DisplayName("Creatures pay the cost's colored mana even when the pool could pay all of it")
+    void prefersColoredManaThePoolCoversToo() {
+        ManaPool pool = new ManaPool();
+        pool.add(ManaColor.GREEN, 4);
+        Set<ManaColor> green = Set.of(ManaColor.GREEN);
+
+        assertThat(choose("{2}{G}", pool, List.of(green, green))).containsExactly(ManaColor.GREEN, null);
+        assertThat(choose("{2}{G/W}", pool, List.of(green, green))).containsExactly(ManaColor.GREEN, null);
+        assertThat(choose("{2}{G}", pool, List.of(WHITE_BLUE, green))).containsExactly(null, ManaColor.GREEN);
+    }
+
     /** {W} and one mana of either {W} or {B}. */
     private static ManaPool poolWithFlexibleSource() {
         VirtualManaPool pool = new VirtualManaPool();

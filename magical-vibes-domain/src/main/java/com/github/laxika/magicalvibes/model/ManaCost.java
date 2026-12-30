@@ -476,6 +476,12 @@ public class ManaCost {
         return total;
     }
 
+    /** How many symbols of this cost no generic mana pays {@code color} mana may pay, its hybrid ones included. */
+    public int getColoredSymbolsPayableWith(ManaColor color) {
+        return coloredCosts.getOrDefault(color, 0) + (int) hybridCosts.stream()
+                .filter(hybrid -> hybrid.genericAlternative() < 0 && hybrid.colors().contains(color)).count();
+    }
+
     /**
      * How much mana of this cost besides its generic mana creatures tapped for convoke may pay (CR 702.51a): none for
      * an {S} symbol, which only snow mana pays (CR 107.4h), or for a legendary-source symbol.

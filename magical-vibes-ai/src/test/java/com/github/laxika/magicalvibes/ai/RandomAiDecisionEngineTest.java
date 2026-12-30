@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.w.WebOfLifeAndDestiny;
+import com.github.laxika.magicalvibes.cards.w.WallOfRoots;
 import com.github.laxika.magicalvibes.cards.p.PeriBrown;
 import com.github.laxika.magicalvibes.cards.a.ArcumsAstrolabe;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
@@ -6140,5 +6142,36 @@ class RandomAiDecisionEngineTest {
         }
         assertThat(gameData.playerHands.get(aiPlayer.getId())).hasSize(1);
         assertThat(peri.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({WebOfLifeAndDestiny.class, WallOfRoots.class, Mountain.class, Forest.class})
+    @DisplayName("Random AI convokes a creature that has a mana ability of its own for the colored mana its lands lack")
+    void convokesManaCreatureForColoredMana() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        Permanent wall = harness.addToBattlefieldAndReturn(aiPlayer, new WallOfRoots());
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefield(aiPlayer, new Mountain());
+        }
+        harness.addToBattlefield(aiPlayer, new Forest());
+        harness.setHand(aiPlayer, List.of(new WebOfLifeAndDestiny()));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).isEmpty();
+        assertThat(wall.isTapped()).isTrue();
     }
 }

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
@@ -62,9 +63,7 @@ public final class ConvokePaymentSupport {
                                           List<ManaColor> contributions, Map<ManaColor, Integer> counts,
                                           Set<String> failed, boolean mayLeaveOut) {
         if (canPay(cost, pool, context, additionalGenericCost, contributions, mayLeaveOut)) {
-            List<ManaColor> chosen = new ArrayList<>(contributions);
-            while (chosen.size() < colors.size()) chosen.add(null);
-            return chosen;
+            return withRest(cost, pool, colors, contributions, counts);
         }
         if (index == colors.size()) {
             return null;
@@ -72,9 +71,7 @@ public final class ConvokePaymentSupport {
         String state = index + ":" + counts;
         if (failed.contains(state)) return null;
         List<ManaColor> options = new ArrayList<>(colors.get(index));
-        options.sort(java.util.Comparator.comparingInt(color ->
-                -(cost.getColoredCosts().getOrDefault(color, 0)
-                        - pool.get(color) - counts.getOrDefault(color, 0))));
+        options.sort(shortestFirst(cost, pool, counts));
         options.add(null);
         for (ManaColor color : options) {
             contributions.add(color);
@@ -89,5 +86,31 @@ public final class ConvokePaymentSupport {
         }
         failed.add(state);
         return null;
+    }
+
+    /**
+     * {@code contributions}, which pay the cost beside {@code pool}, with one for each creature after them: a color of
+     * its own the cost still has colored mana for, else generic mana. The pool may count mana the player never makes,
+     * so a creature that could pay colored mana isn't held to generic mana (CR 702.51a).
+     */
+    private static List<ManaColor> withRest(ManaCost cost, ManaPool pool, List<Set<ManaColor>> colors,
+                                            List<ManaColor> contributions, Map<ManaColor, Integer> counts) {
+        List<ManaColor> chosen = new ArrayList<>(contributions);
+        Map<ManaColor, Integer> paid = new EnumMap<>(ManaColor.class);
+        paid.putAll(counts);
+        while (chosen.size() < colors.size()) {
+            ManaColor next = colors.get(chosen.size()).stream()
+                    .filter(color -> paid.getOrDefault(color, 0) < cost.getColoredSymbolsPayableWith(color))
+                    .min(shortestFirst(cost, pool, paid)).orElse(null);
+            chosen.add(next);
+            if (next != null) paid.merge(next, 1, Integer::sum);
+        }
+        return chosen;
+    }
+
+    /** Orders colors by how much of the cost's mana of each {@code pool} and {@code counts} leave unpaid, most first. */
+    private static Comparator<ManaColor> shortestFirst(ManaCost cost, ManaPool pool, Map<ManaColor, Integer> counts) {
+        return Comparator.comparingInt(color -> pool.get(color) + counts.getOrDefault(color, 0)
+                - cost.getColoredCosts().getOrDefault(color, 0));
     }
 }
