@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.b.Befuddle;
 import com.github.laxika.magicalvibes.cards.a.AgonyWarp;
 import com.github.laxika.magicalvibes.cards.b.BenalishMarshal;
+import com.github.laxika.magicalvibes.cards.c.CometStorm;
 import com.github.laxika.magicalvibes.cards.c.CompellingDeterrence;
 import com.github.laxika.magicalvibes.cards.c.ChokingVines;
 import com.github.laxika.magicalvibes.cards.c.CulturalExchange;
@@ -1292,6 +1293,33 @@ class AiTargetSelectorTest {
                     DealDividedDamageEffect.chosenAmongAnyTargets(10)));
 
             assertThat(EffectResolution.needsDamageDistribution(spell)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("legalOnlyTargets")
+    class LegalOnlyTargetsTests {
+
+        @Test
+        @DisplayName("A spell with any number of targets may take only the opponent's Flagbearer as its lone target")
+        void onlyFlagbearerIsLegalAlone() {
+            harness.addToBattlefield(human, new SerraAngel());
+            Permanent flagbearer = harness.addToBattlefieldAndReturn(human, new StandardBearer());
+
+            assertThat(targetSelector.legalOnlyTargets(gd, new CometStorm(), aiPlayer.getId()))
+                    .containsExactly(flagbearer.getId());
+            assertThat(targetSelector.legalOnlyTargets(gd, new Fireball(), aiPlayer.getId()))
+                    .containsExactly(flagbearer.getId());
+        }
+
+        @Test
+        @DisplayName("Every creature and player is a legal lone target when only the caster controls a Flagbearer")
+        void ownFlagbearerRequiresNothing() {
+            Permanent angel = harness.addToBattlefieldAndReturn(human, new SerraAngel());
+            Permanent flagbearer = harness.addToBattlefieldAndReturn(aiPlayer, new StandardBearer());
+
+            assertThat(targetSelector.legalOnlyTargets(gd, new CometStorm(), aiPlayer.getId()))
+                    .containsExactlyInAnyOrder(angel.getId(), flagbearer.getId(), human.getId(), aiPlayer.getId());
         }
     }
 

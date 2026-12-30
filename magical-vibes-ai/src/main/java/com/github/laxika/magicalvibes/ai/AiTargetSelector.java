@@ -198,6 +198,20 @@ class AiTargetSelector {
                 .findFirst().orElse(null);
     }
 
+    /**
+     * The permanents, players and cards in graveyards {@code card} may be cast with as its only target. The legal
+     * first targets of a spell that takes any number of them (Comet Storm, Fireball) include ones that need a
+     * Flagbearer chosen after them; those aren't legal alone while a Flagbearer could be chosen instead.
+     */
+    List<UUID> legalOnlyTargets(GameData gameData, Card card, UUID aiPlayerId) {
+        ValidTargetsResponse legal = validTargetService.computeValidTargetsForSpell(
+                gameData, card, aiPlayerId, List.of(), null, false);
+        return Stream.of(legal.validPermanentIds(), legal.validPlayerIds(), legal.validGraveyardCardIds())
+                .flatMap(List::stream)
+                .filter(id -> mayTargetBesideFlagbearers(gameData, card, id, aiPlayerId))
+                .toList();
+    }
+
     /** Whether {@code targetId}, a permanent or player, is a Flagbearer. */
     boolean isFlagbearer(GameData gameData, UUID targetId) {
         Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);

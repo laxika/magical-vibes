@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
-import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.ActivateAbilityRequest;
@@ -32,8 +31,6 @@ import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
-import java.util.Collection;
-import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -570,18 +567,11 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
     // ===== Random Target Selection =====
 
     private UUID pickRandomTarget(GameData gameData, Card card) {
-        List<UUID> validTargets = findRandomTargets(gameData, card);
+        List<UUID> validTargets = targetSelector.legalOnlyTargets(gameData, card, aiPlayer.getId());
         if (validTargets.isEmpty()) {
             return null;
         }
         return validTargets.get(rng.nextInt(validTargets.size()));
-    }
-
-    private List<UUID> findRandomTargets(GameData gameData, Card card) {
-        ValidTargetsResponse legal = targetSelector.validTargetService().computeValidTargetsForSpell(
-                gameData, card, aiPlayer.getId(), List.of(), null, false);
-        return Stream.of(legal.validPermanentIds(), legal.validPlayerIds(), legal.validGraveyardCardIds())
-                .flatMap(Collection::stream).toList();
     }
 
     // ===== Combat: Random Attackers =====

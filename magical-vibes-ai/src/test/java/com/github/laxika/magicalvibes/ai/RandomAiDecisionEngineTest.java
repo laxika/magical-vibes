@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.cards.b.BondOfAgony;
 import com.github.laxika.magicalvibes.cards.d.DargoTheShipwrecker;
 import com.github.laxika.magicalvibes.cards.g.GlitteringStockpile;
 import com.github.laxika.magicalvibes.cards.g.GlassworksShatteredYard;
+import com.github.laxika.magicalvibes.cards.c.CometStorm;
 import com.github.laxika.magicalvibes.cards.c.CompositeGolem;
 import com.github.laxika.magicalvibes.cards.d.DeadlyDispute;
 import com.github.laxika.magicalvibes.cards.m.MirroredLotus;
@@ -5249,6 +5250,44 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard()).isSameAs(preyUpon);
             assertThat(entry.getTargetIds()).containsExactly(fighter.getId(), flagbearer.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({CometStorm.class, StandardBearer.class, HillGiant.class, Mountain.class})
+    @DisplayName("Random AI aims an unkicked Comet Storm at an opponent's Flagbearer, its only target")
+    void targetsFlagbearerWithUnkickedCometStorm() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < 20; i++) {
+            harness.addToBattlefield(opponent, new HillGiant());
+        }
+        Permanent flagbearer = harness.addToBattlefieldAndReturn(opponent, new StandardBearer());
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Mountain());
+        }
+        CometStorm cometStorm = new CometStorm();
+        harness.setHand(aiPlayer, List.of(cometStorm));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(cometStorm);
+            assertThat(entry.getTargetId() != null ? List.of(entry.getTargetId()) : entry.getTargetIds())
+                    .containsExactly(flagbearer.getId());
         });
     }
 
