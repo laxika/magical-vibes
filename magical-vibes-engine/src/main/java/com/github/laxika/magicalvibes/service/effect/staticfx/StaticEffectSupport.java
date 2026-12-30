@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.BoostBySharedCreatureTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -45,6 +46,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -272,8 +274,35 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
         return predicateEvaluationService.matchesStaticLeaf(target, leaf);
     }
 
-    public boolean sharesCreatureType(Permanent first, Permanent second) {
-        return predicateEvaluationService.sharesCreatureType(first, second);
+    /**
+     * Adds the +1/+1 {@code permanent} gets for each other permanent {@code boost} counts for it. This compares every
+     * creature with every permanent, so the counted ones are narrowed by their creature types first: whether one is a
+     * creature can take a scan of the whole board (an animated land).
+     */
+    void applySharedCreatureTypeBoost(StaticEffectContext context, Permanent permanent,
+                                      BoostBySharedCreatureTypeEffect boost, StaticBonusAccumulator accumulator) {
+        Set<CardSubtype> creatureTypes = predicateEvaluationService.recursionSafeCreatureSubtypes(permanent);
+        if (creatureTypes.isEmpty()) return;
+        GameData gameData = context.gameData();
+        PermanentPredicate filter = boost.filter();
+        boolean hasAnimateArtifacts = hasAnimateArtifactEffect(gameData);
+        if (!isEffectivelyCreature(gameData, permanent, hasAnimateArtifacts)
+                || !matchesStaticFilter(context, permanent, filter)) {
+            return;
+        }
+
+        int[] count = {0};
+        gameData.forEachPermanent((playerId, other) -> {
+            if (other.getId().equals(permanent.getId())) return;
+            if (Collections.disjoint(creatureTypes, predicateEvaluationService.recursionSafeCreatureSubtypes(other))) return;
+            if (filter == null
+                    ? isEffectivelyCreature(gameData, other, hasAnimateArtifacts)
+                    : matchesStaticFilter(context, other, filter)) {
+                count[0]++;
+            }
+        });
+        accumulator.addPower(count[0]);
+        accumulator.addToughness(count[0]);
     }
 
     /**

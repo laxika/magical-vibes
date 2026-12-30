@@ -5,10 +5,12 @@ import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.Anarchist;
 import com.github.laxika.magicalvibes.cards.a.ArcaneAdaptation;
+import com.github.laxika.magicalvibes.cards.m.Mutavault;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
 import com.github.laxika.magicalvibes.cards.s.StandingTroops;
 import com.github.laxika.magicalvibes.cards.w.WelkinHawk;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -19,8 +21,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({CoatOfArms.class, Anarchist.class, ArcaneAdaptation.class, ChangelingWayfinder.class, RagingGoblin.class,
-        StandingTroops.class, WelkinHawk.class})
+@CardUsed({CoatOfArms.class, Anarchist.class, ArcaneAdaptation.class, ChangelingWayfinder.class, Mutavault.class,
+        RagingGoblin.class, StandingTroops.class, WelkinHawk.class})
 class CoatOfArmsTest extends BaseCardTest {
 
     @Test
@@ -300,5 +302,24 @@ class CoatOfArmsTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, hawk)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, hawk)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A land counts, and gets the bonus, only while it is a creature with a shared type")
+    void countsAnimatedLandOnlyWhileACreature() {
+        Permanent mutavault = harness.addToBattlefieldAndReturn(player1, new Mutavault());
+        harness.addToBattlefield(player1, new CoatOfArms());
+        Permanent goblin = harness.addToBattlefieldAndReturn(player1, new RagingGoblin());
+
+        assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(1);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, mutavault)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, mutavault)).isEqualTo(3);
     }
 }

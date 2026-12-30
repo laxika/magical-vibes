@@ -327,6 +327,7 @@ final class PlayerConditionEvaluator {
         if (battlefield == null) return false;
         return battlefield.stream()
                 .filter(permanent -> predicateEvaluationService.matchesStaticLeaf(permanent, ARTIFACT_FILTER))
+                .limit(3)
                 .count() >= 3;
     }
 

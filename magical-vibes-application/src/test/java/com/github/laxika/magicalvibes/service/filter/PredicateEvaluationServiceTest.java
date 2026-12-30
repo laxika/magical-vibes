@@ -4507,4 +4507,25 @@ class PredicateEvaluationServiceTest {
         assertThat(evaluator.matchesCast(cast, new CardTypePredicate(CardType.CREATURE), null, gd)).isTrue();
         assertThat(evaluator.matchesCast(cast, new CardTypePredicate(CardType.ARTIFACT), null, gd)).isFalse();
     }
+
+    @Test
+    @DisplayName("A permanent's own creature types leave out its other subtypes, and changeling gives it every one")
+    void recursionSafeCreatureSubtypesReadsThePermanentsOwnTypes() {
+        Permanent dryadLand = new Permanent(createCreatureWithSubtypes("Dryad Land", 1, 1, CardColor.GREEN,
+                List.of(CardSubtype.FOREST, CardSubtype.DRYAD)));
+        Permanent changeling = new Permanent(createChangelingCreature("Changeling"));
+
+        assertThat(evaluator.recursionSafeCreatureSubtypes(dryadLand)).containsExactly(CardSubtype.DRYAD);
+        assertThat(evaluator.recursionSafeCreatureSubtypes(changeling))
+                .containsExactlyInAnyOrderElementsOf(CardSubtype.creatureTypes());
+    }
+
+    @Test
+    @DisplayName("A departed permanent's creature types are the ones it last had, not its card's")
+    void recursionSafeCreatureSubtypesReadsLastKnownTypes() {
+        Permanent departed = new Permanent(createChangelingCreature("Changeling"));
+        departed.setLastKnownSubtypes(Set.of(CardSubtype.FOREST, CardSubtype.GOBLIN));
+
+        assertThat(evaluator.recursionSafeCreatureSubtypes(departed)).containsExactly(CardSubtype.GOBLIN);
+    }
 }

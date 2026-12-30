@@ -949,9 +949,6 @@ where the code stands. Open limitations:
 - **Conditions in a dependency loop** (CR 613.8b) may be judged twice with different answers; no pair of cards does it.
 - **Printed animation gates**: `StaticEffectSupport.hasAnimateArtifactEffect` and `matchesAnimateLand` read the abilities a
   source prints, not the ones it gained or lost (refactors-to-do.md entry 143).
-- **Ad-hoc characteristic reads outside the layered funnel**: `BoostBySharedCreatureTypeEffectHandler`
-  (Coat of Arms) compares the permanents' own subtypes and intrinsic changeling, so it never sees statically or
-  floating-granted subtypes (e.g. Arcane Adaptation).
 
 ## 10. Board cache (cross-query memoization, step 13)
 
@@ -1047,7 +1044,9 @@ the live permanent's `lastKnownPower` (read by `PermanentPowerDifferentFromBaseP
 it is still on the battlefield) and can destroy an attached permanent on unattach. Independent of
 scopes, `assembleStaticBonusUnguarded` leaves out battlefield sources with nothing to apply — no
 printed static effect, no static effect the pass granted them, no floating static grant to
-themselves — so a target's assembly costs the board's static sources, not its size. Which sources those are (and
+themselves — so a target's assembly costs the board's static sources, not its size. (A handler that compares its target
+with every permanent multiplies the two again: `StaticEffectSupport.applySharedCreatureTypeBoost`, Coat of Arms,
+narrows by creature type before it asks whether a permanent is a creature, which can scan the board.) Which sources those are (and
 their CR 613.7 order) doesn't depend on the target, so a finished pass collects them once (`Pass.staticSources`,
 on the bonus memo's terms) and each assembly only judges what is per target: the target's controller, and so
 whether each source is on its battlefield. Graveyard cards, schemes and spells are kept as collected and wrapped

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.b.BantCharm;
+import com.github.laxika.magicalvibes.cards.c.CoatOfArms;
 import com.github.laxika.magicalvibes.cards.c.CylianElf;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Mycoloth.class, CylianElf.class, BantCharm.class})
+@CardUsed({Mycoloth.class, CylianElf.class, BantCharm.class, CoatOfArms.class})
 class MycolothTest extends BaseCardTest {
 
     private List<Permanent> saprolings(Player player) {
@@ -126,5 +127,23 @@ class MycolothTest extends BaseCardTest {
 
         assertThat(saprolings(player1)).hasSize(4);
         assertThat(saprolings(player2)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Saprolings made over two upkeeps each count all the others for an opponent's Coat of Arms")
+    void saprolingsCountEachOtherForCoatOfArms() {
+        harness.addToBattlefield(player2, new CoatOfArms());
+        Permanent mycoloth = harness.addToBattlefieldAndReturn(player1, new Mycoloth());
+        mycoloth.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 10);
+
+        for (int upkeep = 0; upkeep < 2; upkeep++) {
+            advanceToUpkeep(player1);
+            harness.passBothPriorities();
+        }
+
+        assertThat(saprolings(player1)).hasSize(20).allSatisfy(saproling -> {
+            assertThat(gqs.getEffectivePower(gd, saproling)).isEqualTo(20);
+            assertThat(gqs.getEffectiveToughness(gd, saproling)).isEqualTo(20);
+        });
     }
 }

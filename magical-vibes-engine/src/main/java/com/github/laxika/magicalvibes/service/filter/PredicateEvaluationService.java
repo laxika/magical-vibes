@@ -657,16 +657,14 @@ public class PredicateEvaluationService {
      * {@code PermanentHasSubtypePredicate} leaf: the in-flight layer-4 state when a pass is running, the permanent's own stored types
      * otherwise.
      */
-    private Set<CardSubtype> recursionSafeCreatureSubtypes(Permanent permanent) {
+    public Set<CardSubtype> recursionSafeCreatureSubtypes(Permanent permanent) {
         CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
         if (layered != null) {
             return layered.getSubtypes().stream()
                     .filter(CardSubtype::isCreatureType)
                     .collect(Collectors.toSet());
         }
-        return CardSubtype.creatureTypes().stream()
-                .filter(subtype -> GameQueryService.permanentHasSubtype(permanent, subtype))
-                .collect(Collectors.toSet());
+        return GameQueryService.permanentCreatureSubtypes(permanent);
     }
 
     /**

@@ -33,11 +33,14 @@ public class CreaturePositioningSupport {
     public boolean beginEntryChoice(GameData gameData, BattlefieldEntryRequest request) {
         Permanent entering = request.permanent();
         if (entering.getChosenCreaturePosition() != null) return false;
-        List<Permanent> creatures = gameQueryService.withQueryScope(gameData,
-                () -> creatureLine(gameData, request.controllerId(), entering.getId()));
+        // Both questions in one scope, which assembles each creature's characteristics once: this runs for every
+        // permanent that enters.
+        List<Permanent> creatures = new ArrayList<>();
+        boolean positioning = gameQueryService.withQueryScope(gameData, () -> {
+            creatures.addAll(creatureLine(gameData, request.controllerId(), entering.getId()));
+            return creatures.stream().anyMatch(p -> hasPositioning(gameData, p));
+        });
         if (creatures.isEmpty()) return false;
-        boolean positioning = gameQueryService.withQueryScope(gameData,
-                () -> creatures.stream().anyMatch(p -> hasPositioning(gameData, p)));
         positioning |= !entering.isFaceDown()
                 && entering.getCard().hasKeyword(Keyword.POSITIONING)
                 && !gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData, request.controllerId(), entering);

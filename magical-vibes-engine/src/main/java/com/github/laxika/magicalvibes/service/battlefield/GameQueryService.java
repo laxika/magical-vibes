@@ -4134,6 +4134,7 @@ public class GameQueryService {
         if (battlefield == null) return false;
         long artifactCount = battlefield.stream()
                 .filter(p -> isArtifact(gameData, p))
+                .limit(3)
                 .count();
         return artifactCount >= 3;
     }
@@ -11304,6 +11305,25 @@ public class GameQueryService {
         }
         return permanent.getCard().getSubtypes().contains(subtype)
                 || subtype.isCreatureType() && permanent.hasKeyword(Keyword.CHANGELING);
+    }
+
+    /**
+     * Every creature type {@link #permanentHasSubtype} answers true for, read from the permanent's own few types rather
+     * than by asking about each of the hundreds of creature types: Coat of Arms compares every pair of creatures.
+     */
+    public static Set<CardSubtype> permanentCreatureSubtypes(Permanent permanent) {
+        Collection<CardSubtype> subtypes = permanent.getLastKnownSubtypes();
+        if (subtypes == null) {
+            subtypes = permanent.hasKeyword(Keyword.CHANGELING)
+                    ? CardSubtype.creatureTypes() : permanent.getCard().getSubtypes();
+        }
+        Set<CardSubtype> creatureSubtypes = EnumSet.noneOf(CardSubtype.class);
+        for (CardSubtype subtype : subtypes) {
+            if (subtype.isCreatureType()) {
+                creatureSubtypes.add(subtype);
+            }
+        }
+        return creatureSubtypes;
     }
 
     /**
