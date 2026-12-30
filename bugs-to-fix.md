@@ -693,5 +693,21 @@ that can't be paid can't be chosen (CR 118.3). Casts from a graveyard and from t
 
 Likely fix: in the exile branch of `CastLegality`, when the source's permission is the only one that covers the card, ask
 `optionCosts.canPayAll` with `castCosts.permissionCostRecords` of the `CastSource.Exile`, as
-`graveyardPermissionCostsPayable` does. `checkExileCast` shows when the counters aren't owed (a direct play permission).
+`graveyardPermissionCostsPayable` does. `ExileCastRules.check` shows when the counters aren't owed (a direct play permission).
 
+---
+
+## 754. Share the Spoils exiles another card when another effect casts a card exiled with it
+
+**Found:** 2026-12-30, while making a cast an effect makes from exile use no other permission (entry 139)
+
+**Rule.** "During each player's turn, that player may play a land or cast a spell from among cards exiled with this
+enchantment, and [...]. When they do, exile the top card of their library." "When they do" is a play made through that
+permission. A spell another effect has cast as it resolves (CR 608.2g) isn't one.
+
+**What the engine does.** The card's triggers ask `exiledWithThis()`, which any cast or land play of a card exiled with it
+matches, so the top card is exiled then too. (For Voltaic Visionary and other cards that say "a card exiled with this" that
+is right.) Seen by reading the stack in a test that casts such a card with `castDuringResolution`.
+
+**Likely fix.** A form of the trigger that also asks for the permission: the cast event would have to carry which permission
+it used, as the exile rules know it (`ExileCastRules.Use`).
