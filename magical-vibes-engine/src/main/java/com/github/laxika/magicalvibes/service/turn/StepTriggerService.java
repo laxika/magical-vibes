@@ -351,7 +351,8 @@ public class StepTriggerService {
         Map<Permanent, Integer> placedBySaga = new LinkedHashMap<>();
         for (Permanent saga : sagas) {
             int previousLoreCount = saga.getCounterCount(CounterType.LORE);
-            int placed = gameQueryService.replaceCounters(gameData, saga, CounterType.LORE, 1, activePlayerId,
+            int placed = gameQueryService.counterReplacements()
+                    .replaceCounters(gameData, saga, CounterType.LORE, 1, activePlayerId,
                     CounterCause.TURN_BASED_ACTION);
             for (int step = 1; step <= placed; step++) {
                 loreSteps.add(Map.entry(saga, previousLoreCount + step));

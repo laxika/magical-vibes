@@ -487,12 +487,14 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
 
     /** Whether counters of {@code type} could be put on {@code permanent} (CR 608.2d: else there is no choice). */
     private boolean canHaveCounters(GameData gameData, Permanent permanent, CounterType type) {
-        if (gameQueryService.cantHaveCounters(gameData, permanent)) {
+        if (gameQueryService.counterReplacements().cantHaveCounters(gameData, permanent)) {
             return false;
         }
         return switch (type) {
-            case PLUS_ONE_PLUS_ONE -> !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent);
-            case MINUS_ONE_MINUS_ONE -> !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent);
+            case PLUS_ONE_PLUS_ONE -> !gameQueryService.counterReplacements()
+                    .cantHavePlusOnePlusOneCounters(gameData, permanent);
+            case MINUS_ONE_MINUS_ONE -> !gameQueryService.counterReplacements()
+                    .cantHaveMinusOneMinusOneCounters(gameData, permanent);
             default -> true;
         };
     }
@@ -564,8 +566,8 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         }
         return battlefield.stream()
                 .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
-                .anyMatch(permanent -> !gameQueryService.cantHaveCounters(gameData, permanent)
-                        && !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent)
+                .anyMatch(permanent -> !gameQueryService.counterReplacements().cantHaveCounters(gameData, permanent)
+                        && !gameQueryService.counterReplacements().cantHaveMinusOneMinusOneCounters(gameData, permanent)
                         && !gameQueryService.cantBeChosen(gameData, permanent));
     }
 

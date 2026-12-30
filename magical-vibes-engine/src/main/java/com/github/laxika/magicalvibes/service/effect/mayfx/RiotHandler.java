@@ -49,7 +49,7 @@ public class RiotHandler implements MayEffectHandlerBean {
                 .map(RiotEffect.class::cast).findFirst().orElse(null);
         if (riot != null && riot.entryRequest() != null) {
             var request = riot.entryRequest();
-            boolean counter = accepted && !gameQueryService.cantHavePlusOnePlusOneCounters(
+            boolean counter = accepted && !gameQueryService.counterReplacements().cantHavePlusOnePlusOneCounters(
                     gameData, request.permanent(), request.controllerId());
             int counters = riot.counterChoices() + (counter ? 1 : 0);
             boolean haste = riot.hasteChosen() || !counter;

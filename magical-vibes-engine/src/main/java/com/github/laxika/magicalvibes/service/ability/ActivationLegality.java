@@ -794,7 +794,7 @@ public class ActivationLegality {
         if (sparkCost < 0 && sparkCounters < Math.abs(sparkCost)) {
             return Optional.of(GameText.plain("Not enough spark counters"));
         }
-        if (sparkCost > 0 && gameQueryService.playerCantGetCounters(gameData, playerId)) {
+        if (sparkCost > 0 && gameQueryService.counterReplacements().playerCantGetCounters(gameData, playerId)) {
             return Optional.of(GameText.plain("You can't get counters"));
         }
         return Optional.empty();

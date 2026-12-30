@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -103,7 +104,7 @@ class PermissionCosts {
      * selected permanent (a permanent named twice gives two counters), extended with every kind that is the only one
      * left on its permanent; {@code promptPermanent} is the next permanent whose kind the caster must choose (CR
      * 601.2h: the caster pays the cost, so the caster picks which counter), with {@code options} its kinds, or null
-     * once every kind is known. Only removable counters count ({@link GameQueryService#removableCounterCount}): a stun
+     * once every kind is known. Only removable counters count ({@link CounterReplacements#removableCounterCount}): a stun
      * counter an opponent's Fear of Sleep Paralysis keeps on the permanent can't pay the cost (CR 118.3).
      */
     record CounterKindStep(List<CounterType> chosen, Permanent promptPermanent, List<String> options) {

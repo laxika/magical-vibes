@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinsCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.OpponentGainsLifeCost;
+import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CoinFlipCostSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
@@ -110,10 +111,12 @@ class ResolutionCostPaymentServiceTest {
         service = new ResolutionCostPaymentService(gameQueryService, lifeSupport,
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null, null,
                         gameQueryService, lifeSupport));
-        lenient().when(gameQueryService.removableCounterCount(any(), any(), any())).thenCallRealMethod();
-        lenient().when(gameQueryService.removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
-        lenient().when(gameQueryService.removableCounterTotal(any(), any())).thenCallRealMethod();
-        lenient().when(gameQueryService.hasCountersToRemove(any(), any(), any(), anyInt())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements())
+                .thenReturn(org.mockito.Mockito.mock(CounterReplacements.class));
+        lenient().when(gameQueryService.counterReplacements().removableCounterCount(any(), any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().removableCounterTotal(any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().hasCountersToRemove(any(), any(), any(), anyInt())).thenCallRealMethod();
     }
 
     @Test
@@ -265,7 +268,7 @@ class ResolutionCostPaymentServiceTest {
     @Test
     @DisplayName("A player who can't get poison counters can't pay poison counters (CR 118.3)")
     void poisonNeedsAPlayerWhoCanGetPoisonCounters() {
-        when(gameQueryService.canPlayerGetPoisonCounters(gd, payerId)).thenReturn(false);
+        when(gameQueryService.counterReplacements().canPlayerGetPoisonCounters(gd, payerId)).thenReturn(false);
 
         assertThat(service.canPay(gd, payerId, new GetPoisonCountersCost(5), null)).isFalse();
     }

@@ -55,7 +55,7 @@ public class RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler
         GameData gameData = context.gameData();
         List<UUID> permanents = new ArrayList<>();
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(context.payerId(), List.of())) {
-            if (gameQueryService.removableCounterCount(gameData, permanent, CounterType.TIME) > 0
+            if (gameQueryService.counterReplacements().removableCounterCount(gameData, permanent, CounterType.TIME) > 0
                     && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 permanents.add(permanent.getId());
             }

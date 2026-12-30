@@ -352,17 +352,19 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
                                 .withSourcePermanentSnapshot(entry.getSourcePermanentSnapshot()))) {
             return false;
         }
-        boolean counterBlocked = gameQueryService.cantHaveCounters(gameData, target)
+        boolean counterBlocked = gameQueryService.counterReplacements().cantHaveCounters(gameData, target)
                 || (e.counterType() == CounterType.MINUS_ONE_MINUS_ONE
-                && gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, target));
+                && gameQueryService.counterReplacements().cantHaveMinusOneMinusOneCounters(gameData, target));
         if (placerId == null) {
             placerId = placerOf(gameData, entry, e, target);
         }
 
         if (!counterBlocked && !replacementsApplied && count > 0) {
-            var modifiers = gameQueryService.counterReplacementsFor(gameData, target, e.counterType(),
+            var modifiers = gameQueryService.counterReplacements()
+                    .counterReplacementsFor(gameData, target, e.counterType(),
                     placerId, CounterCause.EFFECT);
-            if (gameQueryService.counterReplacementOrderMatters(gameData, e.counterType(), count, modifiers)) {
+            if (gameQueryService.counterReplacements()
+                    .counterReplacementOrderMatters(gameData, e.counterType(), count, modifiers)) {
                 beginReplacementChoice(gameData, new ChoiceContext.CounterReplacementOrder(
                         entry, targetId, count, modifiers, e, subsequentTargets, count, batch, placerId,
                         subsequentChoices));
@@ -430,15 +432,17 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
                 .orElseThrow(() -> new IllegalArgumentException("Invalid counter replacement effect"));
         remaining.remove(selected);
         CounterType type = order.effect().counterType();
-        int count = gameQueryService.applyCounterReplacement(gameData, type, order.count(), selected);
-        if (count > 0 && gameQueryService.counterReplacementOrderMatters(gameData, type, count, remaining)) {
+        int count = gameQueryService.counterReplacements()
+                .applyCounterReplacement(gameData, type, order.count(), selected);
+        if (count > 0 && gameQueryService.counterReplacements()
+                .counterReplacementOrderMatters(gameData, type, count, remaining)) {
             beginReplacementChoice(gameData, new ChoiceContext.CounterReplacementOrder(order.entry(),
                     order.targetId(), count, remaining, order.effect(), order.subsequentTargets(),
                     order.originalCount(), order.placed(), order.placerId(), order.subsequentChoices()));
             return;
         }
         for (var replacement : remaining) {
-            count = gameQueryService.applyCounterReplacement(gameData, type, count, replacement);
+            count = gameQueryService.counterReplacements().applyCounterReplacement(gameData, type, count, replacement);
         }
         Set<UUID> rest = new LinkedHashSet<>(List.of(order.targetId()));
         rest.addAll(order.subsequentTargets());

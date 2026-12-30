@@ -45,9 +45,9 @@ public class PutCountersOnEachTargetCreatureEqualToColorCountEffectHandler imple
 
             int count = gameQueryService.getEffectiveColors(gameData, target).size();
             if (count <= 0
-                    || gameQueryService.cantHaveCounters(gameData, target)
+                    || gameQueryService.counterReplacements().cantHaveCounters(gameData, target)
                     || (e.counterType() == CounterType.MINUS_ONE_MINUS_ONE
-                    && gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, target))) {
+                    && gameQueryService.counterReplacements().cantHaveMinusOneMinusOneCounters(gameData, target))) {
                 continue;
             }
 

@@ -59,7 +59,8 @@ public class MoveCounterFromSourceToTargetCreatureEffectHandler implements Norma
             return;
         }
         if (move.counterType() == CounterType.ANY) {
-            List<CounterType> kinds = gameQueryService.removableCounterKinds(gameData, from, 1).stream()
+            List<CounterType> kinds = gameQueryService.counterReplacements()
+                    .removableCounterKinds(gameData, from, 1).stream()
                     .filter(kind -> permanentCounterSupport.canReceiveCounter(gameData, to, kind))
                     .toList();
             if (kinds.size() == 1) {

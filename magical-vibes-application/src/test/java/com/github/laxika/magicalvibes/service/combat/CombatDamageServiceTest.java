@@ -414,9 +414,9 @@ class CombatDamageServiceTest {
 
     /** Stubs for infect damage to player (poison counters via accumulatePlayerDamage path). */
     private void stubInfectToPlayer() {
-        when(gameQueryService.canPlayerGetPoisonCounters(eq(gameData), any(UUID.class)))
+        when(gameQueryService.counterReplacements().canPlayerGetPoisonCounters(eq(gameData), any(UUID.class)))
                 .thenReturn(true);
-        when(gameQueryService.applyPoisonCounterReplacement(eq(gameData), any(UUID.class), anyInt()))
+        when(gameQueryService.counterReplacements().applyPoisonCounterReplacement(eq(gameData), any(UUID.class), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(2));
     }
 

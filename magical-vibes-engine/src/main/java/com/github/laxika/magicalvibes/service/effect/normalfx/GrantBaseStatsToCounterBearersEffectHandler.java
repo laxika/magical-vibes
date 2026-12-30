@@ -41,7 +41,7 @@ public class GrantBaseStatsToCounterBearersEffectHandler implements NormalEffect
         Permanent target = entry.getTargetId() == null ? null
                 : gameQueryService.findPermanentById(gameData, entry.getTargetId());
         if (target == null || target.getCounterCount(rule.counterType()) <= 0
-                || gameQueryService.cantHaveCounters(gameData, target)) return;
+                || gameQueryService.counterReplacements().cantHaveCounters(gameData, target)) return;
         var scope = new PermanentAllOfPredicate(List.of(
                 new PermanentIsSpecificPermanentPredicate(target.getId()),
                 new PermanentHasCountersPredicate(rule.counterType(),

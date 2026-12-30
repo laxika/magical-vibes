@@ -862,7 +862,7 @@ public class PlayerInputService {
             return true;
         }
         var source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        return source != null && gameQueryService.hasCountersToRemove(gameData,
+        return source != null && gameQueryService.counterReplacements().hasCountersToRemove(gameData,
                 source, removal.counterType(), removal.amount());
     }
 

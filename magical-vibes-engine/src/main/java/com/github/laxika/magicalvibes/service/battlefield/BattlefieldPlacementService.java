@@ -699,17 +699,20 @@ public class BattlefieldPlacementService {
         var selected = remaining.stream().filter(replacement -> replacement.key().equals(key)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Invalid counter replacement effect"));
         remaining.remove(selected);
-        int count = gameQueryService.applyCounterReplacement(gameData, type, order.count(), selected);
-        if (count > 0 && gameQueryService.counterReplacementOrderMatters(gameData, type, count, remaining)) {
+        int count = gameQueryService.counterReplacements()
+                .applyCounterReplacement(gameData, type, order.count(), selected);
+        if (count > 0 && gameQueryService.counterReplacements()
+                .counterReplacementOrderMatters(gameData, type, count, remaining)) {
             beginEntryCounterChoice(gameData, new ChoiceContext.EntryCounterReplacementOrder(order.request(),
                     order.placements(), count, remaining));
             return null;
         }
         for (var replacement : remaining) {
-            count = gameQueryService.applyCounterReplacement(gameData, type, count, replacement);
+            count = gameQueryService.counterReplacements().applyCounterReplacement(gameData, type, count, replacement);
         }
         Permanent permanent = order.request().permanent();
-        int placed = gameQueryService.limitCounters(gameData, permanent, controllerId, type, count);
+        int placed = gameQueryService.counterReplacements()
+                .limitCounters(gameData, permanent, controllerId, type, count);
         permanent.setCounterCount(type,
                 Math.max(0, permanent.getCounterCount(type) + placed - placement.placedCount()));
         if (placement.placingPlayerId() != null && !placement.placingPlayerId().equals(controllerId)) {
@@ -961,7 +964,8 @@ public class BattlefieldPlacementService {
                 || gameQueryService.getGrantedEffects(gameData, permanent, controllerId).stream()
                 .anyMatch(e -> e instanceof UnleashEffect);
         if (!unleash || gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData, controllerId, permanent)
-                || gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) {
+                || gameQueryService.counterReplacements()
+                        .cantHaveCountersForController(gameData, permanent, controllerId)) {
             return false;
         }
         gameData.pendingMayAbilities.add(new PendingMayAbility(
@@ -2204,7 +2208,8 @@ public class BattlefieldPlacementService {
     private void putEntryCounters(GameData gameData, UUID controllerId, Permanent permanent,
                                   EntryCounters entryCounters) {
         if (entryCounters.isEmpty()
-                || gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) {
+                || gameQueryService.counterReplacements()
+                        .cantHaveCountersForController(gameData, permanent, controllerId)) {
             return;
         }
         entryCounters.counts.forEach((counterType, count) ->
@@ -2216,17 +2221,20 @@ public class BattlefieldPlacementService {
     private void putEntryCounters(GameData gameData, UUID controllerId, Permanent permanent,
                                   CounterType counterType, int count, UUID placingPlayerId) {
         if (counterType == CounterType.MINUS_ONE_MINUS_ONE
-                && gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent)) {
+                && gameQueryService.counterReplacements().cantHaveMinusOneMinusOneCounters(gameData, permanent)) {
             count = 0;
         } else if (counterType == CounterType.PLUS_ONE_PLUS_ONE
-                && gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent, controllerId)) {
+                && gameQueryService.counterReplacements()
+                        .cantHavePlusOnePlusOneCounters(gameData, permanent, controllerId)) {
             count = 0;
         }
         boolean putByOtherPlayer = !placingPlayerId.equals(controllerId);
         count = putByOtherPlayer
-                ? gameQueryService.replaceCounters(gameData, permanent, controllerId, counterType, count,
+                ? gameQueryService.counterReplacements()
+                        .replaceCounters(gameData, permanent, controllerId, counterType, count,
                         placingPlayerId)
-                : gameQueryService.replaceCounters(gameData, permanent, controllerId, counterType, count);
+                : gameQueryService.counterReplacements()
+                        .replaceCounters(gameData, permanent, controllerId, counterType, count);
         if (count > 0) {
             permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) + count);
             if (putByOtherPlayer) {
@@ -2299,7 +2307,8 @@ public class BattlefieldPlacementService {
      */
     private void applyGraveyardEnterWithAdditionalCounters(GameData gameData, UUID controllerId,
                                                             Permanent permanent, EntryCounters entryCounters) {
-        if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
+        if (gameQueryService.counterReplacements()
+                .cantHaveCountersForController(gameData, permanent, controllerId)) return;
         // The ability functions from the graveyard, so it is lost with the graveyard's abilities (Yixlid Jailer).
         if (gameQueryService.graveyardCardsHaveLostAllAbilities(gameData)) return;
 
@@ -2332,7 +2341,8 @@ public class BattlefieldPlacementService {
      */
     private void applyControlledCreaturesEnterWithAdditionalCounters(GameData gameData, UUID controllerId,
                                                                      Permanent permanent, EntryCounters entryCounters) {
-        if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
+        if (gameQueryService.counterReplacements()
+                .cantHaveCountersForController(gameData, permanent, controllerId)) return;
 
         record SourcedCounters(Permanent source, CardSubtype subtype, DynamicAmount count,
                                boolean allCreatures, boolean creaturesOnly) {}
@@ -2380,7 +2390,8 @@ public class BattlefieldPlacementService {
 
     private void applyControlledPermanentEntryReplacements(GameData gameData, UUID controllerId,
                                                            Permanent permanent, EntryCounters entryCounters) {
-        if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
+        if (gameQueryService.counterReplacements()
+                .cantHaveCountersForController(gameData, permanent, controllerId)) return;
 
         Map<CounterType, Integer> additionalCounters = new EnumMap<>(CounterType.class);
         for (var active : gameQueryService.staticAbilitiesInForce()

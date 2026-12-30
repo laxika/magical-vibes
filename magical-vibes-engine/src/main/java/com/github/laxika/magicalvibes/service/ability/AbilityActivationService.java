@@ -2551,7 +2551,8 @@ public class AbilityActivationService {
             // A positive loyalty cost puts counters, so counter-placement replacements apply
             // (Vorinclex doubles the full cost, including Carth's additional +1).
             int placed = CounterPaymentSupport.decided(gameData, loyaltyCountersPut(gameData, playerId, permanent,
-                    ability, effectiveXValue).getFirst()).orElseGet(() -> gameQueryService.replaceCounters(gameData,
+                    ability, effectiveXValue).getFirst()).orElseGet(() -> gameQueryService.counterReplacements()
+                            .replaceCounters(gameData,
                     permanent, CounterType.LOYALTY, loyaltyCost, playerId, CounterCause.COST));
             permanent.setCounterCount(CounterType.LOYALTY,
                     permanent.getCounterCount(CounterType.LOYALTY) + placed);
@@ -2571,7 +2572,8 @@ public class AbilityActivationService {
         // A positive cost puts spark counters, so counter-placement replacements apply, as to a loyalty cost.
         int change = sparkCost > 0
                 ? CounterPaymentSupport.decided(gameData, ChoiceContext.PlannedCounters.onPlayer(playerId,
-                PlayerCounterType.SPARK, sparkCost, playerId)).orElseGet(() -> gameQueryService.replacePlayerCounters(
+                PlayerCounterType.SPARK, sparkCost, playerId)).orElseGet(() -> gameQueryService.counterReplacements()
+                        .replacePlayerCounters(
                 gameData, playerId, PlayerCounterType.SPARK, sparkCost, playerId))
                 : sparkCost;
         gameData.playerSparkCounters.put(playerId,

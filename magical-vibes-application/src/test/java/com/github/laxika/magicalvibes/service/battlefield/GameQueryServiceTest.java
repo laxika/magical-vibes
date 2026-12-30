@@ -132,6 +132,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDoesNotCauseLifeLossEffect;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.service.cast.CastGrants;
+import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.combat.CombatTaxes;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
@@ -292,6 +293,8 @@ class GameQueryServiceTest {
         AmountEvaluationService amountEvaluationService = new AmountEvaluationService(evaluator, gqs);
         ReflectionTestUtils.setField(gqs, "amountEvaluationService", amountEvaluationService);
         ReflectionTestUtils.setField(gqs, "castGrants", new CastGrants(gqs, evaluator, amountEvaluationService));
+        ReflectionTestUtils.setField(gqs, "counterReplacements",
+                new CounterReplacements(gqs, evaluator));
         ReflectionTestUtils.setField(gqs, "damageModifiers",
                 new DamageModifiers(gqs, null, amountEvaluationService, evaluator));
         ReflectionTestUtils.setField(gqs, "combatTaxes",
@@ -1578,7 +1581,7 @@ class GameQueryServiceTest {
         void returnsFalseByDefault() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isFalse();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isFalse();
         }
 
         @Test
@@ -1586,7 +1589,7 @@ class GameQueryServiceTest {
         void returnsTrueWithEffect() {
             Permanent perm = addPermanent(player1Id, createCreatureWithStaticEffect("Melira's Keepers", 2, 2, CardColor.GREEN, new CantHaveCountersEffect()));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isTrue();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isTrue();
         }
 
         @Test
@@ -1596,7 +1599,7 @@ class GameQueryServiceTest {
                     (ctx, eff, acc) -> acc.addGrantedEffect(new CantHaveCountersEffect()));
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isTrue();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isTrue();
         }
 
         @Test
@@ -1605,7 +1608,7 @@ class GameQueryServiceTest {
             addPermanent(player2Id, createEnchantmentWithStaticEffect("Solemnity", new CountersCantBePlacedEffect()));
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isTrue();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isTrue();
         }
 
         @Test
@@ -1614,7 +1617,7 @@ class GameQueryServiceTest {
             addPermanent(player1Id, createEnchantmentWithStaticEffect("Solemnity", new CountersCantBePlacedEffect()));
             Permanent perm = addPermanent(player1Id, createArtifact("Angel's Feather"));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isTrue();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isTrue();
         }
 
         @Test
@@ -1623,7 +1626,7 @@ class GameQueryServiceTest {
             addPermanent(player1Id, createEnchantmentWithStaticEffect("Solemnity", new CountersCantBePlacedEffect()));
             Permanent perm = addPermanent(player1Id, createPlaneswalker("Some Planeswalker"));
 
-            assertThat(gqs.cantHaveCounters(gd, perm)).isFalse();
+            assertThat(gqs.counterReplacements().cantHaveCounters(gd, perm)).isFalse();
         }
     }
 
@@ -1757,7 +1760,7 @@ class GameQueryServiceTest {
         @Test
         @DisplayName("returns true by default")
         void returnsTrueByDefault() {
-            assertThat(gqs.canPlayerGetPoisonCounters(gd, player1Id)).isTrue();
+            assertThat(gqs.counterReplacements().canPlayerGetPoisonCounters(gd, player1Id)).isTrue();
         }
 
         @Test
@@ -1765,8 +1768,8 @@ class GameQueryServiceTest {
         void returnsFalseWithCantGetPoisonEffect() {
             addPermanent(player1Id, createCreatureWithStaticEffect("Melira", 2, 2, CardColor.GREEN, new PlayerCantGetPoisonCountersEffect()));
 
-            assertThat(gqs.canPlayerGetPoisonCounters(gd, player1Id)).isFalse();
-            assertThat(gqs.canPlayerGetPoisonCounters(gd, player2Id)).isTrue();
+            assertThat(gqs.counterReplacements().canPlayerGetPoisonCounters(gd, player1Id)).isFalse();
+            assertThat(gqs.counterReplacements().canPlayerGetPoisonCounters(gd, player2Id)).isTrue();
         }
 
         @Test
@@ -1774,8 +1777,8 @@ class GameQueryServiceTest {
         void solemnityBlocksAllPlayers() {
             addPermanent(player1Id, createEnchantmentWithStaticEffect("Solemnity", new CountersCantBePlacedEffect()));
 
-            assertThat(gqs.canPlayerGetPoisonCounters(gd, player1Id)).isFalse();
-            assertThat(gqs.canPlayerGetPoisonCounters(gd, player2Id)).isFalse();
+            assertThat(gqs.counterReplacements().canPlayerGetPoisonCounters(gd, player1Id)).isFalse();
+            assertThat(gqs.counterReplacements().canPlayerGetPoisonCounters(gd, player2Id)).isFalse();
         }
     }
 
@@ -1790,7 +1793,7 @@ class GameQueryServiceTest {
         void returnsFalseByDefault() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.cantHaveMinusOneMinusOneCounters(gd, perm)).isFalse();
+            assertThat(gqs.counterReplacements().cantHaveMinusOneMinusOneCounters(gd, perm)).isFalse();
         }
 
         @Test
@@ -1801,7 +1804,7 @@ class GameQueryServiceTest {
                             CantHaveCountersEffect.ofKind(CounterType.MINUS_ONE_MINUS_ONE)));
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.cantHaveMinusOneMinusOneCounters(gd, perm)).isTrue();
+            assertThat(gqs.counterReplacements().cantHaveMinusOneMinusOneCounters(gd, perm)).isTrue();
         }
     }
 
@@ -1812,7 +1815,7 @@ class GameQueryServiceTest {
         /** How many +1/+1 counters a creature {@code playerId} controls gets when they put {@code count} on it. */
         private int countersPutOnACreatureOf(UUID playerId, int count) {
             Permanent creature = addPermanent(playerId, createCreature("Creature", 2, 2, CardColor.GREEN));
-            return gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, count, playerId);
+            return gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, count, playerId);
         }
 
         @Test
@@ -1841,7 +1844,7 @@ class GameQueryServiceTest {
             Permanent bears = addPermanent(player2Id,
                     createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
 
-            assertThat(gqs.replaceCounters(gd, bears, CounterType.PLUS_ONE_PLUS_ONE, 1, player2Id)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, bears, CounterType.PLUS_ONE_PLUS_ONE, 1, player2Id)).isEqualTo(2);
         }
 
         @Test
@@ -1862,7 +1865,7 @@ class GameQueryServiceTest {
             PermanentGrants.abilityUntilEndOfTurn(gd, scales, StaticAbility.of(new AddOnePlusOneCountersEffect()));
             Permanent entering = new Permanent(createCreature("Creature", 2, 2, CardColor.GREEN));
 
-            assertThat(gqs.replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 1)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 1)).isEqualTo(2);
         }
 
         @Test
@@ -1886,7 +1889,7 @@ class GameQueryServiceTest {
             addPermanent(player1Id, corpsejack);
             Permanent artifact = addPermanent(player1Id, createArtifact("Sol Ring"));
 
-            assertThat(gqs.replaceCounters(gd, artifact, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, artifact, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
         }
 
         @Test
@@ -1897,9 +1900,9 @@ class GameQueryServiceTest {
             Permanent creature = addPermanent(player2Id, createCreature("Creature", 2, 2, CardColor.GREEN));
             Permanent artifact = addPermanent(player2Id, createArtifact("Artifact"));
 
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(2);
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.CHARGE, 1, player1Id)).isEqualTo(1);
-            assertThat(gqs.replaceCounters(gd, artifact, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.CHARGE, 1, player1Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, artifact, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
         }
     }
 
@@ -1919,9 +1922,9 @@ class GameQueryServiceTest {
             Permanent artifact = addPermanent(player1Id, createArtifact("Artifact"));
             Permanent enchantment = addPermanent(player1Id, createEnchantment("Enchantment"));
 
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(2);
-            assertThat(gqs.replaceCounters(gd, artifact, CounterType.CHARGE, 1, player1Id)).isEqualTo(2);
-            assertThat(gqs.replaceCounters(gd, enchantment, CounterType.CHARGE, 1, player1Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, artifact, CounterType.CHARGE, 1, player1Id)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, enchantment, CounterType.CHARGE, 1, player1Id)).isEqualTo(1);
         }
 
         @Test
@@ -1932,13 +1935,13 @@ class GameQueryServiceTest {
             addPermanent(player1Id, marker);
             Permanent creature = addPermanent(player1Id, createCreature("Creature", 2, 2, CardColor.GREEN));
 
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id,
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id,
                     CounterCause.MODULAR_ABILITY))
                     .isEqualTo(2);
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id,
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id,
                     CounterCause.EFFECT))
                     .isEqualTo(1);
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id)).isEqualTo(1);
         }
 
         @ParameterizedTest(name = "{0}")
@@ -1952,7 +1955,7 @@ class GameQueryServiceTest {
             Permanent creature = addPermanent(player1Id, createCreature("Creature", 2, 2, CardColor.GREEN));
             boolean effect = cause == CounterCause.EFFECT || cause == CounterCause.MODULAR_ABILITY;
 
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id, cause))
+            assertThat(gqs.counterReplacements().replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id, cause))
                     .isEqualTo(effect ? 2 : 1);
         }
 
@@ -1963,10 +1966,10 @@ class GameQueryServiceTest {
             marker.addStaticEffect(AddOnePlusOneCountersEffect.plusOneForYou());
             addPermanent(player1Id, marker);
 
-            assertThat(gqs.replacePoisonCounters(gd, player1Id, 1, null)).isEqualTo(2);
-            assertThat(gqs.replacePoisonCounters(gd, player2Id, 1, null)).isEqualTo(1);
-            assertThat(gqs.replacePlayerCounters(gd, player1Id, PlayerCounterType.ENERGY, 1, player1Id)).isEqualTo(2);
-            assertThat(gqs.replacePlayerCounters(gd, player2Id, PlayerCounterType.ENERGY, 1, player2Id)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replacePoisonCounters(gd, player1Id, 1, null)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replacePoisonCounters(gd, player2Id, 1, null)).isEqualTo(1);
+            assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player1Id, PlayerCounterType.ENERGY, 1, player1Id)).isEqualTo(2);
+            assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player2Id, PlayerCounterType.ENERGY, 1, player2Id)).isEqualTo(1);
         }
     }
 
@@ -1983,8 +1986,8 @@ class GameQueryServiceTest {
             addPermanent(player1Id, marker);
 
             for (PlayerCounterType kind : PlayerCounterType.values()) {
-                assertThat(gqs.replacePlayerCounters(gd, player2Id, kind, 1, player1Id)).as(kind.name()).isEqualTo(2);
-                assertThat(gqs.replacePlayerCounters(gd, player1Id, kind, 1, player2Id)).as(kind.name()).isEqualTo(1);
+                assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player2Id, kind, 1, player1Id)).as(kind.name()).isEqualTo(2);
+                assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player1Id, kind, 1, player2Id)).as(kind.name()).isEqualTo(1);
             }
         }
 
@@ -1998,12 +2001,12 @@ class GameQueryServiceTest {
             constrictor.addStaticEffect(AddOnePlusOneCountersEffect.plusOneForYou());
             addPermanent(player1Id, constrictor);
 
-            var energy = gqs.playerCounterReplacementsFor(gd, player1Id, PlayerCounterType.ENERGY, player1Id);
+            var energy = gqs.counterReplacements().playerCounterReplacementsFor(gd, player1Id, PlayerCounterType.ENERGY, player1Id);
             assertThat(energy).hasSize(2);
-            assertThat(gqs.counterReplacementOrderMatters(gd, null, 1, energy)).isTrue();
-            assertThat(gqs.applyCounterReplacement(gd, null, 3, energy.getFirst())).isEqualTo(6);
-            assertThat(gqs.playerCounterReplacementsFor(gd, player1Id, PlayerCounterType.POISON, player1Id)).hasSize(1);
-            assertThat(gqs.playerCounterReplacementsFor(gd, player2Id, PlayerCounterType.ENERGY, player2Id)).isEmpty();
+            assertThat(gqs.counterReplacements().counterReplacementOrderMatters(gd, null, 1, energy)).isTrue();
+            assertThat(gqs.counterReplacements().applyCounterReplacement(gd, null, 3, energy.getFirst())).isEqualTo(6);
+            assertThat(gqs.counterReplacements().playerCounterReplacementsFor(gd, player1Id, PlayerCounterType.POISON, player1Id)).hasSize(1);
+            assertThat(gqs.counterReplacements().playerCounterReplacementsFor(gd, player2Id, PlayerCounterType.ENERGY, player2Id)).isEmpty();
         }
 
         @Test
@@ -2014,8 +2017,8 @@ class GameQueryServiceTest {
                     Duration.PERMANENT));
 
             for (PlayerCounterType kind : PlayerCounterType.values()) {
-                assertThat(gqs.replacePlayerCounters(gd, player2Id, kind, 3, player1Id)).as(kind.name()).isZero();
-                assertThat(gqs.replacePlayerCounters(gd, player1Id, kind, 3, player2Id)).as(kind.name()).isEqualTo(3);
+                assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player2Id, kind, 3, player1Id)).as(kind.name()).isZero();
+                assertThat(gqs.counterReplacements().replacePlayerCounters(gd, player1Id, kind, 3, player2Id)).as(kind.name()).isEqualTo(3);
             }
         }
     }

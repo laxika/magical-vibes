@@ -99,7 +99,7 @@ public class CreateXTokenWithXCountersEffectHandler implements NormalEffectHandl
 
         for (UUID tokenId : createdIds) {
             Permanent token = gameQueryService.findPermanentById(gameData, tokenId);
-            if (token == null || gameQueryService.cantHaveCounters(gameData, token)) {
+            if (token == null || gameQueryService.counterReplacements().cantHaveCounters(gameData, token)) {
                 continue;
             }
             placements.add(new ChoiceContext.PlannedCounters(tokenId, e.counterType(), counterAmount,

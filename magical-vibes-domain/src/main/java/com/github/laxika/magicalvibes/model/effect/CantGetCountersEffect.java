@@ -6,8 +6,8 @@ import java.util.Objects;
  * "It can't have counters put on it for as long as this creature remains on the battlefield", "that player can't get
  * counters for as long as ..." (Suncleanser): a rule the resolution makes, not an ability, so it still applies after
  * the permanent loses its abilities. Each permanent {@code permanents} names and each player {@code players} names gets
- * this record as a floating effect lasting {@code duration}; {@code GameQueryService.cantHaveCounters} and the player
- * counter paths ({@code GameQueryService.playerCantGetCounters}) read it back. A "for as long as" duration that has
+ * this record as a floating effect lasting {@code duration}; {@code CounterReplacements.cantHaveCounters} and the player
+ * counter paths ({@code CounterReplacements.playerCantGetCounters}) read it back. A "for as long as" duration that has
  * already ended as it resolves makes nothing (CR 611.2b).
  *
  * <p>Neither subject declares a target: the removal step beside it does ({@code targetDeclaredElsewhere()},

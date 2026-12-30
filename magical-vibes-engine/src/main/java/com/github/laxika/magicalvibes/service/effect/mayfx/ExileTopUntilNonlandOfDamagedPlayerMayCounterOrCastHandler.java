@@ -39,7 +39,7 @@ public class ExileTopUntilNonlandOfDamagedPlayerMayCounterOrCastHandler implemen
         Permanent source = ability.sourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, ability.sourcePermanentId());
         if (accepted && source != null
-                && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, source)) {
+                && !gameQueryService.counterReplacements().cantHavePlusOnePlusOneCounters(gameData, source)) {
             PutCountersEffect counterEffect = PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE);
             StackEntry counterEntry = StackEntry.carrier(ability.sourceCard(),
                     ability.controllerId(),

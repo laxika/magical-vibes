@@ -368,8 +368,8 @@ public class DamageSupport {
      * of dealing it.
      */
     private void placeDamageMinusOneCounters(GameData gameData, Permanent target, DamageEvent part) {
-        if (gameQueryService.cantHaveCounters(gameData, target)
-                || gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, target)) return;
+        if (gameQueryService.counterReplacements().cantHaveCounters(gameData, target)
+                || gameQueryService.counterReplacements().cantHaveMinusOneMinusOneCounters(gameData, target)) return;
         UUID controllerId = counterPlacer(gameData, part);
         if (holdsDamageCounters(gameData, part)) {
             holdDamageCounters(gameData, part, new ChoiceContext.PlannedCounters(target.getId(),
@@ -377,7 +377,8 @@ public class DamageSupport {
             return;
         }
         Card sourceCard = sourceCard(part);
-        int counters = gameQueryService.replaceCounters(gameData, target, CounterType.MINUS_ONE_MINUS_ONE,
+        int counters = gameQueryService.counterReplacements()
+                .replaceCounters(gameData, target, CounterType.MINUS_ONE_MINUS_ONE,
                 part.amount(), controllerId);
         if (counters <= 0) return;
         target.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE,
@@ -1964,7 +1965,7 @@ public class DamageSupport {
                 .orElse(null);
         if (replacement == null) return 0;
 
-        if (!gameQueryService.cantHaveCounters(gameData, source)) {
+        if (!gameQueryService.counterReplacements().cantHaveCounters(gameData, source)) {
             CounterType counterType = replacement.counterType();
             int placed = permanentCounterSupport.placeCounterOnPermanentForPlayer(
                     gameData, null, source, counterType, damage, playerId);

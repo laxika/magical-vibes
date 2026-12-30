@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
  * kind) a set of creatures the source's static ability names, read as a rule of that source so the recipient losing its
  * abilities doesn't lift it. A {@code null} {@code counterType} is every kind; otherwise only
  * {@link CounterType#PLUS_ONE_PLUS_ONE} and {@link CounterType#MINUS_ONE_MINUS_ONE} are read
- * ({@code GameQueryService.cantHaveCounters}, {@code cantHavePlusOnePlusOneCounters},
+ * ({@code CounterReplacements.cantHaveCounters}, {@code cantHavePlusOnePlusOneCounters},
  * {@code cantHaveMinusOneMinusOneCounters}).</p>
  */
 public record CantHaveCountersEffect(PermanentSubject subject, CounterType counterType) implements CardEffect {

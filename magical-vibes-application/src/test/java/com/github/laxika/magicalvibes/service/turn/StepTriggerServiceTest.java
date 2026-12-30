@@ -2417,7 +2417,7 @@ class StepTriggerServiceTest {
 
         @BeforeEach
         void stubUnmodifiedLoreCounterPlacement() {
-            lenient().when(gameQueryService.replaceCounters(any(), any(Permanent.class), eq(CounterType.LORE),
+            lenient().when(gameQueryService.counterReplacements().replaceCounters(any(), any(Permanent.class), eq(CounterType.LORE),
                     org.mockito.ArgumentMatchers.anyInt(), any(UUID.class),
                     org.mockito.ArgumentMatchers.any(com.github.laxika.magicalvibes.model.CounterCause.class)))
                     .thenAnswer(invocation -> invocation.getArgument(3));

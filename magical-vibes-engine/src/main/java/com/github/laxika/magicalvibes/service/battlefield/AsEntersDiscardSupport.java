@@ -132,7 +132,7 @@ public class AsEntersDiscardSupport {
         }
         // Instructed, so the placement puts them with its other entry counters as one event (CR 122.6).
         counters.forEach(counterType -> entering.enterWithCounters(counterType, 1));
-        if (!gameQueryService.cantHaveCounters(gameData, entering)) {
+        if (!gameQueryService.counterReplacements().cantHaveCounters(gameData, entering)) {
             if (!counters.isEmpty()) {
                 gameLogService.append(gameData, GameLog.cardThen(entering.getCard(),
                         " enters with " + counters.size() + " keyword counter"

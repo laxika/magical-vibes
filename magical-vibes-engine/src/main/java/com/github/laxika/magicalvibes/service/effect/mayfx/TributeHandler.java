@@ -50,7 +50,7 @@ public class TributeHandler implements MayEffectHandlerBean {
         }
         Permanent entering = request.permanent();
         entering.answerEntryChoice(TributeEffect.class);
-        boolean paid = accepted && !gameQueryService.cantHavePlusOnePlusOneCounters(
+        boolean paid = accepted && !gameQueryService.counterReplacements().cantHavePlusOnePlusOneCounters(
                 gameData, entering, request.controllerId());
         if (paid) {
             entering.enterWithCountersPutBy(player.getId(), CounterType.PLUS_ONE_PLUS_ONE, tribute.counterCount());

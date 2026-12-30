@@ -202,7 +202,8 @@ public abstract class ChosenCountersCostHandler<C extends CostEffect> implements
             }
         }
         return support.removableKinds(context.gameData(), permanent, allows(cost)).stream()
-                .filter(kind -> gameQueryService.removableCounterCount(context.gameData(), permanent, kind)
+                .filter(kind -> gameQueryService.counterReplacements()
+                        .removableCounterCount(context.gameData(), permanent, kind)
                         > Collections.frequency(taken, kind))
                 .toList();
     }

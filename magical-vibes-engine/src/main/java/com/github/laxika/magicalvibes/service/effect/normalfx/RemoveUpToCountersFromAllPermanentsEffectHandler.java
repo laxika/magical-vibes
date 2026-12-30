@@ -63,9 +63,10 @@ public class RemoveUpToCountersFromAllPermanentsEffectHandler implements NormalE
             for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect,
                     remove.permanents())) {
                 List<CounterType> kinds = remove.counterType() == CounterType.ANY
-                        ? gameQueryService.removableCounterKinds(gameData, permanent, 1) : List.of(remove.counterType());
+                        ? gameQueryService.counterReplacements()
+                                .removableCounterKinds(gameData, permanent, 1) : List.of(remove.counterType());
                 for (CounterType kind : kinds) {
-                    if (gameQueryService.removableCounterCount(gameData, permanent, kind) > 0) {
+                    if (gameQueryService.counterReplacements().removableCounterCount(gameData, permanent, kind) > 0) {
                         slots.add(new ChoiceContext.CounterMoveSlot(permanent.getId(), null, kind));
                     }
                 }
@@ -164,7 +165,8 @@ public class RemoveUpToCountersFromAllPermanentsEffectHandler implements NormalE
             return gameData.playerCounterCount(slot.fromPlayerId(), slot.playerCounterType());
         }
         Permanent permanent = gameQueryService.findPermanentById(gameData, slot.fromPermanentId());
-        return permanent == null ? 0 : gameQueryService.removableCounterCount(gameData, permanent, slot.counterType());
+        return permanent == null ? 0 : gameQueryService.counterReplacements()
+                .removableCounterCount(gameData, permanent, slot.counterType());
     }
 
     private GameText slotOwnerName(GameData gameData, ChoiceContext.CounterMoveSlot slot) {

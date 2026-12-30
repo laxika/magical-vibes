@@ -1016,13 +1016,15 @@ public class ActivationCosts {
                                                  ActivationRequest request, CounterKinds counterKinds) {
         Permanent source = sourcePermanent(context);
         GameData gameData = context.gameData();
-        if (source == null || gameQueryService.removableCounterKinds(gameData, source, 1).size() <= 1
-                || cost.count() != 1 && gameQueryService.removableCounterTotal(gameData, source) <= cost.count()) {
+        if (source == null || gameQueryService.counterReplacements()
+                .removableCounterKinds(gameData, source, 1).size() <= 1
+                || cost.count() != 1 && gameQueryService.counterReplacements()
+                        .removableCounterTotal(gameData, source) <= cost.count()) {
             return CostObjects.NONE;
         }
         int required = cost.count();
         List<CounterType> picked = new ArrayList<>();
-        List<CounterType> options = gameQueryService.removableCounterKinds(gameData, source, 1);
+        List<CounterType> options = gameQueryService.counterReplacements().removableCounterKinds(gameData, source, 1);
         while (!options.isEmpty()) {
             CounterType next = counterKinds.next(options);
             if (next == null) {
@@ -1044,7 +1046,8 @@ public class ActivationCosts {
     private List<CounterType> fillForcedCounterKinds(GameData gameData, Permanent permanent,
                                                      List<CounterType> pickedKinds, int required) {
         while (pickedKinds.size() < required) {
-            List<CounterType> remainingKinds = gameQueryService.removableCounterKinds(gameData, permanent, 1).stream()
+            List<CounterType> remainingKinds = gameQueryService.counterReplacements()
+                    .removableCounterKinds(gameData, permanent, 1).stream()
                     .filter(kind -> permanent.getCounterCount(kind) > java.util.Collections.frequency(pickedKinds,
                             kind))
                     .toList();

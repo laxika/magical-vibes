@@ -68,7 +68,7 @@ class MeliraSylvokOutcastTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         // Verify the creature has the granted effect
-        assertThat(gqs.cantHaveMinusOneMinusOneCounters(gd, bears)).isTrue();
+        assertThat(gqs.counterReplacements().cantHaveMinusOneMinusOneCounters(gd, bears)).isTrue();
     }
 
     @Test
@@ -77,7 +77,7 @@ class MeliraSylvokOutcastTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MeliraSylvokOutcast());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        assertThat(gqs.cantHaveMinusOneMinusOneCounters(gd, bears)).isFalse();
+        assertThat(gqs.counterReplacements().cantHaveMinusOneMinusOneCounters(gd, bears)).isFalse();
     }
 
     @Test
@@ -86,13 +86,13 @@ class MeliraSylvokOutcastTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MeliraSylvokOutcast());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        assertThat(gqs.cantHaveMinusOneMinusOneCounters(gd, bears)).isTrue();
+        assertThat(gqs.counterReplacements().cantHaveMinusOneMinusOneCounters(gd, bears)).isTrue();
 
         // Remove Melira
         gd.playerBattlefields.get(player1.getId())
                 .removeIf(p -> p.getCard().getName().equals("Melira, Sylvok Outcast"));
 
-        assertThat(gqs.cantHaveMinusOneMinusOneCounters(gd, bears)).isFalse();
+        assertThat(gqs.counterReplacements().cantHaveMinusOneMinusOneCounters(gd, bears)).isFalse();
     }
 
     @Test
@@ -221,7 +221,7 @@ class MeliraSylvokOutcastTest extends BaseCardTest {
         ovinize(bears);
 
         assertThat(gqs.hasLostAllAbilities(gd, bears)).isTrue();
-        assertThat(gqs.cantHaveMinusOneMinusOneCounters(gd, bears)).isTrue();
+        assertThat(gqs.counterReplacements().cantHaveMinusOneMinusOneCounters(gd, bears)).isTrue();
     }
 
     private void ovinize(Permanent target) {

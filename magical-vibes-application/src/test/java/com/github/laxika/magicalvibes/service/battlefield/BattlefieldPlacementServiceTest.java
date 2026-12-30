@@ -126,7 +126,7 @@ class BattlefieldPlacementServiceTest {
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
         gd.orderedPlayerIds.add(player1Id);
         gd.playerBattlefields.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
-        lenient().when(gameQueryService.replaceCounters(any(), any(), any(), any(), anyInt()))
+        lenient().when(gameQueryService.counterReplacements().replaceCounters(any(), any(), any(), any(), anyInt()))
                 .thenAnswer(invocation -> invocation.getArgument(4));
         lenient().when(gameQueryService.computeStaticBonus(any(), any()))
                 .thenReturn(GameQueryService.StaticBonus.NONE);
@@ -574,7 +574,7 @@ class BattlefieldPlacementServiceTest {
         Permanent entering = enteringWithEffect(
                 new EnterWithCountersEffect(CounterType.CHARGE, new Fixed(3)));
         TestCards.mutableCard(entering).addStaticEffect(new CantHaveCountersEffect());
-        when(gameQueryService.cantHaveCountersForController(gd, entering, player1Id)).thenReturn(true);
+        when(gameQueryService.counterReplacements().cantHaveCountersForController(gd, entering, player1Id)).thenReturn(true);
 
         putPermanentOntoBattlefield(service, gd, player1Id, entering);
 
@@ -589,7 +589,7 @@ class BattlefieldPlacementServiceTest {
         StackEntry spell = new StackEntry(StackEntryType.ARTIFACT_SPELL, entering.getCard(), player1Id,
                 "Entering Permanent", List.of());
         spell.grantEntryCounters(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        when(gameQueryService.replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 3))
+        when(gameQueryService.counterReplacements().replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 3))
                 .thenReturn(4);
 
         service.place(gd, new BattlefieldEntryRequest(player1Id, entering, service.snapshotEnterTappedTypes(gd),
@@ -604,7 +604,7 @@ class BattlefieldPlacementServiceTest {
         Permanent entering = enteringWithEffect(
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(2)));
         entering.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        when(gameQueryService.replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 3))
+        when(gameQueryService.counterReplacements().replaceCounters(gd, entering, player1Id, CounterType.PLUS_ONE_PLUS_ONE, 3))
                 .thenReturn(4);
 
         putPermanentOntoBattlefield(service, gd, player1Id, entering);
@@ -738,6 +738,8 @@ class BattlefieldPlacementServiceTest {
                     new ConditionEvaluationService(lookaheadGqs, lookaheadEvaluator);
             StaticAbilitiesInForceWiring.wire(lookaheadGqs, lookaheadLayerSystem, lookaheadConditions);
             ReflectionTestUtils.setField(lookaheadGqs, "conditionEvaluationService", lookaheadConditions);
+            ReflectionTestUtils.setField(lookaheadGqs, "counterReplacements",
+                    new CounterReplacements(lookaheadGqs, lookaheadEvaluator));
             lookaheadService = createPlacementService(lookaheadGqs, lookaheadEvaluator, lookaheadConditions);
 
             playerId = UUID.randomUUID();

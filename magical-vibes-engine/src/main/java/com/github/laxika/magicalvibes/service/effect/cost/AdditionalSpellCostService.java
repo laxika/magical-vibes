@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
+import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.GameActionException;
@@ -862,18 +863,20 @@ public class AdditionalSpellCostService {
     /**
      * How many counters a spell-casting "remove counters" cost can take from {@code permanent}: of any kind for a null
      * {@code counterType}, -1/-1 and +1/+1 counters for {@link CounterType#ANY}, else of that kind. A stun counter an
-     * opponent's Fear of Sleep Paralysis keeps on it never counts ({@link GameQueryService#removableCounterCount}):
+     * opponent's Fear of Sleep Paralysis keeps on it never counts ({@link CounterReplacements#removableCounterCount}):
      * the cost can't be paid with it (CR 118.3).
      */
     public int removableCostCounters(GameData gameData, Permanent permanent, CounterType counterType) {
         if (counterType == null) {
-            return gameQueryService.removableCounterTotal(gameData, permanent);
+            return gameQueryService.counterReplacements().removableCounterTotal(gameData, permanent);
         }
         if (counterType == CounterType.ANY) {
-            return gameQueryService.removableCounterCount(gameData, permanent, CounterType.MINUS_ONE_MINUS_ONE)
-                    + gameQueryService.removableCounterCount(gameData, permanent, CounterType.PLUS_ONE_PLUS_ONE);
+            return gameQueryService.counterReplacements()
+                    .removableCounterCount(gameData, permanent, CounterType.MINUS_ONE_MINUS_ONE)
+                    + gameQueryService.counterReplacements()
+                            .removableCounterCount(gameData, permanent, CounterType.PLUS_ONE_PLUS_ONE);
         }
-        return gameQueryService.removableCounterCount(gameData, permanent, counterType);
+        return gameQueryService.counterReplacements().removableCounterCount(gameData, permanent, counterType);
     }
 
     /**

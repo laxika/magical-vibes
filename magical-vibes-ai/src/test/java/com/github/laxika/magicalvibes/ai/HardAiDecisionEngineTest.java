@@ -232,6 +232,7 @@ import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastGrants;
+import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers;
 import com.github.laxika.magicalvibes.service.combat.CombatTaxes;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
@@ -3137,6 +3138,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         @BeforeEach
         void setUpMocks() {
             Mockito.lenient().when(mockGameQueryService.castGrants()).thenReturn(Mockito.mock(CastGrants.class));
+            Mockito.lenient().when(mockGameQueryService.counterReplacements()).thenReturn(Mockito.mock(CounterReplacements.class));
             Mockito.lenient().when(mockGameQueryService.damageModifiers()).thenReturn(Mockito.mock(DamageModifiers.class));
             Mockito.lenient().when(mockGameQueryService.combatTaxes()).thenReturn(Mockito.mock(CombatTaxes.class));
             Mockito.lenient().when(mockGameQueryService.computeStaticBonus(any(), any()))
@@ -3347,6 +3349,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         @BeforeEach
         void setUpMocks() {
             when(mockGameQueryService.castGrants()).thenReturn(Mockito.mock(CastGrants.class));
+            Mockito.lenient().when(mockGameQueryService.counterReplacements()).thenReturn(Mockito.mock(CounterReplacements.class));
             Mockito.lenient().when(mockGameQueryService.damageModifiers()).thenReturn(Mockito.mock(DamageModifiers.class));
             Mockito.lenient().when(mockGameQueryService.combatTaxes()).thenReturn(Mockito.mock(CombatTaxes.class));
             UUID gameId = UUID.randomUUID();

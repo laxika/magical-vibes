@@ -2419,10 +2419,10 @@ class SpellCastingServiceTest {
         /** Lets the creature's time counters, not its stun counter, be removed. */
         private void onlyTimeCountersRemovable(int timeCounters) {
             creature.setCounterCount(CounterType.TIME, timeCounters);
-            lenient().when(gameQueryService.removableCounterTotal(gd, creature)).thenReturn(timeCounters);
-            lenient().when(gameQueryService.removableCounterKinds(gd, creature, 1))
+            lenient().when(gameQueryService.counterReplacements().removableCounterTotal(gd, creature)).thenReturn(timeCounters);
+            lenient().when(gameQueryService.counterReplacements().removableCounterKinds(gd, creature, 1))
                     .thenReturn(timeCounters > 0 ? List.of(CounterType.TIME) : List.of());
-            lenient().when(gameQueryService.removableCounterCount(gd, creature, CounterType.TIME))
+            lenient().when(gameQueryService.counterReplacements().removableCounterCount(gd, creature, CounterType.TIME))
                     .thenReturn(timeCounters);
         }
 

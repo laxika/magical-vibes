@@ -176,10 +176,6 @@ class AbilityActivationServiceTest {
                 .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
-        lenient().when(gameQueryService.removableCounterCount(any(), any(), any())).thenCallRealMethod();
-        lenient().when(gameQueryService.removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
-        lenient().when(gameQueryService.removableCounterTotal(any(), any())).thenCallRealMethod();
-        lenient().when(gameQueryService.hasCountersToRemove(any(), any(), any(), anyInt())).thenCallRealMethod();
         lenient().when(manaAbilityManaSupport.provenanceOf(any(), any(Permanent.class)))
                 .thenReturn(ManaProvenance.NONE);
         player1Id = UUID.randomUUID();
@@ -237,6 +233,10 @@ class AbilityActivationServiceTest {
         ActivationSources activationSources = new ActivationSources(gameQueryService);
         org.springframework.test.util.ReflectionTestUtils.setField(service, "activationSources", activationSources);
         com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs.stub(gameQueryService, predicateEvaluationService);
+        lenient().when(gameQueryService.counterReplacements().removableCounterCount(any(), any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().removableCounterTotal(any(), any())).thenCallRealMethod();
+        lenient().when(gameQueryService.counterReplacements().hasCountersToRemove(any(), any(), any(), anyInt())).thenCallRealMethod();
         // The real legality checks ask the mocked query service about prohibitions.
         activationLegality = new ActivationLegality(gameQueryService, activationUseLedger, activationSources,
                 predicateEvaluationService, conditionEvaluationService, castingCostService);
@@ -1311,7 +1311,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             // No counter-placement replacement (Vorinclex): the +1 cost places exactly one counter.
-            when(gameQueryService.replaceCounters(gameData, perm, CounterType.LOYALTY, 1, player1Id,
+            when(gameQueryService.counterReplacements().replaceCounters(gameData, perm, CounterType.LOYALTY, 1, player1Id,
                     CounterCause.COST)).thenReturn(1);
 
             activate(player1, 0, null, null, null, null);

@@ -54,7 +54,7 @@ public class GiveRadCountersManaAbilityEffectHandler implements ManaAbilityEffec
         if (amount <= 0) {
             return;
         }
-        int placed = gameQueryService.replaceRadCounters(gameData, playerId, amount, playerId);
+        int placed = gameQueryService.counterReplacements().replaceRadCounters(gameData, playerId, amount, playerId);
         lifeSupport.applyRadCounters(gameData, playerId, placed,
                 GameText.of(FaceDownVisibility.ref(gameData, permanent)), playerId);
     }

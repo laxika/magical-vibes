@@ -716,10 +716,11 @@ public class LifeSupport {
      */
     public void applyPoisonCounters(GameData gameData, UUID playerId, int amount, GameText source,
                                     UUID placingPlayerId) {
-        amount = gameQueryService.applyPoisonCounterReplacement(gameData, playerId, amount);
+        amount = gameQueryService.counterReplacements().applyPoisonCounterReplacement(gameData, playerId, amount);
         if (amount <= 0) return;
 
-        amount = gameQueryService.replacePoisonCounters(gameData, playerId, amount, placingPlayerId);
+        amount = gameQueryService.counterReplacements()
+                .replacePoisonCounters(gameData, playerId, amount, placingPlayerId);
         if (amount <= 0) return;
 
         putPlayerCounters(gameData, playerId, PlayerCounterType.POISON, amount, source);
@@ -786,7 +787,7 @@ public class LifeSupport {
      */
     public void applyRadCounters(GameData gameData, UUID playerId, int amount, GameText source,
                                  UUID placingPlayerId) {
-        if (amount <= 0 || gameQueryService.playerCantGetCounters(gameData, playerId)) return;
+        if (amount <= 0 || gameQueryService.counterReplacements().playerCantGetCounters(gameData, playerId)) return;
 
         putPlayerCounters(gameData, playerId, PlayerCounterType.RAD, amount, source);
         gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,

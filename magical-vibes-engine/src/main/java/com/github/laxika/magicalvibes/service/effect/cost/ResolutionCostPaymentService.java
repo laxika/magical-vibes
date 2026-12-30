@@ -414,7 +414,8 @@ public class ResolutionCostPaymentService {
             case CollectEvidenceCost evidence -> requirePlainEvidence(evidence)
                     && handlerCanPay(gameData, payerId, evidence, sourceCard, entry);
             case ExileCardsFromGraveyardCost exile when exile.allForm() -> true;
-            case GetPoisonCountersCost ignored -> gameQueryService.canPlayerGetPoisonCounters(gameData, payerId);
+            case GetPoisonCountersCost ignored -> gameQueryService.counterReplacements()
+                    .canPlayerGetPoisonCounters(gameData, payerId);
             case DamageFromSourceCost ignored -> true;
             case WaterbendCost waterbend -> waterbendTaps(gameData, payerId, waterbend, sourceCard).isPresent();
             case SacrificeSelfCost self -> handlerCanPay(gameData, payerId, self, sourceCard, entry);
@@ -677,7 +678,7 @@ public class ResolutionCostPaymentService {
                 yield afterImmediatePayment(gameData);
             }
             case GetPoisonCountersCost poison -> {
-                if (!gameQueryService.canPlayerGetPoisonCounters(gameData, payerId)) {
+                if (!gameQueryService.counterReplacements().canPlayerGetPoisonCounters(gameData, payerId)) {
                     yield Outcome.NOT_PAID;
                 }
                 // The payer performs the cost's action, so they put the counters (CR 118.12a).
