@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.Trinisphere;
+import com.github.laxika.magicalvibes.cards.s.SilvergillMentor;
 import com.github.laxika.magicalvibes.cards.i.InspiringStatuary;
 import com.github.laxika.magicalvibes.cards.s.SilvergillAdept;
 import com.github.laxika.magicalvibes.cards.s.SoulbrightSeeker;
@@ -561,6 +563,22 @@ class AiHandCastStepsTest {
 
         cast(adept);
         assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({SilvergillMentor.class, Trinisphere.class, Island.class})
+    @DisplayName("Pays the mana it owes for beholding nothing under an opponent's minimum total cost")
+    void paysForADeclinedBeholdUnderMinimumTotalCost(Difficulty difficulty) {
+        put(player2, new Trinisphere());
+        lands(4, Island::new);
+        SilvergillMentor mentor = new SilvergillMentor();
+        hand(mentor);
+
+        castPlanned(difficulty);
+
+        cast(mentor);
+        assertThat(tappedLands()).isEqualTo(4);
     }
 
     @ParameterizedTest

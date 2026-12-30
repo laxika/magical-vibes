@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.SilvergillMentor;
 import com.github.laxika.magicalvibes.cards.w.WebOfLifeAndDestiny;
 import com.github.laxika.magicalvibes.cards.w.WallOfRoots;
 import com.github.laxika.magicalvibes.cards.p.PeriBrown;
@@ -4621,6 +4622,38 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
                     .filteredOn(Permanent::isTapped)
                     .hasSize(3);
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @DisplayName("Casts Silvergill Mentor for its {2} with exactly four lands while an opponent controls Trinisphere")
+    @CardUsed({SilvergillMentor.class, Island.class, Trinisphere.class})
+    void castsBeholdOrPaySpellUnderMinimumTotalCost() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.addToBattlefield(harness.getPlayer1(), new Trinisphere());
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Island());
+        }
+        SilvergillMentor mentor = new SilvergillMentor();
+        harness.setHand(aiPlayer, List.of(mentor));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(mentor.getId()));
+            assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
         } finally {
             watcher.uninstall();
         }

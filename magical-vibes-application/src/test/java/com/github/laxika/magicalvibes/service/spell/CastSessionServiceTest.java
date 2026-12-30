@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.cards.t.Trinisphere;
 import com.github.laxika.magicalvibes.cards.i.InspiringStatuary;
 import com.github.laxika.magicalvibes.cards.s.SilvergillAdept;
 import com.github.laxika.magicalvibes.cards.s.SoulbrightSeeker;
@@ -2130,6 +2131,21 @@ class CastSessionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({Pyromatics.class, Trinisphere.class})
+        @DisplayName("A replicate payment's mana counts toward a minimum total cost rather than being added on top")
+        void replicateManaCountsTowardMinimumTotalCost() {
+            harness.addToBattlefield(player2, new Trinisphere());
+            Card pyromatics = exiled(new Pyromatics());
+            harness.addMana(player1, ManaColor.RED, 4);
+
+            cast(pyromatics, FOR_MANA_COST.forGeneric(0));
+
+            // {1}{R} twice beside a price of {0} is four mana already, so the minimum of three adds nothing (CR 601.2f).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(2);
+        }
+
+        @Test
         @DisplayName("A cost that may be paid once is asked yes or no, and one its caster can't pay isn't asked")
         void singlePaymentAskedOnlyWhenPayable() {
             Card illuminate = exiled(new Illuminate());
@@ -3064,6 +3080,22 @@ class CastSessionServiceTest extends BaseCardTest {
         @Test
         @DisplayName("Escalate offers another mode while its caster's mana could pay one more escalate cost")
         void escalateOffersAnAffordableMode() {
+            Card alliance = exiled(new BlessedAlliance());
+            harness.addMana(player1, ManaColor.WHITE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+            cast(alliance, FOR_MANA_COST);
+            harness.handleListChoice(player1, GAIN_LIFE);
+
+            assertThat(harness.optionLabels(player1)).contains(ChooseOneEffect.FINISH_MODE_SELECTION,
+                    "Untap up to two target creatures");
+        }
+
+        @Test
+        @CardUsed({BlessedAlliance.class, Trinisphere.class})
+        @DisplayName("Escalate mana counts toward a minimum total cost rather than being added on top")
+        void escalateManaCountsTowardMinimumTotalCost() {
+            harness.addToBattlefield(player2, new Trinisphere());
             Card alliance = exiled(new BlessedAlliance());
             harness.addMana(player1, ManaColor.WHITE, 1);
             harness.addMana(player1, ManaColor.COLORLESS, 3);

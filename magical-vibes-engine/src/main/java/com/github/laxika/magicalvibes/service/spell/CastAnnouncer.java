@@ -722,8 +722,9 @@ public class CastAnnouncer {
                     ? source.resolution().replacementManaCost()
                     : paysManaCost(gameData, cardId, source) ? gameData.baseManaCostOf(face) : "";
             String cost = (price == null ? "" : price.replace("{X}", "")) + escalate.manaCost().repeat(payments);
-            int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, 0,
-                    source == null ? Zone.HAND : source.zone());
+            // The escalate or entwine mana counts toward a minimum total cost (CR 601.2f).
+            int modifier = castingCostService.getTotalCostChange(gameData, playerId, face, 0,
+                    source == null ? Zone.HAND : source.zone(), cost, 0);
             ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
             return new ManaCost(cost).canPay(potential, castCostQuestions.spendContext(gameData, playerId, potential,
                     face, source == null ? null : source.resolution()), 0, modifier);
@@ -1481,13 +1482,15 @@ public class CastAnnouncer {
                     - earlier);
         }
         most = Math.min(most, cardsForRepeats(gameData, playerId, physicalCardId, options, counts));
-        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, 0, zone);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
         var context = castCostQuestions.spendContext(gameData, playerId, potential, face,
                 source == null ? null : source.resolution());
         int payable = 0;
         while (payable < most) {
             String cost = paid + option.manaCost().repeat(payable + 1);
+            // The payments' mana counts toward a minimum total cost (CR 601.2f).
+            int modifier = castingCostService.getTotalCostChange(gameData, playerId, face, 0, zone, request.kicked(),
+                    false, cost, 0);
             if (!new ManaCost(cost.isEmpty() ? "{0}" : cost).canPay(potential, context, 0, modifier)) {
                 break;
             }

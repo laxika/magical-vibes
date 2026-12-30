@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.s.SilvergillAdept;
+import com.github.laxika.magicalvibes.cards.s.SilvergillMentor;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.c.CrazedGoblin;
@@ -26,6 +28,7 @@ import com.github.laxika.magicalvibes.cards.r.Ragemonger;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -256,6 +259,52 @@ class TrinisphereTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 0, null, null);
         assertThat(trinisphere.isTapped()).isTrue();
         harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({SilvergillMentor.class})
+    @DisplayName("The mana paid instead of beholding counts toward the three")
+    void manaPaidInsteadOfBeholdingCountsTowardMinimum() {
+        harness.addToBattlefield(player2, new Trinisphere());
+
+        // {1}{U} and the {2} for beholding nothing are four mana already.
+        harness.setHand(player1, List.of(new SilvergillMentor()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.ensurePriority(player1);
+        gs.beginCast(gd, player1, CastStart.fromHand(0));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({SilvergillMentor.class})
+    @DisplayName("Beholding a card adds no mana, so a two-mana spell still costs three")
+    void beheldSpellStillCostsThree() {
+        SilvergillMentor beheld = new SilvergillMentor();
+        harness.addToBattlefield(player2, new Trinisphere());
+        harness.setHand(player1, List.of(new SilvergillMentor(), beheld));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castCreatureWithBeholdHandCard(player1, 0, 1);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({SilvergillAdept.class})
+    @DisplayName("The mana side of a reveal or pay cost counts toward the three")
+    void manaSideOfRevealCostCountsTowardMinimum() {
+        harness.addToBattlefield(player2, new Trinisphere());
+
+        harness.setHand(player1, List.of(new SilvergillAdept()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.ensurePriority(player1);
+        gs.beginCast(gd, player1, CastStart.fromHand(0));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();

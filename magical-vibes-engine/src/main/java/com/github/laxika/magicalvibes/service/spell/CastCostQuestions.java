@@ -1848,7 +1848,9 @@ public class CastCostQuestions {
                             CastRequest request, PayManaCost mana) {
         CastSource source = gameData.castSourceOf(playerId);
         String cost = CastAnnouncer.paidMana(gameData, face, request, source, physicalCard.getId()) + mana.manaCost();
-        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, 0, zone);
+        // The side's mana counts toward a minimum total cost (CR 601.2f).
+        int modifier = castingCostService.getTotalCostChange(gameData, playerId, face, 0, zone, request.kicked(),
+                false, cost, 0);
         ManaPool potential = manaToPay(gameData, playerId, face);
         ManaCost total = castingCostService.applyColoredManaCostReductions(gameData, playerId, face,
                 new ManaCost(cost.isEmpty() ? "{0}" : cost));
