@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
@@ -105,8 +104,7 @@ final class PermanentCharacteristicPredicateEvaluator {
             // First what cards ask most often, as a switch tries its cases in order.
             case PermanentIsCreaturePredicate ignored -> {
                 if (gameData == null) {
-                    yield permanent.getCard().hasType(CardType.CREATURE)
-                            || permanent.getCounterCount(CounterType.AWAKENING) > 0;
+                    yield permanent.getCard().hasType(CardType.CREATURE);
                 }
                 yield gameQueryService.isCreature(gameData, permanent);
             }

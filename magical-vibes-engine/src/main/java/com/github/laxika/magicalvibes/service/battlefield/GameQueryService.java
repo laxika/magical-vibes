@@ -390,8 +390,7 @@ public class GameQueryService {
         @Override
         public boolean isCreature(GameData gameData, Permanent permanent) {
             CharacteristicState state = LayerSystemService.activeStateFor(permanent.getId());
-            return (state != null ? state.hasCardType(CardType.CREATURE) : hasCardType(permanent, CardType.CREATURE))
-                    || permanent.getCounterCount(CounterType.AWAKENING) > 0;
+            return state != null ? state.hasCardType(CardType.CREATURE) : hasCardType(permanent, CardType.CREATURE);
         }
 
         @Override
@@ -3200,7 +3199,7 @@ public class GameQueryService {
 
     /**
      * Returns {@code true} if the permanent is currently a creature. This accounts for
-     * the permanent's natural card type, temporary animation effects, awakening counters,
+     * the permanent's natural card type, temporary animation effects,
      * global artifact animation, and metalcraft-conditional self-animation.
      */
     public boolean isCreature(GameData gameData, Permanent permanent) {
@@ -3233,7 +3232,6 @@ public class GameQueryService {
         if (hasEffectiveCardType(permanent, bonus, CardType.CREATURE)) return true;
         if (bonus.cardTypeOverriding()) return false;
         if (gameData.animatedByFloatingEffect(permanent.getId())) return true;
-        if (permanent.getCounterCount(CounterType.AWAKENING) > 0) return true;
         // A permanent on the battlefield, or judged as it enters, answers from its layered state (the bonus above), where
         // the animation applied in layer 4 to what it matched then (CR 613.1d).
         if (isAnimatedByPrintedStaticAnimation(gameData, permanent, permanent.getCard().getId(), false)
@@ -3349,8 +3347,6 @@ public class GameQueryService {
      * Recursion-safe creature check for use INSIDE {@link #assembleStaticBonus}: reads the
      * layer-4 board state already computed for this pass rather than calling {@link #isCreature},
      * which re-enters {@code computeStaticBonus} for the same permanent and would recurse forever.
-     * Mirrors {@code LayerSystemService.isCreatureForL4} (the layered card type plus the one-shot
-     * animation flags).
      */
     /**
      * Whether a source's own static effect applies to the source itself in the regular (non-self)
@@ -3368,16 +3364,10 @@ public class GameQueryService {
      * Recursion-safe creature check for use INSIDE {@link #assembleStaticBonus}: reads the
      * layer-4 board state already computed for this pass rather than calling {@link #isCreature},
      * which re-enters {@code computeStaticBonus} for the same permanent and would recurse forever.
-     * Mirrors {@code LayerSystemService.isCreatureForL4} (the layered card type plus the one-shot
-     * animation flags).
      */
     private boolean isCreatureInStaticPass(LayerSystemService.LayeredBoardState board, Permanent permanent) {
         CharacteristicState state = board.states().get(permanent.getId());
-        boolean typeCreature = state != null
-                ? state.hasCardType(CardType.CREATURE)
-                : hasCardType(permanent, CardType.CREATURE);
-        return typeCreature
-                || permanent.getCounterCount(CounterType.AWAKENING) > 0;
+        return state != null ? state.hasCardType(CardType.CREATURE) : hasCardType(permanent, CardType.CREATURE);
     }
 
     /**
@@ -4226,7 +4216,7 @@ public class GameQueryService {
         }
         Set<CardColor> replaced = permanent.isFaceDown() || permanent.getOriginalCard() == null ? null
                 : gameData.colorsInPlaceOfPrinted(permanent.getCard(), permanent.getOriginalCard().getId());
-        if (replaced != null && permanent.getCounterCount(CounterType.AWAKENING) == 0) {
+        if (replaced != null) {
             return replaced.isEmpty() ? null : replaced.iterator().next();
         }
         return permanent.getEffectiveColor();
@@ -5933,7 +5923,7 @@ public class GameQueryService {
 
         boolean layeredTouched = state != null
                 && (board.l56Touched().contains(target.getId()) || basePt7b != null || ptSwitched);
-        boolean isSelfAnimated = gameData.animatedByFloatingEffect(target.getId()) || target.getCounterCount(CounterType.AWAKENING) > 0 || accumulator.isSelfBecomeCreature();
+        boolean isSelfAnimated = gameData.animatedByFloatingEffect(target.getId()) || accumulator.isSelfBecomeCreature();
         if (!isNaturalCreature
                 && !accumulator.isAnimatedCreature()
                 && !isSelfAnimated

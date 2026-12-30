@@ -24,7 +24,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import com.github.laxika.magicalvibes.model.CounterType;
 
 @Service
 @RequiredArgsConstructor
@@ -73,7 +72,6 @@ public class PermanentViewFactory {
         cardView = applyTextReplacements(cardView, textReplacements);
         cardView = hideRemovedSubtypes(cardView, removedSubtypes);
         cardView = applyStaticGrantedSubtypes(cardView, staticGrantedSubtypes, subtypeOverriding, landSubtypeOverriding);
-        cardView = applyAwakeningCounterSubtype(cardView, p);
         cardView = applyStaticGrantedCardTypes(cardView, staticGrantedCardTypes, cardTypeOverriding);
         cardView = applyStaticGrantedSupertypes(cardView, staticGrantedSupertypes);
         if (!p.isFaceDown()) {
@@ -132,21 +130,6 @@ public class PermanentViewFactory {
         List<CardSubtype> mergedSubtypes = new ArrayList<>(cardView.subtypes());
         mergedSubtypes.removeAll(removedSubtypes);
         return cardView.toBuilder().subtypes(mergedSubtypes).build();
-    }
-
-    private CardView applyAwakeningCounterSubtype(CardView cardView, Permanent p) {
-        if (p.isFaceDown() || p.getCounterCount(CounterType.AWAKENING) <= 0 || p.getCard().hasType(CardType.CREATURE)) {
-            return cardView;
-        }
-        List<CardSubtype> mergedSubtypes = new ArrayList<>(cardView.subtypes());
-        if (!mergedSubtypes.contains(CardSubtype.ELEMENTAL)) {
-            mergedSubtypes.add(CardSubtype.ELEMENTAL);
-        }
-        return cardView.toBuilder()
-                .subtypes(mergedSubtypes)
-                .color(CardColor.GREEN)
-                .colors(List.of(CardColor.GREEN))
-                .build();
     }
 
     private CardView applyStaticGrantedCardTypes(CardView cardView, Set<CardType> staticGrantedCardTypes, boolean cardTypeOverriding) {

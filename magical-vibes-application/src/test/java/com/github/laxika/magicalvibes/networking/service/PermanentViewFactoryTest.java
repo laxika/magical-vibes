@@ -413,35 +413,6 @@ class PermanentViewFactoryTest {
         assertThat(view.card().subtypes()).containsExactly(CardSubtype.AURA, CardSubtype.SWAMP);
     }
 
-    @Test
-    @DisplayName("An awakening counter turns a non-creature permanent into a green Elemental")
-    void awakeningCounterAddsGreenElemental() {
-        Card printed = card("Forest", CardType.LAND);
-        printed.setSubtypes(List.of(CardSubtype.FOREST));
-        Permanent land = new Permanent(printed);
-        land.setCounterCount(CounterType.AWAKENING, 1);
-
-        PermanentView view = create(land);
-
-        assertThat(view.card().subtypes()).containsExactly(CardSubtype.FOREST, CardSubtype.ELEMENTAL);
-        assertThat(view.card().color()).isEqualTo(CardColor.GREEN);
-        assertThat(view.card().colors()).containsExactly(CardColor.GREEN);
-    }
-
-    @Test
-    @DisplayName("An awakening counter on a permanent that is already a creature changes nothing")
-    void awakeningCounterSkipsCreatures() {
-        Card printed = card("Grizzly Bears", CardType.CREATURE);
-        printed.setSubtypes(List.of(CardSubtype.BEAR));
-        Permanent creature = new Permanent(printed);
-        creature.setCounterCount(CounterType.AWAKENING, 1);
-
-        PermanentView view = create(creature);
-
-        assertThat(view.card().subtypes()).containsExactly(CardSubtype.BEAR);
-        assertThat(view.card().color()).isNull();
-    }
-
     // ── Card types and supertypes ─────────────────────────────────────────────
 
     @Test

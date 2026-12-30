@@ -188,7 +188,7 @@ public class CharacteristicState {
             this.subtypes.addAll(permanent.getFaceDownSubtypes());
         }
         // Seed every intrinsic color: a multicolored card ({W/U} hybrid) is all of its colors,
-        // not just the first. Legacy animation/awakening/override colors replace this baseline in
+        // not just the first. Perpetual colors replace this baseline in
         // LayerSystemService.seedLegacyColorAndAbilityState.
         if (!permanent.isFaceDown()) {
             if (card.getColors() != null && !card.getColors().isEmpty()) {

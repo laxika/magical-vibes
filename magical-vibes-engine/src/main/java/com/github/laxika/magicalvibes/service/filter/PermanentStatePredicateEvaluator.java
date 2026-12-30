@@ -276,8 +276,7 @@ final class PermanentStatePredicateEvaluator {
         if (layered != null) {
             return layered.hasCardType(CardType.CREATURE);
         }
-        return permanent.getCard().hasType(CardType.CREATURE)
-                || permanent.getCounterCount(CounterType.AWAKENING) > 0;
+        return permanent.getCard().hasType(CardType.CREATURE);
     }
 
     boolean isModified(GameData gameData, Permanent permanent, FilterContext filterContext) {

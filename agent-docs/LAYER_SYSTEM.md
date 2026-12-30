@@ -296,10 +296,9 @@ creature (CR 611.2c).
 turn, `PERMANENT`, `WHILE_SOURCE_ON_BATTLEFIELD`), each characteristic an animation changes is its own floating effect
 at the animation's timestamp (`AnimationSupport.addAnimationFloatingEffects`): card types, creature types, colours,
 keywords, base P/T in 7b. "With all creature types" (Mutavault) is one `GrantAllCreatureTypesToOwnCreaturesEffect`, never
-a `GrantSubtypeEffect` per type: hundreds of layer-4 instances make the dependency trials quadratic. Readers outside the pass ask `GameData.animatedByFloatingEffect`. **Deferred** (flag
-only, applies ONLY when no 7b entry exists — any real setter beats it regardless of relative
-order; cleanup debt): the AWAKENING-counter 8/8 (counters carry no timestamp; writers in
-`MultiPermanentChoiceHandlerService`). **Cleanup debt — direct `Permanent.getEffectivePower()/
+a `GrantSubtypeEffect` per type: hundreds of layer-4 instances make the dependency trials quadratic. Readers outside the pass ask `GameData.animatedByFloatingEffect`. "For as long as it has an [X]
+counter on it" (Liege of the Tangle) is `GrantEffectsToCounterBearersEffect` bound to the targets: a counter alone never
+changes a characteristic. **Cleanup debt — direct `Permanent.getEffectivePower()/
 getEffectiveToughness()` callers that bypass the layered numbers** (the mana-spent-vs-P/T
 checks of the trigger code were migrated to the
 layered queries in step 7): the power/toughness predicate leaves (`PredicateEvaluationService`)
@@ -923,8 +922,6 @@ hashes that face-down flag so abandoning a scheme invalidates the cached board.
 The CR 613 migration and the move of every resolution-made change onto floating effects are complete; §11 sums up
 where the code stands. Open limitations:
 
-- **Flag-only 7b straggler**: the AWAKENING-counter 8/8 (counters carry no timestamp) — any
-  real 7b entry beats it regardless of relative order.
 - **Dependency limits** (§8): computed once per layer, not re-evaluated per application;
   blind to applicability conditions living outside `CharacteristicState`; 7b/7d and layers 1-3
   are not dependency-ordered; the assembly's `sourceAbilitiesGone` skip can over-remove a

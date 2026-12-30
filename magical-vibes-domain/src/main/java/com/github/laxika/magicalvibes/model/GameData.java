@@ -8471,12 +8471,11 @@ public class GameData {
 
     /**
      * The colours {@code permanent} has of its own, before effects: {@link Permanent#getEffectiveColors()} (none face
-     * down, green while awakened) with the perpetual changes of its physical card, as the layered pass seeds them. A
+     * down) with the perpetual changes of its physical card, as the layered pass seeds them. A
      * Room has only the colours of its unlocked halves (CR 709.5).
      */
     public Set<CardColor> colorsOf(Permanent permanent) {
-        if (permanent.isFaceDown() || permanent.getCounterCount(CounterType.AWAKENING) > 0
-                || permanent.getOriginalCard() == null) {
+        if (permanent.isFaceDown() || permanent.getOriginalCard() == null) {
             return Set.copyOf(permanent.getEffectiveColors());
         }
         Set<CardColor> colors = colorsOf(permanent.getCard(), permanent.getOriginalCard().getId());

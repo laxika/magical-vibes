@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.staticfx;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -144,7 +143,6 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
         if (activeState != null && activeState.hasCardType(CardType.CREATURE)) return true;
         if (activeState == null && permanent.getCard().hasType(CardType.CREATURE)) return true;
         if (gameData != null && gameData.animatedByFloatingEffect(permanent.getId())) return true;
-        if (permanent.getCounterCount(CounterType.AWAKENING) > 0) return true;
         // With a layered state the animation's layer-4 type change is in it (CR 613.1d); without one its filter is
         // judged on the permanent's own characteristics.
         if (hasAnimateArtifacts && activeState == null && gameData != null

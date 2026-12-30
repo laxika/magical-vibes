@@ -1317,7 +1317,7 @@ public class Permanent {
     }
 
     /**
-     * The intrinsic base power of this permanent (printed, face-down or awakened), WITHOUT modifiers or
+     * The intrinsic base power of this permanent (printed or face-down), WITHOUT modifiers or
      * counters. Every effect that sets base power (static, one-shot, animation, exchange) is a layer-7b entry the
      * layered pass ({@code LayerSystemService}) orders by timestamp (CR 613.4b, 613.7); this accessor is what
      * applies when no 7b entry does.
@@ -1325,9 +1325,6 @@ public class Permanent {
     public int getBasePower() {
         if (faceDown) {
             return faceDownPower;
-        }
-        if (!faceDown && getCounterCount(CounterType.AWAKENING) > 0) {
-            return 8;
         }
         return getCard().getPower() != null ? getCard().getPower() : 0;
     }
@@ -1337,16 +1334,10 @@ public class Permanent {
         if (faceDown) {
             return faceDownToughness;
         }
-        if (!faceDown && getCounterCount(CounterType.AWAKENING) > 0) {
-            return 8;
-        }
         return getCard().getToughness() != null ? getCard().getToughness() : 0;
     }
 
     public CardColor getEffectiveColor() {
-        if (!faceDown && getCounterCount(CounterType.AWAKENING) > 0) {
-            return CardColor.GREEN;
-        }
         if (faceDown) {
             return null;
         }
@@ -1355,16 +1346,13 @@ public class Permanent {
 
     /**
      * The permanent's full intrinsic color set, the same intrinsic answer as
-     * {@link #getEffectiveColor()} (face-down, awakening, card colors) but preserving every color of a multicolored card (a
+     * {@link #getEffectiveColor()} (face-down, card colors) but preserving every color of a multicolored card (a
      * {@code {W/U}} hybrid is both white and blue). Prefer this over {@link #getEffectiveColor()}
      * for color-matters checks (lords, protection, damage prevention). Does not include
      * static-effect grants — {@link com.github.laxika.magicalvibes.service.battlefield.GameQueryService#getEffectiveColors}
      * layers those on top.
      */
     public List<CardColor> getEffectiveColors() {
-        if (!faceDown && getCounterCount(CounterType.AWAKENING) > 0) {
-            return List.of(CardColor.GREEN);
-        }
         if (faceDown) {
             return List.of();
         }

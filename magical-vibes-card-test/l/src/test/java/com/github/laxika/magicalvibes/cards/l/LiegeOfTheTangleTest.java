@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -304,5 +305,53 @@ class LiegeOfTheTangleTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(forest.getCounterCount(CounterType.AWAKENING)).isEqualTo(1);
+    }
+
+    private Permanent awakenedForest() {
+        Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
+        liege.setAttacking(true);
+        Permanent forest = addLand(player1, new Forest());
+        resolveLiegeCombat();
+        targetLands(List.of(forest.getId()));
+        return forest;
+    }
+
+    @Test
+    @CardUsed({SongOfTheDryads.class})
+    @DisplayName("An awakened land that a newer effect makes only a Forest land is no creature")
+    void newerTypeSettingEffectEndsCreatureType() {
+        Permanent forest = awakenedForest();
+        Permanent song = harness.addToBattlefieldAndReturn(player2, new SongOfTheDryads());
+        song.setAttachedTo(forest.getId());
+
+        assertThat(gqs.isCreature(gd, forest)).isFalse();
+        assertThat(gqs.getEffectiveCardTypes(gd, forest)).containsExactly(CardType.LAND);
+        assertThat(gqs.getEffectiveColors(gd, forest)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A land that loses its awakening counter is a plain land, also once it gets another counter")
+    void losingTheCounterEndsTheAnimation() {
+        Permanent forest = awakenedForest();
+
+        forest.setCounterCount(CounterType.AWAKENING, 0);
+        assertThat(gqs.isCreature(gd, forest)).isFalse();
+        assertThat(gqs.getEffectiveColors(gd, forest)).isEmpty();
+
+        forest.setCounterCount(CounterType.AWAKENING, 1);
+        assertThat(gqs.isCreature(gd, forest)).isFalse();
+    }
+
+    @Test
+    @DisplayName("An awakening counter moved to another land doesn't make that land a creature")
+    void movedCounterDoesNotAnimateItsNewLand() {
+        Permanent forest = awakenedForest();
+        Permanent mountain = addLand(player1, new Mountain());
+
+        forest.setCounterCount(CounterType.AWAKENING, 0);
+        mountain.setCounterCount(CounterType.AWAKENING, 1);
+
+        assertThat(gqs.isCreature(gd, mountain)).isFalse();
+        assertThat(gqs.isCreature(gd, forest)).isFalse();
     }
 }

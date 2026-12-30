@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ScopedChoices;
@@ -702,7 +701,7 @@ final class StaticFilterEvaluator {
             case PermanentHasAdventurePredicate ignored ->
                     permanent.getCard().getCastingOption(AdventureCast.class).isPresent();
             case PermanentIsCreaturePredicate ignored ->
-                    state.hasCardType(CardType.CREATURE) || isOneShotAnimated(permanent);
+                    state.hasCardType(CardType.CREATURE);
             case PermanentIsTokenPredicate ignored -> permanent.getCard().isToken() || state.isTokenized();
             case PermanentIsDamagedPredicate ignored -> permanent.getMarkedDamage() > 0;
             case PermanentIsCommanderPredicate commander ->
@@ -997,14 +996,6 @@ final class StaticFilterEvaluator {
             return PermanentCharacteristicPredicateEvaluator.hasPrintedManaAbility(permanent.getCard());
         }
         return characteristics.hasManaAbility(context == null ? null : context.gameData(), permanent);
-    }
-
-    /**
-     * The awakening counter, which makes a permanent a creature without any layer-4 effect saying so. Kept
-     * alongside the state read because it is recorded on the permanent rather than as a floating effect.
-     */
-    private static boolean isOneShotAnimated(Permanent permanent) {
-        return permanent.getCounterCount(CounterType.AWAKENING) > 0;
     }
 
     /**

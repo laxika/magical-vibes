@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.turn;
 
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.PreventPhaseOutEffect;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -580,7 +579,7 @@ public class PhasingService {
 
     /**
      * Creature check for a phased-out permanent: continuous effects cannot touch it (CR 702.26b/e),
-     * so only the object's own types and the animations and awakening counters it already has count.
+     * so only the object's own types and the animations it already has count.
      */
     private static boolean isPhasedOutCreature(GameData gameData, Permanent permanent) {
         if (permanent.isFaceDown()) {
@@ -589,8 +588,7 @@ public class PhasingService {
         if (permanent.getCard().hasType(CardType.CREATURE)) {
             return true;
         }
-        return gameData.animatedByFloatingEffect(permanent.getId())
-                || permanent.getCounterCount(CounterType.AWAKENING) > 0;
+        return gameData.animatedByFloatingEffect(permanent.getId());
     }
 
     /**

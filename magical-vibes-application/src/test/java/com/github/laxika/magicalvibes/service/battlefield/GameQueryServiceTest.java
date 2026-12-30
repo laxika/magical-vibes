@@ -1165,15 +1165,6 @@ class GameQueryServiceTest {
         }
 
         @Test
-        @DisplayName("returns true for permanent with awakening counters")
-        void returnsTrueForAwakened() {
-            Permanent perm = addPermanent(player1Id, createLand("Forest"));
-            perm.setCounterCount(CounterType.AWAKENING, 1);
-
-            assertThat(gqs.isCreature(gd, perm)).isTrue();
-        }
-
-        @Test
         @DisplayName("returns true for artifact with animate artifact effect on battlefield")
         void returnsTrueForArtifactWithAnimateEffect() {
             addPermanent(player1Id, createEnchantmentWithStaticEffect("March of the Machines", new AnimateNoncreatureArtifactsEffect()));

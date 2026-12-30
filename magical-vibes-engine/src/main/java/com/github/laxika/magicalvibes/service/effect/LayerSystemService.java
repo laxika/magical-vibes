@@ -236,14 +236,8 @@ public class LayerSystemService {
     @Lazy
     private SubjectResolutionService subjectResolutionService;
 
-    /** The creature and land reads of the static membership check while layer 3 or 4 applies. */
-    private final SubjectResolutionService.StaticReads typeLayerReads = new TypeLayerReads(true);
-
-    /**
-     * The creature and land reads of the static membership check once layer 4 is done: the layered card type alone,
-     * without the awakening-counter animation layer 4 counts (the layer-7b emblem setters).
-     */
-    private final SubjectResolutionService.StaticReads layeredTypeReads = new TypeLayerReads(false);
+    /** The creature and land reads of the static membership check while the pass applies its layers. */
+    private final SubjectResolutionService.StaticReads typeLayerReads = new TypeLayerReads();
 
     /**
      * The type-changing decision one layer-4 effect made for one permanent, expressed as the
@@ -1056,7 +1050,7 @@ public class LayerSystemService {
      *     position is the equal-timestamp fallback), each permanent's identity, timestamp and
      *     every mutable field the pass seeds from or applies with — tap state
      *     ({@code OWN_TAPPED_CREATURES}, tapped-scope filters), attachment, chosen values,
-     *     counters (P/T predicate leaves, AWAKENING animation), the perpetual P/T modifier,
+     *     counters (P/T predicate leaves, counter filters), the perpetual P/T modifier,
      *     animation state, until-end-of-turn granted and removed keywords, the
      *     transient land-type override, lose-all flags, text replacements and persistent
      *     granted activated abilities;</li>
@@ -1504,7 +1498,7 @@ public class LayerSystemService {
             Permanent permanent = slot.permanent();
             CharacteristicState state = new CharacteristicState(permanent.getCard(), permanent);
             // Changeling is a characteristic-defining ability: its types come before everything that replaces them
-            // (CR 613.3), a perpetual creature type or an awakened land's included.
+            // (CR 613.3), a perpetual creature type included.
             boolean printedChangeling = state.hasKeyword(Keyword.CHANGELING);
             if (printedChangeling) {
                 CardSubtype.creatureTypes().forEach(state::addSubtype);
@@ -1512,12 +1506,6 @@ public class LayerSystemService {
             seedPerpetualCardTypes(gameData, permanent, state);
             if (permanent.isFaceDown() && (permanent.isCloaked() || permanent.isFaceDownWard())) {
                 state.addKeyword(Keyword.WARD);
-            }
-            if (!permanent.isFaceDown() && permanent.getCounterCount(CounterType.AWAKENING) > 0) {
-                // An awakened land is an Elemental creature: its creature types are replaced,
-                // while its land types stay.
-                state.removeSubtypesIf(CardSubtype::isCreatureType);
-                state.addSubtype(CardSubtype.ELEMENTAL);
             }
             // Legacy one-shot color/keyword state is seeded before ANY layer runs so filter
             // leaves answering from the states never see less than the intrinsic values
@@ -2684,7 +2672,7 @@ public class LayerSystemService {
                 // assembly (setting the animated flag). The permanents it animates here are kept per instance:
                 // its layer 6 and 7b parts apply to exactly them (CR 613.6), whatever they are by then. The
                 // filter is judged against the states as of the layer-4 effects applied so far (CR 613.1d), so
-                // "noncreature" skips what an earlier effect already made a creature (an awakened land included).
+                // "noncreature" skips what an earlier effect already made a creature.
                 for (PermanentSlot target : staticAnimationTargets(gameData, instance, animation, slots, slotsById,
                         board)) {
                     Permanent permanent = target.permanent();
@@ -2708,8 +2696,7 @@ public class LayerSystemService {
                                     instance.source().controllerId(), target.controllerId(), permanent,
                                     animateLands.subject(), typeLayerReads)
                             && (animateLands.requiredSubtype() == null
-                                    || state.hasSubtype(animateLands.requiredSubtype()))
-                            && !isOneShotAnimated(permanent)) {
+                                    || state.hasSubtype(animateLands.requiredSubtype()))) {
                         state.addCardType(CardType.CREATURE);
                     }
                 }
@@ -2991,18 +2978,9 @@ public class LayerSystemService {
      */
     private static final class TypeLayerReads implements SubjectResolutionService.StaticReads {
 
-        private final boolean countsAwakenedLands;
-
-        private TypeLayerReads(boolean countsAwakenedLands) {
-            this.countsAwakenedLands = countsAwakenedLands;
-        }
-
         @Override
         public boolean isCreature(GameData gameData, Permanent permanent) {
             CharacteristicState state = buildingState(permanent);
-            if (countsAwakenedLands) {
-                return isCreatureForL4(permanent, state);
-            }
             return state != null ? state.hasCardType(CardType.CREATURE) : permanent.getCard().hasType(CardType.CREATURE);
         }
 
@@ -3099,39 +3077,18 @@ public class LayerSystemService {
         return verdicts == null ? null : verdicts.get(permanentId);
     }
 
-    /**
-     * Whether the permanent counts as a creature while applying layer 4: the type as computed so
-     * far (natural, or added by an earlier-applied L4 effect — including a conditional
-     * self-animation the pass admitted, Rusted Relic) plus the legacy one-shot animation flags.
-     * A conditional self-animation whose condition reads outside the board fingerprint (Warden of
-     * the Wall's "not your turn") is still invisible here: {@link #admitsConditionalWrapper}
-     * leaves it to the static-bonus assembly.
-     */
-    private static boolean isCreatureForL4(Permanent permanent, CharacteristicState state) {
-        return state.hasCardType(CardType.CREATURE) || isOneShotAnimated(permanent);
-    }
-
-    private static boolean isOneShotAnimated(Permanent permanent) {
-        return permanent.getCounterCount(CounterType.AWAKENING) > 0;
-    }
-
     // ===== layers 5 and 6 =====
 
     /**
      * Seeds the legacy one-shot color and ability state that has not been migrated to floating
      * effects yet, then snapshots the seeded baseline. Mirrors {@code Permanent.getEffectiveColor}
-     * and {@code Permanent.hasKeyword}: the awakening counter makes
-     * the land green, perpetually gained keywords add, the
+     * and {@code Permanent.hasKeyword}: perpetually gained keywords add, the
      * legacy "loses all abilities until end of turn" flag clears everything at seed time (so
      * later-timestamp layered grants still apply, matching the old accumulator behavior).
      */
     private void seedLegacyColorAndAbilityState(GameData gameData, Permanent permanent,
                                                 CharacteristicState state,
                                                 List<TextReplacement> globalWordChange) {
-        if (!permanent.isFaceDown() && permanent.getCounterCount(CounterType.AWAKENING) > 0) {
-            state.replaceSeedColors(Set.of(CardColor.GREEN));
-        }
-
         // The object's own printed protection is an ability: a layer-6 "loses all abilities"
         // with any timestamp removes it (protection grants applied later re-add). Seeded with
         // the object's text changes applied (CR 613.2c): Mind Bend rewriting "black" to "blue"
@@ -3262,14 +3219,10 @@ public class LayerSystemService {
     }
 
     /**
-     * Whether the permanent can be a creature without its layered state showing it: an awakened land, or one that prints
-     * an "as long as ..., it's a creature" ability whose condition the board can't bake in
+     * Whether the permanent can be a creature without its layered state showing it: one that prints an "as long as ..., it's a creature" ability whose condition the board can't bake in
      * ({@link #admitsConditionalWrapper}).
      */
     private static boolean maybeCreatureOutsideTheBoard(Permanent permanent) {
-        if (isOneShotAnimated(permanent)) {
-            return true;
-        }
         for (CardEffect effect : permanent.getCard().getStaticEffects()) {
             if (effect instanceof ConditionalEffect conditional
                     && conditional.wrapped() instanceof AnimatePermanentsEffect
@@ -3980,7 +3933,7 @@ public class LayerSystemService {
                                   PermanentPredicate filter) {
         return subject instanceof PermanentSubject.ControlledBy
                 && subjectResolutionService.names(gameData, null, emblem.controllerId(), target.controllerId(),
-                target.permanent(), subject, layeredTypeReads)
+                target.permanent(), subject, typeLayerReads)
                 && predicateEvaluationService.matchesStaticFilter(target.permanent(), filter,
                 FilterContext.of(gameData).withSourceControllerId(emblem.controllerId()));
     }
