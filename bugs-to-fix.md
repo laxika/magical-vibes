@@ -721,3 +721,17 @@ it used, as the exile rules know it (`ExileCastRules.Use`).
 **What happens:** the first offers an answer that can't be paid, the second hides a legal one. Rule 601.2h (costs are paid in any order), 118.3 (a tapped permanent can't be tapped).
 
 **Likely fix:** leave out what `ChosenPermanentsCostHandler.permanentUse` and `CostHandler.cardsTaken` say two costs can't share, for every part alike.
+
+---
+
+## 756. A face-down creature that lost its morph to Blood Moon or Blood Sun can still be turned face up
+
+**Found:** 2026-12-30, by reading, while moving the cast grants (not reproduced).
+
+Ashaya, Soul of the Wild makes a face-down nontoken creature you control a Forest land. With Blood Moon it is a Mountain and loses the abilities
+its rules text gives it (CR 305.7); with Blood Sun it loses all abilities except mana abilities. Either way it wouldn't have a morph cost if it
+were face up, so it can't be turned face up for it (CR 702.37e). `TurnFaceUpService` refuses only a permanent that loses all abilities
+(`losesAllAbilitiesByEffect`, `StaticBonus.losesAllAbilities`), which is neither of these. `BattlefieldCastRules` (spellmorph) asks
+`GameQueryService.hasLostAllAbilities`, which knows Blood Moon's case but not Blood Sun's. **Fix.** Ask both through one question of
+`GameQueryService` that covers all three ways to lose printed abilities as `hasLostPrintedAbilities` does, without its "face down" answer; test with
+Ashaya, each of the two and a morph creature.
