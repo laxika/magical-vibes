@@ -568,19 +568,17 @@ public abstract class AiDecisionEngine {
     /**
      * Answers a pay-{X} amount prompt. For mana payments belonging to this AI, spare mana
      * is floated first (CR 605.3a opens the tap window during the prompt), only of the one color that may pay for
-     * an X that asks for one; the strategy then pays what is actually floating. Other number picks, such as how often a
-     * cast pays a multikicker, which is only announced here and paid at its payment step, go straight to the strategy
-     * default.
+     * an X that asks for one; the strategy then pays what is actually floating. How often a cast pays a multikicker is
+     * only announced here and paid at its payment step ({@link #answerRepeats}). Other number picks go straight to the
+     * strategy default.
      */
     protected void handleXValueChoice(GameData gameData) {
         PendingInteraction.XValueChoice choice =
                 gameData.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
-        if (choice != null && answerPhyrexianLife(gameData, choice)) {
+        if (choice != null && (answerPhyrexianLife(gameData, choice) || answerRepeats(gameData, choice))) {
             return;
         }
-        boolean announcesRepeats = choice != null && choice.castStep() != null
-                && choice.castStep().step() == CastStep.REPEATS;
-        if (choice != null && choice.manaPayment() && !announcesRepeats
+        if (choice != null && choice.manaPayment()
                 && aiPlayer.getId().equals(choice.playerId())) {
             String manaCost = choice.manaCost() == null ? "{X}" : choice.manaCost();
             if (floatSpareMana(gameData, manaCost, choice.xColor(), RESOLUTION_COST, choice.maxValue())
@@ -607,6 +605,22 @@ public abstract class AiDecisionEngine {
         int answer = castPayment.phyrexianLifeSymbols(gameData, aiPlayer.getId(), choice);
         log.info("AI: Paying {} Phyrexian mana of {} with life in game {}", answer, face == null ? "?" : face.getName(),
                 gameId);
+        send(() -> gameActions.answerInteraction(new InteractionAnswer.NumberChosen(answer)));
+        return true;
+    }
+
+    /**
+     * Answers how often this AI's cast pays its repeatable additional cost ({@link CastStep#REPEATS}, CR 601.2b) with
+     * as often as it then pays for ({@link AiCastPayment#payableRepeats}). Returns false, answering nothing, for any
+     * other number choice.
+     */
+    private boolean answerRepeats(GameData gameData, PendingInteraction.XValueChoice choice) {
+        if (choice.castStep() == null || choice.castStep().step() != CastStep.REPEATS
+                || !aiPlayer.getId().equals(choice.playerId())) {
+            return false;
+        }
+        int answer = castPayment.payableRepeats(gameData, aiPlayer.getId(), choice);
+        log.info("AI: Paying {} {} times for {} in game {}", choice.manaCost(), answer, choice.cardName(), gameId);
         send(() -> gameActions.answerInteraction(new InteractionAnswer.NumberChosen(answer)));
         return true;
     }

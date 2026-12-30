@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
+import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.e.EnclaveElite;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -155,5 +158,25 @@ class TreasureKeeperTest extends BaseCardTest {
 
     private void resolveDeathTrigger() {
         resolveAllTriggers();
+    }
+
+    @Test
+    @CardUsed({EnclaveElite.class, Island.class})
+    @DisplayName("Declining to pay an announced multikicker bottoms the card without offering it again")
+    void unpaidMultikickerEndsTheOffer() {
+        EnclaveElite elite = new EnclaveElite();
+        Forest unrevealed = new Forest();
+        harness.addToBattlefield(player1, new Island());
+        harness.addToBattlefield(player1, new Island());
+        setUpDeathTrigger(new TreasureKeeper(), List.of(elite, unrevealed));
+
+        resolveDeathTrigger();
+        harness.handleCardChosen(player1, 0);
+        harness.handleXValueChosen(player1, 1);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(unrevealed, elite);
     }
 }

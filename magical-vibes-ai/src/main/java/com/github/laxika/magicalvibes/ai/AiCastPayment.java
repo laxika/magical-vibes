@@ -28,7 +28,8 @@ import java.util.stream.Collectors;
 
 /**
  * How an AI answers the mana questions of its own cast that the cast session asks: its payment step
- * ({@link CastStep#PAYMENT}) and how many Phyrexian mana symbols it pays with life ({@link CastStep#PHYREXIAN}). The
+ * ({@link CastStep#PAYMENT}), how many Phyrexian mana symbols it pays with life ({@link CastStep#PHYREXIAN}) and how
+ * often it pays a multikicker or another repeatable cost ({@link CastStep#REPEATS}, the live AI only). The
  * live AI and the MCTS simulator share it and differ only in how a mana source is tapped: the live AI through its game
  * actions, the simulator on the simulated game itself, each passed as an {@link AiManaManager.ManaTapAction}.
  */
@@ -184,5 +185,32 @@ public final class AiCastPayment {
             }
         }
         return spare;
+    }
+
+    /**
+     * How many times {@code playerId} pays the repeatable additional cost the step {@code choice} asks about
+     * ({@link CastStep#REPEATS}, CR 601.2b): as often as leaves a total cost they pay at the payment step. The engine
+     * offers what all their mana abilities could pay, those that sacrifice a creature the spell isn't worth among them,
+     * and announcing that would end in the cast not being made. The most offered when creatures or artifacts tapped for
+     * the spell may pay too, or when even the fewest payments can't be judged payable.
+     */
+    public int payableRepeats(GameData gameData, UUID playerId, PendingInteraction.XValueChoice choice) {
+        ChoiceContext.CastStepChoice step = choice.castStep();
+        HandAlternativeCost alternative = paidAlternativeCost(gameQueryService, gameData, playerId, step.cast(),
+                step.face());
+        for (int count = choice.maxValue(); count >= choice.minValue(); count--) {
+            CastCostQuestions.LeastPayment owed = castingCostService.leastPaymentRepeating(gameData, playerId, step,
+                    count, alternative);
+            if (owed == null || !owed.keywords().isEmpty()) {
+                return choice.maxValue();
+            }
+            if (manaManager.withinSpareLife(gameData, playerId, owed.mana(), owed.life()).stream()
+                    .anyMatch(paid -> manaManager.canPay(gameData, playerId, manaManager.dueFor(gameData, playerId,
+                            owed.spell(), paid.cost(), owed.x(), owed.additionalGeneric())
+                            .besidesLife(paid.life()), Set.of()))) {
+                return count;
+            }
+        }
+        return choice.maxValue();
     }
 }

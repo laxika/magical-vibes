@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.DiscardXCardsCastingCost;
@@ -3396,6 +3398,29 @@ public class CastingCostService {
                                                        CastRequest request, HandAlternativeCost alternative) {
         return gameQueryService.withQueryScope(gameData, () -> castCostQuestions.leastPayment(gameData, playerId,
                 costingCast(card, zone, request, alternative)));
+    }
+
+    /**
+     * The least mana the cast {@code step} asks about could take ({@link CastCostQuestions#leastPayment}) with the
+     * option of its repeatable additional cost asked there ({@link CastStep#REPEATS}) paid {@code count} times, beside
+     * the options already answered: for {@code alternative} unless it is {@code null}, or else for the price the effect
+     * it is cast by sets instead of its mana cost (CR 118.9d). A pure read.
+     */
+    public CastCostQuestions.LeastPayment leastPaymentRepeating(GameData gameData, UUID playerId,
+                                                                ChoiceContext.CastStepChoice step, int count,
+                                                                HandAlternativeCost alternative) {
+        CastSource source = step.cast().castSource();
+        Card face = step.face();
+        List<Integer> counts = new ArrayList<>(step.chosenModes());
+        counts.add(count);
+        CastRequest request = CastAnnouncer.withRepeats(step.cast().request(), face,
+                additionalSpellCostService.peek(gameData, playerId, face).repeatableManaCost(), counts);
+        String price = alternative != null ? manaOf(alternative)
+                : source == null || source.resolution() == null ? null : source.resolution().replacementManaCost();
+        Zone zone = source != null ? source.zone()
+                : step.cast().commandCastCardId() != null ? Zone.COMMAND : Zone.HAND;
+        return gameQueryService.withQueryScope(gameData, () -> castCostQuestions.leastPayment(gameData, playerId,
+                new CastCostQuestions.Cast(zone, face, face, request, price == null, price, alternative)));
     }
 
     /**

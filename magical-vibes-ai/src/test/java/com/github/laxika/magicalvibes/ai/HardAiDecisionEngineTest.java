@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.TreasureKeeper;
+import com.github.laxika.magicalvibes.cards.p.PhyrexianAltar;
+import com.github.laxika.magicalvibes.cards.g.GlacialWall;
+import com.github.laxika.magicalvibes.cards.e.EnclaveElite;
 import com.github.laxika.magicalvibes.cards.t.TerrorOfThePeaks;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
@@ -5851,5 +5855,23 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(plan).isNotNull();
         assertThat(plan.targetId()).isEqualTo(skulk.getId());
         assertThat(plan.xValue()).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({EnclaveElite.class, Forest.class, GlacialWall.class, Island.class, PhyrexianAltar.class,
+            Terminate.class, TreasureKeeper.class})
+    @DisplayName("Hard AI casts a free spell unkicked when only a creature it keeps could pay the multikicker")
+    void castsAFreeSpellUnkickedWhenItWontPay() {
+        pinLibrariesAndHands();
+        FreeMultikickerCast.assertKicked(harness, createHardAi(player1), player1, player2, 1, 0);
+    }
+
+    @Test
+    @CardUsed({EnclaveElite.class, Forest.class, GlacialWall.class, Island.class, PhyrexianAltar.class,
+            Terminate.class, TreasureKeeper.class})
+    @DisplayName("Hard AI kicks a free spell as often as its lands pay for")
+    void kicksAFreeSpellAsOftenAsItPays() {
+        pinLibrariesAndHands();
+        FreeMultikickerCast.assertKicked(harness, createHardAi(player1), player1, player2, 4, 2);
     }
 }

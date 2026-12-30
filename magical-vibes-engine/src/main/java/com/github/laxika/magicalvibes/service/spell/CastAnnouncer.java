@@ -1593,7 +1593,7 @@ public class CastAnnouncer {
      * closed; a spell whose number of targets the payments set announces X as that number
      * ({@link #paymentsSetTargets}).
      */
-    static CastRequest withRepeats(CastRequest request, Card face, RepeatableAdditionalManaCost repeatable,
+    public static CastRequest withRepeats(CastRequest request, Card face, RepeatableAdditionalManaCost repeatable,
                                    List<Integer> counts) {
         List<String> payments = new ArrayList<>();
         for (int i = 0; i < counts.size(); i++) {

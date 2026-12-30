@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.e.EverflowingChalice;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.a.Abrade;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
@@ -738,5 +739,29 @@ class SunbirdsInvocationTest extends BaseCardTest {
 
         harness.handlePermanentChosen(player1, player2.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(below, bears);
+    }
+
+    @Test
+    @CardUsed(EverflowingChalice.class)
+    @DisplayName("Casting a multikicked spell with the trigger uses up its one cast")
+    void multikickedSpellIsTheOnlyCast() {
+        setupSunbirdsOnBattlefield();
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        EverflowingChalice chalice = new EverflowingChalice();
+        LlanowarElves elves = new LlanowarElves();
+        harness.setLibrary(player1, List.of(chalice, elves));
+
+        castGrizzlyBears();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleXValueChosen(player1, 1);
+        harness.tapPermanent(player1, 1);
+        harness.tapPermanent(player1, 2);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).anyMatch(se -> se.getCard() == chalice);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(elves);
     }
 }
