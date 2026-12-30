@@ -26,7 +26,7 @@ import java.util.Set;
  * @param sacrificePredicate if non-null, the kicker requires sacrificing a permanent matching this predicate
  * @param sacrificeDescription human-readable description of the sacrifice cost (e.g. "an artifact or Goblin")
  * @param tapPredicate if non-null, the kicker requires tapping an untapped permanent matching this predicate
- * @param tapDescription human-readable description of the tap cost (e.g. "an untapped Vampire")
+ * @param tapDescription human-readable description of the tap cost without "untapped" (e.g. "Vampire")
  * @param returnPredicate if non-null, the kicker requires returning a permanent matching this predicate
  * @param returnDescription human-readable description of the return cost (e.g. "a creature")
  * @param discardPredicate if non-null, the kicker requires discarding a card matching this predicate

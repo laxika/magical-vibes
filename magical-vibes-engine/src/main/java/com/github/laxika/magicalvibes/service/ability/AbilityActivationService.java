@@ -2813,13 +2813,11 @@ public class AbilityActivationService {
                                                          ActivatedAbility ability, String abilityCost,
                                                          ManaCost effectiveManaCost) {
         List<ActivationCosts.KeyedCost> costs = new ArrayList<>();
-        CastingCostService.ImposedSacrificeRequirement imposedTax = ability.isPowerUpAbility()
-                ? castingCostService.getImposedSacrificeRequirement(gameData, effectiveManaCost, false, true)
-                : castingCostService.getImposedSacrificeRequirementForAbility(gameData, abilityCost);
-        if (!imposedTax.isEmpty()) {
-            costs.add(new ActivationCosts.KeyedCost(CostKey.of(CostKey.Group.IMPOSED, 0),
-                    SacrificePermanentCost.of(imposedTax.count(), imposedTax.filter())));
-        }
+        (ability.isPowerUpAbility()
+                ? castingCostService.imposedSacrifice(gameData, effectiveManaCost, false, true)
+                : castingCostService.imposedSacrificeForAbility(gameData, abilityCost))
+                .ifPresent(imposed -> costs.add(new ActivationCosts.KeyedCost(CostKey.of(CostKey.Group.IMPOSED, 0),
+                        imposed)));
         List<CostEffect> additionalCosts = castingCostService.getActivatedAbilityAdditionalCosts(gameData, source);
         for (int part = 0; part < additionalCosts.size(); part++) {
             if (ActivationCosts.takesChosenPermanents(additionalCosts.get(part))) {

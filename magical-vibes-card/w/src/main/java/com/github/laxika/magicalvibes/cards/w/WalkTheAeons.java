@@ -18,7 +18,7 @@ public class WalkTheAeons extends Card {
         target(1, 1)
                 .addSpellEffect(new ExtraTurnEffect(1));
         addStaticEffect(new BuybackEffect(
-                3, new PermanentHasSubtypePredicate(CardSubtype.ISLAND), "three Islands"));
+                3, new PermanentHasSubtypePredicate(CardSubtype.ISLAND), "Islands"));
         addSpellEffect(new ConditionalEffect(new BuybackPaid(), ReturnToHandEffect.selfSpell()));
     }
 }

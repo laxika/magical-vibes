@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -28,6 +29,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
+import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermission;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -51,7 +53,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntFunction;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * The one list of the costs a cast may name objects for, each under the {@link CostKey} a {@link CostPayment} names it
@@ -408,55 +412,29 @@ public class CastCosts {
         List<PayableCost> costs = new ArrayList<>();
         KickerEffect kicker = kicked ? gameData.kickerOf(face) : null;
         if (kicker != null) {
-            costs.addAll(kickerCosts(kicker));
+            costs.addAll(numberedParts(CastPayability.nonManaKickerCosts(kicker), CostKey::kicker));
         }
         BuybackEffect buybackEffect = buyback ? buybackOf(face) : null;
         if (buybackEffect != null) {
-            costs.addAll(buybackCosts(buybackEffect));
+            costs.addAll(numberedParts(CastPayability.nonManaBuybackCosts(buybackEffect), CostKey::buyback));
         }
         costs.addAll(repeatedCosts(gameData, face, repeatedPayments));
         return List.copyOf(costs);
     }
 
-    private static List<PayableCost> kickerCosts(KickerEffect kicker) {
+    /**
+     * The parts {@code costs} pay, those that take objects, in order: each under the key {@code key} gives its position
+     * among them.
+     */
+    private static List<PayableCost> numberedParts(List<? extends CostEffect> costs, IntFunction<CostKey> key) {
         List<PayableCost> parts = new ArrayList<>();
-        if (kicker.hasSacrificeCost()) {
-            int count = Math.max(1, kicker.sacrificeCount());
-            parts.add(permanents(CostKey.kicker(parts.size()), "Sacrifice " + kicker.sacrificeDescription(), kicker,
-                    CostAction.SACRIFICE, count));
+        for (CostEffect cost : costs) {
+            PayableCost part = part(key.apply(parts.size()), cost, null);
+            if (part != null) {
+                parts.add(part);
+            }
         }
-        if (kicker.hasTapCost()) {
-            parts.add(permanents(CostKey.kicker(parts.size()), "Tap " + kicker.tapDescription(), kicker,
-                    CostAction.TAP, 1));
-        }
-        if (kicker.hasReturnCost()) {
-            parts.add(permanents(CostKey.kicker(parts.size()), "Return " + kicker.returnDescription(), kicker,
-                    CostAction.RETURN_TO_HAND, 1));
-        }
-        if (kicker.hasDiscardCost()) {
-            parts.add(new PayableCost(CostKey.kicker(parts.size()), "Discard " + kicker.discardDescription(), kicker,
-                    CostAction.DISCARD, 1, Takes.NONE, Takes.ONE, Takes.NONE));
-        }
-        if (kicker.hasForageCost()) {
-            parts.add(new PayableCost(CostKey.kicker(parts.size()), "Forage", kicker, CostAction.FORAGE, 0,
-                    Takes.ONE, Takes.NONE, Takes.ANY));
-        }
-        return parts;
-    }
-
-    private static List<PayableCost> buybackCosts(BuybackEffect buyback) {
-        List<PayableCost> parts = new ArrayList<>();
-        if (buyback.hasSacrificeCost()) {
-            parts.add(permanents(CostKey.buyback(parts.size()), "Sacrifice " + buyback.sacrificeDescription(),
-                    buyback, CostAction.SACRIFICE, buyback.sacrificeCount()));
-        }
-        if (buyback.hasDiscardCost() && !buyback.hasRandomDiscardCost()) {
-            int count = buyback.discardCount();
-            parts.add(new PayableCost(CostKey.buyback(parts.size()),
-                    count == 1 ? "Discard a card" : "Discard " + count + " cards", buyback, CostAction.DISCARD, count,
-                    Takes.NONE, count == 1 ? Takes.ONE : Takes.ANY, Takes.NONE));
-        }
-        return parts;
+        return List.copyOf(parts);
     }
 
     /**
@@ -504,18 +482,10 @@ public class CastCosts {
                     || option.graveyardCardsPerPayment() == 0 && option.handCardsPerPayment() == 0) {
                 continue;
             }
-            CostKey key = CostKey.repeated(i);
-            if (option.graveyardCardsPerPayment() > 0) {
-                parts.add(new PayableCost(key, "Exile " + option.graveyardCardsPerPayment()
-                        + " cards from your graveyard for each payment", option, CostAction.EXILE_FROM_GRAVEYARD,
-                        option.graveyardCardsPerPayment() * payments[i], Takes.NONE,
-                        option.handCardsPerPayment() > 0 ? Takes.ANY : Takes.NONE, Takes.ANY));
-            } else {
-                parts.add(new PayableCost(key, "Discard " + option.handCardsPerPayment()
-                        + " card" + (option.handCardsPerPayment() == 1 ? "" : "s") + " for each payment", option,
-                        CostAction.DISCARD, option.handCardsPerPayment() * payments[i], Takes.NONE, Takes.ANY,
-                        Takes.NONE));
-            }
+            CostEffect cost = option.graveyardCardsPerPayment() > 0
+                    ? new ExileCardsFromGraveyardCost(option.graveyardCardsPerPayment() * payments[i], null)
+                    : new DiscardCardTypeCost(null, null, option.handCardsPerPayment() * payments[i]);
+            parts.add(part(CostKey.repeated(i), cost, null));
         }
         return parts;
     }
@@ -560,13 +530,8 @@ public class CastCosts {
             return List.of();
         }
         List<PayableCost> costs = new ArrayList<>();
-        CastingCostService.ImposedSacrificeRequirement imposed =
-                castingCostService.getImposedSacrificeRequirementForSpell(gameData, face);
-        if (imposed != null && !imposed.isEmpty()) {
-            costs.add(permanents(IMPOSED_SACRIFICE, imposed.count() == 1 ? "Sacrifice " + imposed.description()
-                            : "Sacrifice " + imposed.count() + " permanents, each " + imposed.description(),
-                    imposed, CostAction.SACRIFICE, imposed.count()));
-        }
+        castingCostService.imposedSacrificeForSpell(gameData, face)
+                .ifPresent(imposed -> costs.add(part(IMPOSED_SACRIFICE, imposed, null)));
         List<Integer> casualties = castingCostService.spellCastingAbilityGrantValues(gameData, playerId, face,
                 Keyword.CASUALTY, zone);
         for (int i = 0; i < casualties.size(); i++) {
@@ -622,16 +587,8 @@ public class CastCosts {
      * the reveal's.
      */
     public static List<PayableCost> spliceParts(List<SpliceEffect> spliced) {
-        List<PayableCost> parts = new ArrayList<>();
-        for (SpliceEffect splice : spliced) {
-            for (CostEffect cost : splice.costs()) {
-                PayableCost part = part(CostKey.of(CostKey.Group.SPLICE, parts.size() + 1), cost, null);
-                if (part != null) {
-                    parts.add(part);
-                }
-            }
-        }
-        return parts;
+        return numberedParts(spliced.stream().flatMap(splice -> splice.costs().stream()).toList(),
+                position -> CostKey.of(CostKey.Group.SPLICE, position + 1));
     }
 
     /**
@@ -688,6 +645,45 @@ public class CastCosts {
     }
 
     /**
+     * The costs other than mana of a cast's kicker, its buyback and the payments of its repeatable costs, each with the
+     * objects chosen for it.
+     */
+    public record OptionalCosts(List<ChosenCost> kicker, List<ChosenCost> buyback, List<ChosenCost> repeated) {
+
+        /** All of them, in that order. */
+        public List<ChosenCost> all() {
+            return Stream.of(kicker, buyback, repeated).flatMap(List::stream).toList();
+        }
+    }
+
+    /**
+     * The costs of {@code face}'s kicker when {@code kicked}, its buyback when {@code buyback} and its
+     * {@code repeatedPayments}, each with the objects {@code payments} name for its part ({@link #optionalCosts},
+     * {@link #chosenCosts}).
+     *
+     * @throws IllegalStateException when a payment names a card that isn't there
+     */
+    OptionalCosts chosenOptionalCosts(GameData gameData, Card face, boolean kicked, boolean buyback,
+                                      List<String> repeatedPayments, List<CostPayment> payments, List<Card> hand,
+                                      List<Card> graveyard) {
+        KickerEffect kicker = kicked ? gameData.kickerOf(face) : null;
+        BuybackEffect buybackEffect = buyback ? buybackOf(face) : null;
+        List<PayableCost> repeated = repeatedCosts(gameData, face, repeatedPayments);
+        return new OptionalCosts(
+                chosenCosts(kicker == null ? List.of() : CastPayability.nonManaKickerCosts(kicker),
+                        CostKey::kicker, payments, hand, graveyard),
+                chosenCosts(buybackEffect == null ? List.of() : CastPayability.nonManaBuybackCosts(buybackEffect),
+                        CostKey::buyback, payments, hand, graveyard),
+                chosenCosts(repeated.stream().map(part -> (CostEffect) part.cost()).toList(), repeated, payments, hand,
+                        graveyard));
+    }
+
+    private static List<ChosenCost> chosenCosts(List<CostEffect> costs, IntFunction<CostKey> key,
+                                                List<CostPayment> payments, List<Card> hand, List<Card> graveyard) {
+        return chosenCosts(costs, numberedParts(costs, key), payments, hand, graveyard);
+    }
+
+    /**
      * The objects the conspire instances {@code payments} pay name, one list per paid instance in the order of their
      * {@code CONSPIRE} parts (CR 702.78b).
      */
@@ -706,22 +702,17 @@ public class CastCosts {
      * whole hand revealed and the top cards of a graveyard take none and have no part.
      */
     public static List<PayableCost> alternativeCostParts(HandAlternativeCost alternative) {
-        List<PayableCost> parts = new ArrayList<>();
-        for (CostEffect cost : alternative.cast().costs()) {
-            PayableCost part = part(CostKey.alternativeCost(parts.size()), cost, null);
-            if (part != null) {
-                parts.add(part);
-            }
-        }
+        List<CostEffect> costs = new ArrayList<>(alternative.cast().costs());
         if (alternative.nonManaCost() instanceof CollectEvidenceCost evidence) {
-            parts.add(graveyardCards(CostKey.alternativeCost(parts.size()), "Collect evidence " + evidence.minimumManaValue(),
-                    evidence, 0));
+            costs.add(evidence);
         }
         if (alternative.source() == HandAlternativeCost.Source.EXILE_WATERBEND) {
-            parts.add(new PayableCost(CostKey.alternativeCost(parts.size()), "Tap artifacts and creatures to waterbend",
-                    alternative, CostAction.TAP, 0, Takes.ANY, Takes.NONE, Takes.NONE));
+            int mana = new ManaCost(alternative.cast().manaCostString()).getManaValue();
+            if (mana > 0) {
+                costs.add(new WaterbendCost(mana));
+            }
         }
-        return List.copyOf(parts);
+        return numberedParts(costs, CostKey::alternativeCost);
     }
 
     /**
@@ -983,24 +974,12 @@ public class CastCosts {
      * {@link CostKey.Group#PERMISSION} key of its position among them; mana and life take none and have no part.
      */
     static List<PayableCost> parts(List<CostEffect> costs) {
-        List<PayableCost> parts = new ArrayList<>();
-        for (CostEffect cost : costs) {
-            PayableCost part = part(CostKey.permission(parts.size()), cost, null);
-            if (part != null) {
-                parts.add(part);
-            }
-        }
-        return List.copyOf(parts);
+        return numberedParts(costs, CostKey::permission);
     }
 
     private static PayableCost permanents(CostKey key, String label, Object cost, CostAction action, int count) {
         return new PayableCost(key, label, cost, action, count, count == 1 ? Takes.ONE : Takes.ANY, Takes.NONE,
                 Takes.NONE);
-    }
-
-    private static PayableCost graveyardCards(CostKey key, String label, Object cost, int count) {
-        return new PayableCost(key, label, cost, CostAction.EXILE_FROM_GRAVEYARD, count, Takes.NONE, Takes.NONE,
-                Takes.ANY);
     }
 
     /**

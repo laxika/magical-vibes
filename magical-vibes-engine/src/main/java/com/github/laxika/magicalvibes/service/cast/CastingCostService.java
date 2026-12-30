@@ -1573,76 +1573,50 @@ public class CastingCostService {
     }
 
     /**
-     * Extra sacrifice-of-matching-permanent requirement imposed by battlefield taxes such as
-     * Drought: one sacrifice per matching mana symbol in {@code cost}, summed across every
-     * {@link AdditionalSacrificePerManaSymbolTaxEffect} on any battlefield. Symmetric.
-     * {@code forSpell}/{@code forAbility} select which tax flags apply.
+     * The sacrifice cost the taxes on the battlefield add to a spell or an activated ability whose mana cost is
+     * {@code cost} (Drought): one sacrifice per matching mana symbol, summed across every
+     * {@link AdditionalSacrificePerManaSymbolTaxEffect} on any battlefield; empty when they ask for none.
+     * {@code forSpell}/{@code forAbility} select which taxes apply.
      */
-    public ImposedSacrificeRequirement getImposedSacrificeRequirement(
-            GameData gameData, ManaCost cost, boolean forSpell, boolean forAbility) {
+    public Optional<SacrificePermanentCost> imposedSacrifice(GameData gameData, ManaCost cost, boolean forSpell,
+                                                             boolean forAbility) {
         if (cost == null) {
-            return ImposedSacrificeRequirement.none();
+            return Optional.empty();
         }
         int total = 0;
-        PermanentPredicate filter = null;
-        String description = null;
+        AdditionalSacrificePerManaSymbolTaxEffect first = null;
         for (var active : staticAbilities().all(gameData, AdditionalSacrificePerManaSymbolTaxEffect.class)) {
             AdditionalSacrificePerManaSymbolTaxEffect tax = active.effect();
             if (forSpell && !tax.taxesSpells()) continue;
             if (forAbility && !tax.taxesActivatedAbilities()) continue;
             int symbols = cost.countColorSymbols(tax.color());
-            if (symbols <= 0) continue;
-            total += symbols;
-            if (filter == null) {
-                filter = tax.sacrificeFilter();
-                description = tax.description();
+            if (symbols > 0) {
+                total += symbols;
+                first = first == null ? tax : first;
             }
         }
-        if (total <= 0 || filter == null) {
-            return ImposedSacrificeRequirement.none();
-        }
-        return new ImposedSacrificeRequirement(total, filter, description != null ? description : "a permanent");
+        return first == null ? Optional.empty() : Optional.of(SacrificePermanentCost.of(total, first.sacrificeFilter(),
+                total == 1 ? first.description() : first.pluralDescription()));
     }
 
-    /** Spell-cast convenience for {@link #getImposedSacrificeRequirement}. */
-    public ImposedSacrificeRequirement getImposedSacrificeRequirementForSpell(GameData gameData, Card spell) {
-        return getImposedSacrificeRequirement(gameData, gameData.manaCostOf(spell), true, false);
+    /** {@link #imposedSacrifice} for the cast of {@code spell}. */
+    public Optional<SacrificePermanentCost> imposedSacrificeForSpell(GameData gameData, Card spell) {
+        return imposedSacrifice(gameData, gameData.manaCostOf(spell), true, false);
     }
 
-    /** Ability-activation convenience for {@link #getImposedSacrificeRequirement}. */
-    public ImposedSacrificeRequirement getImposedSacrificeRequirementForAbility(GameData gameData, String abilityManaCost) {
-        if (abilityManaCost == null || abilityManaCost.isBlank()) {
-            return ImposedSacrificeRequirement.none();
-        }
-        return getImposedSacrificeRequirement(gameData, new ManaCost(abilityManaCost), false, true);
+    /** {@link #imposedSacrifice} for an ability activated for {@code abilityManaCost}. */
+    public Optional<SacrificePermanentCost> imposedSacrificeForAbility(GameData gameData, String abilityManaCost) {
+        return abilityManaCost == null || abilityManaCost.isBlank() ? Optional.empty()
+                : imposedSacrifice(gameData, new ManaCost(abilityManaCost), false, true);
     }
 
     /**
-     * True when the player controls enough permanents to pay every imposed per-symbol sacrifice
-     * tax for casting {@code card} (in addition to any SPELL-slot additional costs).
+     * Whether the player could pay the sacrifices imposed on their cast of {@code card}, in addition to the spell's own
+     * additional costs.
      */
     public boolean canPayImposedSacrificeTax(GameData gameData, UUID playerId, Card card) {
-        ImposedSacrificeRequirement req = getImposedSacrificeRequirementForSpell(gameData, card);
-        if (req.isEmpty()) return true;
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
-        long matching = battlefield.stream()
-                .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, req.filter()))
-                .count();
-        return matching >= req.count();
-    }
-
-    /**
-     * Battlefield-imposed additional sacrifice cost: sacrifice {@code count} permanents matching
-     * {@code filter} (e.g. Drought's "Sacrifice a Swamp" per black mana symbol).
-     */
-    public record ImposedSacrificeRequirement(int count, PermanentPredicate filter, String description) {
-        public static ImposedSacrificeRequirement none() {
-            return new ImposedSacrificeRequirement(0, null, null);
-        }
-
-        public boolean isEmpty() {
-            return count <= 0 || filter == null;
-        }
+        return imposedSacrificeForSpell(gameData, card).map(imposed ->
+                optionCosts.canPayAll(gameData, playerId, card, List.of(imposed))).orElse(true);
     }
 
     /**

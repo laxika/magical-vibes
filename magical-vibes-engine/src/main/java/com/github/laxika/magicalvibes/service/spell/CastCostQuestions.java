@@ -173,16 +173,11 @@ public class CastCostQuestions {
                 return repeatedCards(gameData, playerId, cast, part);
             }
             case KICKER -> {
-                if (!(part.cost() instanceof KickerEffect kicker)) {
-                    return null;
-                }
-                CostEffect cost = kickerCost(part, kicker);
-                return cost instanceof ForageCost forage ? forage(gameData, playerId, cast, key, forage)
-                        : kickerObjects(gameData, playerId, cast, part, kicker);
+                return part.cost() instanceof ForageCost forage ? forage(gameData, playerId, cast, key, forage)
+                        : optionalCostObjects(gameData, playerId, cast, part, "kicker");
             }
             case BUYBACK -> {
-                return part.cost() instanceof BuybackEffect buyback
-                        ? buybackObjects(gameData, playerId, cast, part, buyback) : null;
+                return optionalCostObjects(gameData, playerId, cast, part, "buyback");
             }
             case IMPOSED -> {
                 return imposedSacrifice(gameData, playerId, face, key);
@@ -410,8 +405,7 @@ public class CastCostQuestions {
             case ExileCardsFromGraveyardCost exile -> costGraveyardCards(gameData, playerId, cast, part, exile, x);
             case ForageCost forage -> forage(gameData, playerId, cast, key, forage);
             case CollectEvidenceCost evidence -> cardCost(gameData, playerId, cast, key, part.action(), evidence);
-            case HandAlternativeCost waterbend when waterbend.source() == HandAlternativeCost.Source.EXILE_WATERBEND ->
-                    waterbendAlternative(gameData, playerId, cast, part);
+            case WaterbendCost waterbend -> waterbendAlternative(gameData, playerId, cast, part, waterbend);
             default -> null;
         };
     }
@@ -421,10 +415,9 @@ public class CastCostQuestions {
      * for each generic mana of that cost, at least as many as the caster's mana leaves unpaid (CR 601.2h).
      */
     private CostCandidates waterbendAlternative(GameData gameData, UUID playerId, Cast cast,
-                                                CastCosts.PayableCost part) {
-        List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId,
-                WaterbendCost.x());
-        int most = Math.min(candidates.size(), gameData.manaValueOf(cast.face()));
+                                                CastCosts.PayableCost part, WaterbendCost waterbend) {
+        List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId, waterbend);
+        int most = Math.min(candidates.size(), waterbend.amount());
         int least = leastGenericReduction(gameData, playerId, cast, most);
         return CostCandidates.ofPermanents(part.key(), part.action(), candidates, least, most,
                 (least > 0 ? "Choose " + least + " to " + most : "You may choose up to " + most)
@@ -660,65 +653,31 @@ public class CastCostQuestions {
                         + (count > 1 ? " (" + next + " of " + count + ")." : "."));
     }
 
-    /** The cost of {@code kicker} that {@code part}, one of its parts, pays by what it does. */
-    static CostEffect kickerCost(CastCosts.PayableCost part, KickerEffect kicker) {
-        return CastPayability.nonManaKickerCosts(kicker).stream()
-                .filter(candidate -> switch (part.action()) {
-                    case SACRIFICE -> candidate instanceof SacrificePermanentCost;
-                    case TAP -> candidate instanceof TapMultiplePermanentsCost;
-                    case RETURN_TO_HAND -> candidate instanceof ReturnPermanentToHandCost;
-                    case DISCARD -> candidate instanceof DiscardCardTypeCost;
-                    case FORAGE -> candidate instanceof ForageCost;
-                    default -> false;
-                })
-                .findFirst().orElseThrow(() -> new IllegalStateException("No kicker cost for " + part.label()));
-    }
-
     /**
-     * The objects {@code part}, a cost of the kicker the cast pays other than a forage, takes (CR 702.33a, 601.2h):
-     * the permanents it sacrifices, the untapped permanent it taps or the permanent it returns to its owner's hand,
-     * among those its caster controls that could pay it; or the card of their hand it discards.
+     * The objects {@code part}, a cost of the {@code optional} ("kicker" or "buyback") the cast pays other than a
+     * forage, takes (CR 702.27a, 702.33a, 601.2h): the permanents it sacrifices, the untapped permanent it taps or the
+     * permanent it returns to its owner's hand, among those its caster controls that could pay it, or the cards of their
+     * hand it discards.
      */
-    public CostCandidates kickerObjects(GameData gameData, UUID playerId, Cast cast, CastCosts.PayableCost part,
-                                        KickerEffect kicker) {
-        String forKicker = " for the kicker of " + cast.face().getName() + ".";
-        CostEffect cost = kickerCost(part, kicker);
-        if (cost instanceof DiscardCardTypeCost discard) {
+    public CostCandidates optionalCostObjects(GameData gameData, UUID playerId, Cast cast, CastCosts.PayableCost part,
+                                              String optional) {
+        int count = part.count();
+        String forCost = " for the " + optional + " of " + cast.face().getName() + ".";
+        if (part.cost() instanceof DiscardCardTypeCost discard) {
             List<Card> candidates = additionalSpellCostService.costCardCandidates(gameData, playerId,
                     cast.physicalCard().getId(), discard);
-            return CostCandidates.ofCards(part.key(), part.action(), Zone.HAND, candidates, 1, 1,
-                    "Choose a " + kicker.discardDescription() + " card to discard" + forKicker);
-        }
-        String prompt = switch (cost) {
-            case SacrificePermanentCost ignored -> "Choose " + kicker.sacrificeDescription() + " to sacrifice"
-                    + forKicker;
-            case TapMultiplePermanentsCost ignored -> "Choose " + kicker.tapDescription() + " to tap" + forKicker;
-            default -> "Choose " + kicker.returnDescription() + " to return to its owner's hand" + forKicker;
-        };
-        List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost);
-        return CostCandidates.ofPermanents(part.key(), part.action(), candidates, part.count(), part.count(), prompt);
-    }
-
-    /**
-     * The objects {@code part}, a cost of the buyback the cast pays, takes (CR 702.27a, 601.2h): the permanents it
-     * sacrifices, among those its caster controls that could pay it, or the cards of their hand it discards.
-     */
-    public CostCandidates buybackObjects(GameData gameData, UUID playerId, Cast cast, CastCosts.PayableCost part,
-                                         BuybackEffect buyback) {
-        int count = part.count();
-        String forBuyback = " for the buyback of " + cast.face().getName() + ".";
-        if (part.action() == CostAction.DISCARD) {
-            List<Card> candidates = additionalSpellCostService.costCardCandidates(gameData, playerId,
-                    cast.physicalCard().getId(), new DiscardCardTypeCost(null, "card", count));
             return CostCandidates.ofCards(part.key(), part.action(), Zone.HAND, candidates, count, count,
-                    "Choose " + (count == 1 ? "a card" : count + " cards") + " to discard" + forBuyback);
+                    "Choose " + discard.cardPhrase() + " to discard" + forCost);
         }
-        SacrificePermanentCost sacrifice = count > 1
-                ? SacrificePermanentCost.of(count, buyback.sacrificePredicate(), buyback.sacrificeDescription())
-                : new SacrificePermanentCost(buyback.sacrificePredicate(), buyback.sacrificeDescription());
-        List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId, sacrifice);
-        return CostCandidates.ofPermanents(part.key(), part.action(), candidates, count, count,
-                "Choose " + buyback.sacrificeDescription() + " to sacrifice" + forBuyback);
+        String prompt = switch (part.cost()) {
+            case SacrificePermanentCost sacrifice -> "Choose " + sacrifice.exactPhrase() + " to sacrifice" + forCost;
+            case TapMultiplePermanentsCost tap -> "Choose " + tap.phrase(count) + " to tap" + forCost;
+            case ReturnPermanentToHandCost toHand -> "Choose " + toHand.description()
+                    + " to return to its owner's hand" + forCost;
+            default -> throw new IllegalStateException("No question for " + part.cost());
+        };
+        return CostCandidates.ofPermanents(part.key(), part.action(), additionalSpellCostService
+                .costPermanentCandidates(gameData, playerId, (CostEffect) part.cost()), count, count, prompt);
     }
 
     /**
@@ -1062,18 +1021,13 @@ public class CastCostQuestions {
      * sacrifice; {@code null} when none is imposed.
      */
     public CostCandidates imposedSacrifice(GameData gameData, UUID playerId, Card face, CostKey key) {
-        CastingCostService.ImposedSacrificeRequirement imposed =
-                castingCostService.getImposedSacrificeRequirementForSpell(gameData, face);
-        if (imposed == null || imposed.isEmpty()) {
+        SacrificePermanentCost imposed = castingCostService.imposedSacrificeForSpell(gameData, face).orElse(null);
+        if (imposed == null) {
             return null;
         }
-        List<UUID> candidates = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
-                        imposed.filter()) && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
-                .map(Permanent::getId).toList();
-        return CostCandidates.ofPermanents(key, CostAction.SACRIFICE, candidates, imposed.count(), imposed.count(),
-                "Choose " + imposed.count() + " " + (imposed.count() == 1 ? "permanent" : "permanents") + " ("
-                        + imposed.description() + ") to sacrifice to cast " + face.getName() + ".");
+        return CostCandidates.ofPermanents(key, CostAction.SACRIFICE,
+                additionalSpellCostService.costPermanentCandidates(gameData, playerId, imposed), imposed.count(),
+                imposed.count(), "Choose " + imposed.exactPhrase() + " to sacrifice to cast " + face.getName() + ".");
     }
 
     /**

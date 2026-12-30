@@ -251,9 +251,9 @@ class AbilityActivationServiceTest {
         // No Mana Reflection in these tests — every mana production is 1x.
         lenient().when(gameQueryService.manaProductionMultiplier(eq(gameData), any(UUID.class), any(Permanent.class)))
                 .thenReturn(1);
-        lenient().when(castingCostService.getImposedSacrificeRequirementForAbility(
+        lenient().when(castingCostService.imposedSacrificeForAbility(
                         eq(gameData), any()))
-                .thenReturn(CastingCostService.ImposedSacrificeRequirement.none());
+                .thenReturn(java.util.Optional.empty());
         // No Angel of Jubilation — life payments and creature sacrifices are legal ability costs.
         lenient().when(gameQueryService.canPayLifeForCosts(gameData)).thenReturn(true);
         lenient().when(gameQueryService.canPayLifeForCosts(gameData, false)).thenReturn(true);

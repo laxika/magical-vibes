@@ -20,7 +20,7 @@ public class BloodTribute extends Card {
 
     public BloodTribute() {
         addStaticEffect(KickerEffect.tap(
-                new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE), "an untapped Vampire"));
+                new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE), "Vampire"));
 
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),

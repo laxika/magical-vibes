@@ -52,6 +52,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -202,7 +203,7 @@ class CastCostsTest {
     @Test
     @DisplayName("A kicked cast lists the kicker's sacrifice, with how many permanents it asks for")
     void kickedCastListsTheKickerSacrifice() {
-        card.addStaticEffect(new KickerEffect(2, new PermanentIsLandPredicate(), "two lands"));
+        card.addStaticEffect(new KickerEffect(2, new PermanentIsLandPredicate(), "lands"));
 
         List<CastCosts.PayableCost> parts = castCosts(null).payableCosts(gameData, UUID.randomUUID(), card,
                 CHOICES);
@@ -279,6 +280,39 @@ class CastCostsTest {
     }
 
     @Test
+    @DisplayName("A payment beyond the times its option may be paid takes the cards of the next option of that mana cost")
+    void repeatedPaymentsFillOptionsInOrder() {
+        card.addCastingCost(RepeatableAdditionalManaCost.singlePayment(List.of("{2}")));
+        card.addCastingCost(RepeatableAdditionalManaCost.withDiscard(List.of("{2}")));
+        CastCosts castCosts = castCosts(null);
+
+        assertThat(castCosts.optionalCosts(gameData, card, false, false, List.of("{2}"))).isEmpty();
+        assertThat(castCosts.optionalCosts(gameData, card, false, false, List.of("{2}", "{2}", "{2}")))
+                .singleElement().satisfies(part -> assertThat(part.count()).isEqualTo(2));
+    }
+
+    @Test
+    @DisplayName("Each kicker cost goes with the objects its own part names, and a card that isn't there is refused")
+    void chosenOptionalCostsPairObjects() {
+        Card inHand = new Card();
+        card.addStaticEffect(new KickerEffect(2, new PermanentIsLandPredicate(), "lands"));
+        card.addCastingCost(RepeatableAdditionalManaCost.withDiscard(List.of("{1}")));
+
+        CastCosts.OptionalCosts chosen = castCosts(null).chosenOptionalCosts(gameData, card, true, false,
+                List.of("{1}"), List.of(CostPayment.permanents(KICKER, List.of(PERMANENT)),
+                        CostPayment.handCard(CostKey.repeated(0), 1)), List.of(card, inHand), List.of());
+
+        assertThat(chosen.kicker()).singleElement()
+                .satisfies(cost -> assertThat(cost.objects().permanentIds()).containsExactly(PERMANENT));
+        assertThat(chosen.buyback()).isEmpty();
+        assertThat(chosen.repeated()).singleElement()
+                .satisfies(cost -> assertThat(cost.objects().handCards()).containsExactly(inHand));
+        assertThatThrownBy(() -> castCosts(null).chosenOptionalCosts(gameData, card, false, false, List.of("{1}"),
+                List.of(CostPayment.handCard(CostKey.repeated(0), 2)), List.of(card, inHand), List.of()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     @DisplayName("A repeatable option's part is numbered by its place among the options, those taking no cards too")
     void repeatedPartIsNumberedAmongAllOptions() {
         card.addCastingCost(new RepeatableAdditionalManaCost(List.of("{2}")));
@@ -317,7 +351,7 @@ class CastCostsTest {
     @Test
     @DisplayName("A permanent a kicker taps may be sacrificed for a cost paid after it, but not tapped again")
     void kickerTappedPermanentMayBeMovedLater() {
-        card.addStaticEffect(KickerEffect.tap(new PermanentIsLandPredicate(), "an untapped land"));
+        card.addStaticEffect(KickerEffect.tap(new PermanentIsLandPredicate(), "land"));
         CastCosts castCosts = imposingCastCosts();
 
         assertThatCode(() -> castCosts.validate(gameData, UUID.randomUUID(), card, CHOICES,
@@ -363,9 +397,8 @@ class CastCostsTest {
      */
     private static CastingCostService costsImposingSacrifices(int count) {
         CastingCostService costs = mock(CastingCostService.class);
-        when(costs.getImposedSacrificeRequirementForSpell(any(), any())).thenReturn(count == 0
-                ? CastingCostService.ImposedSacrificeRequirement.none()
-                : new CastingCostService.ImposedSacrificeRequirement(count, new PermanentIsLandPredicate(), "a land"));
+        when(costs.imposedSacrificeForSpell(any(), any())).thenReturn(count == 0 ? Optional.empty()
+                : Optional.of(SacrificePermanentCost.of(count, new PermanentIsLandPredicate(), "a land")));
         return costs;
     }
 
@@ -911,7 +944,7 @@ class CastCostsTest {
         UUID playerId = UUID.randomUUID();
         card.setType(CardType.INSTANT);
         card.setSubtypes(List.of(CardSubtype.ARCANE));
-        card.addStaticEffect(KickerEffect.tap(new PermanentIsLandPredicate(), "an untapped land"));
+        card.addStaticEffect(KickerEffect.tap(new PermanentIsLandPredicate(), "land"));
         Card spliceCard = spliceCard(new TapMultiplePermanentsCost(1, null));
         gameData.playerHands.put(playerId, new ArrayList<>(List.of(card, spliceCard)));
         CastCosts castCosts = new CastCosts(null, ADDITIONAL_COSTS, costs);

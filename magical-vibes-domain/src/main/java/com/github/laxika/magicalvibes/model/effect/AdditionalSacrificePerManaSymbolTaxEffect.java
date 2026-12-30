@@ -21,6 +21,9 @@ public interface AdditionalSacrificePerManaSymbolTaxEffect extends CardEffect {
     /** Human-readable description of one sacrifice (e.g. "a Swamp"). */
     String description();
 
+    /** Human-readable description of several of them, after their number (e.g. "Swamps"). */
+    String pluralDescription();
+
     /** Whether this tax applies when casting spells. */
     boolean taxesSpells();
 

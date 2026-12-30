@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PaidWith;
 import com.github.laxika.magicalvibes.model.Takes;
@@ -301,6 +302,14 @@ public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel 
         return count > 1 || form != Form.EXACTLY;
     }
 
+    /** What an exact count of permanents sacrifices, as a sentence names it: "a land", "two lands", "a permanent". */
+    public String exactPhrase() {
+        if (count == 1) {
+            return description == null ? "a permanent" : description;
+        }
+        return CountWords.of(count) + " " + (description == null ? "permanents" : description);
+    }
+
     /** True when the sacrifice records nothing about what was sacrificed and is not optional. */
     public boolean plain() {
         return !trackSacrificedPower && !trackSacrificedManaValue && !trackSacrificedToughness
@@ -384,7 +393,7 @@ public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel 
             return PaidWith.NOTHING;
         }
         return PaidWith.permanents(CostAction.SACRIFICE,
-                "Sacrifice " + (description == null ? multiple() ? "permanents" : "a permanent" : description),
+                "Sacrifice " + (exactCount() ? exactPhrase() : description == null ? "permanents" : description),
                 exactCount() ? count : PaidWith.OPEN, multiple() ? Takes.ANY : Takes.ONE).includingX(xForm());
     }
 }

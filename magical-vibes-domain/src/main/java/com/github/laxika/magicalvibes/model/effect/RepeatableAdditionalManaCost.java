@@ -99,8 +99,7 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
     }
 
     /**
-     * The one cost {@code costs} are paid as: the payment options of each, in order, with the cards each option takes
-     * ({@link #graveyardCards}, {@link #handCards}).
+     * The one cost {@code costs} are paid as: the payment options of each, in order, with the cards each option takes.
      */
     public static RepeatableAdditionalManaCost combine(List<RepeatableAdditionalManaCost> costs) {
         List<PaymentOption> options = costs.stream()
@@ -112,16 +111,6 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
                 .toList();
         boolean multikicker = options.stream().anyMatch(PaymentOption::multikicker);
         return new RepeatableAdditionalManaCost(manaCosts, multikicker, options);
-    }
-
-    /** The graveyard cards {@code payments}, the mana costs paid, exile together. */
-    public int graveyardCards(List<String> payments) {
-        return total(payments, PaymentOption::graveyardCards);
-    }
-
-    /** The hand cards {@code payments}, the mana costs paid, discard together. */
-    public int handCards(List<String> payments) {
-        return total(payments, PaymentOption::handCards);
     }
 
     /** Counts payments assigned to options that are multikicker payments. */

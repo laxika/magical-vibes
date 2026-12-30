@@ -73,7 +73,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -1885,25 +1884,6 @@ public class AdditionalSpellCostService {
                 CostObjects.permanents(sacrificePermanentIds != null ? sacrificePermanentIds : List.of())));
     }
 
-    /** Validates an exact-count permanent sacrifice cost using an arbitrary permanent predicate. */
-    public List<Permanent> validateMultipleSacrificeCost(GameData gameData, Player player, Card card,
-                                                         int count, String typeDescription,
-                                                         Predicate<Permanent> typeCheck,
-                                                         List<UUID> sacrificePermanentIds) {
-        List<UUID> ids = sacrificePermanentIds != null ? sacrificePermanentIds : List.of();
-        if (ids.size() != count) {
-            throw new IllegalStateException("Must sacrifice " + typeDescription + " to cast " + card.getName());
-        }
-        if (ids.stream().distinct().count() != ids.size()) {
-            throw new IllegalStateException("Duplicate sacrifice targets for " + card.getName());
-        }
-        List<Permanent> chosen = new ArrayList<>();
-        for (UUID id : ids) {
-            chosen.add(validateSingleSacrificeCost(gameData, player, card, id, typeDescription, typeCheck));
-        }
-        return chosen;
-    }
-
     /**
      * Validates an escalate or entwine cost paid by sacrificing permanents, once per payment owed.
      */
@@ -2178,22 +2158,6 @@ public class AdditionalSpellCostService {
     }
 
     /**
-     * Validates a single "tap an untapped permanent you control" cost (the non-mana splice cost of
-     * Hundred-Talon Strike) without mutating anything. The permanent must exist, be controlled by
-     * the caster, be untapped, and match {@code filter}. Tapping as a cost is not a {@code {T}}
-     * activation cost, so summoning sickness does not matter (CR 302.6 applies to {@code {T}} in
-     * activation costs only).
-     */
-    public Permanent validateSingleTapCost(GameData gameData, Player player, Card card,
-                                           PermanentPredicate filter, UUID tapPermanentId) {
-        if (tapPermanentId == null) {
-            throw new IllegalStateException("A permanent must be chosen to tap for " + card.getName());
-        }
-        return validateTapThroughHandler(gameData, player, card, new TapMultiplePermanentsCost(1, filter), 0,
-                List.of(tapPermanentId)).getFirst();
-    }
-
-    /**
      * Validates the "return any number of permanents you control to their owner's hand" additional cast cost (Infernal
      * Harvest) through its handler without mutating anything: any number, none included, of distinct matching
      * permanents the caster controls. Returns them in selection order so payment cannot re-resolve a different set.
@@ -2382,44 +2346,6 @@ public class AdditionalSpellCostService {
                 costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, 0,
                 CostObjects.graveyardCards(graveyardCardsAt(gameData, player, exileGraveyardCardIndices,
                         excludedGraveyardIndex))));
-    }
-
-    /**
-     * Validates a repeatable graveyard-exile payment such as Squad. The request carries one
-     * flattened list of indices, so the individual payment groups are validated as one exact
-     * total; uniqueness makes the grouping immaterial.
-     */
-    public void validateRepeatableGraveyardExileCost(
-            GameData gameData, Player player, Card card, RepeatableAdditionalManaCost repeatableCost,
-            List<String> repeatedAdditionalCosts, List<Integer> exileGraveyardCardIndices) {
-        int exileCount = repeatableCost == null ? 0 : repeatableCost.graveyardCards(repeatedAdditionalCosts);
-        if (exileCount == 0) {
-            return;
-        }
-        ExileCardsFromGraveyardCost expandedCost = new ExileCardsFromGraveyardCost(exileCount, null);
-        validateExileNCardsFromGraveyardCost(
-                gameData, player, card, expandedCost, exileGraveyardCardIndices, -1);
-    }
-
-    /** Validates the hand cards discarded once per selected repeatable additional payment. */
-    public void validateRepeatableHandDiscardCost(
-            GameData gameData, Player player, Card card, RepeatableAdditionalManaCost repeatableCost,
-            List<String> repeatedAdditionalCosts, List<Integer> discardHandCardIndices,
-            int spellCardIndex) {
-        if (repeatableCost == null
-                || repeatableCost.paymentOptions().stream().allMatch(option -> option.handCards() == 0)) {
-            return;
-        }
-        int discardCount = repeatableCost.handCards(repeatedAdditionalCosts);
-        if (discardCount == 0) {
-            if (discardHandCardIndices != null && !discardHandCardIndices.isEmpty()) {
-                throw new IllegalStateException("No repeatable additional payment was made for "
-                        + card.getName());
-            }
-            return;
-        }
-        validateDiscardCardsCost(gameData, player, card, new DiscardCardTypeCost(null, null, discardCount),
-                discardHandCardIndices, spellCardIndex);
     }
 
     /** Validates the selected cards for a delve cost; the spell's generic mana limit is supplied by the cast path. */

@@ -2188,14 +2188,16 @@ public class CastAnnouncer {
                         castCostQuestions.repeatedCards(gameData, playerId, costing, part));
                 continue;
             }
-            if (key.group() == CostKey.Group.KICKER && part.cost() instanceof KickerEffect kicker) {
-                request = announceKickerObjects(gameData, playerId, costing, part, kicker);
+            if (key.group() == CostKey.Group.KICKER && part.cost() instanceof ForageCost forage) {
+                request = announceForage(gameData, playerId, face, request,
+                        castCostQuestions.forage(gameData, playerId, costing, key, forage));
                 continue;
             }
-            if (key.group() == CostKey.Group.BUYBACK && part.cost() instanceof BuybackEffect buyback) {
+            if (key.group() == CostKey.Group.KICKER || key.group() == CostKey.Group.BUYBACK) {
+                String optional = key.group() == CostKey.Group.KICKER ? "kicker" : "buyback";
                 request = askPartObjects(gameData, playerId, face, request,
-                        castCostQuestions.buybackObjects(gameData, playerId, costing, part, buyback),
-                        "The buyback of " + face.getName() + " can't be paid");
+                        castCostQuestions.optionalCostObjects(gameData, playerId, costing, part, optional),
+                        "The " + optional + " of " + face.getName() + " can't be paid");
                 continue;
             }
             if (!(part.cost() instanceof CostEffect cost)) {
@@ -2357,28 +2359,6 @@ public class CastAnnouncer {
         }
         return question.cardZone() != null ? askCostCards(gameData, playerId, cast.face(), request, question)
                 : askCostObjects(gameData, playerId, request, question);
-    }
-
-    /**
-     * Names or asks the objects {@code part}, a cost of the kicker the cast pays, takes (CR 702.33a, 601.2h): the
-     * permanents it sacrifices, the untapped permanent it taps or the permanent it returns to its owner's hand, among
-     * those its caster controls that could pay it; the card of their hand it discards; or a forage's Food or graveyard
-     * cards (CR 701.61a). The objects are named unasked when only they could pay it.
-     *
-     * @return the request with the objects named
-     * @throws CastStepStop when its caster is asked
-     * @throws IllegalStateException when the kicker can't be paid
-     */
-    private CastRequest announceKickerObjects(GameData gameData, UUID playerId, CastCostQuestions.Cast cast,
-                                              CastCosts.PayableCost part, KickerEffect kicker) {
-        Card face = cast.face();
-        if (CastCostQuestions.kickerCost(part, kicker) instanceof ForageCost forage) {
-            return announceForage(gameData, playerId, face, cast.request(),
-                    castCostQuestions.forage(gameData, playerId, cast, part.key(), forage));
-        }
-        return askPartObjects(gameData, playerId, face, cast.request(),
-                castCostQuestions.kickerObjects(gameData, playerId, cast, part, kicker),
-                "The kicker of " + face.getName() + " can't be paid");
     }
 
     /**

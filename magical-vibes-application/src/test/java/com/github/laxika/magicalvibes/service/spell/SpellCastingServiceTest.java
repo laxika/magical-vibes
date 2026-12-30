@@ -591,9 +591,9 @@ class SpellCastingServiceTest {
         lenient().when(gameQueryService.canPlayerCastSpellsFromZone(
                         any(GameData.class), any(UUID.class), any(Zone.class)))
                 .thenReturn(true);
-        lenient().when(castingCostService.getImposedSacrificeRequirementForSpell(
+        lenient().when(castingCostService.imposedSacrificeForSpell(
                         any(GameData.class), any(Card.class)))
-                .thenReturn(CastingCostService.ImposedSacrificeRequirement.none());
+                .thenReturn(java.util.Optional.empty());
         lenient().when(castingPermissionService.canCastWithSpellTimingRestriction(
                 any(GameData.class), any(UUID.class), any(Card.class))).thenReturn(true);
         lenient().when(castingPermissionService.canCastWithTiming(

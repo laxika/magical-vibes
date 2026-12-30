@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -480,8 +481,8 @@ class AdditionalSpellCostServiceTest {
     }
 
     @Nested
-    @DisplayName("validateSingleTapCost")
-    class ValidateSingleTapCost {
+    @DisplayName("validateTapMultiplePermanentsCost")
+    class ValidateTapMultiplePermanentsCost {
 
         private final Player player = new Player(UUID.randomUUID(), "Player1");
         private final UUID opponentId = UUID.randomUUID();
@@ -502,8 +503,8 @@ class AdditionalSpellCostServiceTest {
             when(gameQueryService.findPermanentById(gd, faceDown.getId())).thenReturn(faceDown);
             when(gameQueryService.findPermanentController(gd, faceDown.getId())).thenReturn(player.getId());
 
-            assertThatThrownBy(() -> svc.validateSingleTapCost(gd, player, spell, new PermanentIsCreaturePredicate(),
-                    faceDown.getId()))
+            assertThatThrownBy(() -> svc.validateTapMultiplePermanentsCost(gd, player, spell,
+                    new TapMultiplePermanentsCost(1, new PermanentIsCreaturePredicate()), List.of(faceDown.getId()), 0))
                     .isInstanceOfSatisfying(GameActionException.class, failure -> {
                         assertThat(failure.messageFor(player.getId()))
                                 .isEqualTo("Cannot tap Exalted Angel for Test Spell unless it is attacking");

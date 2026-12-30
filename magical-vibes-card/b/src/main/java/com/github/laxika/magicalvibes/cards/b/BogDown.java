@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class BogDown extends Card {
 
     public BogDown() {
-        addStaticEffect(new KickerEffect(2, new PermanentIsLandPredicate(), "two lands"));
+        addStaticEffect(new KickerEffect(2, new PermanentIsLandPredicate(), "lands"));
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
