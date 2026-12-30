@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
+import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
@@ -851,10 +852,10 @@ public class SpellCastingService {
         ManaPool unpaid = gameData.playerManaPools.get(assist.playerId());
         ManaPool pool = unpaid.copy();
         gameData.playerManaPools.put(assist.playerId(), pool);
-        new ManaCost("{" + assist.mana() + "}").pay(pool, spellManaPayment.spellContext(gameData, assist.playerId(),
-                ManaPaidFor.Spell.of(face, true, 0)), 0);
+        ManaPayment paid = pool.recordSpending(() -> new ManaCost("{" + assist.mana() + "}").pay(pool,
+                spellManaPayment.spellContext(gameData, assist.playerId(), ManaPaidFor.Spell.of(face, true, 0)), 0));
         try {
-            playCardInternalOnce(gameData, player, request);
+            playCardInternalOnce(gameData, player, request.toBuilder().assist(assist.paidWith(paid)).build());
         } catch (RuntimeException stoppedOrFailed) {
             gameData.playerManaPools.put(assist.playerId(), unpaid);
             throw stoppedOrFailed;

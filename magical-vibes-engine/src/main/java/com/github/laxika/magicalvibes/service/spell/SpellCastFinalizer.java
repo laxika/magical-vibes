@@ -113,7 +113,7 @@ public class SpellCastFinalizer {
                 }
             }
         }
-        if (castEntry != null && gameQueryService.hasArtifactManaSplitSecond(gameData, playerId, card.getId())) {
+        if (castEntry != null && gameQueryService.hasArtifactManaSplitSecond(gameData, playerId, castEntry)) {
             castEntry.setArtifactManaSplitSecond(true);
         }
         if (castEntry != null && gameQueryService.castGrants().hasSpellCastingAbilityGrant(gameData, playerId, card,
@@ -169,9 +169,6 @@ public class SpellCastFinalizer {
         log.info("Game {} - {} casts {} from {}", gameData.id, playerName, castCharacteristics.getName(), castZone);
 
         if (castEntry != null) {
-            castEntry.setManaSpentToCast(gameData.getSpellCastManaSpent(card.getId()));
-            castEntry.setColorsSpentToCast(gameData.getSpellCastColorsSpent(card.getId()));
-            castEntry.setManaSpentOnCast(gameData.manaSpentOnCast(card.getId()));
             castEntry.setControlledMountAsCast(controlsCreatureOfSubtype(gameData, playerId, CardSubtype.MOUNT));
             castEntry.setControlledDragonAsCast(controlsCreatureOfSubtype(gameData, playerId, CardSubtype.DRAGON));
             castEntry.setControlledModifiedCreatureAsCast(controlsModifiedCreature(gameData, playerId));

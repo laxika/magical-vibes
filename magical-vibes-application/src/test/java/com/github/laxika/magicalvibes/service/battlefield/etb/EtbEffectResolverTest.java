@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.battlefield.etb;
 
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.testutil.SpentMana;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -166,17 +169,16 @@ class EtbEffectResolverTest {
     void colorSpentToCastConditional() {
         DrawCardEffect wrapped = new DrawCardEffect(1);
         ConditionalEffect twoWhite = new ConditionalEffect(
-                Conditions.spentToCastAtLeast(2, com.github.laxika.magicalvibes.model.ManaColor.WHITE), wrapped);
-        java.util.EnumMap<com.github.laxika.magicalvibes.model.ManaColor, Integer> spent =
-                new java.util.EnumMap<>(com.github.laxika.magicalvibes.model.ManaColor.class);
+                Conditions.spentToCastAtLeast(2, ManaColor.WHITE), wrapped);
+        Permanent source = new Permanent(card);
 
-        spent.put(com.github.laxika.magicalvibes.model.ManaColor.WHITE, 2);
-        gameData.setSpellCastManaSpentByColor(card.getId(), spent);
-        assertThat(twoWhite.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(wrapped);
+        source.setManaSpentOnCast(SpentMana.of(ManaColor.WHITE, 2));
+        assertThat(twoWhite.asItTriggersOnEntering(facts(new EtbEffectContext(gameData, card, controllerId,
+                true, false, false, source)))).isSameAs(wrapped);
 
-        spent.put(com.github.laxika.magicalvibes.model.ManaColor.WHITE, 1);
-        gameData.setSpellCastManaSpentByColor(card.getId(), spent);
-        assertThat(twoWhite.asItTriggersOnEntering(facts(ctx(true, false)))).isEqualTo(new DrawCardEffect(0));
+        source.setManaSpentOnCast(SpentMana.of(ManaColor.WHITE, 1));
+        assertThat(twoWhite.asItTriggersOnEntering(facts(new EtbEffectContext(gameData, card, controllerId,
+                true, false, false, source)))).isEqualTo(new DrawCardEffect(0));
     }
 
     @Test
@@ -184,12 +186,15 @@ class EtbEffectResolverTest {
     void snowManaSpentToCastConditional() {
         DrawCardEffect wrapped = new DrawCardEffect(1);
         ConditionalEffect snowMana = new ConditionalEffect(Conditions.snowManaSpentToCast(), wrapped);
+        Permanent source = new Permanent(card);
 
-        gameData.setSpellCastSnowManaSpent(card.getId(), 1);
-        assertThat(snowMana.asItTriggersOnEntering(facts(ctx(true, false)))).isSameAs(wrapped);
+        source.setManaSpentOnCast(SpentMana.of(ManaColor.BLUE, 1, ManaSourceTrait.SNOW));
+        assertThat(snowMana.asItTriggersOnEntering(facts(new EtbEffectContext(gameData, card, controllerId,
+                true, false, false, source)))).isSameAs(wrapped);
 
-        gameData.setSpellCastSnowManaSpent(card.getId(), 0);
-        assertThat(snowMana.asItTriggersOnEntering(facts(ctx(true, false)))).isEqualTo(new DrawCardEffect(0));
+        source.setManaSpentOnCast(SpentMana.of(ManaColor.BLUE, 1));
+        assertThat(snowMana.asItTriggersOnEntering(facts(new EtbEffectContext(gameData, card, controllerId,
+                true, false, false, source)))).isEqualTo(new DrawCardEffect(0));
     }
 
     @Test

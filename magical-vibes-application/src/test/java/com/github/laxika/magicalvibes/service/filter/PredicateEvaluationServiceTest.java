@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.testutil.SpentMana;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCyclingPredicate;
@@ -3222,11 +3223,11 @@ class PredicateEvaluationServiceTest {
                     StackEntryType.INSTANT_SPELL, card, player1Id,
                     "Instant", new ArrayList<>());
 
-            entry.setManaSpentToCast(2);
+            entry.setManaSpentOnCast(SpentMana.of(ManaColor.COLORLESS, 2));
             assertThat(evaluator.matchesStackEntryPredicate(gd, entry, new StackEntryManaSpentLessThanManaValuePredicate(),
                     player1Id)).isTrue();
 
-            entry.setManaSpentToCast(3);
+            entry.setManaSpentOnCast(SpentMana.of(ManaColor.COLORLESS, 3));
             assertThat(evaluator.matchesStackEntryPredicate(gd, entry, new StackEntryManaSpentLessThanManaValuePredicate(),
                     player1Id)).isFalse();
         }
@@ -4526,8 +4527,8 @@ class PredicateEvaluationServiceTest {
         spell.setColor(CardColor.GREEN);
         SpellEvent.Cast cast = new SpellEvent.Cast(spell, player1Id, Zone.HAND, null, false, false, 0, 0, 0, 0, null,
                 false, new SpellEvent.AsCast(Set.of(CardColor.BLUE), 1, 1,
-                Set.of(CardType.CREATURE, CardType.ARTIFACT), Set.of(CardSubtype.ELF), false, false, 1, false, false,
-                false));
+                Set.of(CardType.CREATURE, CardType.ARTIFACT), Set.of(CardSubtype.ELF), false, false,
+                SpentMana.of(ManaColor.BLUE, 1), false, false));
 
         assertThat(evaluator.matchesCast(cast, null, null, gd)).isTrue();
         assertThat(evaluator.matchesCast(cast, new CardTypePredicate(CardType.ARTIFACT), null, gd)).isTrue();

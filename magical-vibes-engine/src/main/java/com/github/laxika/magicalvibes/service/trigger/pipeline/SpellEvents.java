@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -89,8 +90,7 @@ public class SpellEvents {
      * exiledFrom} its exile entry as it left exile, naming the permanent and copy effect it was exiled with, if any),
      * face down when {@code castFaceDown}. The turn's casts are read from the turn history, which holds the event
      * as soon as it is emitted, so the abilities it triggers see it among the turn's spells; the effects that last
-     * until such a spell is cast end as the event is matched, and the records of its payment are cleared once they
-     * have triggered.
+     * until such a spell is cast end as the event is matched.
      */
     public void cast(GameData gameData, Card spellCard, UUID castingPlayerId, Zone castZone,
                      ExiledCardEntry exiledFrom, boolean castFaceDown) {
@@ -110,12 +110,6 @@ public class SpellEvents {
                 castSpellEntry = spell;
             }
             if (spell.getCard() != null && spell.getCard().getId().equals(spellCard.getId()) && !spell.isCopy()) {
-                // The mana spent to cast it, and the part of it creatures produced, as the spell becomes cast (CR
-                // 601.2i): the game's records are cleared once its cast triggers are collected, so the cast triggers
-                // read them from the spell's entry (or their snapshot of it) as they resolve.
-                spell.setManaSpentToCast(gameData.getSpellCastManaSpent(spellCard.getId()));
-                spell.setCreatureManaSpentToCast(gameData.getSpellCastCreatureManaSpent(spellCard.getId()));
-                spell.setManaSpentOnCast(gameData.manaSpentOnCast(spellCard.getId()));
                 // The offspring a static ability gave the creature spell as it was cast stays with the permanent it
                 // becomes (CR 400.7b), whichever zone it was cast from.
                 additionalSpellCostService.grantedOffspringEntryAbilities(gameData, castingPlayerId, spellCard)
@@ -155,17 +149,11 @@ public class SpellEvents {
         ActionEvents.crimeCommitted(gameData, castSpellEntry);
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(castEvent));
 
-        gameData.clearSpellCastManaSpent(spellCard.getId());
-        gameData.clearSpellCastManaSources(spellCard.getId());
-        gameData.clearSpellCastTreasureMana(spellCard.getId());
-        gameData.clearSpellCastCreatureManaSpent(spellCard.getId());
-
         playerInputService.processNextMayAbility(gameData);
     }
 
     /**
-     * {@code spellCard} as it becomes cast (CR 601.2i), its costs paid (CR 601.2h): read before the records of its
-     * payment are cleared and before the effects that last until a spell is cast end, so a later change to the spell or
+     * {@code spellCard} as it becomes cast (CR 601.2i), its costs paid (CR 601.2h): read before the effects that last until a spell is cast end, so a later change to the spell or
      * the game doesn't change what the turn history says the cast was. {@code spellEntry} is the spell on the stack, or
      * {@code null}.
      */
@@ -186,8 +174,7 @@ public class SpellEvents {
                 gameQueryService.getCardSubtypes(spellCard, gameData, castingPlayerId),
                 spellEntry != null && spellEntry.wasKicked(),
                 spellEntry != null && spellEntry.isCastWithWarp(),
-                gameData.getSpellCastManaSpent(spellCard.getId()),
-                gameData.spellCastUsedTreasureMana(spellCard.getId()),
+                spellEntry == null ? ManaSpentOnCast.NONE : spellEntry.getManaSpentOnCast(),
                 gameData.hasNextSpellConvokeGrant(castingPlayerId),
                 spellEntry != null && targetsCreature(gameData, spellEntry));
     }

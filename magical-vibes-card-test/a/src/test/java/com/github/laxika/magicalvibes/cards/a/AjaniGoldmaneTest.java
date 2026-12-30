@@ -42,7 +42,7 @@ class AjaniGoldmaneTest extends BaseCardTest {
         assertThat(ajani.isCast()).isTrue();
         assertThat(ajani.getCastFromZone()).isEqualTo(Zone.HAND);
         assertThat(ajani.getCastControllerId()).isEqualTo(player1.getId());
-        assertThat(ajani.getManaSpentToCast()).isEqualTo(4);
+        assertThat(ajani.getManaSpentOnCast().total()).isEqualTo(4);
     }
 
     @Test

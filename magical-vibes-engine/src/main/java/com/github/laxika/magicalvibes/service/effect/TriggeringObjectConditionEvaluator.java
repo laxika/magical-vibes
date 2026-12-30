@@ -46,7 +46,7 @@ final class TriggeringObjectConditionEvaluator {
             // cast, the same as the ability triggers and as it resolves, once the spell has left the stack too.
             case SpellCreatureManaSpentAtLeast c ->
                     ctx.triggeringSpell() != null
-                            && ctx.triggeringSpell().creatureManaSpentToCastThisSpell() >= c.minMana();
+                            && ctx.triggeringSpell().getManaSpentOnCast().creature() >= c.minMana();
             case SpellManaValueEqualsSourceCounters c -> {
                 Permanent source = conditions.sourcePermanent(gameData, ctx);
                 int counterCount = source == null
@@ -60,13 +60,13 @@ final class TriggeringObjectConditionEvaluator {
             case SpellManaSpentGreaterThanSourcePower ignored -> {
                 Permanent source = conditions.sourcePermanent(gameData, ctx);
                 yield source != null && ctx.triggeringSpell() != null
-                        && ctx.triggeringSpell().manaSpentToCastThisSpell()
+                        && ctx.triggeringSpell().getManaSpentOnCast().total()
                         > gameQueryService.getEffectivePower(gameData, source);
             }
             case SpellManaSpentGreaterThanSourceToughness ignored -> {
                 Permanent source = conditions.sourcePermanent(gameData, ctx);
                 yield source != null && ctx.triggeringSpell() != null
-                        && ctx.triggeringSpell().manaSpentToCastThisSpell()
+                        && ctx.triggeringSpell().getManaSpentOnCast().total()
                         > gameQueryService.getEffectiveToughness(gameData, source);
             }
             case TriggeringPermanentPowerGreaterThanSourcePower ignored -> {

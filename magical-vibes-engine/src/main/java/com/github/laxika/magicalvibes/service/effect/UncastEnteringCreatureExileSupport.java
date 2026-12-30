@@ -22,6 +22,6 @@ public final class UncastEnteringCreatureExileSupport {
     public static boolean hasSelfEntryReplacement(Permanent enteringPermanent) {
         boolean marked = enteringPermanent.getCard().getStaticEffects().stream()
                 .anyMatch(ExileSelfIfUncastOrUnpaidEffect.class::isInstance);
-        return marked && (!enteringPermanent.isCast() || enteringPermanent.getManaSpentToCast() == 0);
+        return marked && (!enteringPermanent.isCast() || enteringPermanent.getManaSpentOnCast().total() == 0);
     }
 }

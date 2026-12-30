@@ -135,7 +135,7 @@ class AllStarKickerTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getLast().isKicked()).isTrue();
-        assertThat(gd.stack.getLast().getManaSpentToCast()).isEqualTo(5);
+        assertThat(gd.stack.getLast().getManaSpentOnCast().total()).isEqualTo(5);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }

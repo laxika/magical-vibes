@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.testutil.SpentMana;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -211,8 +213,8 @@ class ConditionEvaluationServiceAmountComparisonTest {
     @DisplayName("As a cast trigger is judged the mana spent is the triggering spell's, not that of the ability's source")
     void manaSpentOnTheTriggeringSpell() {
         StackEntry spell = new StackEntry(StackEntryType.INSTANT_SPELL, new Card(), controllerId, "Spell", List.of(), 0);
-        spell.setManaSpentToCast(1);
-        source.setManaSpentToCast(6);
+        spell.setManaSpentOnCast(SpentMana.of(ManaColor.COLORLESS, 1));
+        source.setManaSpentOnCast(SpentMana.of(ManaColor.COLORLESS, 6));
         ConditionContext context = ConditionContext.forPermanent(source, controllerId);
 
         assertThat(met(AmountComparison.exactly(new ManaSpentToCast(), 6), context)).isTrue();

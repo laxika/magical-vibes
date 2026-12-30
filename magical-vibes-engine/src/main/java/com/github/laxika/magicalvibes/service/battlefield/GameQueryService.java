@@ -6594,13 +6594,13 @@ public class GameQueryService {
                 entry.getControllerId(), GrantSplitSecondToControllerSpellsUsingArtifactManaEffect.class);
     }
 
-    /** Returns whether a spell cast using artifact-produced mana should have split second. */
-    public boolean hasArtifactManaSplitSecond(GameData gameData, UUID playerId, UUID spellCardId) {
+    /** Whether {@code spell}, which {@code playerId} casts, should have split second for the artifact mana spent on it. */
+    public boolean hasArtifactManaSplitSecond(GameData gameData, UUID playerId, StackEntry spell) {
         if (!playerHasStaticEffect(gameData, playerId,
                 GrantSplitSecondToControllerSpellsUsingArtifactManaEffect.class)) {
             return false;
         }
-        return gameData.getSpellCastArtifactManaSpent(spellCardId) > 0;
+        return spell.getManaSpentOnCast().artifact() > 0;
     }
 
     /**

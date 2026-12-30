@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.testutil.SpentMana;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
@@ -54,7 +55,6 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -381,12 +381,12 @@ class StackEntryPredicateEvaluatorTest {
         card.setManaCost("{2}{G}");
         StackEntry entry = new StackEntry(card, player1Id);
 
-        entry.setManaSpentToCast(2);
+        entry.setManaSpentOnCast(SpentMana.of(ManaColor.COLORLESS, 2));
         assertThat(evaluator.matchesStackEntryPredicate(gd, entry,
                 new StackEntryManaSpentLessThanManaValuePredicate(), player2Id))
                 .isTrue();
 
-        entry.setManaSpentToCast(3);
+        entry.setManaSpentOnCast(SpentMana.of(ManaColor.COLORLESS, 3));
         assertThat(evaluator.matchesStackEntryPredicate(gd, entry,
                 new StackEntryManaSpentLessThanManaValuePredicate(), player2Id))
                 .isFalse();
@@ -403,7 +403,7 @@ class StackEntryPredicateEvaluatorTest {
                 new StackEntryColoredManaSpentPredicate(), player2Id))
                 .isFalse();
 
-        gd.setSpellCastColorsSpent(card.getId(), java.util.EnumSet.of(ManaColor.RED));
+        entry.setManaSpentOnCast(SpentMana.of(ManaColor.RED, 1));
         assertThat(evaluator.matchesStackEntryPredicate(gd, entry,
                 new StackEntryColoredManaSpentPredicate(), player2Id))
                 .isTrue();

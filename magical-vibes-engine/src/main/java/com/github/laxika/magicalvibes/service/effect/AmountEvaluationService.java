@@ -306,7 +306,6 @@ import com.github.laxika.magicalvibes.model.amount.TreasureManaSpentToActivate;
 import com.github.laxika.magicalvibes.model.amount.TreasureManaSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.TreasuresCreatedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.TriggeringSpellColorCount;
-import com.github.laxika.magicalvibes.model.amount.TriggeringSpellColorsSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.TriggeringSpellChosenColorCount;
 import com.github.laxika.magicalvibes.model.amount.TriggeringSpellColorManaSymbols;
 import com.github.laxika.magicalvibes.model.amount.TriggeringSpellTargetCount;
@@ -1020,9 +1019,6 @@ public class AmountEvaluationService {
                     targetSpellPower(gameData, ctx);
             case TriggeringSpellColorCount ignored ->
                     triggeringSpellColorCount(gameData, ctx);
-            case TriggeringSpellColorsSpentToCast ignored ->
-                    ctx.stackEntry() == null || ctx.stackEntry().getTriggeringCardId() == null
-                            ? 0 : gameData.getSpellCastColorsSpent(ctx.stackEntry().getTriggeringCardId()).size();
             case TriggeringSpellChosenColorCount ignored ->
                     triggeringSpellChosenColorCount(gameData, ctx);
             case TriggeringSpellColorManaSymbols symbolAmount ->
@@ -1135,13 +1131,13 @@ public class AmountEvaluationService {
      */
     private static int manaSpentToCast(AmountContext ctx) {
         return ctx.triggeringSpell() != null
-                ? ctx.triggeringSpell().manaSpentToCastThisSpell()
+                ? ctx.triggeringSpell().getManaSpentOnCast().total()
                 : ctx.stackEntry() != null && ctx.stackEntry().getTriggeringCardId() != null
                 ? ctx.xValue()
                 : ctx.sourcePermanent() != null
-                ? ctx.sourcePermanent().getManaSpentToCast()
+                ? ctx.sourcePermanent().getManaSpentOnCast().total()
                 : ctx.stackEntry() != null && ctx.stackEntry().getEntryType() != StackEntryType.TRIGGERED_ABILITY
-                ? ctx.stackEntry().getManaSpentToCast()
+                ? ctx.stackEntry().getManaSpentOnCast().total()
                 : ctx.xValue();
     }
 
@@ -2240,7 +2236,7 @@ public class AmountEvaluationService {
         }
         for (StackEntry se : gameData.stack) {
             if (se.isIdentifiedBy(ctx.targetPermanentId())) {
-                return Math.max(0, se.manaSpentToCastThisSpell());
+                return se.getManaSpentOnCast().total();
             }
         }
         return 0;
@@ -2880,14 +2876,8 @@ public class AmountEvaluationService {
      * none for a copy of a spell (CR 707.10).
      */
     private static ManaSpentOnCast manaSpentOnCast(GameData gameData, AmountContext ctx) {
-        if (ctx.sourcePermanent() != null) {
-            return ctx.sourcePermanent().getManaSpentOnCast();
-        }
-        if (ctx.sourceCard() == null || ctx.stackEntry() != null && ctx.stackEntry().isCopy()
-                && !ctx.stackEntry().isCastCopy() && !StackEntryType.ABILITIES.contains(ctx.stackEntry().getEntryType())) {
-            return ManaSpentOnCast.NONE;
-        }
-        return gameData.manaSpentOnCast(ctx.sourceCard().getId());
+        return SourceCastMana.of(gameData, ctx.sourcePermanent(), ctx.sourceCard(), ctx.stackEntry(),
+                ctx.triggeringSpell());
     }
 
     private int countColorManaSymbolsInGraveyard(
@@ -3687,7 +3677,7 @@ public class AmountEvaluationService {
      */
     private static int triggeringSpellColorsSpent(GameData gameData, StackEntry entry) {
         StackEntry spell = triggeringSpell(gameData, entry);
-        return spell == null ? 0 : spell.getColorsSpentToCast().size();
+        return spell == null ? 0 : spell.getManaSpentOnCast().colorCount();
     }
 
     /**

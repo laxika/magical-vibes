@@ -944,8 +944,8 @@ public class SpellTriggers {
      * last-known information.
      */
     private void dispatchDepartedManaSourceSpellCastTriggers(GameData gameData, Card spellCard,
-                                                              UUID castingPlayerId, SpellEvent ctx) {
-        for (UUID sourceId : List.copyOf(gameData.spellCastManaSourceIds.getOrDefault(spellCard.getId(), Set.of()))) {
+                                                              UUID castingPlayerId, SpellEvent.Cast ctx) {
+        for (UUID sourceId : ctx.asCast().manaSpent().bySource().keySet()) {
             if (gameQueryService.findPermanentById(gameData, sourceId) != null) continue;
             Permanent departed = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(snapshot -> snapshot.getId().equals(sourceId)).findFirst().orElse(null);
@@ -974,7 +974,7 @@ public class SpellTriggers {
     boolean collectCastAbility(SpellMatch match, CastAbility ability, SpellEvent.Cast sc,
                                       boolean perManaFromSource) {
         int copies = perManaFromSource && ability.filter().paidWithManaFromThis() && match.permanent() != null
-                ? match.gameData().getSpellCastManaSourceAmount(sc.spellCard().getId(), match.permanent().getId())
+                ? sc.asCast().manaSpent().bySource().getOrDefault(match.permanent().getId(), 0)
                 : 1;
         boolean collected = false;
         for (int i = 0; i < Math.max(1, copies); i++) {
@@ -1269,7 +1269,7 @@ public class SpellTriggers {
 
         if (filter.expend() > 0) {
             int totalManaSpent = gameData.getManaSpentToCastSpellsThisTurn(castingPlayerId);
-            int manaSpentOnThisSpell = gameData.getSpellCastManaSpent(spellCard.getId());
+            int manaSpentOnThisSpell = cast.asCast().manaSpent().total();
             if (totalManaSpent < filter.expend()
                     || totalManaSpent - manaSpentOnThisSpell >= filter.expend()) {
                 return false;
@@ -1277,11 +1277,11 @@ public class SpellTriggers {
         }
         if (filter.paidWithManaFromThis()
                 && (sourcePermanentId == null
-                || !gameData.spellCastUsedManaFromSource(spellCard.getId(), sourcePermanentId))) {
+                || !cast.asCast().manaSpent().bySource().containsKey(sourcePermanentId))) {
             return false;
         }
         if (filter.paidWithTreasureMana()
-                && !gameData.spellCastUsedTreasureMana(spellCard.getId())) {
+                && cast.asCast().manaSpent().treasure() == 0) {
             return false;
         }
 
@@ -1495,7 +1495,7 @@ public class SpellTriggers {
     /** How many of {@code casts}, one player's this turn, match the trigger's spell filter as they became cast. */
     private long matchingCasts(GameData gameData, SpellFilter filter, List<SpellEvent.Cast> casts) {
         return casts.stream()
-                .filter(cast -> !filter.paidWithTreasureMana() || cast.asCast().treasureManaSpent())
+                .filter(cast -> !filter.paidWithTreasureMana() || cast.asCast().manaSpent().treasure() > 0)
                 .filter(cast -> predicateEvaluationService.matchesCast(cast, filter.spell(), null, gameData))
                 .count();
     }

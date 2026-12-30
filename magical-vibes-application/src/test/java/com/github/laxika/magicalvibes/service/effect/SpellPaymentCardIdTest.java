@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.testutil.SpentMana;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -13,18 +18,21 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 /**
- * What was paid to cast a spell is recorded under its physical card's id, which the spell keeps whichever face is up
- * (CR 712.8c); {@link AmountEvaluationService} and {@link ConditionEvaluationService} read it for a permanent that
+ * What was paid to cast a spell is kept by the spell, which has its physical card's id whichever face is up
+ * (CR 712.8c), and by the permanent it becomes; {@link AmountEvaluationService} and {@link ConditionEvaluationService} read it for a permanent that
  * entered showing its back face.
  */
 class SpellPaymentCardIdTest {
+
+    private static final ManaSpentOnCast TWO_TREASURE_MANA =
+            SpentMana.of(ManaColor.RED, 2, ManaSourceTrait.TREASURE);
 
     private AmountEvaluationService amountEvaluationService;
     private ConditionEvaluationService conditionEvaluationService;
@@ -48,7 +56,7 @@ class SpellPaymentCardIdTest {
         Card backFace = card("Back");
         Permanent permanent = new Permanent(physical);
         permanent.setCard(backFace);
-        permanent.setManaSpentOnCast(new ManaSpentOnCast(Map.of(), 0, 2, 2, 0, 0));
+        permanent.setManaSpentOnCast(TWO_TREASURE_MANA);
 
         assertThat(amountEvaluationService.evaluate(gd, new TreasureManaSpentToCast(),
                 AmountContext.forEnteringPermanent(controllerId, permanent, 0))).isEqualTo(2);
@@ -64,8 +72,8 @@ class SpellPaymentCardIdTest {
         Card backFace = card("Back");
         Permanent permanent = new Permanent(physical);
         permanent.setCard(backFace);
-        gd.addSpellCastTreasureManaSpent(physical.getId(), 2);
-        gd.addSpellCastTreasureManaSpent(backFace.getId(), 2);
+        castSpell(physical);
+        castSpell(backFace);
 
         assertThat(amountEvaluationService.evaluate(gd, new TreasureManaSpentToCast(),
                 AmountContext.forEnteringPermanent(controllerId, permanent, 0))).isZero();
@@ -77,13 +85,19 @@ class SpellPaymentCardIdTest {
         Card physical = card("Front");
         physical.setBackFaceCard(card("Back"));
         Card spell = physical.createRuntimeCopyWithFace(physical.getBackFaceCard());
-        gd.addSpellCastTreasureManaSpent(physical.getId(), 2);
+        castSpell(physical);
 
         assertThat(amountEvaluationService.evaluate(gd, new TreasureManaSpentToCast(),
                 AmountContext.forCasting(controllerId, 0, spell))).isEqualTo(2);
         assertThat(conditionEvaluationService.isMet(gd,
                 Conditions.treasureManaSpentToCast(),
                 ConditionContext.forCard(spell, controllerId))).isTrue();
+    }
+
+    private void castSpell(Card card) {
+        StackEntry spell = new StackEntry(StackEntryType.CREATURE_SPELL, card, controllerId, card.getName(), List.of());
+        spell.setManaSpentOnCast(TWO_TREASURE_MANA);
+        gd.stack.add(spell);
     }
 
     private static Card card(String name) {

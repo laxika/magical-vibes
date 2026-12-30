@@ -842,8 +842,10 @@ Matchers record the event whatever the effects are; effects read it as they reso
   by it (`PermanentManaValueEqualsTriggeringSpellPredicate`, `CardManaValueEqualsTriggeringSpellPredicate`: the Kirins)
   is bound on resolution by `AmountEvaluationService.bindTriggeringSpellManaValue`. A cast trigger's X is the spell's.
 - `ManaSpentToCast`, `Conditions.manaSpentOnThatSpellAtLeast`, `SpellCreatureManaSpentAtLeast`, `SpellManaSpentGreaterThanSourcePower`
-  read `StackEntry.manaSpentToCast` / `creatureManaSpentToCast` (0 for an uncast copy, CR 707.10) from the snapshot or
-  `ConditionContext.triggeringSpell`; `ColorsSpentToCast` reads `colorsSpentToCast` (CR 608.2h).
+  and `ColorsSpentToCast` read `StackEntry.getManaSpentOnCast()` (none for an uncast copy, CR 707.10) from the snapshot
+  or `ConditionContext.triggeringSpell` (CR 608.2h). The payment (`SpellManaPayment.PaidMana`) hands this one
+  `ManaSpentOnCast` to the spell's entry, `SpellEvent.AsCast` and the permanent; `GameData` keeps none of it, and
+  `SourceCastMana` finds the source's.
 - `CopyTriggeringSpellEffect` (`permanentSpellCopiesAreTokens()`, `withGrantedKeywords`, `withoutSupertypes`,
   `asAdditionally`, `withCopies`; `CopyControllerCastSpellEffectHandler`); copy-for-each (Mirrorwing Dragon, Precursor
   Golem, Hive Mind, Glimmervoid Basin) via `CopySupport.triggeringSpell`. `CopySpellOrAbilityEffect` (Bill Potts, Rings

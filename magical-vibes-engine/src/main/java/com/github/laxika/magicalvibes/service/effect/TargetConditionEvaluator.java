@@ -176,7 +176,7 @@ final class TargetConditionEvaluator {
                         .filter(se -> se.isIdentifiedBy(ctx.targetId()))
                         .findFirst().orElse(null);
                 if (targetSpell != null) {
-                    yield targetSpell.getManaSpentToCast() < gameData.spellManaValueOf(targetSpell);
+                    yield targetSpell.getManaSpentOnCast().total() < gameData.spellManaValueOf(targetSpell);
                 }
                 GameData.CounteredSpellManaCost countered = gameData.counteredSpellManaCosts.get(ctx.targetId());
                 yield countered != null && countered.manaSpent() < countered.manaValue();
@@ -219,7 +219,7 @@ final class TargetConditionEvaluator {
             case TargetSpellNoManaSpentToCast ignored -> {
                 com.github.laxika.magicalvibes.model.StackEntry targetSpell = gameQueryService
                         .findStackEntryByCardId(gameData, ctx.targetId());
-                yield targetSpell != null && targetSpell.getManaSpentToCast() == 0;
+                yield targetSpell != null && targetSpell.getManaSpentOnCast().total() == 0;
             }
             case TargetSpellWouldDestroyLandYouControl ignored ->
                     targetSpellWouldDestroyLandYouControl(gameData, ctx);
@@ -344,11 +344,8 @@ final class TargetConditionEvaluator {
      * a copy of a spell (CR 707.10).
      */
     private static ManaSpentOnCast manaSpentOnCast(GameData gameData, ConditionContext ctx) {
-        if (ctx.sourcePermanent() != null) {
-            return ctx.sourcePermanent().getManaSpentOnCast();
-        }
-        return ctx.sourceCard() == null || ctx.copiedSpell() ? ManaSpentOnCast.NONE
-                : gameData.manaSpentOnCast(ctx.sourceCard().getId());
+        return SourceCastMana.of(gameData, ctx.sourcePermanent(), ctx.sourceCard(), ctx.resolvingEntry(),
+                ctx.triggeringSpell());
     }
 
     private boolean targetPlayerIsAfraidOfController(GameData gameData, ConditionContext ctx) {

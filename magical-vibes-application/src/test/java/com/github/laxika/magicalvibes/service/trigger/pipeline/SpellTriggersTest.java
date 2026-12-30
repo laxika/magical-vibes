@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.testutil.SpentMana;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
@@ -898,7 +900,7 @@ class SpellTriggersTest {
             Card spellCard = createCard("Lightning Bolt", CardColor.RED);
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
             StackEntry spellOnStack = new StackEntry(spellCard, player1Id);
-            spellOnStack.setManaSpentToCast(3);
+            spellOnStack.setManaSpentOnCast(SpentMana.of(ManaColor.COLORLESS, 3));
             gd.stack.add(spellOnStack);
 
             when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
@@ -908,7 +910,7 @@ class SpellTriggersTest {
 
             assertThat(gd.stack).hasSize(2);
             assertThat(gd.stack.getLast().getXValue()).isZero();
-            assertThat(gd.stack.getLast().getTriggeringSpellSnapshot().getManaSpentToCast()).isEqualTo(3);
+            assertThat(gd.stack.getLast().getTriggeringSpellSnapshot().getManaSpentOnCast().total()).isEqualTo(3);
         }
 
         @Test
@@ -958,7 +960,7 @@ class SpellTriggersTest {
             Card spellCard = createInstant("Dark Ritual");
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
             StackEntry spellOnStack = new StackEntry(spellCard, player1Id);
-            spellOnStack.setManaSpentToCast(3);
+            spellOnStack.setManaSpentOnCast(SpentMana.of(ManaColor.COLORLESS, 3));
             gd.stack.add(spellOnStack);
             everySpellMatches();
             CastAbility ability = castAbility(Triggers.playerCastsSpell().anySpell(), mayEffect);
@@ -969,7 +971,7 @@ class SpellTriggersTest {
             assertThat(gd.pendingMayAbilities).isEmpty();
             assertThat(gd.stack.getLast()).satisfies(entry -> {
                 assertThat(entry.getEffectsToResolve()).containsExactly(new MayEffect(draw, "Draw cards?"));
-                assertThat(entry.getTriggeringSpellSnapshot().getManaSpentToCast()).isEqualTo(3);
+                assertThat(entry.getTriggeringSpellSnapshot().getManaSpentOnCast().total()).isEqualTo(3);
             });
         }
 

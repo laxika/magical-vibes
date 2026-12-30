@@ -99,7 +99,7 @@ class AdditionalCostPaymentOrderTest extends BaseCardTest {
         gs.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true)
                 .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of(bears.getId()))).build());
 
-        assertThat(gd.stack.getLast().getManaSpentToCast()).isEqualTo(1);
+        assertThat(gd.stack.getLast().getManaSpentOnCast().total()).isEqualTo(1);
     }
 
     /** A {0} artifact with the additional costs {@code costs}. */

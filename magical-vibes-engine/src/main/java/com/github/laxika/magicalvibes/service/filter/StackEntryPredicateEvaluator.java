@@ -190,12 +190,12 @@ final class StackEntryPredicateEvaluator {
             case StackEntryCastWithTeamworkPredicate ignored -> entry.isTeamworkCostPaid();
             case StackEntryKickedPredicate ignored -> entry.wasKicked();
             case StackEntryManaSpentLessThanManaValuePredicate ignored ->
-                    entry.getManaSpentToCast() < gameData.spellManaValueOf(entry);
+                    entry.getManaSpentOnCast().total() < gameData.spellManaValueOf(entry);
             case StackEntryColoredManaSpentPredicate ignored ->
-                    !gameData.getSpellCastColorsSpent(entry.getCard().getId()).isEmpty();
+                    entry.getManaSpentOnCast().colorCount() > 0;
             case StackEntrySnowManaOfItsColorSpentPredicate ignored -> colors(gameData, entry).stream()
                     .map(color -> ManaColor.valueOf(color.name()))
-                    .anyMatch(color -> gameData.getSpellCastSnowManaSpentByColor(entry.getCard().getId(), color) > 0);
+                    .anyMatch(color -> entry.getManaSpentOnCast().snowByColor().containsKey(color));
             case StackEntryIsNthSpellCastThisTurnPredicate nthSpell ->
                     gameData.getSpellCastOrdinalThisTurn(entry.getTargetableId()) == nthSpell.spellNumber();
             case StackEntryIsFirstSpellOfKindThisTurnPredicate firstOfKind ->

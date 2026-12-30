@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.AlternativeCostKind;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalCosts;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
@@ -64,6 +65,7 @@ import java.util.UUID;
  * @param usingWarpAlternativeCost             whether it was cast for a warp cost
  * @param paidEnterCounters                    the additional +1/+1 counters its paid additional costs have its
  *                                             permanent enter with (Chorus of the Conclave)
+ * @param manaSpent                            what mana was spent to cast it
  * @param conspireCopies                       how many of its conspire abilities it paid, each copying it
  * @param casualtyCopies                       how many of its granted casualty abilities it paid, each copying it
  */
@@ -84,7 +86,8 @@ record CastStamps(Card card, UUID playerId,
                   boolean usingCollectEvidenceAlternativeCost, HandAlternativeCost chosenAlternativeCost,
                   AlternateHandCast alternateHandCast, AlternativeCostKind alternativeCostKind,
                   Card bestowOriginalCard, boolean castingFaceDown, Card physicalHandCard, UUID sneakAttackTargetId,
-                  boolean usingWarpAlternativeCost, int paidEnterCounters, int conspireCopies, int casualtyCopies) {
+                  boolean usingWarpAlternativeCost, int paidEnterCounters, ManaSpentOnCast manaSpent, int conspireCopies,
+                  int casualtyCopies) {
 
     CastStamps {
         convokeCreatureIds = List.copyOf(convokeCreatureIds);
@@ -116,6 +119,7 @@ record CastStamps(Card card, UUID playerId,
                 alternative.chosenAlternativeCost(), prepared.alternateHandCast(), prepared.alternativeCostKind(),
                 prepared.bestowOriginalCard(), face.castingFaceDown(), face.physicalHandCard(),
                 totalCost.sneakAttackTargetId(), totalCost.usingWarpAlternativeCost(), paidEnterCounters(choices),
+                payment.manaSpent(),
                 // Each conspire cost taps two creatures (CR 702.78a).
                 ctx.conspireCreatureIds() == null ? 0 : ctx.conspireCreatureIds().size() / 2,
                 payment.casualtyCopies());

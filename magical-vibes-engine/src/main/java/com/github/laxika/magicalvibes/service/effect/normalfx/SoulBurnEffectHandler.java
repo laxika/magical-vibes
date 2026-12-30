@@ -43,7 +43,7 @@ public class SoulBurnEffectHandler implements NormalEffectHandlerBean {
 
         int x = entry.getXValue();
         int blackOnX = ((SoulBurnEffect) effect).capLifeByBlackManaSpent()
-                ? gameData.getSpellCastManaSpentOnX(entry.getCard().getId(), ManaColor.BLACK)
+                ? entry.getManaSpentOnCast().onX().getOrDefault(ManaColor.BLACK, 0)
                 : Integer.MAX_VALUE;
 
         boolean targetIsPlayer = gameData.playerIds.contains(targetId);

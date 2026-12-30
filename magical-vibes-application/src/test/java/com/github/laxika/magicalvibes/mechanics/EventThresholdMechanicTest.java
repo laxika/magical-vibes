@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.mechanics;
 
+import com.github.laxika.magicalvibes.testutil.SpentMana;
 import com.github.laxika.magicalvibes.cards.g.GhostWarden;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HobgoblinCaptain;
@@ -175,7 +176,7 @@ class EventThresholdMechanicTest extends BaseCardTest {
         card.addTrigger(Triggers.youCastSpell().anySpell(),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.manaSpentOnThatSpellAtLeast(minimum)),
                 new GainLifeEffect(5));
-        harness.addToBattlefieldAndReturn(player1, card).setManaSpentToCast(6);
+        harness.addToBattlefieldAndReturn(player1, card).setManaSpentOnCast(SpentMana.of(ManaColor.COLORLESS, 6));
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.model.condition;
 
 /**
  * At least the specified amount of mana produced by creatures was spent to cast the triggering spell: what the spell
- * recorded as it became cast ({@code StackEntry.creatureManaSpentToCastThisSpell()}), read from the condition context's
+ * recorded as it became cast ({@code StackEntry.getManaSpentOnCast()}), read from the condition context's
  * triggering spell.
  */
 public record SpellCreatureManaSpentAtLeast(int minMana) implements TriggeringObjectCondition {

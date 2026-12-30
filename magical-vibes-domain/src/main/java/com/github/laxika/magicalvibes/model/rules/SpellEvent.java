@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -118,18 +119,17 @@ public sealed interface SpellEvent extends RulesEvent {
      * @param subtypes          its subtypes, likewise, or {@code null} when not recorded
      * @param kicked            whether it was kicked (CR 702.33d)
      * @param warped            whether its warp cost was paid (CR 702.185a)
-     * @param manaSpent         the mana spent to cast it
-     * @param treasureManaSpent whether mana a Treasure produced was spent to cast it
+     * @param manaSpent         what mana was spent to cast it
      * @param convokeGranted    whether its caster held a "the next spell you cast this turn has convoke" grant
      * @param targetsCreature   whether it targeted a permanent that was a creature as it became cast
      */
     record AsCast(Set<CardColor> colors, Integer manaValue, Integer stackManaValue, Set<CardType> cardTypes,
-                  Set<CardSubtype> subtypes, boolean kicked, boolean warped, int manaSpent,
-                  boolean treasureManaSpent, boolean convokeGranted, boolean targetsCreature) {
+                  Set<CardSubtype> subtypes, boolean kicked, boolean warped, ManaSpentOnCast manaSpent,
+                  boolean convokeGranted, boolean targetsCreature) {
 
         /** Nothing recorded: the readers fall back to the spell's card. */
         public static final AsCast UNKNOWN =
-                new AsCast(null, null, null, null, null, false, false, 0, false, false, false);
+                new AsCast(null, null, null, null, null, false, false, ManaSpentOnCast.NONE, false, false);
 
         public AsCast {
             colors = colors == null ? null : Set.copyOf(colors);

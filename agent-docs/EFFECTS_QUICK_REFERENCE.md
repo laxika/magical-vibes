@@ -792,7 +792,7 @@ mana; controller-scoped and allowed to reduce the generic portion to zero (Silve
 
 - `ExileTopCardPutLandOntoBattlefieldOrMayCastFreeEffect()` — exiles the controller's top library card; puts a land onto the battlefield, or offers a nonland card for an immediate free cast (Audacious Swap).
 - `Divided(ManaOfColorSpentToCast(ManaColor), 2)` — complete same-color mana pairs spent to cast the source spell; use as a `DynamicAmount` for "for each {C}{C} spent" effects.
-- `ColorsSpentToCast()` — number of distinct colors of mana spent to cast the source spell; use as a `DynamicAmount` for Converge amounts on spells (Arcane Omens' `DiscardEffect(new ColorsSpentToCast(), Subjects.targetPlayer())`; a copy has none). On a cast trigger it is the colors spent on the triggering spell, which the spell records as it is cast (`StackEntry.colorsSpentToCast`) and the ability reads as it resolves, as the spell last existed on the stack once it has left (Magmablood Archaic's `BoostEffect.creaturesYouControl(new ColorsSpentToCast(), new Fixed(0))`).
+- `ColorsSpentToCast()` — number of distinct colors of mana spent to cast the source spell; use as a `DynamicAmount` for Converge amounts on spells (Arcane Omens' `DiscardEffect(new ColorsSpentToCast(), Subjects.targetPlayer())`; a copy has none). On a cast trigger it is the colors spent on the triggering spell, which the spell records as it is cast (`StackEntry.getManaSpentOnCast()`) and the ability reads as it resolves, as the spell last existed on the stack once it has left (Magmablood Archaic's `BoostEffect.creaturesYouControl(new ColorsSpentToCast(), new Fixed(0))`).
 - `TreasureManaSpentToCast()` — exact amount of Treasure-produced mana spent to cast the source spell; use as a `DynamicAmount` for "for each mana from a Treasure" effects.
 - `ArtifactManaSpentToCast()` — mana from artifact sources (Treasures included) spent to cast the source spell; "for each mana from an artifact source spent to cast it" (Coin of Mastery, with `ofEnteringPermanent`).
 - `DesertManaSpentToCast()` — exact amount of Desert-produced mana spent to cast the source spell; use as a `DynamicAmount` for "for each mana from a Desert" effects.
@@ -800,8 +800,6 @@ mana; controller-scoped and allowed to reduce the generic portion to zero (Silve
 - `ColorsSpentToActivate()` — number of distinct colors of mana spent to activate the resolving ability (Paragon of Modernity's "exactly three colors" in a `ConditionalReplacementEffect`).
 - `TriggeringSpellColorCount()` — the number of effective colors of the spell that caused the
   current triggered ability; use as a `DynamicAmount` for "for each of that spell's colors".
-- `TriggeringSpellColorsSpentToCast()` — the number of distinct colors of mana spent to cast the spell that caused
-  the current triggered ability (Wildgrowth Archaic's "where X is the number of colors of mana spent to cast it").
 - `TriggeringSpellChosenColorCount()` — effective colors of the triggering spell that are among the colors the ability's source chose, both read as it resolves (the source as it last existed once it has left the battlefield); use as a `DynamicAmount` for "for each of the chosen colors it is" (Tablet of the Guilds).
 - `TriggeringSpellColorManaSymbols(ManaColor)` — the number of mana symbols containing the given
   color in the spell that caused the current triggered ability; hybrid and Phyrexian symbols count
@@ -892,7 +890,7 @@ mana; controller-scoped and allowed to reduce the generic portion to zero (Silve
   `StackEntry.getGrantingPermanentId()`: Animal Friend's "other than Animal Friend").
   Use `EventValue()` for a batched combat-damage trigger whose token counters equal the damage dealt.
 - `CreateTokenThenPutCountersEffect(CreateTokenEffect tokenTemplate, CounterType counterType, DynamicAmount amount)` — create the token, then put `amount` counters on it in the same resolution (no token-ETB trigger). Outlaw Stitcher.
-- `GrantAdditionalCounterToTriggeringCreatureSpellEffect(CounterType.PLUS_ONE_PLUS_ONE, new TriggeringSpellColorsSpentToCast())` — an effect of a `Triggers.youCastSpell().withFilter(creatureSpell)` ability: one additional +1/+1 counter per distinct color of mana spent to cast the triggering spell (Wildgrowth Archaic); any other source-relative `DynamicAmount` works the same way (Communal Brewing)
+- `GrantAdditionalCounterToTriggeringCreatureSpellEffect(CounterType.PLUS_ONE_PLUS_ONE, new ColorsSpentToCast())` — an effect of a `Triggers.youCastSpell().withFilter(creatureSpell)` ability: one additional +1/+1 counter per distinct color of mana spent to cast the triggering spell (Wildgrowth Archaic); any other source-relative `DynamicAmount` works the same way (Communal Brewing)
 
 
 

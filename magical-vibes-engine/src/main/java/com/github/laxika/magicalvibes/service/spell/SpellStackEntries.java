@@ -376,6 +376,7 @@ public class SpellStackEntries {
         entry.setCastWithMutate(cast.usingAlternateCost() && alternateHandCast != null && alternateHandCast.mutate());
         entry.setSacrificedToughness(cast.alternateCostSacrificedToughness());
         entry.setAdditionalEnterCounters(cast.paidEnterCounters());
+        entry.setManaSpentOnCast(cast.manaSpent());
         entry.setConspireCopies(cast.conspireCopies());
         entry.setCasualtyCopies(cast.casualtyCopies());
         entry.setCastWithWarp(cast.usingWarpAlternativeCost()

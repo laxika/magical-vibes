@@ -274,25 +274,10 @@ public class StackEntry {
     /** Loyalty counters removed from the source to pay this loyalty ability's cost, snapshotted at activation. */
     @Setter private int activationLoyaltyCountersRemoved;
     /**
-     * Mana spent to cast this spell, retained until a permanent spell enters the battlefield. The cast trigger collection
-     * records it again as the spell becomes cast (CR 601.2i), so a cast trigger's "the amount of mana spent to cast that
-     * spell" reads it as it resolves, from the entry's snapshot of the spell ({@link #manaSpentToCastThisSpell}).
-     */
-    @Setter private int manaSpentToCast;
-    /**
-     * Mana produced by creatures that was spent to cast this spell, recorded beside {@link #manaSpentToCast} as the spell
-     * becomes cast ("if at least three mana from creatures was spent to cast it", Inga and Esika).
-     */
-    @Setter private int creatureManaSpentToCast;
-    /**
-     * The colors of mana spent to cast this spell (colorless is no color, CR 105.1), recorded as it becomes cast, so a
-     * cast trigger's "for each color of mana spent to cast that spell" reads them as it resolves: from the spell on the
-     * stack, else from the entry's snapshot of it once it has left (CR 608.2h; Magmablood Archaic).
-     */
-    private Set<ManaColor> colorsSpentToCast = Set.of();
-    /**
-     * What mana was spent to cast this spell, recorded as it becomes cast; the permanent it resolves into keeps it
-     * ({@code Permanent.manaSpentOnCast}) for its own "enters with" and enters abilities.
+     * What mana was spent to cast this spell ({@link #getManaSpentOnCast}); the permanent it resolves into keeps it
+     * ({@code Permanent.manaSpentOnCast}) for its own "enters with" and enters abilities. A cast trigger's "the amount of
+     * mana spent to cast that spell" reads it as it resolves, from the spell on the stack or from the entry's snapshot
+     * of it once it has left (CR 608.2h).
      */
     @Setter private ManaSpentOnCast manaSpentOnCast = ManaSpentOnCast.NONE;
     /** The additional +1/+1 counters the additional costs paid for the spell have its permanent enter with, which its
@@ -2125,9 +2110,6 @@ public class StackEntry {
         this.activationManaSpent = Map.of();
         this.activationTreasureManaSpent = 0;
         this.activationLoyaltyCountersRemoved = 0;
-        this.manaSpentToCast = 0;
-        this.creatureManaSpentToCast = 0;
-        this.colorsSpentToCast = Set.of();
         this.manaSpentOnCast = ManaSpentOnCast.NONE;
         this.copy = false;
         this.castCopy = false;
@@ -3036,14 +3018,6 @@ public class StackEntry {
     }
 
     /**
-     * The amount of mana spent to cast this spell: {@link #manaSpentToCast}, but 0 for a copy that wasn't cast, as a copy
-     * of a spell isn't cast and mana isn't an object it copies (CR 707.10).
-     */
-    public int manaSpentToCastThisSpell() {
-        return isUncastCopy() ? 0 : manaSpentToCast;
-    }
-
-    /**
      * Whether this is a copy put onto the stack, which isn't cast (CR 707.10), and not a copy of a card that was cast
      * (CR 707.12), which is a spell cast like any other.
      */
@@ -3051,19 +3025,12 @@ public class StackEntry {
         return copy && !castCopy;
     }
 
-    /** The mana produced by creatures spent to cast this spell, 0 for a copy that wasn't cast (CR 707.10). */
-    public int creatureManaSpentToCastThisSpell() {
-        return isUncastCopy() ? 0 : creatureManaSpentToCast;
-    }
-
-    /** {@link #manaSpentOnCast}, but none for a copy that wasn't cast (CR 707.10). */
-    public ManaSpentOnCast manaSpentOnCastOfThisSpell() {
+    /**
+     * What mana was spent to cast this spell: none for a copy that wasn't cast, as mana isn't an object the copy could
+     * refer to (CR 707.10).
+     */
+    public ManaSpentOnCast getManaSpentOnCast() {
         return isUncastCopy() ? ManaSpentOnCast.NONE : manaSpentOnCast;
-    }
-
-    /** Records {@code colors} as the colors of mana spent to cast this spell; an immutable copy is kept. */
-    public void setColorsSpentToCast(Set<ManaColor> colors) {
-        this.colorsSpentToCast = colors == null || colors.isEmpty() ? Set.of() : Set.copyOf(colors);
     }
 
     /**

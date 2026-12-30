@@ -119,7 +119,7 @@ final class CastConditionEvaluator {
                         ? ctx.sourcePermanent()
                         : gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
                 yield castPermanent == null || !castPermanent.isCast()
-                        || castPermanent.getManaSpentToCast() == 0;
+                        || castPermanent.getManaSpentOnCast().total() == 0;
             }
             case WasCast wasCastCondition -> {
                 if (ctx.copiedSpell()) yield false;

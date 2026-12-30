@@ -153,7 +153,7 @@ public class CloneService {
     /** The X a copy choice's filter reads: for a spell the mana spent to cast it (Mockingbird), else {@code xValue}. */
     private static int filterX(BattlefieldEntryRequest request, int xValue) {
         return request == null || request.sourceStackEntry() == null ? xValue
-                : request.sourceStackEntry().getManaSpentToCast();
+                : request.sourceStackEntry().getManaSpentOnCast().total();
     }
 
     /**

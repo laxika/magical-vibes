@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.model.rules;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.testutil.SpentMana;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -119,21 +122,21 @@ class CastHistoryTest {
     void asCastIsReadFromTheLatestCast() {
         Card spell = new Card();
         SpellEvent.AsCast first = new SpellEvent.AsCast(Set.of(CardColor.RED),
-                2, 2, Set.of(CardType.ARTIFACT), Set.of(), false, false, 2, true,
-                false, false);
+                2, 2, Set.of(CardType.ARTIFACT), Set.of(), false, false,
+                SpentMana.of(ManaColor.RED, 2, ManaSourceTrait.TREASURE), false, false);
         SpellEvent.AsCast again = new SpellEvent.AsCast(Set.of(CardColor.BLUE),
-                5, 5, Set.of(CardType.CREATURE), Set.of(), false, false, 5, false,
-                true, false);
+                5, 5, Set.of(CardType.CREATURE), Set.of(), false, false,
+                SpentMana.of(ManaColor.BLUE, 5), true, false);
         TurnHistory once = TurnHistory.EMPTY.append(cast(spell, alice, first), alice);
         TurnHistory twice = once.append(cast(spell, alice, again), alice);
 
         assertThat(CastHistory.colorsWhenCast(once, spell.getId())).containsExactly(CardColor.RED);
         assertThat(CastHistory.latestCastOf(once, spell.getId()).wasOfType(CardType.ARTIFACT)).isTrue();
-        assertThat(CastHistory.latestCastOf(once, spell.getId()).asCast().treasureManaSpent()).isTrue();
+        assertThat(CastHistory.latestCastOf(once, spell.getId()).asCast().manaSpent().treasure()).isEqualTo(2);
         assertThat(CastHistory.castWithConvokeGrant(once, spell.getId())).isFalse();
         assertThat(CastHistory.colorsWhenCast(twice, spell.getId())).containsExactly(CardColor.BLUE);
         assertThat(CastHistory.latestCastOf(twice, spell.getId()).wasOfType(CardType.ARTIFACT)).isFalse();
-        assertThat(CastHistory.latestCastOf(twice, spell.getId()).asCast().treasureManaSpent()).isFalse();
+        assertThat(CastHistory.latestCastOf(twice, spell.getId()).asCast().manaSpent().treasure()).isZero();
         assertThat(CastHistory.castWithConvokeGrant(twice, spell.getId())).isTrue();
         assertThat(CastHistory.latestCastOf(twice, UUID.randomUUID())).isNull();
         assertThat(CastHistory.colorsWhenCast(TurnHistory.EMPTY, spell.getId())).isNull();
@@ -162,12 +165,12 @@ class CastHistoryTest {
         Card plain = new Card();
         Card bobs = new Card();
         TurnHistory history = TurnHistory.EMPTY
-                .append(cast(kicked, alice, new SpellEvent.AsCast(Set.of(), 3, 3, null, null, true, false, 4, false, false,
-                        false)), alice)
-                .append(cast(plain, alice, new SpellEvent.AsCast(Set.of(), 1, 1, null, null, false, false, 1, false, false,
-                        false)), alice)
-                .append(cast(bobs, bob, new SpellEvent.AsCast(Set.of(), 2, 2, null, null, false, true, 2, false, false,
-                        true)), bob);
+                .append(cast(kicked, alice, new SpellEvent.AsCast(Set.of(), 3, 3, null, null, true, false,
+                        SpentMana.of(ManaColor.RED, 4), false, false)), alice)
+                .append(cast(plain, alice, new SpellEvent.AsCast(Set.of(), 1, 1, null, null, false, false,
+                        SpentMana.of(ManaColor.RED, 1), false, false)), alice)
+                .append(cast(bobs, bob, new SpellEvent.AsCast(Set.of(), 2, 2, null, null, false, true,
+                        SpentMana.of(ManaColor.RED, 2), false, true)), bob);
 
         assertThat(CastHistory.manaSpentToCast(history, alice)).isEqualTo(5);
         assertThat(CastHistory.manaSpentToCast(history, bob)).isEqualTo(2);

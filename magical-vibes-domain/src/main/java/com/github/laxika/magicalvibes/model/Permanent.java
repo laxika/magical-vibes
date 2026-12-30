@@ -469,8 +469,6 @@ public class Permanent {
     @Setter private boolean cast;
     /** Controller who cast the spell that became this permanent, retained through control changes. */
     @Setter private UUID castControllerId;
-    /** Mana spent to cast the spell that produced this permanent, for as-enters conditions. */
-    @Setter private int manaSpentToCast;
     /**
      * What mana was spent to cast the spell that produced this permanent, recorded as it resolves into this permanent;
      * {@link ManaSpentOnCast#NONE} when it wasn't cast. Its own "enters with" and enters abilities read it (CR 400.7d),

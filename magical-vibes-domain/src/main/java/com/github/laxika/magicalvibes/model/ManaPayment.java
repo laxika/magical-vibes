@@ -41,6 +41,13 @@ public record ManaPayment(Map<ManaUnit, Integer> units) {
         return total;
     }
 
+    /** How much mana of each color, and colorless mana, was spent; those with none are left out. */
+    public EnumMap<ManaColor, Integer> countByColor() {
+        EnumMap<ManaColor, Integer> byColor = new EnumMap<>(ManaColor.class);
+        units.forEach((unit, amount) -> byColor.merge(unit.color(), amount, Integer::sum));
+        return byColor;
+    }
+
     /** How much mana of each color from a source with {@code trait} was spent; colors with none are left out. */
     public EnumMap<ManaColor, Integer> countByColor(ManaSourceTrait trait) {
         EnumMap<ManaColor, Integer> byColor = new EnumMap<>(ManaColor.class);

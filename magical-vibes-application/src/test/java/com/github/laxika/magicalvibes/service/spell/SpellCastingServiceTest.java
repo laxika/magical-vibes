@@ -717,10 +717,12 @@ class SpellCastingServiceTest {
 
         svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
-        assertThat(gd.stack).singleElement().satisfies(entry ->
-                assertThat(entry.getXValue()).isEqualTo(2));
-        assertThat(gd.getSpellCastColorsSpent(spell.getId()))
-                .containsExactlyInAnyOrder(ManaColor.RED, ManaColor.BLUE);
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getXValue()).isEqualTo(2);
+            assertThat(entry.getManaSpentOnCast().byColor())
+                    .containsOnly(java.util.Map.entry(ManaColor.RED, 1), java.util.Map.entry(ManaColor.BLUE, 1),
+                            java.util.Map.entry(ManaColor.COLORLESS, 3));
+        });
     }
 
     @Test

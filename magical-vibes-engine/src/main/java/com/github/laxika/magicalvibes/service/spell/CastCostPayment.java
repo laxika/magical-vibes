@@ -26,12 +26,13 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -74,9 +75,9 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -356,14 +357,6 @@ public class CastCostPayment {
                     castingCostService.maximumDelveReduction(
                             gameData, playerId, card, totalMana.cost(), totalMana.additionalGeneric())));
         }
-        // Converge: the pool before payment, so the number of distinct colors spent can be counted after it and carried
-        // as the stack entry's X, which the spell's effects and a permanent's enters abilities read.
-        java.util.EnumMap<ManaColor, Integer> convergeSnapshot = needsConvergeValue(gameData, card)
-                ? gameData.playerManaPools.get(playerId).getColoredManaTotals() : null;
-        // Keep the distinct colored payment available to spell-cast triggers such as
-        // Magmablood Archaic, even when the spell itself has no condition on a color spent.
-        java.util.EnumMap<ManaColor, Integer> colorsSpentSnapshot =
-                gameData.playerManaPools.get(playerId).getAllManaTotals();
         int alternateCostSacrificedToughness = usingAlternateCost
                 ? computeAlternateCostSacrificedToughness(
                         gameData, alternateHandCast, alternativeObjects.sacrifices())
@@ -371,23 +364,22 @@ public class CastCostPayment {
         Integer webSlingingReturnedCreatureManaValue = prepared.castUsingWebSlinging()
                 ? returnedPermanentManaValue(gameData, playerId, alternateHandCast, alternativeObjects.returns()) : null;
         // All the mana of the total cost, whichever cost the spell is cast for, is one payment (CR 601.2f, 118.9d).
-        int phyrexianManaPaidWithLife;
+        SpellManaPayment.PaidMana paidMana;
         try {
-            phyrexianManaPaidWithLife = spellManaPayment.paySpellManaCost(gameData, playerId, manaCharge);
+            paidMana = spellManaPayment.paySpellManaCost(gameData, playerId, manaCharge);
         } catch (NotEnoughManaException e) {
             // The mana side of an "[A] or [B]" cost is what the caster could have paid otherwise.
             throw additionalCosts.unpaidSideMessage(card)
                     .map(message -> new NotEnoughManaException(message, e.manaDue())).orElse(e);
         }
+        // An assisting player has paid already (playAssisted); their mana was spent to cast the spell too (CR 702.132a).
+        ManaSpentOnCast manaSpent = ctx.request().assist() == null ? paidMana.manaSpent()
+                : paidMana.manaSpent().plus(ManaSpentOnCast.of(ctx.request().assist().paid(), Map.of()));
         logAdditionalCostMana(gameData, player, card, additionalCosts);
         if (usingAlternateCost) {
             payAlternativeCost(ctx, origin, alternative, face, prepared, choices, resolvedXValue);
         }
         if (kicked && kickerEffect != null) {
-            if (kickerEffect.assist() && ctx.request().assist() != null) {
-                // Paid already, by the player who assists (playAssisted).
-                gameData.addSpellCastManaSpent(card.getId(), Math.max(0, ctx.request().assist().mana()));
-            }
             payKickerCosts(context, optionalCosts.kicker());
         }
         optionCosts.pay(context, optionalCosts.buyback().stream()
@@ -417,13 +409,12 @@ public class CastCostPayment {
         payTargetingLifeCost(gameData, player, card, targetingLifeTax);
         paySourcePermissionCosts(gameData, player, card, sourceUse, resolvedXValue);
         payLastCosts(context, owedCosts, optionalCosts.buyback());
-        resolvedXValue = recordManaSpent(gameData, playerId, card, convergeSnapshot, colorsSpentSnapshot,
-                resolvedXValue);
+        resolvedXValue = xOnStack(gameData, card, manaSpent, resolvedXValue);
         deferSpellCastCostTriggers(gameData, stackBeforeCastingCosts);
         if (choices.preservePrintedModeManaCost()) card.setManaCost(printedManaCost);
         return new CastPayment(additionalCostPayment, kickerEffect, waterbendCost.isPresent(), chosenObject,
-                phyrexianManaPaidWithLife, alternateCostSacrificedToughness, webSlingingReturnedCreatureManaValue,
-                resolvedXValue, casualtyCopies);
+                manaSpent, paidMana.phyrexianManaPaidWithLife(), alternateCostSacrificedToughness,
+                webSlingingReturnedCreatureManaValue, resolvedXValue, casualtyCopies);
     }
 
     /** Whether the spell's X is its converge count: it has converge and no {X} in its mana cost. */
@@ -466,29 +457,15 @@ public class CastCostPayment {
     }
 
     /**
-     * Records the colors and mana spent on the spell, from the pool snapshots taken before its mana was paid, and
-     * returns the X its stack entry carries: the converge count when it has converge and its mana cost has no {X}
-     * ({@code convergeSnapshot} is then given), or the mana spent where the card deals damage equal to it, else
+     * The X the stack entry of a spell {@code manaSpent} was spent on carries: the converge count when it has converge
+     * and its mana cost has no {X}, or the mana spent where the card deals damage equal to it, else
      * {@code resolvedXValue}.
      */
-    private int recordManaSpent(GameData gameData, UUID playerId, Card card,
-                                java.util.EnumMap<ManaColor, Integer> convergeSnapshot,
-                                java.util.EnumMap<ManaColor, Integer> colorsSpentSnapshot, int resolvedXValue) {
-        if (convergeSnapshot != null) {
-            ManaPool pool = gameData.playerManaPools.get(playerId);
-            resolvedXValue = ManaPool.countDistinctColoredManaSpent(convergeSnapshot, pool.getColoredManaTotals());
-        }
-        if (colorsSpentSnapshot != null) {
-            ManaPool pool = gameData.playerManaPools.get(playerId);
-            gameData.setSpellCastColorsSpent(card.getId(), ManaPool.coloredManaColorsSpent(
-                    colorsSpentSnapshot, pool.getColoredManaTotals()));
-            gameData.setSpellCastManaSpentByColor(card.getId(), ManaPool.manaSpentByColorIncludingColorless(
-                    colorsSpentSnapshot, pool.getAllManaTotals()));
-        }
+    private static int xOnStack(GameData gameData, Card card, ManaSpentOnCast manaSpent, int resolvedXValue) {
         if (EffectResolution.hasManaSpentToCastDamageEffect(card)) {
-            resolvedXValue = gameData.getSpellCastManaSpent(card.getId());
+            return manaSpent.total();
         }
-        return resolvedXValue;
+        return needsConvergeValue(gameData, card) ? manaSpent.colorCount() : resolvedXValue;
     }
 
     /**

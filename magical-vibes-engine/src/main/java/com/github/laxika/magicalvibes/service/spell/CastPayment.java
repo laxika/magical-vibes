@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
  * @param waterbendCostPaid                   whether the spell's waterbend cost was paid
  * @param chosenObject                        the creature or warped card a "choose a creature or warped card" cost
  *                                            chose, or {@code null}
+ * @param manaSpent                           what mana was spent to cast the spell, by its caster and by who assisted
  * @param phyrexianManaPaidWithLife           how many phyrexian mana symbols were paid with life; permanent spells
  *                                            only, 0 for an instant or sorcery
  * @param alternateCostSacrificedToughness    the total toughness sacrificed for an alternative cost; permanent spells
@@ -28,7 +30,7 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
  */
 record CastPayment(CastCostPayment.AdditionalCostPayment additionalCostPayment, KickerEffect kickerEffect,
                    boolean waterbendCostPaid, AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject,
-                   int phyrexianManaPaidWithLife,
+                   ManaSpentOnCast manaSpent, int phyrexianManaPaidWithLife,
                    int alternateCostSacrificedToughness, Integer webSlingingReturnedCreatureManaValue, int xOnStack,
                    int casualtyCopies) {
 }

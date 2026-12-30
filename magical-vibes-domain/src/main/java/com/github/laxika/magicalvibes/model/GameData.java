@@ -328,42 +328,10 @@ public class GameData {
     /** Per-player count of cards cycled this game, keyed by card name. */
     private final Map<UUID, Map<String, Integer>> cardNameCycleCountsThisGame = new ConcurrentHashMap<>();
     /**
-     * Transient mana spent to cast a spell, keyed by spell card instance id.
-     * Populated during spell payment and consumed when spell-cast triggers fire.
-     */
-    public final Map<UUID, Integer> spellCastManaSpent = new ConcurrentHashMap<>();
-    /**
      * Mana spent and mana value of each spell countered this game, keyed by its targetable id. A
      * counter removes the spell from the stack, so later effects of the same spell read it from here.
      */
     public final Map<UUID, CounteredSpellManaCost> counteredSpellManaCosts = new ConcurrentHashMap<>();
-    /** Amount of mana produced by creatures and spent to cast each spell. */
-    public final Map<UUID, Integer> spellCastCreatureManaSpent = new ConcurrentHashMap<>();
-    /**
-     * Transient set of mana colors spent to cast a spell, keyed by spell card instance id.
-     * Populated during spell payment and consumed when the spell resolves (e.g. Repel Intruders).
-     */
-    public final Map<UUID, java.util.EnumSet<ManaColor>> spellCastColorsSpent = new ConcurrentHashMap<>();
-    /** Per-color amounts of mana spent to cast a spell, keyed by spell card instance id. */
-    public final Map<UUID, java.util.EnumMap<ManaColor, Integer>> spellCastManaSpentByColor = new ConcurrentHashMap<>();
-    /** Amount of mana spent from snow sources to cast a spell, keyed by spell card instance id. */
-    public final Map<UUID, Integer> spellCastSnowManaSpent = new ConcurrentHashMap<>();
-    /** Amount of snow-produced mana spent for each color, keyed by spell card instance id. */
-    public final Map<UUID, java.util.EnumMap<ManaColor, Integer>> spellCastSnowManaSpentByColor = new ConcurrentHashMap<>();
-    /** Amount of mana produced by Treasures spent to cast a spell, keyed by spell card instance id. */
-    public final Map<UUID, Integer> spellCastTreasureManaSpent = new ConcurrentHashMap<>();
-    /** Amount of mana produced by artifact sources spent to cast a spell, keyed by spell card instance id. */
-    public final Map<UUID, Integer> spellCastArtifactManaSpent = new ConcurrentHashMap<>();
-    /** Amount of mana produced by Cave sources spent to cast a spell, keyed by spell card instance id. */
-    public final Map<UUID, Integer> spellCastCaveManaSpent = new ConcurrentHashMap<>();
-    /** Amount of mana produced by Desert sources spent to cast a spell, keyed by spell card instance id. */
-    public final Map<UUID, Integer> spellCastDesertManaSpent = new ConcurrentHashMap<>();
-    /** Producing permanents whose tagged mana was spent to cast each spell. */
-    public final Map<UUID, Set<UUID>> spellCastManaSourceIds = new ConcurrentHashMap<>();
-    /** How much mana each producing permanent contributed to each spell, for per-mana spell-cast riders (CR 106.6). */
-    public final Map<UUID, Map<UUID, Integer>> spellCastManaSourceAmounts = new ConcurrentHashMap<>();
-    /** Whether mana produced by a Treasure was spent to cast each spell. */
-    public final Map<UUID, Boolean> spellCastUsedTreasureMana = new ConcurrentHashMap<>();
     /**
      * Names of the cards spliced onto a spell (CR 702.47), keyed by host spell card instance id.
      * Populated as splice costs are paid and read while the spell is on the stack (Minamo's Meddling).
@@ -371,8 +339,6 @@ public class GameData {
     public final Map<UUID, List<String>> spellCastSplicedNames = new ConcurrentHashMap<>();
     /** Keywords granted to a spell while on the stack by cards spliced onto it, keyed by host spell id. */
     public final Map<UUID, Set<Keyword>> spellCastSplicedKeywords = new ConcurrentHashMap<>();
-    /** Per-color mana removed specifically to pay X (not the rest of the cost). Cleared on resolution. */
-    public final Map<UUID, java.util.EnumMap<ManaColor, Integer>> spellCastManaSpentOnX = new ConcurrentHashMap<>();
     /** The game's current day/night designation. */
     public DayNight dayNight = DayNight.NEITHER;
     /** The player who currently is the monarch, or {@code null} when no player is monarch. */
@@ -6047,18 +6013,8 @@ public class GameData {
         recordPileGroupingOrGuess(pendingEffectResolutionEntry);
     }
 
-    public void addSpellCastManaSpent(UUID spellCardId, int manaSpent) {
-        if (manaSpent > 0) {
-            spellCastManaSpent.merge(spellCardId, manaSpent, Integer::sum);
-        }
-    }
-
     public void recordCounteredSpellManaCost(UUID spellTargetableId, int manaSpent, int manaValue) {
         counteredSpellManaCosts.put(spellTargetableId, new CounteredSpellManaCost(manaSpent, manaValue));
-    }
-
-    public int getSpellCastManaSpent(UUID spellCardId) {
-        return spellCastManaSpent.getOrDefault(spellCardId, 0);
     }
 
     /** The mana {@code playerId} spent to cast spells this turn. */
@@ -6066,14 +6022,9 @@ public class GameData {
         return CastHistory.manaSpentToCast(turnHistory(), playerId);
     }
 
-    public void clearSpellCastManaSpent(UUID spellCardId) {
-        spellCastManaSpent.remove(spellCardId);
-    }
-
     /**
-     * Forgets every cast-time snapshot of {@code spellCardId} (the mana spent and its kinds, colours and sources, the
-     * spliced names and keywords, the mana with riders its payments spent that the cast hasn't claimed, its use of a
-     * permission to spend mana of any type) as a new cast of that card begins: a card that left the stack unresolved
+     * Forgets every cast-time snapshot of {@code spellCardId} (the spliced names and keywords, the mana with riders its
+     * payments spent that the cast hasn't claimed, its use of a permission to spend mana of any type) as a new cast of that card begins: a card that left the stack unresolved
      * (countered into its owner's hand) is a new object (CR 400.7), so its next cast must not read what an earlier one
      * spent. Does nothing while a spell with that card is on the stack or resolving, since a copy cast shares its
      * original's card id.
@@ -6082,22 +6033,8 @@ public class GameData {
         if (spellCardId == null || isSpellOnStackOrResolving(spellCardId)) {
             return;
         }
-        spellCastManaSpent.remove(spellCardId);
-        spellCastCreatureManaSpent.remove(spellCardId);
-        spellCastColorsSpent.remove(spellCardId);
-        spellCastManaSpentByColor.remove(spellCardId);
-        spellCastSnowManaSpent.remove(spellCardId);
-        spellCastSnowManaSpentByColor.remove(spellCardId);
-        spellCastTreasureManaSpent.remove(spellCardId);
-        spellCastArtifactManaSpent.remove(spellCardId);
-        spellCastCaveManaSpent.remove(spellCardId);
-        spellCastDesertManaSpent.remove(spellCardId);
-        spellCastManaSourceIds.remove(spellCardId);
-        spellCastManaSourceAmounts.remove(spellCardId);
-        spellCastUsedTreasureMana.remove(spellCardId);
         spellCastSplicedNames.remove(spellCardId);
         spellCastSplicedKeywords.remove(spellCardId);
-        spellCastManaSpentOnX.remove(spellCardId);
         turnRecords.spellsPaidUsingPendingAnyManaType.remove(spellCardId);
         playerManaPools.values().forEach(pool -> pool.forgetSpentSpellRiderMana(spellCardId));
     }
@@ -6109,70 +6046,9 @@ public class GameData {
                         && spellCardId.equals(pendingEffectResolutionEntry.getCard().getId());
     }
 
-    public void markSpellCastUsedTreasureMana(UUID spellCardId) {
-        spellCastUsedTreasureMana.put(spellCardId, true);
-    }
-
-    public boolean spellCastUsedTreasureMana(UUID spellCardId) {
-        return spellCastUsedTreasureMana.getOrDefault(spellCardId, false);
-    }
-
     /** How many Treasure tokens {@code playerId} created this turn ({@link EntryHistory#countTreasuresCreatedBy}). */
     public int getTreasureTokensCreatedThisTurn(UUID playerId) {
         return EntryHistory.countTreasuresCreatedBy(turnHistory(), playerId);
-    }
-
-    public void clearSpellCastTreasureMana(UUID spellCardId) {
-        spellCastUsedTreasureMana.remove(spellCardId);
-    }
-
-    public void addSpellCastManaSource(UUID spellCardId, UUID sourcePermanentId) {
-        if (sourcePermanentId != null) {
-            spellCastManaSourceIds.computeIfAbsent(spellCardId, ignored -> ConcurrentHashMap.newKeySet())
-                    .add(sourcePermanentId);
-        }
-    }
-
-    public void addSpellCastManaSourceAmount(UUID spellCardId, UUID sourcePermanentId, int amount) {
-        if (sourcePermanentId != null && amount > 0) {
-            spellCastManaSourceAmounts.computeIfAbsent(spellCardId, ignored -> new ConcurrentHashMap<>())
-                    .merge(sourcePermanentId, amount, Integer::sum);
-        }
-    }
-
-    public int getSpellCastManaSourceAmount(UUID spellCardId, UUID sourcePermanentId) {
-        return spellCastManaSourceAmounts.getOrDefault(spellCardId, Map.of()).getOrDefault(sourcePermanentId, 0);
-    }
-
-    public boolean spellCastUsedManaFromSource(UUID spellCardId, UUID sourcePermanentId) {
-        return spellCastManaSourceIds.getOrDefault(spellCardId, Set.of()).contains(sourcePermanentId);
-    }
-
-    public void clearSpellCastManaSources(UUID spellCardId) {
-        spellCastManaSourceIds.remove(spellCardId);
-        spellCastManaSourceAmounts.remove(spellCardId);
-    }
-
-    public void setSpellCastCreatureManaSpent(UUID spellCardId, int manaSpent) {
-        spellCastCreatureManaSpent.put(spellCardId, manaSpent);
-    }
-
-    public int getSpellCastCreatureManaSpent(UUID spellCardId) {
-        return spellCastCreatureManaSpent.getOrDefault(spellCardId, 0);
-    }
-
-    public void clearSpellCastCreatureManaSpent(UUID spellCardId) {
-        spellCastCreatureManaSpent.remove(spellCardId);
-    }
-
-    /**
-     * What mana was spent to cast the spell with card {@code spellCardId}, as its payment recorded it: read while the
-     * spell is cast or on the stack. Its stack entry and the permanent it becomes keep their own.
-     */
-    public ManaSpentOnCast manaSpentOnCast(UUID spellCardId) {
-        return new ManaSpentOnCast(spellCastManaSpentByColor.get(spellCardId), getSpellCastSnowManaSpent(spellCardId),
-                getSpellCastTreasureManaSpent(spellCardId), getSpellCastArtifactManaSpent(spellCardId),
-                getSpellCastCaveManaSpent(spellCardId), getSpellCastDesertManaSpent(spellCardId));
     }
 
     public void setSpellCastSplicedNames(UUID spellCardId, List<String> names) {
@@ -6199,53 +6075,6 @@ public class GameData {
         spellCastSplicedKeywords.remove(spellCardId);
     }
 
-    public void setSpellCastColorsSpent(UUID spellCardId, java.util.EnumSet<ManaColor> colorsSpent) {
-        spellCastColorsSpent.put(spellCardId, colorsSpent);
-    }
-
-    public java.util.Set<ManaColor> getSpellCastColorsSpent(UUID spellCardId) {
-        return spellCastColorsSpent.getOrDefault(spellCardId, java.util.EnumSet.noneOf(ManaColor.class));
-    }
-
-    public void clearSpellCastColorsSpent(UUID spellCardId) {
-        spellCastColorsSpent.remove(spellCardId);
-    }
-
-    public void setSpellCastManaSpentByColor(UUID spellCardId,
-                                             java.util.EnumMap<ManaColor, Integer> manaSpentByColor) {
-        spellCastManaSpentByColor.put(spellCardId, new java.util.EnumMap<>(manaSpentByColor));
-    }
-
-    public void clearSpellCastManaSpentByColor(UUID spellCardId) {
-        spellCastManaSpentByColor.remove(spellCardId);
-    }
-
-    public void setSpellCastSnowManaSpent(UUID spellCardId, int snowManaSpent) {
-        spellCastSnowManaSpent.put(spellCardId, snowManaSpent);
-    }
-
-    public int getSpellCastSnowManaSpent(UUID spellCardId) {
-        return spellCastSnowManaSpent.getOrDefault(spellCardId, 0);
-    }
-
-    public void clearSpellCastSnowManaSpent(UUID spellCardId) {
-        spellCastSnowManaSpent.remove(spellCardId);
-    }
-
-    public void setSpellCastSnowManaSpentByColor(UUID spellCardId,
-                                                 java.util.EnumMap<ManaColor, Integer> snowManaSpentByColor) {
-        spellCastSnowManaSpentByColor.put(spellCardId, new java.util.EnumMap<>(snowManaSpentByColor));
-    }
-
-    public int getSpellCastSnowManaSpentByColor(UUID spellCardId, ManaColor color) {
-        java.util.EnumMap<ManaColor, Integer> spent = spellCastSnowManaSpentByColor.get(spellCardId);
-        return spent == null ? 0 : spent.getOrDefault(color, 0);
-    }
-
-    public void clearSpellCastSnowManaSpentByColor(UUID spellCardId) {
-        spellCastSnowManaSpentByColor.remove(spellCardId);
-    }
-
     /** Records a completed dungeon for the player, preserving both the legacy flag and its name. */
     public void recordCompletedDungeon(UUID playerId, Dungeon dungeon) {
         if (playerId == null || dungeon == null) return;
@@ -6262,71 +6091,6 @@ public class GameData {
     public boolean addBuddy(UUID playerId, CardSubtype subtype) {
         if (playerId == null || subtype == null) return false;
         return playerBuddyLists.computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet()).add(subtype);
-    }
-
-    public void addSpellCastTreasureManaSpent(UUID spellCardId, int amount) {
-        if (amount > 0) {
-            spellCastTreasureManaSpent.merge(spellCardId, amount, Integer::sum);
-        }
-    }
-
-    public int getSpellCastTreasureManaSpent(UUID spellCardId) {
-        return spellCastTreasureManaSpent.getOrDefault(spellCardId, 0);
-    }
-
-    public void clearSpellCastTreasureManaSpent(UUID spellCardId) {
-        spellCastTreasureManaSpent.remove(spellCardId);
-    }
-
-    public void addSpellCastArtifactManaSpent(UUID spellCardId, int amount) {
-        if (amount > 0) {
-            spellCastArtifactManaSpent.merge(spellCardId, amount, Integer::sum);
-        }
-    }
-
-    public int getSpellCastArtifactManaSpent(UUID spellCardId) {
-        return spellCastArtifactManaSpent.getOrDefault(spellCardId, 0);
-    }
-
-    public void clearSpellCastArtifactManaSpent(UUID spellCardId) {
-        spellCastArtifactManaSpent.remove(spellCardId);
-    }
-
-    public void setSpellCastCaveManaSpent(UUID spellCardId, int caveManaSpent) {
-        spellCastCaveManaSpent.put(spellCardId, caveManaSpent);
-    }
-
-    public int getSpellCastCaveManaSpent(UUID spellCardId) {
-        return spellCastCaveManaSpent.getOrDefault(spellCardId, 0);
-    }
-
-    public void clearSpellCastCaveManaSpent(UUID spellCardId) {
-        spellCastCaveManaSpent.remove(spellCardId);
-    }
-
-    public void setSpellCastDesertManaSpent(UUID spellCardId, int desertManaSpent) {
-        spellCastDesertManaSpent.put(spellCardId, desertManaSpent);
-    }
-
-    public int getSpellCastDesertManaSpent(UUID spellCardId) {
-        return spellCastDesertManaSpent.getOrDefault(spellCardId, 0);
-    }
-
-    public void clearSpellCastDesertManaSpent(UUID spellCardId) {
-        spellCastDesertManaSpent.remove(spellCardId);
-    }
-
-    public void setSpellCastManaSpentOnX(UUID spellCardId, java.util.EnumMap<ManaColor, Integer> spentOnX) {
-        spellCastManaSpentOnX.put(spellCardId, spentOnX);
-    }
-
-    public int getSpellCastManaSpentOnX(UUID spellCardId, ManaColor color) {
-        java.util.EnumMap<ManaColor, Integer> spent = spellCastManaSpentOnX.get(spellCardId);
-        return spent == null ? 0 : spent.getOrDefault(color, 0);
-    }
-
-    public void clearSpellCastManaSpentOnX(UUID spellCardId) {
-        spellCastManaSpentOnX.remove(spellCardId);
     }
 
     /**

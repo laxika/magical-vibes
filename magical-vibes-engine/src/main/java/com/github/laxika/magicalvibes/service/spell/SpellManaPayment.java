@@ -18,8 +18,8 @@ import com.github.laxika.magicalvibes.model.ManaDue;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
+import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -142,17 +142,25 @@ public class SpellManaPayment {
     }
 
     /**
-     * Pays the mana {@code charge} describes, from the caster's pool or from the only mana of it the cast may spend
-     * ({@link #restrictedPool}). Nothing is spent when it can't be paid. Returns how many Phyrexian symbols it paid with
-     * life.
+     * What one payment of a spell's mana spent.
+     *
+     * @param manaSpent                 the mana, which the spell and the permanent it becomes keep
+     * @param phyrexianManaPaidWithLife how many Phyrexian symbols were paid with life
      */
-    int paySpellManaCost(GameData gameData, UUID playerId, SpellManaCharge charge) {
+    record PaidMana(ManaSpentOnCast manaSpent, int phyrexianManaPaidWithLife) {
+    }
+
+    /**
+     * Pays the mana {@code charge} describes, from the caster's pool or from the only mana of it the cast may spend
+     * ({@link #restrictedPool}). Nothing is spent when it can't be paid.
+     */
+    PaidMana paySpellManaCost(GameData gameData, UUID playerId, SpellManaCharge charge) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaPool restricted = restrictedPool(gameData, playerId, charge, pool);
         if (restricted == null) {
             return payManaCostFromPool(gameData, playerId, charge);
         }
-        int paid;
+        PaidMana paid;
         ManaPayment spent;
         gameData.playerManaPools.put(playerId, restricted);
         restricted.beginSpendLog();
@@ -182,7 +190,7 @@ public class SpellManaPayment {
     }
 
     /** {@link #paySpellManaCost}'s payment from the caster's mana pool as it is. */
-    private int payManaCostFromPool(GameData gameData, UUID playerId, SpellManaCharge charge) {
+    private PaidMana payManaCostFromPool(GameData gameData, UUID playerId, SpellManaCharge charge) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
         Card castFace = charge.castFace();
         Spent payment;
@@ -197,9 +205,7 @@ public class SpellManaPayment {
                 castSources.costChangeZone(gameData.castSourceOf(playerId), castFace), charge.kicked(),
                 charge.collectEvidenceCostPaid(),
                 charge.castTargetIds());
-        gameData.addSpellCastManaSpent(castFace.getId(), payment.manaSpent());
-        recordSpentManaSources(gameData, castFace, unitsSpent);
-        return payment.phyrexianManaPaidWithLife();
+        return new PaidMana(ManaSpentOnCast.of(unitsSpent, payment.onX()), payment.phyrexianManaPaidWithLife());
     }
 
     /** Whether the spell's mana cost has a {C} symbol, the one symbol the two any-mana wordings treat apart. */
@@ -229,33 +235,6 @@ public class SpellManaPayment {
                 .forEach((taxingPlayerId, amount) -> taxes.merge(taxingPlayerId, amount, Integer::sum));
         taxes.forEach((taxingPlayerId, amount) -> ActionEvents.taxPaid(
                 gameData, payingPlayerId, taxingPlayerId, amount));
-    }
-
-    /**
-     * Notes what produced the mana a spell's cost spent: how much came from creatures, snow sources (per
-     * color), Treasures, other artifacts, Caves and Deserts, and which watched permanents produced some.
-     *
-     * @param unitsSpent the units the payment spent from the caster's pool
-     */
-    private void recordSpentManaSources(GameData gameData, Card card, ManaPayment unitsSpent) {
-        UUID cardId = card.getId();
-        gameData.setSpellCastCreatureManaSpent(cardId, unitsSpent.count(ManaSourceTrait.CREATURE));
-        EnumMap<ManaColor, Integer> snowSpent = unitsSpent.countByColor(ManaSourceTrait.SNOW);
-        gameData.setSpellCastSnowManaSpent(cardId, unitsSpent.count(ManaSourceTrait.SNOW));
-        gameData.setSpellCastSnowManaSpentByColor(cardId, snowSpent);
-        int treasureSpent = unitsSpent.count(ManaSourceTrait.TREASURE);
-        gameData.addSpellCastTreasureManaSpent(cardId, treasureSpent);
-        gameData.setSpellCastCaveManaSpent(cardId, unitsSpent.count(ManaSourceTrait.CAVE));
-        gameData.setSpellCastDesertManaSpent(cardId, unitsSpent.count(ManaSourceTrait.DESERT));
-        if (treasureSpent > 0) {
-            gameData.markSpellCastUsedTreasureMana(cardId);
-        }
-        gameData.addSpellCastArtifactManaSpent(cardId,
-                treasureSpent + unitsSpent.count(ManaSourceTrait.ARTIFACT));
-        unitsSpent.spellCastTriggerSources().forEach((sourceId, spent) -> {
-            gameData.addSpellCastManaSource(cardId, sourceId);
-            gameData.addSpellCastManaSourceAmount(cardId, sourceId, spent);
-        });
     }
 
     String repeatAdditionalTargetManaCost(Card card, int extraTargetCount) {
@@ -511,7 +490,15 @@ public class SpellManaPayment {
         }
     }
 
-    private record Spent(int manaSpent, int phyrexianManaPaidWithLife) {
+    /**
+     * What a payment took that the pool doesn't record: the mana of each color {@code onX} spent on the {X} of a card
+     * that restricts its colors, and the Phyrexian symbols paid with life.
+     */
+    private record Spent(Map<ManaColor, Integer> onX, int phyrexianManaPaidWithLife) {
+
+        private Spent(int phyrexianManaPaidWithLife) {
+            this(Map.of(), phyrexianManaPaidWithLife);
+        }
     }
 
     /** {@code playerId}'s payment from their pool for {@code paidFor} ({@link ManaSpendRules#contextFor}). */
@@ -566,7 +553,7 @@ public class SpellManaPayment {
     private Spent payPricedMana(GameData gameData, UUID playerId, SpellManaCharge charge) {
         PricedMana priced = priceMana(gameData, playerId, charge);
         if (priced == null) {
-            return new Spent(0, 0);
+            return new Spent(0);
         }
         Card spell = charge.spell();
         Zone sourceZone = castSources.costChangeZone(gameData.castSourceOf(playerId), charge.castFace());
@@ -576,7 +563,6 @@ public class SpellManaPayment {
         // A spell that can't be cast with mana (Hogaak) is paid only by convoke and delve, so floating
         // mana never counts toward its cost.
         ManaPool pool = spell.isRequiresNoMana() ? new ManaPool() : gameData.playerManaPools.get(playerId);
-        int before = pool.getTotalAllMana();
         int x = priced.xValue();
         if (x < 0) {
             throw new IllegalStateException("X value cannot be negative");
@@ -605,16 +591,16 @@ public class SpellManaPayment {
                 throw notEnoughSpellMana(gameData, playerId, charge, priced, spendContext.permissions());
             }
             cost.payCreatureOnly(pool, spendContext, additionalCost);
-            payment = new Spent(before - pool.getTotalAllMana(), priced.symbolsPaidByLife());
+            payment = new Spent(priced.symbolsPaidByLife());
         } else if (priced.payable() && spell.isRequiresBasicLandMana()) {
             if (!cost.canPayBasicLandOnly(pool, spendContext, x, additionalCost)) {
                 throw notEnoughSpellMana(gameData, playerId, charge, priced, spendContext.permissions());
             }
             cost.payBasicLandOnly(pool, spendContext, x, additionalCost);
-            payment = new Spent(before - pool.getTotalAllMana(), priced.symbolsPaidByLife());
+            payment = new Spent(priced.symbolsPaidByLife());
         } else if (anyType == AnyTypePayment.PRICE_ONLY) {
             payPriceWithPendingAnyManaType(gameData, playerId, charge, priced, additionalCost, pool, spendContext);
-            payment = new Spent(before - pool.getTotalAllMana(), priced.symbolsPaidByLife());
+            payment = new Spent(priced.symbolsPaidByLife());
         } else if (anyType == AnyTypePayment.WHOLE_COST) {
             if (!cost.canPayAsGeneric(pool, x, additionalCost)) {
                 throw notEnoughSpellMana(gameData, playerId, charge, priced,
@@ -624,7 +610,7 @@ public class SpellManaPayment {
             if (gameData.hasPendingAnyManaTypeForNextSpellThisTurn(playerId)) {
                 gameData.markSpellPaidUsingPendingAnyManaType(spell.getId());
             }
-            payment = new Spent(before - pool.getTotalAllMana(), priced.symbolsPaidByLife());
+            payment = new Spent(priced.symbolsPaidByLife());
         } else {
             payment = payManaAndPhyrexianLife(gameData, playerId, charge, priced, cost, additionalCost, pool,
                     spendContext, lifeInsteadOfManaCost);
@@ -801,13 +787,13 @@ public class SpellManaPayment {
             throw notEnoughSpellMana(gameData, playerId, charge, priced, spendContext.permissions());
         }
 
-        int before = pool.getTotalAllMana();
+        Map<ManaColor, Integer> onX = Map.of();
         lifeCost = payPhyrexianSymbols(cost, pool, spendContext, charge, priced, additionalCost);
         if (xColors != null) {
             EnumMap<ManaColor, Integer> spentOnX = payWithRestrictedX(cost, pool, spendContext, x, additionalCost,
                     xColors, convoke);
             if (charge.castFace().hasXColorRestriction()) {
-                gameData.setSpellCastManaSpentOnX(charge.castFace().getId(), spentOnX);
+                onX = spentOnX;
             }
         } else if (!convoke.isEmpty()) {
             // X is part of the generic demand convoke can help pay (Chord of Calling).
@@ -820,7 +806,7 @@ public class SpellManaPayment {
         }
         // A creature tapped for convoke pays for the spell rather than mana being paid, so it adds no mana spent
         // (CR 702.51a).
-        return new Spent(before - pool.getTotalAllMana(), lifeCost / 2);
+        return new Spent(onX, lifeCost / 2);
     }
 
     /**

@@ -209,7 +209,7 @@ public final class CastHistory {
 
     /** The mana {@code playerId} spent to cast spells. */
     public static int manaSpentToCast(TurnHistory history, UUID playerId) {
-        return castsBy(history, playerId).mapToInt(cast -> cast.asCast().manaSpent()).sum();
+        return castsBy(history, playerId).mapToInt(cast -> cast.asCast().manaSpent().total()).sum();
     }
 
     /** Whether {@code playerId} cast a spell that targeted a creature as it became cast. */

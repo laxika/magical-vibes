@@ -386,8 +386,7 @@ public class StackResolutionService {
         // resolves into didn't enter as the result of a cast spell either.
         perm.setCast(!entry.isCopy() || entry.isCastCopy());
         perm.setCastControllerId(entry.isCopy() && !entry.isCastCopy() ? null : entry.getCasterId());
-        perm.setManaSpentToCast(entry.getManaSpentToCast());
-        perm.setManaSpentOnCast(entry.manaSpentOnCastOfThisSpell());
+        perm.setManaSpentOnCast(entry.getManaSpentOnCast());
         perm.setRevealCardFromHandCostPaid(entry.isRevealCardFromHandCostPaid());
         perm.setWaterbendCostPaid(entry.isWaterbendCostPaid());
         perm.setControlledDragonAsCast(entry.isControlledDragonAsCast());
@@ -1139,24 +1138,6 @@ public class StackResolutionService {
             }
 
             finishResolvedEffects(gameData, entry);
-        }
-
-        // Only clear cast-time mana snapshots when resolution finished synchronously. If it paused
-        // for player input (pendingEffectResolutionEntry set), the snapshots must survive until the
-        // resumed resolution drains — EffectResolutionService clears them at that point. Clearing
-        // now would break a color-spent condition re-checked on a "you may" resume. The permanent a spell became
-        // still reads them.
-        if (entry.getCard() != null && !entry.isCopy() && !entry.getEntryType().isPermanentSpell()
-                && gameData.pendingEffectResolutionEntry == null) {
-            gameData.clearSpellCastColorsSpent(entry.getCard().getId());
-            gameData.clearSpellCastManaSpentByColor(entry.getCard().getId());
-            gameData.clearSpellCastSnowManaSpent(entry.getCard().getId());
-            gameData.clearSpellCastSnowManaSpentByColor(entry.getCard().getId());
-            gameData.clearSpellCastTreasureManaSpent(entry.getCard().getId());
-            gameData.clearSpellCastArtifactManaSpent(entry.getCard().getId());
-            gameData.clearSpellCastCaveManaSpent(entry.getCard().getId());
-            gameData.clearSpellCastDesertManaSpent(entry.getCard().getId());
-            gameData.clearSpellCastManaSpentOnX(entry.getCard().getId());
         }
     }
 

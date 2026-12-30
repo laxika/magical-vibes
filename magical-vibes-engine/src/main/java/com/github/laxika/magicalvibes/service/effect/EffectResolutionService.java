@@ -738,24 +738,6 @@ public class EffectResolutionService {
         entry.setResolvingEffectIndex(-1);
         if (copySupport != null) copySupport.flushDeferredGraveyardCastCopies(gameData);
         entry.setResolvingEffectTargetGroup(null);
-        // Cast-time mana snapshots (colors and kinds of mana spent) live until resolution truly finishes.
-        // They must survive an async pause (e.g. a "you may" that re-runs a color-spent
-        // ConditionalEffect on resume, like Cankerous Thirst); StackResolutionService only clears
-        // them when resolution is not paused, so clear here once the effect loop has fully drained.
-        // A spell copy shares its original's card id, so its snapshots stay until the original resolves; the permanent a
-        // spell becomes once its spliced text is followed still reads them.
-        if (entry.getCard() != null && !entry.isCopy() && !entry.getEntryType().isPermanentSpell()
-                && !isAbilityOfSpellStillOnStack(gameData, entry)) {
-            gameData.clearSpellCastColorsSpent(entry.getCard().getId());
-            gameData.clearSpellCastManaSpentByColor(entry.getCard().getId());
-            gameData.clearSpellCastSnowManaSpent(entry.getCard().getId());
-            gameData.clearSpellCastSnowManaSpentByColor(entry.getCard().getId());
-            gameData.clearSpellCastTreasureManaSpent(entry.getCard().getId());
-            gameData.clearSpellCastArtifactManaSpent(entry.getCard().getId());
-            gameData.clearSpellCastCaveManaSpent(entry.getCard().getId());
-            gameData.clearSpellCastDesertManaSpent(entry.getCard().getId());
-            gameData.clearSpellCastManaSpentOnX(entry.getCard().getId());
-        }
         // Lethally-damaged creatures die at the state-based action check that follows this
         // resolution (CR 704.5g/704.5h) — damage handlers only record marked damage.
         permanentRemovalService.removeOrphanedAuras(gameData);
@@ -942,21 +924,6 @@ public class EffectResolutionService {
             return entry.getRemovedPermanentControllers().get(context.targetId()).equals(context.controllerId());
         }
         return conditionEvaluationService.isMet(gameData, condition, context, entry.getEventValue());
-    }
-
-    /**
-     * A triggered or activated ability that shares its card with a spell still on the stack (such as
-     * a cast trigger) must not discard that spell's cast-time mana snapshots when it finishes.
-     */
-    private static boolean isAbilityOfSpellStillOnStack(GameData gameData, StackEntry entry) {
-        if (entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY
-                && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY) {
-            return false;
-        }
-        return gameData.stack.stream().anyMatch(other -> other != entry && !other.isCopy()
-                && other.getEntryType() != StackEntryType.TRIGGERED_ABILITY
-                && other.getEntryType() != StackEntryType.ACTIVATED_ABILITY
-                && other.getCard() != null && other.getCard().getId().equals(entry.getCard().getId()));
     }
 
     /**
