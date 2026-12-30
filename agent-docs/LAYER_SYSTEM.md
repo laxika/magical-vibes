@@ -1027,7 +1027,8 @@ and granted ones, conditions judged, abilities the permanent lost left out. `InF
 judged in; code without the reader injected takes it from `GameQueryService.staticAbilitiesInForce()`, and a unit test over a
 mocked query service from `ActiveStaticEffectStubs`. `ownOf` gives a permanent's own without the granted ones and `grantedTo` the granted alone, for a
 rule that treats the two apart. A replacement or prevention option built from an ability takes its key from `InForce.key` and its
-label from `InForce.source`. While a pass builds its board or a bonus is being
+label from `InForce.source`. `StaticAbilityReaderArchTest` fails for a method that takes the card of a
+permanent, plane or emblem and reads `getStaticEffects()` off it; one that reads what is printed on purpose is named there with why. While a pass builds its board or a bonus is being
 assembled (`isStaticEvaluationActive`) the granted ones are those the pass gave so far: such an answer isn't final and is
 never memoized. The reader passes over every object whose static effects can't answer for the type (`Card.getStaticEffectTypes`,
 computed with the card's ability index), and looks for granted ones only when something on the board says it grants the type

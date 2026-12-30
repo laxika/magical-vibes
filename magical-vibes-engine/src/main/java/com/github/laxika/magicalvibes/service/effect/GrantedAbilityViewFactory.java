@@ -148,7 +148,8 @@ public class GrantedAbilityViewFactory {
         if (cantBeBlockedThisTurn) {
             result.add(new GrantedAbilityText("Can't be blocked", null));
         }
-        if (permanent.getCard().getStaticEffects().stream()
+        // A face-down permanent has no text (CR 708.2a), and this line would tell which card it is.
+        if (!permanent.isFaceDown() && permanent.getCard().getStaticEffects().stream()
                 .anyMatch(ProtectionFromChosenPlayerEffect.class::isInstance)
                 && !gameData.removesOwnStaticAbility(permanent.getId(), ProtectionFromChosenPlayerEffect.class)
                 && !bonus.losesAllAbilities()) {
