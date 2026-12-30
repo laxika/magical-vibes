@@ -15,10 +15,6 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate;
-import com.github.laxika.magicalvibes.model.rules.CombatHistory;
-import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
-import com.github.laxika.magicalvibes.model.rules.LifeHistory;
-import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
@@ -112,67 +108,11 @@ public class GraveyardTargetValidators {
                         "Target must be a card put into a graveyard from the battlefield this turn"));
             }
         }
-        if (effect.targetPutIntoGraveyardFromAnywhereThisTurn()) {
-            boolean tracked = graveyardOwnerId != null
-                    && ZoneMoveHistory.inGraveyardSinceArrival(ctx.gameData().turnHistory(), graveyardOwnerId,
-                            ctx.targetId(), move -> true);
-            if (!tracked) {
-                return Optional.of(GameText.plain("Target must be a card put into a graveyard this turn"));
-            }
+        if (effect.requiresManaValueEqualsX() && ctx.gameData().manaValueOf(graveyardCard) != ctx.xValue()) {
+            return Optional.of(GameText.plain("Target card's mana value must equal X (" + ctx.xValue() + ")"));
         }
-        if (effect.targetPutIntoGraveyardFromLibraryThisTurn()) {
-            boolean milled = graveyardOwnerId != null
-                    && ZoneMoveHistory.inGraveyardSinceArrival(ctx.gameData().turnHistory(), graveyardOwnerId,
-                    ctx.targetId(), ZoneMoveHistory.CardMove::fromLibrary);
-            if (!milled) {
-                return Optional.of(GameText.plain(
-                        "Target must be a card put into a graveyard from a library this turn"));
-            }
-        }
-        if (effect.targetMilledThisTurn()) {
-            boolean milled = graveyardOwnerId != null
-                    && ZoneMoveHistory.inGraveyardSinceArrival(ctx.gameData().turnHistory(), graveyardOwnerId,
-                    ctx.targetId(), ZoneMoveHistory.CardMove::milled);
-            if (!milled) {
-                return Optional.of(GameText.plain("Target must be a card milled this turn"));
-            }
-        }
-        if (effect.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()) {
-            boolean discardedOrMilled = graveyardOwnerId != null
-                    && (LibraryHistory.discardedAndInGraveyard(ctx.gameData().turnHistory(), graveyardOwnerId,
-                    ctx.targetId())
-                    || ZoneMoveHistory.inGraveyardSinceArrival(ctx.gameData().turnHistory(), graveyardOwnerId,
-                    ctx.targetId(), ZoneMoveHistory.CardMove::fromLibrary));
-            if (!discardedOrMilled) {
-                return Optional.of(GameText.plain(
-                        "Target must have been discarded or put into a graveyard from a library this turn"));
-            }
-        }
-        if (effect.targetNotPutIntoGraveyardThisCombat()) {
-            boolean tracked = graveyardOwnerId != null
-                    && CombatHistory.putIntoGraveyard(ctx.gameData().turnHistory(), graveyardOwnerId, ctx.targetId());
-            if (tracked) {
-                return Optional.of(GameText.plain("Target can't have been put into a graveyard during this combat"));
-            }
-        }
-        int requiredManaValue = effect.requiredManaValue(ctx.xValue());
-        if (effect.requiresManaValueEqualsX()
-                && !ctx.deferCostDerivedXValueChecks()
-                && ctx.gameData().manaValueOf(graveyardCard) != requiredManaValue) {
-            if (effect.manaValueXOffset() == 0) {
-                return Optional.of(GameText.plain("Target card's mana value must equal X (" + ctx.xValue() + ")"));
-            }
-            return Optional.of(GameText.plain("Target card's mana value must equal X plus "
-                    + effect.manaValueXOffset() + " (" + requiredManaValue + ")"));
-        }
-        if (effect.requiresManaValueAtMostX()
-                && !ctx.deferCostDerivedXValueChecks()
-                && ctx.gameData().manaValueOf(graveyardCard) > requiredManaValue) {
-            if (effect.manaValueXOffset() == 0) {
-                return Optional.of(GameText.plain("Target card's mana value must be " + ctx.xValue() + " or less"));
-            }
-            return Optional.of(GameText.plain("Target card's mana value must be X plus "
-                    + effect.manaValueXOffset() + " or less (" + requiredManaValue + ")"));
+        if (effect.requiresManaValueAtMostX() && ctx.gameData().manaValueOf(graveyardCard) > ctx.xValue()) {
+            return Optional.of(GameText.plain("Target card's mana value must be " + ctx.xValue() + " or less"));
         }
         if (effect.maxManaValueEqualsLifeGainedThisTurn()) {
             UUID sourceControllerId = ctx.sourceControllerId() != null
@@ -182,16 +122,6 @@ public class GraveyardTargetValidators {
             if (ctx.gameData().manaValueOf(graveyardCard) > lifeGained) {
                 return Optional.of(GameText.plain(
                         "Target card's mana value must be " + lifeGained + " or less"));
-            }
-        }
-        if (effect.maxManaValueEqualsLifeLostThisTurn()) {
-            UUID sourceControllerId = ctx.sourceControllerId() != null
-                    ? ctx.sourceControllerId() : tvs.findSourcePermanentController(ctx);
-            int lifeLost = sourceControllerId == null
-                    ? 0 : LifeHistory.lifeLost(ctx.gameData().turnHistory(), sourceControllerId);
-            if (ctx.gameData().manaValueOf(graveyardCard) > lifeLost) {
-                return Optional.of(GameText.plain(
-                        "Target card's mana value must be " + lifeLost + " or less"));
             }
         }
         return Optional.empty();

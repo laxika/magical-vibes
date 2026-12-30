@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
@@ -23,7 +23,7 @@ public class BroodcallerScourge extends Card {
                 new MayEffect(
                         PutCardsOntoBattlefieldEffect.fromYourHand(new CardAllOfPredicate(List.of(
                                         new CardIsPermanentPredicate(),
-                                        new CardManaValueAtMostAmountPredicate(new EventValue()))),
+                                        CardStatAmountPredicate.manaValueAtMost(new EventValue()))),
                                 "a permanent card with mana value less than or equal to that damage"),
                         "Put a permanent card with mana value less than or equal to that damage from your hand onto the battlefield?"));
     }

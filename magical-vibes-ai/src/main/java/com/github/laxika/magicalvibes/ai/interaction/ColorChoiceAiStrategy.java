@@ -22,9 +22,12 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -316,19 +319,15 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        if (context instanceof ChoiceContext.PermanentTypeChoice) {
-            // Pick the permanent type with the most cards in our graveyard
+        if (context instanceof ChoiceContext.SpellCardTypeChoice && takesCardsFromGraveyards(gameData)) {
+            // "Return all cards of the chosen type from your graveyard": the type most of them have.
             List<Card> graveyard = gameData.playerGraveyards.getOrDefault(aiPlayerId, List.of());
-            Map<CardType, Long> typeCounts = new HashMap<>();
-            for (CardType type : List.of(CardType.ARTIFACT, CardType.CREATURE, CardType.ENCHANTMENT, CardType.LAND, CardType.PLANESWALKER)) {
-                typeCounts.put(type, graveyard.stream().filter(c -> c.hasType(type)).count());
-            }
-            CardType bestType = typeCounts.entrySet().stream()
-                    .max(Map.Entry.comparingByValue())
-                    .map(Map.Entry::getKey)
-                    .orElse(CardType.CREATURE);
-            log.info("AI: Choosing permanent type {} in game {}", bestType.name(), gameId);
-            answerWith(ctx, interaction, bestType.name());
+            String bestType = interaction.keys().stream()
+                    .max(Comparator.comparingLong(type -> graveyard.stream()
+                            .filter(card -> card.hasType(CardType.valueOf(type))).count()))
+                    .orElseThrow();
+            log.info("AI: Choosing card type {} in game {}", bestType, gameId);
+            answerWith(ctx, interaction, bestType);
             return;
         }
 
@@ -704,5 +703,12 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
                 .filter(com.github.laxika.magicalvibes.model.effect.BuybackEffect.class::isInstance)
                 .map(com.github.laxika.magicalvibes.model.effect.BuybackEffect.class::cast)
                 .anyMatch(buyback -> buyback.hasSacrificeCost() || buyback.hasDiscardCost() || buyback.hasLifeCost());
+    }
+
+    /** Whether the resolving spell or ability puts cards from graveyards into a hand. */
+    private static boolean takesCardsFromGraveyards(GameData gameData) {
+        return gameData.pendingEffectResolutionEntry != null
+                && gameData.pendingEffectResolutionEntry.getEffectsToResolve().stream().anyMatch(effect ->
+                effect instanceof PutCardsIntoHandEffect put && put.cards() instanceof CardSubject.InGraveyards);
     }
 }

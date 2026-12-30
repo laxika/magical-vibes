@@ -153,7 +153,9 @@ public class TriggerTargetLegality {
     /** The cards in graveyards {@code instruction} of {@code trigger} may target. */
     private List<UUID> graveyardCandidates(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
         TriggerGraveyardTargets targets = instruction.graveyardCards();
+        // What an amount decides is judged with the amounts, for the ability as it is (isTargetCardLegal).
         List<CardPredicate> predicates = targets.predicates().stream()
+                .filter(predicate -> !AmountEvaluationService.readsAmounts(predicate))
                 .map(predicate -> AmountEvaluationService.bindTriggeringCard(AmountEvaluationService
                         .bindTriggeringSpellName(gameData, predicate, trigger), trigger.getTriggeringCardId()))
                 .toList();

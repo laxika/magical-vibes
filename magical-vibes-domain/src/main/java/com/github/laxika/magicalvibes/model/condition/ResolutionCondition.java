@@ -5,6 +5,7 @@ public sealed interface ResolutionCondition extends Condition permits
         CardsStillInZone,
         HappenedThisWay,
         SacrificedCardMatches,
+        ExiledCostCardMatches,
         VoteResult,
         WonClash {
 }

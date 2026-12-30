@@ -4,13 +4,16 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
+import com.github.laxika.magicalvibes.model.amount.LifeLostThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
@@ -38,13 +41,10 @@ public class BetorAncestorsVoice extends Card {
         CardEffect counters = new PutCountersEffect(
                 CounterType.PLUS_ONE_PLUS_ONE,
                 new LifeGainedThisTurn(CountScope.CONTROLLER));
-        CardEffect returnCreature = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .targetGraveyard(true)
-                .upTo(true)
-                .maxManaValueEqualsLifeLostThisTurn(true)
-                .build();
+        CardEffect returnCreature = new PutCardsOntoBattlefieldEffect(Subjects.upToOneTargetCard(
+                new CardAllOfPredicate(List.of(new CardTypePredicate(CardType.CREATURE),
+                        CardStatAmountPredicate.manaValueAtMost(new LifeLostThisTurn(CountScope.CONTROLLER)))),
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).underControlOf(Subjects.you());
         addTrigger(Triggers.endStep(ActivePlayer.YOU), counters, returnCreature);
         target(new ControlledPermanentPredicateTargetFilter(
                 otherCreatureYouControl, "Target must be another creature you control"), 0, 1)

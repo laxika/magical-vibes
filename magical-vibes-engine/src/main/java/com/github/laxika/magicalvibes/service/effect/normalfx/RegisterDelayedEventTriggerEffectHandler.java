@@ -159,7 +159,8 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
             gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                     entry.getControllerId(), entry.getCard(),
                     new TriggeredAbility(trigger, options(register), register.effects().toArray(CardEffect[]::new)),
-                    permanentId, sourceId, register.thisTurn()));
+                    permanentId, sourceId, register.thisTurn())
+                    .withReferents(DelayedReferents.permanents(List.of(permanentId)).withTriggeringPermanent(permanentId)));
         }
     }
 

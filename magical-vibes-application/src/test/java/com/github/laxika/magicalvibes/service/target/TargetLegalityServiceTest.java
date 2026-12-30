@@ -95,7 +95,6 @@ import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doReturn;
@@ -416,7 +415,7 @@ class TargetLegalityServiceTest {
                 self, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly());
         putInGraveyard(player1Id, target);
         when(predicateEvaluationService.matchesCardPredicate(target, self, source.getId(), gd, player1Id, null,
-                null, 0, null, null, null)).thenReturn(false);
+                null, null, null, null, null)).thenReturn(false);
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
                 source.getId(), null, null).map(GameText::renderPublic))
@@ -434,7 +433,7 @@ class TargetLegalityServiceTest {
                 self, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 1).exactly());
         putInGraveyard(player1Id, target);
         when(predicateEvaluationService.matchesCardPredicate(target, self, source.getId(), gd, player1Id, null,
-                null, 0, null, null, gainLink)).thenReturn(true);
+                null, null, null, null, gainLink)).thenReturn(true);
 
         assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
                 source.getId(), null, gainLink)).isEmpty();
@@ -460,32 +459,6 @@ class TargetLegalityServiceTest {
 
         verify(targetValidationService).checkEffectTargets(eq(List.of(effect)),
                 org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())));
-    }
-
-    @Test
-    @DisplayName("A gained \"card of the chosen type\" graveyard return reads the type chosen under its gain")
-    void gainedChosenTypeGraveyardReturnReadsItsGainsChoice() {
-        Card sourceCard = createCreature("Source", CardColor.WHITE);
-        Permanent source = addPermanent(player1Id, sourceCard);
-        String gainLink = LinkedScope.gainLink(UUID.randomUUID());
-        source.setChosenSubtype(CardSubtype.ELF);
-        source.updateChoices(gainLink, choices -> choices.withSubtype(CardSubtype.GOBLIN));
-        Card target = createCreature("Target", CardColor.RED);
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .sourceChosenSubtype(true)
-                .targetGraveyard(true)
-                .build();
-        lenient().when(gameQueryService.findCardInGraveyardById(gd, target.getId())).thenReturn(target);
-        lenient().when(gameQueryService.findGraveyardOwnerById(gd, target.getId())).thenReturn(player1Id);
-        lenient().when(gameQueryService.cardHasSubtype(eq(target), any(CardSubtype.class), eq(gd), any()))
-                .thenAnswer(invocation -> invocation.getArgument(1) == CardSubtype.GOBLIN);
-
-        assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
-                sourceCard.getId(), null, gainLink)).isEmpty();
-        assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
-                List.of(target.getId()), sourceCard.getId(), null, null).map(GameText::renderPublic))
-                .hasValueSatisfying(reason -> assertThat(reason).contains("chosen type"));
     }
 
     /** Puts {@code card} in {@code ownerId}'s graveyard, where a spell or ability may target it. */

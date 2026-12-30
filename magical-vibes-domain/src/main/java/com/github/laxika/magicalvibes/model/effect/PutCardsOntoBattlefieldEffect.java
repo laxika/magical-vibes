@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 
@@ -366,6 +367,25 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
                         .eachChooses(players),
                 new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
                         .underControlOf(Subjects.itsChooser()));
+    }
+
+    /** "Return target [card] from your graveyard to the battlefield", under your control (CR 110.2a). */
+    public static PutCardsOntoBattlefieldEffect targetFromYourGraveyard(CardPredicate filter) {
+        return target(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
+    }
+
+    /** "Put target [card] from a graveyard onto the battlefield under your control". */
+    public static PutCardsOntoBattlefieldEffect targetFromAGraveyard(CardPredicate filter) {
+        return target(filter, GraveyardSearchScope.ALL_GRAVEYARDS);
+    }
+
+    /** "Put target [card] from an opponent's graveyard onto the battlefield under your control". */
+    public static PutCardsOntoBattlefieldEffect targetFromAnOpponentsGraveyard(CardPredicate filter) {
+        return target(filter, GraveyardSearchScope.OPPONENT_GRAVEYARD);
+    }
+
+    private static PutCardsOntoBattlefieldEffect target(CardPredicate filter, GraveyardSearchScope scope) {
+        return new PutCardsOntoBattlefieldEffect(Subjects.targetCard(filter, scope)).underControlOf(Subjects.you());
     }
 
     /** "Return all [cards] from your graveyard to the battlefield": every card of it matching {@code filter}. */

@@ -148,4 +148,23 @@ class FatedReturnTest extends BaseCardTest {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
+
+    @Test
+    @DisplayName("An opponent's creature that died under your control returns under yours and dies to its owner's graveyard")
+    void returnsAnOpponentsCreatureThatDiedUnderYourControl() {
+        Card creature = new GrizzlyBears();
+        creature.setOwnerId(player2.getId());
+        Permanent stolen = harness.addToBattlefieldAndReturn(player1, creature);
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, stolen));
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        prepareCast(player2);
+
+        harness.castInstant(player1, 0, creature.getId());
+        harness.passBothPriorities();
+
+        Permanent returned = findPermanent(player1, "Grizzly Bears");
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertNotInGraveyard(player1, "Grizzly Bears");
+    }
 }

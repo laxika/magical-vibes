@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate.Way;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -9,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetGroupMarkerEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromBattlefieldThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -34,7 +35,7 @@ public class WreckHunter extends Card {
                         new CardsInGraveyard(
                                 new CardAllOfPredicate(List.of(
                                         new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
-                                        new CardPutIntoGraveyardFromBattlefieldThisTurnPredicate())),
+                                        CardPutIntoGraveyardPredicate.thisTurn(Way.FROM_BATTLEFIELD))),
                                 CountScope.TARGET_PLAYER)));
     }
 }

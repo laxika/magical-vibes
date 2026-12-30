@@ -25,7 +25,12 @@ public record PermanentStatAmountPredicate(Stat stat, Comparison comparison, Dyn
     public enum Stat {
         POWER,
         TOUGHNESS,
-        MANA_VALUE
+        MANA_VALUE;
+
+        /** The stat as a card writes it: "mana value". */
+        public String words() {
+            return name().toLowerCase().replace('_', ' ');
+        }
     }
 
     public PermanentStatAmountPredicate {

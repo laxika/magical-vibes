@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
@@ -76,6 +77,9 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private AttachSourceEquipmentToTargetCreatureEffectHandler attachEffectHandler;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -343,6 +347,13 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                 && !sourceHasCountersToRemove(gameData, entry, removal)) {
             // "You may remove a [kind] counter from this creature. If you don't, ...": with fewer such counters on it,
             // or with it gone, the player can't choose to remove them (CR 608.2d), so "if you don't" applies.
+            gameData.resolvingMayEffectFromStack = false;
+            insertElseEffect(entry, e);
+            return;
+        }
+        if (optionalAction instanceof AttachSourceEquipmentToTargetCreatureEffect attach
+                && attachEffectHandler.cannotAttachAny(gameData, entry, attach)) {
+            // "You may attach it to this creature": what can't be attached to that can't be chosen to be (CR 608.2d).
             gameData.resolvingMayEffectFromStack = false;
             insertElseEffect(entry, e);
             return;

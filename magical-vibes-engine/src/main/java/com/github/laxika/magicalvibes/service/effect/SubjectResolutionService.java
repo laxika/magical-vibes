@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenParityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasCardTypeChosenThisResolutionPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasGreatestAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardCouldEnchantPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsAmongCardsPredicate;
@@ -157,7 +157,7 @@ public class SubjectResolutionService {
 
     /**
      * Binds a card filter's amounts ("mana value less than or equal to the amount of life you gained this turn",
-     * {@code CardManaValueAtMostAmountPredicate}) as the resolving effect reads it; lazy, to break the bean cycle with the services the amounts read.
+     * {@code CardStatAmountPredicate}) as the resolving effect reads it; lazy, to break the bean cycle with the services the amounts read.
      */
     @Autowired
     @Lazy
@@ -454,8 +454,8 @@ public class SubjectResolutionService {
      * ({@link #cardTypes}); each {@code CardSharesColorWithPermanentsPredicate} to their colors ({@link #colors}); each
      * {@link CardSharesCreatureTypeWithPermanentsPredicate} to their creature types
      * ({@link #creatureTypes}); each {@link CardSharesNameWithCardsPredicate} to the names of the cards its subject
-     * names; each {@link CardHasGreatestManaValueAmongCardsPredicate} to "mana value at least" the greatest mana
-     * value among the cards its subject names, which matches nothing when it names none; and each
+     * names; each {@link CardHasGreatestAmongCardsPredicate} to "[stat] at least" the greatest
+     * among the cards its subject names, which matches nothing when it names none; and each
      * {@link CardIsAmongCardsPredicate} to the identities of the cards its subject names ("that card"). A filter without
      * the predicates is returned as it is.
      */
@@ -504,12 +504,16 @@ public class SubjectResolutionService {
                     boundCards(gameData, entry, effect, among.cards()).stream()
                             .map(located -> located.card().getId())
                             .collect(java.util.stream.Collectors.toSet()));
-            case CardHasGreatestManaValueAmongCardsPredicate greatest -> {
-                OptionalInt manaValue = boundCards(gameData, entry, effect, greatest.cards()).stream()
-                        .mapToInt(located -> gameData.manaValueOf(located.card()))
-                        .max();
-                yield manaValue.isEmpty() ? new CardNotPredicate(new CardTruePredicate())
-                        : new CardMinManaValuePredicate(manaValue.getAsInt());
+            case CardHasGreatestAmongCardsPredicate greatest -> {
+                OptionalInt most = boundCards(gameData, entry, effect, greatest.cards()).stream()
+                        .map(located -> switch (greatest.stat()) {
+                            case POWER -> gameQueryService.getEffectiveCardPower(gameData, located.card());
+                            case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, located.card());
+                            case MANA_VALUE -> (Integer) gameData.manaValueOf(located.card());
+                        })
+                        .filter(Objects::nonNull).mapToInt(Integer::intValue).max();
+                yield most.isEmpty() ? new CardNotPredicate(new CardTruePredicate())
+                        : AmountEvaluationService.cardStatAtLeast(greatest.stat(), most.getAsInt(), false);
             }
             case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
                     .map(part -> bindCardSubjects(gameData, entry, effect, part)).toList());
@@ -1535,8 +1539,11 @@ public class SubjectResolutionService {
                 if (card.isToken()) {
                     continue;
                 }
-                if (cardMatches(gameData, entry, card, ownerId, top.filter())) {
+                boolean matches = cardMatches(gameData, entry, card, ownerId, top.filter());
+                if (matches) {
                     named.add(new LocatedCard(card, Zone.GRAVEYARD, ownerId));
+                } else if (top.topmostMatching()) {
+                    continue;
                 }
                 if (++read == top.count()) {
                     break;
@@ -1833,11 +1840,13 @@ public class SubjectResolutionService {
     }
 
     /**
-     * As the card was chosen: with X, the trigger's event value, its source as it is or last existed ("less than
+     * As the card was chosen: with its amounts counted now, X, the trigger's event value, its source as it is or last existed ("less than
      * Nahiri's loyalty") and the choices linked to the ability that targets it.
      */
     private boolean matchesTargetFilter(GameData gameData, StackEntry entry, CardPredicate filter, LocatedCard card) {
-        return filter == null || predicateEvaluationService.matchesCardPredicate(card.card(), filter,
+        CardPredicate counted = AmountEvaluationService.readsAmounts(filter) ? amountEvaluationService.bindAmounts(
+                gameData, filter, AmountContext.forStackEntry(entry, sourceAsItIsOrLastWas(gameData, entry))) : filter;
+        return counted == null || predicateEvaluationService.matchesCardPredicate(card.card(), counted,
                 entry.getSourceObjectCardId(), gameData, card.ownerId(), entry.getSourcePermanentId(),
                 entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue(), entry.getSourcePermanentSnapshot(),
                 entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,

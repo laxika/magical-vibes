@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
+import com.github.laxika.magicalvibes.model.condition.ExiledCostCardMatches;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.ResolutionCondition;
 import com.github.laxika.magicalvibes.model.condition.SacrificedCardMatches;
@@ -68,18 +69,14 @@ final class ResolutionConditionEvaluator {
                             && conditions.matchesPermanent(gameData, permanent, c.filter(), ctx));
             case CardsStillInZone c -> cardsStillInZone(gameData, ctx, c);
             case SacrificedCardMatches c -> sacrificedPermanentMatches(gameData, ctx, c);
+            case ExiledCostCardMatches c -> ctx.resolvingEntry() != null
+                    && ctx.resolvingEntry().getExiledCostCardSnapshot() != null
+                    && predicateEvaluationService.matchesCardPredicate(ctx.resolvingEntry().getExiledCostCardSnapshot(),
+                    c.filter(), null, gameData, ctx.controllerId());
             case WonClash ignored ->
                     ctx.controllerId() != null
                             && gameData.lastClashWonByController.getOrDefault(ctx.controllerId(), false);
         };
-    }
-
-    /**
-     * {@code filter} with its amounts read as the condition is judged ("if that card's mana value is less than or equal
-     * to the sacrificed artifact's mana value", {@code CardManaValueAtMostAmountPredicate}).
-     */
-    private CardPredicate boundCardFilter(GameData gameData, ConditionContext ctx, CardPredicate filter) {
-        return amountEvaluationService.bindAmounts(gameData, filter, conditions.amountContext(gameData, ctx, null));
     }
 
     /**
@@ -119,7 +116,7 @@ final class ResolutionConditionEvaluator {
      * permanent's mana value").
      */
     private boolean searchedCardMatches(GameData gameData, ConditionContext ctx, HappenedThisWay condition) {
-        CardPredicate filter = boundCardFilter(gameData, ctx, condition.cardFilter());
+        CardPredicate filter = conditions.boundCardFilter(gameData, ctx, condition.cardFilter());
         return ctx.resolutionResults().outcome(StepKind.SEARCH).objectIds().stream().anyMatch(id -> {
             Card card = gameQueryService.findCardById(gameData, id);
             return card != null && predicateEvaluationService.matchesCardPredicate(card, filter,

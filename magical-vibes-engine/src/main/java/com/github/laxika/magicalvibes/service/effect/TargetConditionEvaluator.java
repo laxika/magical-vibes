@@ -437,12 +437,14 @@ final class TargetConditionEvaluator {
 
     private boolean targetGraveyardCardMatches(GameData gameData, ConditionContext ctx,
                                                TargetGraveyardCardMatches condition) {
-        Card target = ctx.targetId() == null
-                ? null
-                : gameQueryService.findCardInGraveyardById(gameData, ctx.targetId());
+        // The card of a target group is among the entry's target cards, whatever else it targets.
+        StackEntry resolving = ctx.resolvingEntry();
+        UUID targetId = resolving != null && resolving.getTargetCardIds().size() == 1
+                ? resolving.getTargetCardIds().getFirst() : ctx.targetId();
+        Card target = targetId == null ? null : gameQueryService.findCardInGraveyardById(gameData, targetId);
         UUID sourceCardId = ctx.sourceCard() != null ? ctx.sourceCard().getId() : null;
         return target != null && predicateEvaluationService.matchesCardPredicate(
-                target, condition.filter(), sourceCardId, gameData, ctx.controllerId());
+                target, conditions.boundCardFilter(gameData, ctx, condition.filter()), sourceCardId, gameData, ctx.controllerId());
     }
 
     private boolean targetGraveyardCardManaValueAtLeast(GameData gameData, ConditionContext ctx, int minManaValue) {

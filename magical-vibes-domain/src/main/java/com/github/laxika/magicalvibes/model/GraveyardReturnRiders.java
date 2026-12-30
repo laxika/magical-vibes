@@ -13,19 +13,17 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
  * @param effect                    the return: a {@link ReturnCardFromGraveyardEffect}, or another return whose
  *                                  handler gives its riders
  * @param prepared                  whether the riders that apply as it enters were already given to its permanent
- * @param plusOneCountersInstructed whether it was instructed to enter with the return's +1/+1 counters; when not, they
- *                                  are put on it after it enters if their gates hold then
  */
-public record GraveyardReturnRiders(CardEffect effect, boolean prepared, boolean plusOneCountersInstructed) {
+public record GraveyardReturnRiders(CardEffect effect, boolean prepared) {
 
     /** The riders of {@code effect}, not yet given to the entering permanent. */
     public static GraveyardReturnRiders of(CardEffect effect) {
-        return new GraveyardReturnRiders(effect, false, false);
+        return new GraveyardReturnRiders(effect, false);
     }
 
-    /** These riders, given to the entering permanent, which was or wasn't instructed to enter with +1/+1 counters. */
-    public GraveyardReturnRiders preparedWith(boolean plusOneCounters) {
-        return new GraveyardReturnRiders(effect, true, plusOneCounters);
+    /** These riders, given to the entering permanent. */
+    public GraveyardReturnRiders given() {
+        return new GraveyardReturnRiders(effect, true);
     }
 
     /**

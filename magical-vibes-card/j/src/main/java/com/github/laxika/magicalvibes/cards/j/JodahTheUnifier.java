@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
@@ -45,7 +45,7 @@ public class JodahTheUnifier extends Card {
     private static final CardPredicate LESSER_LEGENDARY_NONLAND = new CardAllOfPredicate(List.of(
             new CardSupertypePredicate(CardSupertype.LEGENDARY),
             new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
-            new CardManaValueAtMostAmountPredicate(new Sum(new TargetSpellManaValue(), new Fixed(-1)))));
+            CardStatAmountPredicate.manaValueAtMost(new Sum(new TargetSpellManaValue(), new Fixed(-1)))));
     private static final CardSubject THAT_CARD =
             Subjects.cardsThisWay(StepKind.EXILE, LESSER_LEGENDARY_NONLAND);
 

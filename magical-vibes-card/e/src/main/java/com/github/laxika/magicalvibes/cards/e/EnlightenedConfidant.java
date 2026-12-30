@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -25,6 +25,6 @@ public class EnlightenedConfidant extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.gainedLifeThisTurn()),
                 new SurveilEffect(1),
                 new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.PUT_INTO_GRAVEYARD,
-                        new CardManaValueAtMostAmountPredicate(new LifeGainedThisTurn(CountScope.CONTROLLER)))));
+                        CardStatAmountPredicate.manaValueAtMost(new LifeGainedThisTurn(CountScope.CONTROLLER)))));
     }
 }

@@ -47,7 +47,7 @@ class CardPredicateUtilsTest {
                 .isEqualTo("creature card with mana value 2 or less with flying");
         assertThat(describeFilter(all(new CardColorPredicate(CardColor.RED), CHEAP)))
                 .isEqualTo("red card with mana value 2 or less");
-        assertThat(describeFilter(all(CREATURE, new CardPutIntoGraveyardThisTurnPredicate())))
+        assertThat(describeFilter(all(CREATURE, CardPutIntoGraveyardPredicate.thisTurn())))
                 .isEqualTo("creature card put into a graveyard this turn");
     }
 

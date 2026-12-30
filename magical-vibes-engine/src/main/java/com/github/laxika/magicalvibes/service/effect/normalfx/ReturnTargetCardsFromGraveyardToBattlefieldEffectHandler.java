@@ -238,7 +238,7 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler
         if (effect.counterType() != null && effect.counterCount() > 0) {
             permanent.enterWithCounters(effect.counterType(), effect.counterCount());
         }
-        return entering.returnRiders().preparedWith(false);
+        return entering.returnRiders().given();
     }
 
     /**

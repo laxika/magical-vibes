@@ -145,8 +145,9 @@ class StormriderRigTest extends BaseCardTest {
         Permanent returnedRig = harness.enterBattlefieldAndReturn(player1, card);
 
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
+        // Attaching it is impossible, so it can't be chosen (CR 608.2d).
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(returnedRig.getAttachedTo()).isNull();
     }
     @Test

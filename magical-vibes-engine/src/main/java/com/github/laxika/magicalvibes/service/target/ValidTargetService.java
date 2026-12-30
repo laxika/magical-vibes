@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristics
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -37,7 +36,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardO
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardFromGraveyardOrExileToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.condition.TeamworkCostPaid;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
@@ -51,9 +49,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.rules.CombatHistory;
-import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
-import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
@@ -1136,7 +1131,8 @@ public class ValidTargetService {
                 ? effectsAllowPermanentTargets
                 : filterAllowsPermanentTargets && (effectsAllowPermanentTargets || !effectsDeclareTarget);
         GraveyardTargets groups = GraveyardTargets.ofAbility(sourceCard.getId(), controllerId, targetingEffects,
-                effectiveTargetScalingValue, ability.getGainLink());
+                EffectResolution.costSetsX(ability.getEffects()) ? null : (Integer) effectiveTargetScalingValue,
+                ability.getGainLink());
         boolean targetsGraveyardCards = !groups.groups().isEmpty() && !groups.ofTargetPlayer();
         boolean targetsGraveyard = !targetsGraveyardCards && targetingEffects.stream()
                 .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
@@ -1547,7 +1543,7 @@ public class ValidTargetService {
                 .toList();
         return targetValidationService.checkEffectTargets(playerEffects,
                 new TargetValidationContext(gameData, playerId, null, source.card(), xValue != null ? xValue : 0,
-                        source.controllerId(), null, false,
+                        source.controllerId(), null,
                         source.permanent() == null ? null : source.permanent().getId(), null)
                         .withGainLink(gainLink)).isEmpty();
     }
@@ -1625,7 +1621,7 @@ public class ValidTargetService {
         if (!ability.isMultiTarget()
                 && targetValidationService.checkEffectTargets(ability.getEffects(),
                         new TargetValidationContext(gameData, perm.getId(), null, sourceCard,
-                                xValue != null ? xValue : 0, controllerId, null, false,
+                                xValue != null ? xValue : 0, controllerId, null,
                                 source.permanent() == null ? null : source.permanent().getId(), null)
                                 .withGainLink(ability.getGainLink())).isPresent()) {
             return false;
@@ -1914,42 +1910,15 @@ public class ValidTargetService {
                                 gainLink)) {
                             continue;
                         }
-                        int requiredManaValue = rge.requiredManaValue(effectiveXValue);
-                        if (rge.requiresManaValueEqualsX() && gameData.manaValueOf(c) != requiredManaValue) {
+                        if (rge.requiresManaValueEqualsX() && gameData.manaValueOf(c) != effectiveXValue) {
                             continue;
                         }
-                        if (rge.requiresManaValueAtMostX() && gameData.manaValueOf(c) > requiredManaValue) {
+                        if (rge.requiresManaValueAtMostX() && gameData.manaValueOf(c) > effectiveXValue) {
                             continue;
                         }
                         if (rge.targetPutIntoGraveyardFromBattlefieldThisTurn()
                                 && !com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
                                         .contains(c.getId())) {
-                            continue;
-                        }
-                        if (rge.targetPutIntoGraveyardFromAnywhereThisTurn()
-                                && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
-                                        c.getId(), move -> true)) {
-                            continue;
-                        }
-                        if (rge.targetPutIntoGraveyardFromLibraryThisTurn()
-                                && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
-                                        c.getId(), ZoneMoveHistory.CardMove::fromLibrary)) {
-                            continue;
-                        }
-                        if (rge.targetMilledThisTurn()
-                                && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
-                                        c.getId(), ZoneMoveHistory.CardMove::milled)) {
-                            continue;
-                        }
-                        if (rge.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
-                                && !LibraryHistory.discardedAndInGraveyard(gameData.turnHistory(), playerId,
-                                        c.getId())
-                                && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
-                                        c.getId(), ZoneMoveHistory.CardMove::fromLibrary)) {
-                            continue;
-                        }
-                        if (rge.targetNotPutIntoGraveyardThisCombat()
-                                && CombatHistory.putIntoGraveyard(gameData.turnHistory(), playerId, c.getId())) {
                             continue;
                         }
                         validIds.add(c.getId());
@@ -2009,7 +1978,6 @@ public class ValidTargetService {
         }
         int effectiveXValue = xValue != null ? xValue : 0;
         List<UUID> validIds = new ArrayList<>();
-        boolean costDerivedManaValueTarget = hasCostDerivedManaValueTarget(ability.getEffects());
 
         for (CardEffect effect : ability.getEffects()) {
             GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElse(null);
@@ -2023,14 +1991,12 @@ public class ValidTargetService {
                                 controllerId, effectiveXValue, xValue, ability.getGainLink())) {
                             if (effect instanceof ReturnCardFromGraveyardEffect returnEffect
                                     && returnEffect.requiresManaValueEqualsX()
-                                    && !costDerivedManaValueTarget
-                                    && gameData.manaValueOf(c) != returnEffect.requiredManaValue(effectiveXValue)) {
+                                    && gameData.manaValueOf(c) != effectiveXValue) {
                                 continue;
                             }
                             if (effect instanceof ReturnCardFromGraveyardEffect returnEffect
                                     && returnEffect.requiresManaValueAtMostX()
-                                    && !costDerivedManaValueTarget
-                                    && gameData.manaValueOf(c) > returnEffect.requiredManaValue(effectiveXValue)) {
+                                    && gameData.manaValueOf(c) > effectiveXValue) {
                                 continue;
                             }
                             validIds.add(c.getId());
@@ -2041,14 +2007,6 @@ public class ValidTargetService {
             }
         }
         return validIds;
-    }
-
-    private boolean hasCostDerivedManaValueTarget(List<CardEffect> effects) {
-        boolean tracksSacrificedManaValue = effects.stream().anyMatch(effect ->
-                effect instanceof SacrificePermanentCost permanentCost && permanentCost.trackSacrificedManaValue());
-        return tracksSacrificedManaValue && effects.stream().anyMatch(effect ->
-                effect instanceof ReturnCardFromGraveyardEffect returnEffect
-                        && (returnEffect.requiresManaValueEqualsX() || returnEffect.requiresManaValueAtMostX()));
     }
 
     /**
@@ -2089,15 +2047,7 @@ public class ValidTargetService {
                     || gameData.manaValueOf(c) <= amountEvaluationService.evaluate(
                     gameData, e.maxManaValue(), AmountContext.forCasting(controllerId)));
         } else if (effect instanceof ReturnCardFromGraveyardEffect e) {
-            if (!matchesReturnCardFilter(gameData, e, c, sourceCardId, controllerId, xValue, gainLink)) {
-                return false;
-            }
-            UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, c.getId());
-            return !e.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
-                    || (graveyardOwnerId != null
-                    && (LibraryHistory.discardedAndInGraveyard(gameData.turnHistory(), graveyardOwnerId, c.getId())
-                    || ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId, c.getId(),
-                    ZoneMoveHistory.CardMove::fromLibrary)));
+            return matchesReturnCardFilter(gameData, e, c, sourceCardId, controllerId, xValue, gainLink);
         } else if (effect instanceof ReturnTargetCardFromGraveyardOrExileToHandEffect e) {
             return predicateEvaluationService.matchesCardPredicateForAbility(c, e.graveyardFilter(), sourceCardId,
                     gameData, c.getOwnerId(), null, gainLink);
@@ -2108,48 +2058,9 @@ public class ValidTargetService {
     private boolean matchesReturnCardFilter(GameData gameData, ReturnCardFromGraveyardEffect effect,
                                              Card card, UUID sourceCardId, UUID controllerId, Integer xValue,
                                              String gainLink) {
-        UUID cardOwnerId = card.getOwnerId() != null
-                ? card.getOwnerId()
-                : gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-        if (effect.targetMilledThisTurn()
-                && (cardOwnerId == null
-                || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
-                ZoneMoveHistory.CardMove::milled))) {
-            return false;
-        }
-        if (effect.targetPutIntoGraveyardFromLibraryThisTurn()
-                && (cardOwnerId == null
-                || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
-                ZoneMoveHistory.CardMove::fromLibrary))) {
-            return false;
-        }
-        if (effect.sourceChosenSubtype()) {
-            CardSubtype chosenSubtype = findSourceChosenSubtype(gameData, sourceCardId, gainLink);
-            return chosenSubtype != null
-                    && gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId);
-        }
         return effect.filter() == null
                 || predicateEvaluationService.matchesCardPredicateForAbility(
                 card, effect.filter(), sourceCardId, gameData, controllerId, xValue, gainLink);
-    }
-
-    /**
-     * The type chosen for the linked abilities of the ability of {@code sourceCardId}'s permanent that it gained
-     * through {@code gainLink} ({@code null}: one of its own, CR 607.5a); {@code null} when there is none.
-     */
-    private CardSubtype findSourceChosenSubtype(GameData gameData, UUID sourceCardId, String gainLink) {
-        if (sourceCardId == null) {
-            return null;
-        }
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent permanent : battlefield) {
-                if (permanent.getCard().getId().equals(sourceCardId)
-                        || permanent.getOriginalCard().getId().equals(sourceCardId)) {
-                    return permanent.choicesFor(gainLink).subtype();
-                }
-            }
-        }
-        return null;
     }
 
     /**

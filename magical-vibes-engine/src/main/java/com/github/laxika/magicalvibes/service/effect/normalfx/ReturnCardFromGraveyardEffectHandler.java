@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -31,7 +30,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandlerBean {
 
-    private final PlayerInputService playerInputService;
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final GameQueryService gameQueryService;
     private final SubjectResolutionService subjectResolutionService;
@@ -135,12 +133,6 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
             return;
         }
 
-        // Case 0: Choose permanent type first (e.g. Creeping Renaissance)
-        if (e.choosePermanentType()) {
-            playerInputService.beginPermanentTypeChoice(gameData, controllerId);
-            return;
-        }
-
         // Skip if targeted graveyard e but no target was provided ("up to one" with 0 chosen)
         if (e.targetGraveyard() && entry.getTargetId() == null
                 && (entry.getTargetCardIds() == null || entry.getTargetCardIds().isEmpty())) {
@@ -190,13 +182,6 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
         // Pre-targeted from a spell cast or activated ability.
         if (e.targetGraveyard() && entry.getTargetId() != null) {
             graveyardReturnSupport.resolvePreTargetedById(gameData, entry, e, controllerId, sourceCardId, entry.getTargetId());
-            return;
-        }
-
-        // Case 1c: Topmost matching card of the controller's ordered graveyard (Shallow Grave).
-        // No choice at all, so it resolves through the pre-targeted path with the card resolved here.
-        if (e.topmost()) {
-            graveyardReturnSupport.resolveTopmostFromControllersGraveyard(gameData, entry, e, controllerId, sourceCardId);
             return;
         }
 

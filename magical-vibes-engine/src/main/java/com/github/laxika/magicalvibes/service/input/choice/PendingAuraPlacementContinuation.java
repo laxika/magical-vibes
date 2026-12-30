@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -120,12 +119,6 @@ public class PendingAuraPlacementContinuation
         }
         if (auraGraveyardReturn != null) {
             // The return's counters are put on it as it enters, with its other entry counters (CR 122.6).
-            if (auraGraveyardReturn.enterWithCounters() != null) {
-                for (CounterType counterType
-                        : auraGraveyardReturn.enterWithCounters()) {
-                    auraPerm.enterWithCounters(counterType, 1);
-                }
-            }
             if (auraGraveyardReturn.enterWithCounter() != null && auraGraveyardReturn.enterWithCounterCount() > 0) {
                 auraPerm.enterWithCounters(auraGraveyardReturn.enterWithCounter(),
                         auraGraveyardReturn.enterWithCounterCount());

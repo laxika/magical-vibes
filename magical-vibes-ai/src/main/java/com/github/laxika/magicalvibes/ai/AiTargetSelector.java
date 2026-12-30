@@ -1747,7 +1747,7 @@ class AiTargetSelector {
                 }
                 if (rge.requiresManaValueAtMostX() && maxAffordableX < Integer.MAX_VALUE) {
                     candidates = candidates.stream()
-                            .filter(c -> gameData.manaValueOf(c) <= maxAffordableX + rge.manaValueXOffset())
+                            .filter(c -> gameData.manaValueOf(c) <= maxAffordableX)
                             .toList();
                 }
             } else {

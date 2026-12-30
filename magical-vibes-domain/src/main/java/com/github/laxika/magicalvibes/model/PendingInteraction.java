@@ -1031,10 +1031,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                            UUID trackWithSourcePermanentId, Card mayAbilitySourceCard,
                            UUID mayAbilityControllerId, java.util.List<CardEffect> mayAbilityEffects,
                            UUID mayAbilitySourcePermanentId,
-                           CardSubtype grantSourceHasteIfSubtype, UUID grantSourceHasteSourcePermanentId,
                            boolean enterTapped, CounterType enterWithCounter, int enterWithCounterCount,
-                           Set<CounterType> enterWithCounters,
-                           UUID destinationControllerId, boolean mandatory, String prompt, CardEffect grantOnDeathEffect,
+                           UUID destinationControllerId, boolean mandatory, String prompt,
                            com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect returnEffect,
                            PermanentChoiceContext auraHostContext, DrawEvent draw)
             implements PendingInteraction {
@@ -1076,15 +1074,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             private UUID mayAbilityControllerId;
             private java.util.List<CardEffect> mayAbilityEffects;
             private UUID mayAbilitySourcePermanentId;
-            private CardSubtype grantSourceHasteIfSubtype;
-            private UUID grantSourceHasteSourcePermanentId;
             private boolean enterTapped;
             private CounterType enterWithCounter;
             private int enterWithCounterCount;
-            private Set<CounterType> enterWithCounters = Set.of();
             private UUID destinationControllerId;
             private boolean mandatory;
-            private CardEffect grantOnDeathEffect;
             private com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect returnEffect;
             private PermanentChoiceContext auraHostContext;
             private DrawEvent draw;
@@ -1158,12 +1152,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return this;
             }
 
-            public Builder grantSourceHasteIfSubtype(CardSubtype subtype, UUID sourcePermanentId) {
-                this.grantSourceHasteIfSubtype = subtype;
-                this.grantSourceHasteSourcePermanentId = sourcePermanentId;
-                return this;
-            }
-
             public Builder enterTapped(boolean enterTapped) {
                 this.enterTapped = enterTapped;
                 return this;
@@ -1172,11 +1160,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             public Builder enterWithCounter(CounterType counterType, int count) {
                 this.enterWithCounter = counterType;
                 this.enterWithCounterCount = count;
-                return this;
-            }
-
-            public Builder enterWithCounters(Set<CounterType> counters) {
-                this.enterWithCounters = counters;
                 return this;
             }
 
@@ -1190,19 +1173,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return this;
             }
 
-            public Builder grantOnDeathEffect(CardEffect effect) {
-                this.grantOnDeathEffect = effect;
-                return this;
-            }
-
             public GraveyardChoice build() {
                 return new GraveyardChoice(playerId, validIndices, destination, cardPool,
                         gainLifeEqualToManaValue, attachToSourcePermanentId, grantColor, grantSubtype,
                         exileRemainingCount, trackWithSourcePermanentId, mayAbilitySourceCard, mayAbilityControllerId,
                         mayAbilityEffects, mayAbilitySourcePermanentId,
-                        grantSourceHasteIfSubtype, grantSourceHasteSourcePermanentId,
-                        enterTapped, enterWithCounter, enterWithCounterCount, enterWithCounters,
-                        destinationControllerId, mandatory, prompt, grantOnDeathEffect, returnEffect,
+                        enterTapped, enterWithCounter, enterWithCounterCount,
+                        destinationControllerId, mandatory, prompt, returnEffect,
                         auraHostContext, draw);
             }
         }

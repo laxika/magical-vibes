@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -21,14 +22,10 @@ public class SylvanHierophant extends Card {
         // When this creature dies, exile it, then return another target creature card from your
         // graveyard to your hand. The target is chosen as the death trigger goes on the stack, at
         // which point the Hierophant is itself in the graveyard — "another" excludes it via the
-        // not-self filter. exileSourceFromGraveyard performs the self-exile before the return.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.HAND)
-                .filter(new CardAllOfPredicate(List.of(
-                        new CardTypePredicate(CardType.CREATURE),
-                        new CardNotPredicate(new CardIsSelfPredicate()))))
-                .targetGraveyard(true)
-                .exileSourceFromGraveyard(true)
-                .build());
+        // not-self filter.
+        addTrigger(Triggers.dies(ObjectRelation.THIS), ExileCardsEffect.cards(Subjects.sourceCard()),
+                        PutCardsIntoHandEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
+                                new CardTypePredicate(CardType.CREATURE),
+                                new CardNotPredicate(new CardIsSelfPredicate())))));
     }
 }

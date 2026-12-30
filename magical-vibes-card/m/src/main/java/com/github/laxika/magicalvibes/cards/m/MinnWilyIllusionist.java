@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -40,7 +40,7 @@ public class MinnWilyIllusionist extends Card {
 
         CardEffect illusionDies = PutCardsOntoBattlefieldEffect.fromYourHand(new CardAllOfPredicate(List.of(
                         new CardIsPermanentPredicate(),
-                        new CardManaValueAtMostAmountPredicate(new TriggeringPermanentPower(true)))),
+                        CardStatAmountPredicate.manaValueAtMost(new TriggeringPermanentPower(true)))),
                 "a permanent card with mana value less than or equal to that creature's power");
         addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.ILLUSION),

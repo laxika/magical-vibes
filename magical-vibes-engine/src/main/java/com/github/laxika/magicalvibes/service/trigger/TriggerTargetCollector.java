@@ -321,7 +321,6 @@ public class TriggerTargetCollector {
                                     new TargetValidationContext(gameData, p.getId(), Zone.BATTLEFIELD,
                                             sourceCard, xValue == null ? 0 : xValue, controllerId,
                                             sourcePermanentSnapshot,
-                                            false,
                                             sourcePermanentSnapshot == null ? null : sourcePermanentSnapshot.getId(),
                                             null, defendingPlayerId, triggeringPermanentId)
                                             .withTriggeringPlayerId(triggeringPlayerId)

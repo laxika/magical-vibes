@@ -167,4 +167,21 @@ class ReturnUponTheTideTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.BLACK, 1);
     }
+
+    @Test
+    @DisplayName("Your creature that died under an opponent's control returns under your control")
+    void returnsYourCreatureThatDiedUnderAnOpponentsControl() {
+        Card elf = new JasperaSentinel();
+        elf.setOwnerId(player1.getId());
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, elf);
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, stolen));
+        harness.setHand(player1, List.of(new ReturnUponTheTide()));
+        addNormalMana();
+
+        harness.castAndResolveSorcery(player1, 0, elf.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(elf.getId()));
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+    }
 }

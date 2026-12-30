@@ -253,23 +253,14 @@ public final class CardPredicateUtils {
         if (predicate instanceof CardNamedPredicate p) {
             return "card named " + p.cardName();
         }
-        if (predicate instanceof CardPutIntoGraveyardThisTurnPredicate) {
-            return "card put into a graveyard this turn";
-        }
         if (predicate instanceof CardSharesCardTypeWithCardsPredicate) {
             return "card that shares a card type with that card";
         }
-        if (predicate instanceof CardMilledThisTurnPredicate) {
-            return "card milled this turn";
-        }
-        if (predicate instanceof CardPutIntoGraveyardFromLibraryThisTurnPredicate) {
-            return "card put into a graveyard from a library this turn";
+        if (predicate instanceof CardPutIntoGraveyardPredicate p) {
+            return p.description();
         }
         if (predicate instanceof CardPutIntoExileFromGraveyardThisTurnPredicate) {
             return "card put into exile from a graveyard this turn";
-        }
-        if (predicate instanceof CardPutIntoGraveyardFromNonBattlefieldThisTurnPredicate) {
-            return "card put into a graveyard from a non-battlefield zone this turn";
         }
         if (predicate instanceof CardCouldEnchantPredicate) {
             return "Aura card that could enchant it";
@@ -292,8 +283,15 @@ public final class CardPredicateUtils {
         if (predicate instanceof CardIsAmongCardsPredicate) {
             return "that card";
         }
-        if (predicate instanceof CardHasGreatestManaValueAmongCardsPredicate) {
-            return "card with the greatest mana value among those cards";
+        if (predicate instanceof CardStatAmountPredicate p) {
+            return "card with a " + switch (p.comparison()) {
+                case LESS_THAN, AT_MOST -> "low enough ";
+                case EXACTLY -> "fitting ";
+                case AT_LEAST, GREATER_THAN -> "high enough ";
+            } + p.stat().words();
+        }
+        if (predicate instanceof CardHasGreatestAmongCardsPredicate p) {
+            return "card with the greatest " + p.stat().words() + " among those cards";
         }
         if (predicate instanceof CardNotPredicate p && p.predicate() instanceof CardSharesNameWithPermanentsPredicate) {
             return "card with a different name";

@@ -32,6 +32,7 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.service.trigger.TriggerJudge;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -165,6 +166,15 @@ public class ConditionEvaluationService {
 
     private static List<UUID> inGame(GameData gameData, UUID playerId) {
         return playerId != null && gameData.orderedPlayerIds.contains(playerId) ? List.of(playerId) : List.of();
+    }
+
+    /**
+     * {@code filter} with its amounts read as a condition is judged ("if that card's mana value is less than or equal to
+     * the sacrificed artifact's mana value", {@code CardStatAmountPredicate}).
+     */
+    CardPredicate boundCardFilter(GameData gameData, ConditionContext ctx, CardPredicate filter) {
+        return AmountEvaluationService.readsAmounts(filter)
+                ? amountEvaluationService.bindAmounts(gameData, filter, amountContext(gameData, ctx, null)) : filter;
     }
 
     /** The context a condition judged in {@code ctx} reads its amounts in; {@code eventValue} is {@code ctx}'s when null. */

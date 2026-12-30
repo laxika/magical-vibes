@@ -187,4 +187,21 @@ class CaptainNghathrodTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(activePlayer, TurnStep.END_STEP);
     }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("The opponent's card it put onto the battlefield goes to its owner's graveyard as it dies")
+    void returnedCardDiesToItsOwnersGraveyard() {
+        Card creature = new GrizzlyBears();
+        putIntoGraveyardFromLibrary(player2, creature);
+        harness.addToBattlefield(player1, new CaptainNghathrod());
+        advanceToEndStep(player1);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.passBothPriorities();
+
+        Permanent returned = findPermanent(player1, "Grizzly Bears");
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, returned));
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertNotInGraveyard(player1, "Grizzly Bears");
+    }
 }

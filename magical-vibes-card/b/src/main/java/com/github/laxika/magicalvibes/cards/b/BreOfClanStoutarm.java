@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -57,7 +57,7 @@ public class BreOfClanStoutarm extends Card {
                 SequenceEffect.of(
                         ExileCardsFromTopUntilEffect.untilNonland(Subjects.you()),
                         CastCardEffect.of(THAT_CARD,
-                                new CardManaValueAtMostAmountPredicate(new LifeGainedThisTurn(CountScope.CONTROLLER)))
+                                CardStatAmountPredicate.manaValueAtMost(new LifeGainedThisTurn(CountScope.CONTROLLER)))
                                 .ifTheSpellMatchesFilter()
                                 .withoutPayingItsManaCost(),
                         new PutCardsIntoHandEffect(THAT_CARD)));

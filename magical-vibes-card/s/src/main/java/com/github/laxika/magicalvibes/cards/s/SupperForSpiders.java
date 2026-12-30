@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate.Way;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -13,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromBattlefieldThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -28,7 +29,7 @@ public class SupperForSpiders extends Card {
         addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsInGraveyards(Subjects.eachOpponent(),
                 new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardPutIntoGraveyardFromBattlefieldThisTurnPredicate()))))
+                        CardPutIntoGraveyardPredicate.thisTurn(Way.FROM_BATTLEFIELD)))))
                 .underControlOf(Subjects.you())
                 .enteringWith(new SetCardTypesEffect(Set.of(CardType.ARTIFACT), Subjects.target()),
                         new GrantSubtypeEffect(CardSubtype.FOOD, Subjects.target(), true),

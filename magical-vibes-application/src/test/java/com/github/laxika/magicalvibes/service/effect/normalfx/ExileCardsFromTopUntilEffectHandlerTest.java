@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -160,7 +160,7 @@ class ExileCardsFromTopUntilEffectHandlerTest {
             Card dear = card("Dear");
             Card cheap = card("Cheap");
             library(dear, cheap);
-            CardPredicate lesser = new CardManaValueAtMostAmountPredicate(new EventValue());
+            CardPredicate lesser = CardStatAmountPredicate.manaValueAtMost(new EventValue());
             CardPredicate atMostTwo = new CardMaxManaValuePredicate(2);
             var until = new ExileCardsFromTopUntilEffect(Subjects.you(), lesser);
             when(amountEvaluationService.evaluate(eq(gd), eq(until.matches()), any())).thenReturn(1);

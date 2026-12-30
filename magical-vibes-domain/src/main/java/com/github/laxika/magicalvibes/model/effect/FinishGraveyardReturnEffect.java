@@ -13,9 +13,8 @@ import java.util.UUID;
  * @param controllerId              the player the card was to enter under
  * @param card                      the returned card
  * @param graveyardOwnerId          the player whose graveyard it was in
- * @param plusOneCountersInstructed whether it was instructed to enter with the return's +1/+1 counters
  */
 public record FinishGraveyardReturnEffect(ReturnCardFromGraveyardEffect returnEffect, UUID controllerId, Card card,
-                                          UUID graveyardOwnerId, boolean plusOneCountersInstructed)
+                                          UUID graveyardOwnerId)
         implements CardEffect {
 }

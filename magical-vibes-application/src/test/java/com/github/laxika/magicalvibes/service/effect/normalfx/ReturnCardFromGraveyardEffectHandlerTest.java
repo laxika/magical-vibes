@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import org.mockito.ArgumentCaptor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -94,36 +93,6 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                 interaction instanceof PendingInteraction.GraveyardChoice choice
                         && choice.cardPool().equals(List.of(creature))
                 && choice.mandatory() && choice.returnEffect().equals(effect)));
-    }
-
-    @Test
-    @DisplayName("A graveyard choice can be restricted to cards put there from a library this turn")
-    void graveyardChoiceCanBeRestrictedToCardsPutThereFromLibrary() {
-        Card eligible = createCard("Eligible creature");
-        eligible.setOwnerId(player2Id);
-        Card ineligible = createCard("Ineligible creature");
-        ineligible.setOwnerId(player2Id);
-        gd.rulesEvents.track(eligible, player2Id, Zone.LIBRARY);
-        gd.playerGraveyards.get(player2Id).addAll(List.of(eligible, ineligible));
-
-        CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
-        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .filter(filter)
-                .targetPutIntoGraveyardFromLibraryThisTurn(true)
-                .build();
-        StackEntry entry = TestStackDoor.triggered(createCard("Return source"),
-                player1Id, "Return source", new ArrayList<>(List.of(effect)));
-        when(predicateEvaluationService.matchesCardPredicate(
-                any(Card.class), eq(filter), eq(entry.getCard().getId()), eq(gd), eq(player2Id),
-                isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
-
-        returnCardFromGraveyardHandler.resolve(gd, entry, effect);
-
-        verify(interactionHandlerRegistry).begin(eq(gd), argThat(interaction ->
-                interaction instanceof PendingInteraction.GraveyardChoice choice
-                        && choice.cardPool().equals(List.of(eligible))));
     }
 
     @Test
@@ -283,7 +252,6 @@ class ReturnCardFromGraveyardEffectHandlerTest {
         GraveyardReturnRiders riders = support.prepareReturnedEntry(gd, entering, permanent);
 
         assertThat(riders.prepared()).isTrue();
-        assertThat(riders.plusOneCountersInstructed()).isFalse();
         assertThat(gd.floatingEffects).singleElement().satisfies(haste -> {
             assertThat(haste.effect()).isEqualTo(new GrantKeywordEffect(Keyword.HASTE, Subjects.target()));
             assertThat(haste.affectedPermanentId()).isEqualTo(permanent.getId());
@@ -293,13 +261,12 @@ class ReturnCardFromGraveyardEffectHandlerTest {
     }
 
     @Test
-    @DisplayName("Once on the battlefield, each returned permanent gets its end-step exile and all share one upkeep exile")
+    @DisplayName("Once on the battlefield, each returned permanent gets its end-step exile")
     void finishReturnedEntriesSchedulesTheDelayedExiles() {
         ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .returnAll(true)
                 .exileAtEndStep(true)
-                .exileAtNextUpkeep(true)
                 .build();
         gd.resolvingEntry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Return spell"),
                 player1Id, "Return spell", new ArrayList<>(List.of(effect)));
@@ -311,15 +278,12 @@ class ReturnCardFromGraveyardEffectHandlerTest {
             when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(player1Id);
             returned.add(new GraveyardReturnSupport.ReturnedEntry(
                     new BattlefieldEntryCard(player1Id, player1Id, card, Zone.GRAVEYARD, null)
-                            .withReturnRiders(GraveyardReturnRiders.of(effect).preparedWith(false)), permanent));
+                            .withReturnRiders(GraveyardReturnRiders.of(effect).given()), permanent));
         }
 
         support.finishReturnedEntries(gd, returned);
 
         assertThat(WaitingEffects.stepAbilities(gd, DelayedPermanentActionKind.EXILE_AT_END_STEP.moment())).hasSize(2);
-        assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).singleElement()
-                .satisfies(upkeep -> assertThat(upkeep.referents().permanentIds()).containsExactlyElementsOf(
-                        returned.stream().map(r -> r.permanent().getId()).toList()));
     }
 
     @Test
@@ -330,12 +294,11 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .returnAll(true)
                 .sacrificeAtEndStep(true)
-                .exileAtNextUpkeep(true)
                 .build();
 
         support.finishReturnedEntries(gd, List.of(new GraveyardReturnSupport.ReturnedEntry(
                 new BattlefieldEntryCard(player1Id, player1Id, card, Zone.GRAVEYARD, null)
-                        .withReturnRiders(GraveyardReturnRiders.of(effect).preparedWith(false)), null)));
+                        .withReturnRiders(GraveyardReturnRiders.of(effect).given()), null)));
 
         assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
     }
@@ -449,7 +412,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
             return null;
         }).when(permanentRemovalService).addCardToHandFromGraveyard(
                 eq(gd), any(UUID.class), any(UUID.class), any(Card.class));
-        returnCardFromGraveyardHandler = new ReturnCardFromGraveyardEffectHandler(playerInputService, support, gameQueryService,
+        returnCardFromGraveyardHandler = new ReturnCardFromGraveyardEffectHandler(support, gameQueryService,
                 null);
 
     }

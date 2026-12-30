@@ -16,7 +16,8 @@ import java.util.UUID;
  * @param controllerId   its controller
  * @param groups         its target groups of cards in graveyards ({@link EffectResolution#graveyardTargets}), read from
  *                       its effects as they are resolved so far
- * @param xValue         the X announced, 0 before one is
+ * @param xValue         the X announced, 0 before one is; {@code null} for the X a cost not yet paid will set
+ *                       ({@link EffectResolution#costSetsX}), so that a card one X would allow may be a target
  * @param targetPlayerId the player it targets, whose graveyard a group may name; {@code null} while none is chosen
  * @param kicked         whether it is kicked
  * @param giftPromised   whether its gift was promised
@@ -26,7 +27,7 @@ import java.util.UUID;
  *                       spell being cast
  */
 public record GraveyardTargets(Card card, UUID controllerId, List<CardSubject.TargetGraveyardCards> groups,
-                                    int xValue, UUID targetPlayerId, boolean kicked, boolean giftPromised,
+                                    Integer xValue, UUID targetPlayerId, boolean kicked, boolean giftPromised,
                                CardSubtype creatureType, Source source) {
 
     /**
@@ -74,8 +75,8 @@ public record GraveyardTargets(Card card, UUID controllerId, List<CardSubject.Ta
     }
 
     /** The targets of an ability with {@code effects} of the card {@code sourceCardId}, as it is activated. */
-    public static GraveyardTargets ofAbility(UUID sourceCardId, UUID controllerId, List<CardEffect> effects, int xValue,
-                                             String gainLink) {
+    public static GraveyardTargets ofAbility(UUID sourceCardId, UUID controllerId, List<CardEffect> effects,
+                                             Integer xValue, String gainLink) {
         List<CardSubject.TargetGraveyardCards> groups = EffectResolution.graveyardTargets(effects);
         return groups.isEmpty() ? NONE : new GraveyardTargets(null, controllerId, groups, xValue, null, false, false,
                 null, new Source(sourceCardId, gainLink, null));

@@ -1568,17 +1568,6 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a base power and toughness", gameData.id, playerName);
     }
 
-    public void beginPermanentTypeChoice(GameData gameData, UUID playerId) {
-        ChoiceContext.PermanentTypeChoice choiceContext = new ChoiceContext.PermanentTypeChoice(playerId);
-
-        List<String> permanentTypes = List.of("ARTIFACT", "BATTLE", "CREATURE", "ENCHANTMENT", "LAND", "PLANESWALKER");
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, choiceContext, permanentTypes, "Choose a permanent type."));
-
-        String playerName = gameData.playerIdToName.get(playerId);
-        log.info("Game {} - Awaiting {} to choose a permanent type", gameData.id, playerName);
-    }
-
     /**
      * @param allowedTypes when non-empty, only these basic land types are offered
      *                     ("choose Island or Swamp" — Roots of Life)

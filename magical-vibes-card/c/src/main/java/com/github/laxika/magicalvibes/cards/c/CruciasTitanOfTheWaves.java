@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -35,12 +35,12 @@ public class CruciasTitanOfTheWaves extends Card {
                                                 new ChooseOneEffect.ChooseOneOption(
                                                         "Ambitious",
                                                         new SeekLibraryEffect(1, new CardNotPredicate(
-                                                                new CardManaValueAtMostAmountPredicate(
+                                                                CardStatAmountPredicate.manaValueAtMost(
                                                                         new LastDiscardedCardManaValue())))),
                                                 new ChooseOneEffect.ChooseOneOption(
                                                         "Expedient",
                                                         new SeekLibraryEffect(1,
-                                                                new CardManaValueAtMostAmountPredicate(new Sum(
+                                                                CardStatAmountPredicate.manaValueAtMost(new Sum(
                                                                         new LastDiscardedCardManaValue(),
                                                                         new Fixed(-1)))))))))),
                 "Discard a card?"));

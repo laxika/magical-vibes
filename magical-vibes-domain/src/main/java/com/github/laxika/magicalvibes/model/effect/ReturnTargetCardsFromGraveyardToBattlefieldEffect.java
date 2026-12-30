@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate.Way;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromBattlefieldThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import java.util.List;
@@ -425,7 +426,7 @@ public record ReturnTargetCardsFromGraveyardToBattlefieldEffect(
     public List<CardSubject.TargetGraveyardCards> graveyardTargets() {
         CardPredicate cards = filter;
         if (fromBattlefieldThisTurn) {
-            CardPredicate died = new CardPutIntoGraveyardFromBattlefieldThisTurnPredicate();
+            CardPredicate died = CardPutIntoGraveyardPredicate.thisTurn(Way.FROM_BATTLEFIELD);
             cards = filter == null ? died : new CardAllOfPredicate(List.of(filter, died));
         }
         DynamicAmount most = xScaled() ? new XValue() : dynamicMaxTargets != null ? dynamicMaxTargets

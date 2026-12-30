@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate.Way;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
-import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromBattlefieldThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
@@ -18,7 +19,7 @@ public class SecondSunrise extends Card {
     public SecondSunrise() {
         addSpellEffect(PutCardsOntoBattlefieldEffect.allFromGraveyardsOf(Subjects.eachPlayer(),
                 new CardAllOfPredicate(List.of(
-                        new CardPutIntoGraveyardFromBattlefieldThisTurnPredicate(),
+                        CardPutIntoGraveyardPredicate.thisTurn(Way.FROM_BATTLEFIELD),
                         new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.ARTIFACT),
                         new CardTypePredicate(CardType.CREATURE),

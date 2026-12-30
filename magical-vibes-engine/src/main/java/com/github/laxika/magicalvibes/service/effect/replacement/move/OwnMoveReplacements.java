@@ -66,9 +66,17 @@ class OwnMoveReplacements extends ZoneMoveCandidateSource {
         }
         if (exilable) {
             collectMarks(gameData, permanent, into);
+            // Printed or gained ("it gains 'If this creature would die, exile it instead.'"), as the layers leave it.
+            if (!gameQueryService.currentStaticEffectsOfType(gameData, permanent,
+                    ExileInsteadOfGraveyardReplacementEffect.class).isEmpty()) {
+                into.add(MoveReplacement.exile("Own:exile"));
+            }
         }
         if (!gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
             for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                if (effect instanceof ExileInsteadOfGraveyardReplacementEffect) {
+                    continue;
+                }
                 collectFromAnywhere(effect, into);
                 collectDying(effect, into);
             }
@@ -95,9 +103,7 @@ class OwnMoveReplacements extends ZoneMoveCandidateSource {
         }
         // A perpetual change is made to the card; a face-down permanent has none of its card's text (CR 708.2a).
         Card original = permanent.getOriginalCard();
-        if (permanent.isExileIfDying() && gameQueryService.grantedAbilitySurvivesRemoval(gameData, permanent,
-                permanent.getExileIfDyingTimestamp())
-                || original != null && gameData.perpetualExileInsteadOfDyingCardIds.contains(original.getId())
+        if (original != null && gameData.perpetualExileInsteadOfDyingCardIds.contains(original.getId())
                 && !permanent.isFaceDown() && !gameQueryService.hasLostAllAbilities(gameData, permanent)) {
             into.add(MoveReplacement.exile("Own:granted"));
         }
@@ -125,11 +131,9 @@ class OwnMoveReplacements extends ZoneMoveCandidateSource {
         }
     }
 
-    /** "If this would die, ... instead." */
+    /** "If this would die, ... instead", other than exiling it. */
     private static void collectDying(CardEffect effect, List<MoveReplacement> into) {
         switch (effect) {
-            case ExileInsteadOfGraveyardReplacementEffect exile when exile.dyingOnly() ->
-                    into.add(MoveReplacement.exile("Own:exile"));
             case ExileAndTakeExtraTurnReplacementEffect ignored -> into.add(new MoveReplacement("Own:extraTurn",
                     "Exile it and take an extra turn", Destination.exile(), new MoveRider.ExtraTurn()));
             case ExileWithEggCountersInsteadOfDyingEffect eggs -> into.add(new MoveReplacement("Own:eggs",

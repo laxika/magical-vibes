@@ -809,7 +809,7 @@ entry (harness: `activateGraveyardAbility(player, gyIndex, abilityIndex, xValue)
 graveyard ability whose cost contains `{X}` through the X-value prompt). Cards: `Evershrike`
 (`{X}{W/B}{W/B}: Return this card from your graveyard to the battlefield. You may put an Aura card with
 mana value X or less from your hand onto the battlefield attached to it. If you don't, exile this
-creature.` — self-return `PutCardsOntoBattlefieldEffect(sourceCard())` + `PutCardsOntoBattlefieldEffect.fromYourHand(AllOf(CardCouldEnchantPredicate(returnedThisResolution()), CardManaValueAtMostAmountPredicate(XValue())), label, put -> put.attachedTo(returnedThisResolution()))` + `ConditionalEffect(NotCondition(HappenedThisWay.returned()), exile)`).
+creature.` — self-return `PutCardsOntoBattlefieldEffect(sourceCard())` + `PutCardsOntoBattlefieldEffect.fromYourHand(AllOf(CardCouldEnchantPredicate(returnedThisResolution()), CardStatAmountPredicate.manaValueAtMost(XValue())), label, put -> put.attachedTo(returnedThisResolution()))` + `ConditionalEffect(NotCondition(HappenedThisWay.returned()), exile)`).
 
 ---
 

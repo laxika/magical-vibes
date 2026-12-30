@@ -709,7 +709,7 @@ class ValueChoiceContinuationsTest {
         void setUp() {
             phaseOutChosenTypeSupport = mock(PhaseOutChosenTypeSupport.class);
             continuation = new GrantChoiceContinuation(gameQueryService, gameLogService,
-                    mock(GraveyardService.class), phaseOutChosenTypeSupport);
+                    phaseOutChosenTypeSupport);
         }
 
         @Test
@@ -729,16 +729,6 @@ class ValueChoiceContinuationsTest {
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, context, answer(context, "NOTATYPE")))
                     .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("Refuses a card type that is no permanent type")
-        void refusesNonPermanentType() {
-            var context = new ChoiceContext.PermanentTypeChoice(alice.getId());
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice, context, answer(context, "INSTANT")))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessage("Invalid permanent type choice: INSTANT");
         }
 
         @Test

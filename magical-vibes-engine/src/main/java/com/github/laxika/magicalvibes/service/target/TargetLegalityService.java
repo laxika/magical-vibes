@@ -29,8 +29,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.TargetGroup;
@@ -57,7 +55,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
@@ -114,9 +111,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
-import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -130,13 +125,11 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.ToIntBiFunction;
-import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -370,8 +363,7 @@ public class TargetLegalityService {
         if (targetCardIds == null) {
             return Optional.of(GameText.plain("Must select graveyard targets"));
         }
-        GraveyardTargets groups = GraveyardTargets.ofAbility(sourceCardId, playerId, effects, xValue == null ? 0 : xValue,
-                gainLink);
+        GraveyardTargets groups = GraveyardTargets.ofAbility(sourceCardId, playerId, effects, xValue, gainLink);
         if (!groups.groups().isEmpty()) {
             return graveyardTargetGroups.refusal(gameData, groups, targetCardIds);
         }
@@ -407,35 +399,6 @@ public class TargetLegalityService {
                         if (graveyardOwnerId != null && !graveyardOwnerId.equals(playerId)) {
                             return Optional.of(GameText.plain("Target must be in your graveyard"));
                         }
-                    }
-                    UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-                    if (returnEffect.targetPutIntoGraveyardFromAnywhereThisTurn()
-                            && (graveyardOwnerId == null
-                            || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
-                            cardId, move -> true))) {
-                        return Optional.of(GameText.plain("Target must be a card put into a graveyard this turn"));
-                    }
-                    if (returnEffect.targetPutIntoGraveyardFromLibraryThisTurn()
-                            && (graveyardOwnerId == null
-                            || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
-                            cardId, ZoneMoveHistory.CardMove::fromLibrary))) {
-                        return Optional.of(GameText.plain(
-                                "Target must be a card put into a graveyard from a library this turn"));
-                    }
-                    if (returnEffect.targetMilledThisTurn()
-                            && (graveyardOwnerId == null
-                            || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
-                            cardId, ZoneMoveHistory.CardMove::milled))) {
-                        return Optional.of(GameText.plain("Target must be a card milled this turn"));
-                    }
-                    if (returnEffect.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
-                            && (graveyardOwnerId == null
-                            || (!LibraryHistory.discardedAndInGraveyard(gameData.turnHistory(), graveyardOwnerId,
-                            cardId)
-                            && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
-                            cardId, ZoneMoveHistory.CardMove::fromLibrary)))) {
-                        return Optional.of(GameText.plain(
-                                "Target must have been discarded or put into a graveyard from a library this turn"));
                     }
                 }
                 break;
@@ -516,36 +479,9 @@ public class TargetLegalityService {
 
     private boolean matchesReturnCardFilter(GameData gameData, ReturnCardFromGraveyardEffect effect,
                                              Card card, UUID sourceCardId, String gainLink) {
-        if (effect.sourceChosenSubtype()) {
-            CardSubtype chosenSubtype = findSourceChosenSubtype(gameData, sourceCardId, gainLink);
-            UUID cardOwnerId = card.getOwnerId() != null
-                    ? card.getOwnerId()
-                    : gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-            return chosenSubtype != null
-                    && gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId);
-        }
         return effect.filter() == null
                 || predicateEvaluationService.matchesCardPredicateForAbility(card, effect.filter(), sourceCardId,
                 gameData, card.getOwnerId(), null, gainLink);
-    }
-
-    /**
-     * The type chosen for the linked abilities of the ability of {@code sourceCardId}'s permanent that it gained
-     * through {@code gainLink} ({@code null}: one of its own, CR 607.5a); {@code null} when there is none.
-     */
-    private CardSubtype findSourceChosenSubtype(GameData gameData, UUID sourceCardId, String gainLink) {
-        if (sourceCardId == null) {
-            return null;
-        }
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent permanent : battlefield) {
-                if (permanent.getCard().getId().equals(sourceCardId)
-                        || permanent.getOriginalCard().getId().equals(sourceCardId)) {
-                    return permanent.choicesFor(gainLink).subtype();
-                }
-            }
-        }
-        return null;
     }
 
     /** Returns an activated ability's target cap, including any amount evaluated at activation. */
@@ -788,19 +724,7 @@ public class TargetLegalityService {
                                                              Card sourceCard,
                                                              int xValue) {
         return checkAbilityTargeting(gameData, targetabilityService.activatedAbility(gameData, sourceCard, playerId, ability, abilityEffects),
-                ability, targetId, targetZone, sourceCard, xValue, hasCostDerivedManaValueTarget(abilityEffects));
-    }
-
-    public Optional<GameText> checkActivatedAbilityTargetingAfterCostSelection(GameData gameData,
-                                                                                UUID playerId,
-                                                                                ActivatedAbility ability,
-                                                                                List<CardEffect> abilityEffects,
-                                                                                UUID targetId,
-                                                                                Zone targetZone,
-                                                                                Card sourceCard,
-                                                                                int xValue) {
-        return checkAbilityTargeting(gameData, targetabilityService.activatedAbility(gameData, sourceCard, playerId, ability, abilityEffects),
-                ability, targetId, targetZone, sourceCard, xValue, false);
+                ability, targetId, targetZone, sourceCard, xValue);
     }
 
     /** Validates the one target of {@code source}, an ability that {@code ability} declares the targets of. */
@@ -810,8 +734,7 @@ public class TargetLegalityService {
                                                      UUID targetId,
                                                      Zone targetZone,
                                                      Card sourceCard,
-                                                     int xValue,
-                                                     boolean deferCostDerivedXValueChecks) {
+                                                     int xValue) {
         UUID playerId = source.controllerId();
         List<CardEffect> abilityEffects = source.effects();
         // "Up to N" abilities (minTargets=0) allow choosing zero targets (CR 601.2c via 602.2b and 603.3d)
@@ -877,7 +800,7 @@ public class TargetLegalityService {
         // reject the same target. The effect check still runs for all remaining restrictions.
         Optional<GameText> refusal = targetValidationService.checkEffectTargets(abilityEffects,
                 new TargetValidationContext(gameData, targetId, targetZone, sourceCard, xValue,
-                        playerId, null, deferCostDerivedXValueChecks,
+                        playerId, null,
                         findSourcePermanentIdByCardId(gameData, sourceCard.getId()), null)
                         .withGainLink(ability.getGainLink()));
         if (refusal.isPresent()) {
@@ -903,14 +826,6 @@ public class TargetLegalityService {
             return Optional.of(GameText.plain("Must target a Flagbearer if able"));
         }
         return Optional.empty();
-    }
-
-    private boolean hasCostDerivedManaValueTarget(List<CardEffect> effects) {
-        boolean tracksSacrificedManaValue = effects.stream().anyMatch(effect ->
-                effect instanceof SacrificePermanentCost permanentCost && permanentCost.trackSacrificedManaValue());
-        return tracksSacrificedManaValue && effects.stream().anyMatch(effect ->
-                effect instanceof ReturnCardFromGraveyardEffect returnEffect
-                        && (returnEffect.requiresManaValueEqualsX() || returnEffect.requiresManaValueAtMostX()));
     }
 
     /** Why {@code targetId} is no legal target of {@code card}, cast by {@code controllerId}; empty when it is legal. */
@@ -1343,7 +1258,7 @@ public class TargetLegalityService {
         }
         return targetValidationService.checkEffectTargets(abilityEffects,
                 new TargetValidationContext(gameData, candidate, Zone.BATTLEFIELD,
-                        sourceCard, xValue, playerId, null, false,
+                        sourceCard, xValue, playerId, null,
                         findSourcePermanentIdByCardId(gameData, sourceCard.getId()), null)
                         .withGainLink(ability.getGainLink())).isEmpty();
     }
@@ -1385,7 +1300,7 @@ public class TargetLegalityService {
         }
         return targetValidationService.checkEffectTargets(abilityEffects,
                 new TargetValidationContext(gameData, candidate.getId(), Zone.BATTLEFIELD,
-                        sourceCard, xValue, playerId, null, false,
+                        sourceCard, xValue, playerId, null,
                         findSourcePermanentIdByCardId(gameData, sourceCard.getId()), null)
                         .withGainLink(ability.getGainLink())).isEmpty();
     }
@@ -1900,7 +1815,7 @@ public class TargetLegalityService {
                 ? entry.getTargetFilters().getFirst() : entry.getTargetFilter();
         return checkAbilityTargeting(gameData, targetabilityService.of(gameData, entry, filter).withEffects(effects),
                 new ActivatedAbility(false, null, effects, "new target", filter), candidateId,
-                entry.getTargetZone(), entry.getCard(), entry.getXValue(), hasCostDerivedManaValueTarget(effects)).isEmpty();
+                entry.getTargetZone(), entry.getCard(), entry.getXValue()).isEmpty();
     }
 
     private static DealDividedDamageEffect dividedDamage(StackEntry entry) {
@@ -4142,7 +4057,7 @@ public class TargetLegalityService {
                 && targetValidationService.checkEffectTargets(entry.getEffectsToResolve(),
                 new TargetValidationContext(gameData, targetId, entry.getTargetZone(),
                         TargetabilityService.castFace(entry), entry.getXValue(),
-                        entry.getControllerId(), entry.getSourcePermanentSnapshot(), false, entry.getSourcePermanentId(),
+                        entry.getControllerId(), entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
                         entry.getTriggeringPermanentPowerAtTrigger(), defendingPlayerId(gameData, entry),
                         entry.getTriggeringPermanentId()).withTriggeringPlayerId(entry.getTriggeringPlayerId())
                         .withEventValue(eventValueOf(entry)).withGainLink(entry.getGainLink()),

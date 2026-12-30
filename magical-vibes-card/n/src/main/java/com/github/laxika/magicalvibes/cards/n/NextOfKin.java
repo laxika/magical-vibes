@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -34,7 +34,7 @@ public class NextOfKin extends Card {
         // "With lesser mana value" than the creature that died, as it last existed: at most its mana value minus one.
         CardPredicate lesserCreature = new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE),
-                new CardManaValueAtMostAmountPredicate(
+                CardStatAmountPredicate.manaValueAtMost(
                         new Sum(new TriggeringPermanentManaValue(), new Fixed(-1)))));
         addTrigger(Triggers.creatureDies(ObjectRelation.ENCHANTED),
                 ChooseCardEffect.upTo(Subjects.allOf(Subjects.cardsInYourHand(lesserCreature),

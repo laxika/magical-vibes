@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffec
 import com.github.laxika.magicalvibes.model.effect.RevealUntilCardPredicateRestOnBottomRandomEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -57,7 +57,7 @@ public class LukkaCoppercoatOutcast extends Card {
                         new RevealUntilCardPredicateRestOnBottomRandomEffect(
                                 new CardAllOfPredicate(List.of(
                                         new CardTypePredicate(CardType.CREATURE),
-                                        new CardNotPredicate(new CardManaValueAtMostAmountPredicate(
+                                        new CardNotPredicate(CardStatAmountPredicate.manaValueAtMost(
                                                 AmountThisWay.exiledManaValue())))),
                                 LibrarySearchDestination.BATTLEFIELD)),
                 "\u22122: Exile target creature you control, then reveal cards from the top of your library "

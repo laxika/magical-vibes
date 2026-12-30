@@ -35,8 +35,7 @@ class ForgefireAutomatonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");
-        assertThat(returned.getCard().getPower()).isEqualTo(8);
-        assertThat(returned.getCard().getToughness()).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, returned)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(8);
     }
 
@@ -73,7 +72,6 @@ class ForgefireAutomatonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");
-        assertThat(returned.getCard().getPower()).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(3);
     }
 }

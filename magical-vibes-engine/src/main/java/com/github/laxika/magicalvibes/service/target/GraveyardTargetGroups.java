@@ -19,9 +19,11 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject.TargetGraveyardCards.Together;
 import com.github.laxika.magicalvibes.model.effect.CardSubject.TargetGraveyardCards;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -115,7 +117,7 @@ public class GraveyardTargetGroups {
     /** The most mana value the cards {@code group} takes may have together, or {@code null} for no such limit. */
     private Integer mostManaValue(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group) {
         return group.together() instanceof Together.TotalManaValueAtMost(DynamicAmount cap)
-                ? (Integer) amount(gameData, spell, cap, spell.xValue()) : null;
+                ? (Integer) amount(gameData, spell, cap, xOf(spell)) : null;
     }
 
     /**
@@ -278,7 +280,8 @@ public class GraveyardTargetGroups {
         }
         UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
         for (TargetGraveyardCards group : targets.groups()) {
-            if (owners(gameData, targets, group).contains(ownerId) && matches(gameData, targets, group, card, ownerId)) {
+            if (owners(gameData, targets, group).contains(ownerId)
+                    && matches(gameData, targets, filterOf(gameData, targets, group), card, ownerId)) {
                 return true;
             }
         }
@@ -457,6 +460,7 @@ public class GraveyardTargetGroups {
         Integer leastPoison = spell.boundGroup() == null ? null
                 : ((GraveyardCardPredicateTargetFilter) spell.boundGroup().getFilter()).minimumPoisonCounters();
         Integer mostManaValue = mostManaValue(gameData, spell, group);
+        CardPredicate filter = filterOf(gameData, spell, group);
         List<Card> candidates = new ArrayList<>();
         for (UUID ownerId : owners(gameData, spell, group)) {
             if (leastPoison != null && !ownerId.equals(controllerId)
@@ -467,7 +471,7 @@ public class GraveyardTargetGroups {
                 // A spell is no target of itself, whether or not it has left its graveyard yet (CR 115.5).
                 if (spell.card() != null && card.getId().equals(spell.card().getId())
                         || mostManaValue != null && gameData.manaValueOf(card) > mostManaValue
-                        || !matches(gameData, spell, group, card, ownerId)) {
+                        || !matches(gameData, spell, filter, card, ownerId)) {
                     continue;
                 }
                 candidates.add(card);
@@ -494,15 +498,43 @@ public class GraveyardTargetGroups {
         return group.scope().graveyardOwners(gameData.orderedPlayerIds, spell.controllerId());
     }
 
-    /** Whether {@code card} in {@code ownerId}'s graveyard is what {@code group} takes. */
-    private boolean matches(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group, Card card,
-                            UUID ownerId) {
-        return (group.filter() == null || matches(gameData, spell, group.filter(), card, ownerId))
-                && (spell.creatureType() == null
-                || matches(gameData, spell, new CardSubtypePredicate(spell.creatureType()), card, ownerId));
+    /**
+     * What a card has to be for {@code group}: what the group says, its amounts counted now ("with mana value less than or
+     * equal to this creature's power"), and of the creature type chosen for the spell; {@code null} for any card.
+     */
+    private CardPredicate filterOf(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group) {
+        CardPredicate filter = AmountEvaluationService.readsAmounts(group.filter())
+                ? withAmounts(gameData, spell, group.filter()) : group.filter();
+        if (spell.creatureType() == null) {
+            return filter;
+        }
+        CardPredicate ofType = new CardSubtypePredicate(spell.creatureType());
+        return filter == null ? ofType : new CardAllOfPredicate(List.of(filter, ofType));
     }
 
+    /**
+     * {@code filter} with its amounts counted now. While a cost has yet to set X, a part that X decides ("with mana value X
+     * plus 1") keeps no card out: the targets are judged again with the X the chosen cost gives.
+     */
+    private CardPredicate withAmounts(GameData gameData, GraveyardTargets spell, CardPredicate filter) {
+        if (spell.xValue() != null) {
+            return amountEvaluationService.bindAmounts(gameData, filter, amountContext(gameData, spell, spell.xValue()));
+        }
+        if (filter instanceof CardAllOfPredicate all) {
+            return new CardAllOfPredicate(all.predicates().stream()
+                    .map(part -> withAmounts(gameData, spell, part)).toList());
+        }
+        CardPredicate withNone = amountEvaluationService.bindAmounts(gameData, filter,
+                amountContext(gameData, spell, 0));
+        return withNone.equals(amountEvaluationService.bindAmounts(gameData, filter, amountContext(gameData, spell, 1)))
+                ? withNone : new CardTruePredicate();
+    }
+
+    /** Whether {@code card} in {@code ownerId}'s graveyard matches {@code filter}, {@code null} for any card. */
     private boolean matches(GameData gameData, GraveyardTargets spell, CardPredicate filter, Card card, UUID ownerId) {
+        if (filter == null) {
+            return true;
+        }
         GraveyardTargets.Source source = spell.source();
         if (source == null) {
             return predicateEvaluationService.matchesCardPredicate(card, filter, spell.card().getId(), gameData, ownerId,
@@ -526,7 +558,7 @@ public class GraveyardTargetGroups {
     /** The fewest cards {@code group} of {@code spell} takes. */
     private int fewest(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group) {
         TargetGroup bound = spell.boundGroup();
-        int own = amount(gameData, spell, group.min(), spell.xValue());
+        int own = amount(gameData, spell, group.min(), xOf(spell));
         return bound == null ? own : Math.max(own, spell.giftPromised() ? bound.getGiftPromisedMinTargets()
                 : spell.kicked() ? bound.getKickedMinTargets() : bound.getMinTargets());
     }
@@ -534,7 +566,7 @@ public class GraveyardTargetGroups {
     /** The most cards {@code group} of {@code spell} may take, however many there are. */
     private int most(GameData gameData, GraveyardTargets spell, TargetGraveyardCards group) {
         TargetGroup bound = spell.boundGroup();
-        int own = amount(gameData, spell, group.max(), spell.xValue());
+        int own = amount(gameData, spell, group.max(), xOf(spell));
         if (bound == null) {
             return own;
         }
@@ -578,13 +610,23 @@ public class GraveyardTargetGroups {
         if (amount instanceof Fixed(int value)) {
             return value;
         }
+        return Math.max(0, amountEvaluationService.evaluate(gameData, amount, amountContext(gameData, spell, xValue)));
+    }
+
+    /** The X {@code spell} counts with, 0 while none is known. */
+    private static int xOf(GraveyardTargets spell) {
+        return spell.xValue() == null ? 0 : spell.xValue();
+    }
+
+    /** What an amount of {@code spell} is counted by, its X being {@code xValue}. */
+    private AmountContext amountContext(GameData gameData, GraveyardTargets spell, int xValue) {
         GraveyardTargets.Source source = spell.source();
-        return Math.max(0, amountEvaluationService.evaluate(gameData, amount, source != null && source.onStack() != null
+        return source != null && source.onStack() != null
                 ? AmountContext.forStackEntry(source.onStack(),
                 gameQueryService.findPermanentById(gameData, source.onStack().getSourcePermanentId()))
                 : new AmountContext(spell.controllerId(), source == null ? null : gameData.playerBattlefields
                 .getOrDefault(spell.controllerId(), List.of()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(source.cardId())).findFirst().orElse(null),
-                spell.targetPlayerId(), xValue, 0)));
+                spell.targetPlayerId(), xValue, 0);
     }
 }

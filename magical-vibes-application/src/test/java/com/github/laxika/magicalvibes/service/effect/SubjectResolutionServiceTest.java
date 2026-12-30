@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate.Stat;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchParts;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
@@ -40,7 +41,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.filter.CardHasCounterInExilePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasGreatestAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
@@ -539,7 +540,7 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         private CardSubject greatestCreatureCards() {
             CardPredicate creature = new CardTypePredicate(CardType.CREATURE);
             return Subjects.cardsInYourHand(new CardAllOfPredicate(List.of(creature,
-                    new CardHasGreatestManaValueAmongCardsPredicate(Subjects.cardsInYourHand(creature)))));
+                    new CardHasGreatestAmongCardsPredicate(Stat.MANA_VALUE, Subjects.cardsInYourHand(creature)))));
         }
 
         @Test

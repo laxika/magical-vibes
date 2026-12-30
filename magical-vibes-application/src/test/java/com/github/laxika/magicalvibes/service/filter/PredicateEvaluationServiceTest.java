@@ -97,6 +97,10 @@ import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTarget
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.ControllerActivatedArtifactAbilityThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate.Way;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.model.filter.CardPutIntoExileFromGraveyardThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentActivatedThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentBasePowerAtMostPredicate;
@@ -959,6 +963,36 @@ class PredicateEvaluationServiceTest {
             assertThat(evaluator.matchesCardPredicate(eligible, predicate, null, null)).isTrue();
             assertThat(evaluator.matchesCardPredicate(tooSmall, predicate, null, null)).isFalse();
             assertThat(evaluator.matchesCardPredicate(withoutToughness, predicate, null, null)).isFalse();
+        }
+
+        @Test
+        @DisplayName("How a card was put into a graveyard this turn tells milled from put there from a library, and discarded")
+        void cardPutIntoGraveyardMatchesTheWayItWasPutThere() {
+            Card milled = putIntoGraveyard("Milled", Zone.LIBRARY, ZoneChangeCause.MILL);
+            Card surveilled = putIntoGraveyard("Surveilled", Zone.LIBRARY, ZoneChangeCause.SURVEIL);
+            Card discarded = putIntoGraveyard("Discarded", Zone.HAND, ZoneChangeCause.DISCARD);
+            Card died = putIntoGraveyard("Died", Zone.BATTLEFIELD, ZoneChangeCause.DESTROY);
+            Card longThere = createCreature("Long There", 1, 1, CardColor.GREEN);
+            List<Card> all = List.of(milled, surveilled, discarded, died, longThere);
+
+            assertThat(putThere(all, Way.FROM_ANYWHERE)).containsExactly(milled, surveilled, discarded, died);
+            assertThat(putThere(all, Way.FROM_LIBRARY)).containsExactly(milled, surveilled);
+            assertThat(putThere(all, Way.MILLED)).containsExactly(milled);
+            assertThat(putThere(all, Way.DISCARDED)).containsExactly(discarded);
+            assertThat(putThere(all, Way.FROM_BATTLEFIELD)).containsExactly(died);
+            assertThat(putThere(all, Way.FROM_ELSEWHERE_THAN_BATTLEFIELD))
+                    .containsExactly(milled, surveilled, discarded);
+        }
+
+        private Card putIntoGraveyard(String name, Zone from, ZoneChangeCause cause) {
+            Card card = createCreature(name, 1, 1, CardColor.GREEN);
+            gd.recordEarlierThisTurn(new ZoneChangeEvent(card, player1Id, from, Zone.GRAVEYARD, cause, null, null));
+            return card;
+        }
+
+        private List<Card> putThere(List<Card> cards, Way way) {
+            return cards.stream().filter(card -> evaluator.matchesCardPredicate(card,
+                    CardPutIntoGraveyardPredicate.thisTurn(way), null, gd, player1Id)).toList();
         }
 
         @Test

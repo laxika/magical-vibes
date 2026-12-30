@@ -135,6 +135,19 @@ public final class EffectResolution {
         return groups;
     }
 
+    /**
+     * Whether one of {@code effects} is a cost that sets the ability's X as it is paid ("Sacrifice an artifact with mana
+     * value X"), so that X isn't known yet as the ability's targets are chosen (CR 601.2c, 602.2b).
+     */
+    public static boolean costSetsX(List<CardEffect> effects) {
+        for (CardEffect effect : effects) {
+            if (effect instanceof SacrificePermanentCost sacrifice && sacrifice.trackSacrificedManaValue()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether {@code effect} targets anything: an object or player its spec declares, or a target group's cards. */
     public static boolean declaresTarget(CardEffect effect) {
         return effect.targetSpec().declaredTarget() != null || !effect.graveyardTargets().isEmpty();

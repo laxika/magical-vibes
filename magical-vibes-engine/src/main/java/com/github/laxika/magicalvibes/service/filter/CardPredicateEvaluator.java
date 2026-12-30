@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -81,7 +83,7 @@ import com.github.laxika.magicalvibes.model.filter.CardIsSuspendedPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsTriggeringCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardKeywordPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostControlledCountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostControlledLandsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostControlledTappedCreaturesPredicate;
@@ -103,7 +105,6 @@ import com.github.laxika.magicalvibes.model.filter.CardManaValueLessThanXPredica
 import com.github.laxika.magicalvibes.model.filter.CardManaValueParityPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValueXPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardMilledThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNameInControllerGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
@@ -117,10 +118,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPowerLessThanSourcePowerP
 import com.github.laxika.magicalvibes.model.filter.CardPowerToughnessTotalAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPutIntoExileFromGraveyardThisTurnPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromBattlefieldThisTurnPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromLibraryThisTurnPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromNonBattlefieldThisTurnPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPutIntoHandThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate;
@@ -650,30 +647,12 @@ final class CardPredicateEvaluator {
                             move -> cardOwnerId.equals(move.ownerId()))
                             || ZoneMoveHistory.castSinceArrival(gameData.turnHistory(), card.getId(), Zone.HAND,
                             move -> cardOwnerId.equals(move.ownerId())));
-            case CardPutIntoGraveyardFromBattlefieldThisTurnPredicate ignored ->
-                    gameData != null && cardOwnerId != null && card != null
-                            && com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
-                            .contains(card.getId());
-            case CardMilledThisTurnPredicate ignored ->
-                    gameData != null && cardOwnerId != null && card != null
-                            && ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.GRAVEYARD,
-                            move -> cardOwnerId.equals(move.ownerId()) && move.cause() == ZoneChangeCause.MILL);
-            case CardPutIntoGraveyardFromLibraryThisTurnPredicate ignored ->
-                    gameData != null && cardOwnerId != null && card != null
-                            && ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.GRAVEYARD,
-                            move -> cardOwnerId.equals(move.ownerId()) && move.from() == Zone.LIBRARY);
-            case CardPutIntoGraveyardThisTurnPredicate ignored ->
-                    gameData != null && cardOwnerId != null && card != null
-                            && ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.GRAVEYARD,
-                            move -> cardOwnerId.equals(move.ownerId()));
+            case CardPutIntoGraveyardPredicate p -> gameData != null && cardOwnerId != null && card != null
+                    && wasPutIntoGraveyard(gameData, card, cardOwnerId, p);
             case CardPutIntoExileFromGraveyardThisTurnPredicate ignored ->
                     gameData != null && card != null && gameData.findExiledCard(card.getId()) != null
                             && ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.EXILE,
                             move -> move.from() == Zone.GRAVEYARD);
-            case CardPutIntoGraveyardFromNonBattlefieldThisTurnPredicate ignored ->
-                    gameData != null && cardOwnerId != null && card != null
-                            && ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.GRAVEYARD,
-                            move -> cardOwnerId.equals(move.ownerId()) && move.from() != Zone.BATTLEFIELD);
             case CardNameInControllerGraveyardPredicate ignored ->
                     gameData != null && cardOwnerId != null
                             && gameData.playerGraveyards.getOrDefault(cardOwnerId, List.of()).stream()
@@ -704,7 +683,7 @@ final class CardPredicateEvaluator {
             case CardSharesColorWithSpellPredicate ignored -> false;
             case CardManaValueAtMostEventValuePredicate ignored -> false;
             // Bound to its amount by the handler that has the resolving entry (AmountEvaluationService.bindAmounts).
-            case CardManaValueAtMostAmountPredicate ignored -> false;
+            case CardStatAmountPredicate ignored -> false;
             case CardColorCountEqualsAmountPredicate ignored -> false;
             // Bound to its cards' card types by the handler that has the resolving entry
             // (SubjectResolutionService.bindCardSubjects).
@@ -715,7 +694,7 @@ final class CardPredicateEvaluator {
             case com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithPermanentsPredicate ignored -> false;
             case com.github.laxika.magicalvibes.model.filter.CardSharesNameWithCardsPredicate ignored -> false;
             case com.github.laxika.magicalvibes.model.filter.CardIsAmongCardsPredicate ignored -> false;
-            case com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate ignored -> false;
+            case com.github.laxika.magicalvibes.model.filter.CardHasGreatestAmongCardsPredicate ignored -> false;
             // Bound to the matching library cards by the search that has the resolving entry (SearchLibraryEffectHandler).
             case CardCouldEnchantPredicate ignored -> false;
             case CardSharesNameWithLegendaryControlledPermanentPredicate ignored -> {
@@ -1095,5 +1074,22 @@ final class CardPredicateEvaluator {
             }
         }
         return false;
+    }
+
+    /** Whether {@code card} is in {@code ownerId}'s graveyard as {@code put} says it was put there. */
+    private static boolean wasPutIntoGraveyard(GameData gameData, Card card, UUID ownerId,
+                                               CardPutIntoGraveyardPredicate put) {
+        if (put.since() == CardPutIntoGraveyardPredicate.Since.THIS_COMBAT) {
+            return CombatHistory.putIntoGraveyard(gameData.turnHistory(), ownerId, card.getId());
+        }
+        return ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), ownerId, card.getId(),
+                move -> switch (put.way()) {
+                    case FROM_ANYWHERE -> true;
+                    case FROM_BATTLEFIELD -> move.from() == Zone.BATTLEFIELD;
+                    case FROM_ELSEWHERE_THAN_BATTLEFIELD -> move.from() != Zone.BATTLEFIELD;
+                    case FROM_LIBRARY -> move.fromLibrary();
+                    case MILLED -> move.milled();
+                    case DISCARDED -> move.cause() == ZoneChangeCause.DISCARD;
+                });
     }
 }

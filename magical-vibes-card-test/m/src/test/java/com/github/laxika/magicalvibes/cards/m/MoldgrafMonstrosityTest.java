@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.PurifyTheGrave;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({MoldgrafMonstrosity.class, GrizzlyBears.class, LlanowarElves.class, WrathOfGod.class})
+@CardUsed({SoulWarden.class, MoldgrafMonstrosity.class, GrizzlyBears.class, LlanowarElves.class, WrathOfGod.class})
 class MoldgrafMonstrosityTest extends BaseCardTest {
 
     @Test
@@ -199,5 +200,19 @@ class MoldgrafMonstrosityTest extends BaseCardTest {
             // No creatures on battlefield
             assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         }
+    }
+
+    @Test
+    @DisplayName("The two creatures enter together, so each sees the other enter (CR 603.6a)")
+    void theTwoCreaturesSeeEachOther() {
+        harness.addToBattlefield(player1, new MoldgrafMonstrosity());
+        harness.setGraveyard(player1, List.of(new SoulWarden(), new SoulWarden()));
+        harness.setLife(player1, 20);
+
+        harness.castFromHand(player1, new WrathOfGod(), "{2}{W}{W}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 22);
     }
 }

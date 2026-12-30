@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
@@ -31,7 +31,7 @@ public class VenomLethalProtector extends Card {
                         new DrawCardEffect(AmountThisWay.sacrificedManaValue()),
                         new MayEffect(PutCardsOntoBattlefieldEffect.fromYourHand(new CardAllOfPredicate(List.of(
                                         new CardIsPermanentPredicate(),
-                                        new CardManaValueAtMostAmountPredicate(AmountThisWay.sacrificedManaValue()))),
+                                        CardStatAmountPredicate.manaValueAtMost(AmountThisWay.sacrificedManaValue()))),
                                 "a permanent card with mana value X or less"),
                                 "Put a permanent card with mana value X or less from your hand onto the battlefield?")))),
                 "You may sacrifice another creature."));

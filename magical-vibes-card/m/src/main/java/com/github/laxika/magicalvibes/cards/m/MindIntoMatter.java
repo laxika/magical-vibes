@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import java.util.List;
 
 @CardRegistration(set = "SOS", collectorNumber = "202")
@@ -22,7 +22,7 @@ public class MindIntoMatter extends Card {
         addSpellEffect(new MayEffect(
                 PutCardsOntoBattlefieldEffect.fromYourHandTapped(new CardAllOfPredicate(List.of(
                                 new CardIsPermanentPredicate(),
-                                new CardManaValueAtMostAmountPredicate(new XValue()))),
+                                CardStatAmountPredicate.manaValueAtMost(new XValue()))),
                         "a permanent card with mana value X or less"),
                 "Put a permanent card with mana value X or less from your hand onto the battlefield tapped?"
         ));

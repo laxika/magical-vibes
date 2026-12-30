@@ -7,6 +7,9 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallySetSourceBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -22,6 +25,8 @@ import java.util.List;
 public class PerpetuallySetSourceBasePowerToughnessEffectHandler implements NormalEffectHandlerBean {
 
     private final SubjectResolutionService subjectResolutionService;
+    private final AmountEvaluationService amountEvaluationService;
+    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
 
     @Override
@@ -32,17 +37,24 @@ public class PerpetuallySetSourceBasePowerToughnessEffectHandler implements Norm
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var set = (PerpetuallySetSourceBasePowerToughnessEffect) effect;
+        AmountContext context = AmountContext.forStackEntry(entry, entry.getSourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()));
+        int power = amountEvaluationService.evaluate(gameData, set.power(), context);
+        Integer toughness = set.toughness() == null ? null
+                : (Integer) amountEvaluationService.evaluate(gameData, set.toughness(), context);
         if (set.cards() != null) {
             List<SubjectResolutionService.LocatedCard> located =
                     subjectResolutionService.locatedCards(gameData, entry, effect, set.cards());
-            located.forEach(card -> setBasePowerToughness(gameData, card.card(), set));
+            located.forEach(card -> setBasePowerToughness(gameData, card.card(), power, toughness));
             PerpetualChangeLog.log(gameLogService, subjectResolutionService, gameData, entry, effect, set.cards(),
-                    located, " perpetually has base power and toughness " + set.power() + "/" + set.toughness() + ".");
+                    located, toughness == null ? " perpetually has base power " + power + "."
+                            : " perpetually has base power and toughness " + power + "/" + toughness + ".");
             return;
         }
         for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect, set.subject())) {
             setBasePowerToughness(gameData,
-                    permanent.getOriginalCard() != null ? permanent.getOriginalCard() : permanent.getCard(), set);
+                    permanent.getOriginalCard() != null ? permanent.getOriginalCard() : permanent.getCard(), power,
+                    toughness);
         }
     }
 
@@ -50,9 +62,9 @@ public class PerpetuallySetSourceBasePowerToughnessEffectHandler implements Norm
      * A perpetual change is made to the physical card, not to its copiable values (CR 707.2): a copy of the permanent
      * copies the printed values, and the layered pass applies the stored setter in layer 7b.
      */
-    private static void setBasePowerToughness(GameData gameData, Card card,
-                                              PerpetuallySetSourceBasePowerToughnessEffect set) {
-        gameData.perpetualCardBasePowerToughness.put(card.getId(), new GameData.PerpetualBasePowerToughness(
-                set.power(), set.toughness(), gameData.nextTimestamp()));
+    private static void setBasePowerToughness(GameData gameData, Card card, int power, Integer toughness) {
+        var existing = gameData.perpetualCardBasePowerToughness.get(card.getId());
+        gameData.perpetualCardBasePowerToughness.put(card.getId(), new GameData.PerpetualBasePowerToughness(power,
+                toughness == null && existing != null ? existing.toughness() : toughness, gameData.nextTimestamp()));
     }
 }

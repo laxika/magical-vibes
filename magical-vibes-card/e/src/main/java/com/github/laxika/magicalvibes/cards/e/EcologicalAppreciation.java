@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -26,7 +26,7 @@ public class EcologicalAppreciation extends Card {
     public EcologicalAppreciation() {
         addSpellEffect(IntuitionEffect.upToDifferentlyNamed(4, new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE),
-                new CardManaValueAtMostAmountPredicate(new XValue())))).andGraveyard());
+                CardStatAmountPredicate.manaValueAtMost(new XValue())))).andGraveyard());
         addSpellEffect(new ConditionalEffect(new HappenedThisWay(StepKind.REVEAL), ChoosePlayerEffect.opponent()));
         addSpellEffect(ChooseCardEffect.exactly(Subjects.revealedThisWay(), 2,
                 "two of the revealed cards to shuffle into the library")

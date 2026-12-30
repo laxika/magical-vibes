@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -22,7 +22,7 @@ public class ReenactTheCrime extends Card {
     public ReenactTheCrime() {
         addSpellEffect(ExileCardsEffect.cards(Subjects.targetCard(new CardAllOfPredicate(List.of(
                 new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
-                new CardPutIntoGraveyardThisTurnPredicate())), GraveyardSearchScope.ALL_GRAVEYARDS)));
+                CardPutIntoGraveyardPredicate.thisTurn())), GraveyardSearchScope.ALL_GRAVEYARDS)));
         addSpellEffect(CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)));
     }
 }

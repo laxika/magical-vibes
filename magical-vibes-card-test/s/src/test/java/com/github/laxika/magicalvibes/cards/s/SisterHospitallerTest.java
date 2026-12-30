@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -12,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SisterHospitaller.class, HillGiant.class, GrizzlyBears.class, Shock.class})
+@CardUsed({GrafdiggersCage.class, SisterHospitaller.class, HillGiant.class, GrizzlyBears.class, Shock.class})
 class SisterHospitallerTest extends BaseCardTest {
 
     @Test
@@ -90,5 +93,23 @@ class SisterHospitallerTest extends BaseCardTest {
     private void castAndResolveHospitaller() {
         harness.castFromHand(player1, new SisterHospitaller(), "{4}{W}{B}");
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("If the card can't enter the battlefield, you still gain life equal to its mana value (CR 101.3)")
+    void gainsLifeThoughTheCardCannotEnter() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card creature = new HillGiant();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setLife(player1, 20);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        castAndResolveHospitaller();
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
+        harness.assertLife(player1, 24);
     }
 }

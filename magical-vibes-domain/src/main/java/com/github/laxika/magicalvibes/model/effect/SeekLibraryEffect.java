@@ -15,7 +15,7 @@ import java.util.Objects;
  * Seek gives no player a choice and doesn't shuffle the library. With another {@code destination} the sought cards go
  * on from the hand: "seek ... and put it onto the battlefield" (so a "can't enter from libraries" rule doesn't stop it),
  * "... and put them into your graveyard", "... and exile it". A card a filter's {@code CardSharesCardTypeWithCardsPredicate}
- * or {@code CardManaValueAtMostAmountPredicate} reads ("a card that shares a card type with the exiled card", "a card
+ * or {@code CardStatAmountPredicate} reads ("a card that shares a card type with the exiled card", "a card
  * with greater mana value than the discarded card") is bound as the seek applies.
  *
  * <p>Records {@code StepKind.SEEK}: the sought cards, each in the zone it went to (a hand, a graveyard, exile, or the

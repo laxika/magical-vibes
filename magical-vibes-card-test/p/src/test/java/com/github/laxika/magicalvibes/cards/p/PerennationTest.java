@@ -101,6 +101,7 @@ class PerennationTest extends BaseCardTest {
     @Test
     void returnedAuraChoosesAttachmentAndReceivesCounters() {
         Card aura = new WingspanStride();
+        harness.addToBattlefield(player1, new KrotiqNestguard());
         Permanent host = harness.addToBattlefieldAndReturn(player2, new KrotiqNestguard());
         harness.setGraveyard(player1, List.of(aura));
         preparePerennation();

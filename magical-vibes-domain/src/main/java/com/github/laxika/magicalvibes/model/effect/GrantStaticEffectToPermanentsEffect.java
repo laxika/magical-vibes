@@ -9,8 +9,9 @@ import java.util.Objects;
  * the characteristics of permanents. They are found once, as it resolves, a set too: a permanent that arrives or starts
  * to match later isn't affected, and one that stops matching still is (CR 611.2c). The change floats on each of them as
  * it is: a {@link TypeChangingEffect} ("target creature becomes a Frog until end of turn"), a
- * {@link CantHaveOrGainKeywordEffect} ("can't have hexproof", CR 113.11), or a {@link GrantKeywordEffect} that lasts while
- * a counter remains.
+ * {@link CantHaveOrGainKeywordEffect} ("can't have hexproof", CR 113.11), or a {@link GrantKeywordEffect} or
+ * {@link GrantTriggeredAbilityEffect} that lasts while a counter remains ("for as long as that creature has a mannequin
+ * counter on it, it has '...'").
  *
  * <p>An ability they gain is {@link GrantEffectToTargetEffect}, a keyword with a duration {@link GrantKeywordEffect} by
  * itself, "loses all abilities" {@link LosesAllAbilitiesEffect}. A rule that changes no characteristic is
@@ -42,7 +43,8 @@ public record GrantStaticEffectToPermanentsEffect(CardEffect staticEffect, Perma
             throw new IllegalArgumentException("The subject names the permanents, not the change: " + staticEffect);
         }
         if (!(staticEffect instanceof TypeChangingEffect || staticEffect instanceof CantHaveOrGainKeywordEffect
-                || staticEffect instanceof GrantKeywordEffect && whileCounterRemains != null)) {
+                || whileCounterRemains != null && (staticEffect instanceof GrantKeywordEffect
+                || staticEffect instanceof GrantTriggeredAbilityEffect))) {
             throw new IllegalArgumentException("An ability is granted by GrantEffectToTargetEffect: " + staticEffect);
         }
     }

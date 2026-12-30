@@ -1736,19 +1736,19 @@ public class AbilityActivationService {
             if (cost instanceof ExileArtifactsWithTotalManaValueCost) {
                 costDerivedXValue = exileArtifactsHandler().totalManaValue(gameData, permanentIds);
                 activationTargets.validateTargetWithCostX(gameData, playerId, permanent, ability, activationEffects,
-                        targetId, targetZone, costDerivedXValue);
+                        targetId, targetZone, targetIds, costDerivedXValue);
             } else if (cost instanceof SacrificePermanentCost sacrifice && sacrifice.anyNumberForm()) {
                 costDerivedXValue = sacrificedTotalValue(gameData, playerId, permanent, abilityEffects, sacrifice,
                         permanentIds);
                 activationTargets.validateTargetWithCostX(gameData, playerId, permanent, ability, abilityEffects,
-                        targetId, targetZone, costDerivedXValue);
+                        targetId, targetZone, targetIds, costDerivedXValue);
             }
         }
         for (int part = 0; part < costs.size(); part++) {
             CostEffect cost = costs.get(part).cost();
             if (ActivationCosts.takesChosenPermanents(cost)) {
                 Integer chosenX = permanentCostXValue(gameData, playerId, permanent, ability, activationEffects,
-                        targetId, targetZone, asksDivision ? null : damageAssignments, cost,
+                        targetId, targetZone, targetIds, asksDivision ? null : damageAssignments, cost,
                         costObjects.get(part).permanentIds());
                 if (chosenX != null) {
                     costDerivedXValue = chosenX;
@@ -2838,7 +2838,8 @@ public class AbilityActivationService {
      */
     private Integer permanentCostXValue(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
                                         List<CardEffect> activationEffects, UUID targetId, Zone targetZone,
-                                        Map<UUID, Integer> damageAssignments, CardEffect costEffect,
+                                        List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
+                                        CardEffect costEffect,
                                         List<UUID> chosenIds) {
         Integer xValue = null;
         for (UUID permanentId : chosenIds) {
@@ -2849,7 +2850,7 @@ public class AbilityActivationService {
             Integer costDerivedXValue = trackedSacrificedManaValue(gameData, costEffect, chosen);
             if (costDerivedXValue != null) {
                 activationTargets.validateTargetWithCostX(gameData, playerId, source, ability, activationEffects,
-                        targetId, targetZone, costDerivedXValue);
+                        targetId, targetZone, targetIds, costDerivedXValue);
                 if (damageAssignments != null) {
                     activationTargets.validateDivision(gameData, playerId, source, ability, activationEffects,
                             costDerivedXValue, damageAssignments, false);
@@ -3014,7 +3015,7 @@ public class AbilityActivationService {
         }
         if (costAt(ability.getEffects(), pending.costKey()) instanceof ExileArtifactsWithTotalManaValueCost) {
             activationTargets.validateTargetWithCostX(gameData, player.getId(), source, ability, ability.getEffects(),
-                    pending.request().targetId(), pending.request().targetZone(),
+                    pending.request().targetId(), pending.request().targetZone(), pending.request().targetIds(),
                     exileArtifactsHandler().totalManaValue(gameData, permanentIds));
         }
     }

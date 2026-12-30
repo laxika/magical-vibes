@@ -442,7 +442,12 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
 
     /** "Choose a creature card at random from target opponent's graveyard", "a random instant card". */
     public static ChooseCardEffect atRandom(CardSubject cards, String label) {
-        return new ChooseCardEffect(cards, label, false, new Fixed(1), false, List.of(), null, false, false, null, null,
+        return atRandom(cards, new Fixed(1), label);
+    }
+
+    /** "Two creature cards at random from your graveyard": {@code count} of them, all when there are no more. */
+    public static ChooseCardEffect atRandom(CardSubject cards, DynamicAmount count, String label) {
+        return new ChooseCardEffect(cards, label, false, count, false, List.of(), null, false, false, null, null,
                 false, 0, null, false, Asking.IN_A_LIST, false, false, 0);
     }
 

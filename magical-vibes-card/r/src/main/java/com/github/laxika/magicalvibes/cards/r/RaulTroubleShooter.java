@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate.Way;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CastSpellFromGraveyardOncePerYourTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardMilledThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardPredicate;
 
 import java.util.List;
 
@@ -15,7 +16,7 @@ import java.util.List;
 public class RaulTroubleShooter extends Card {
 
     public RaulTroubleShooter() {
-        addStaticEffect(new CastSpellFromGraveyardOncePerYourTurnEffect(new CardMilledThisTurnPredicate()));
+        addStaticEffect(new CastSpellFromGraveyardOncePerYourTurnEffect(CardPutIntoGraveyardPredicate.thisTurn(Way.MILLED)));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

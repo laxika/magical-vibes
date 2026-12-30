@@ -719,7 +719,12 @@ public final class Subjects {
 
     /** "The top {@code count} cards of [owners'] graveyard" ("the top two cards of your graveyard"). */
     public static CardSubject topCardsOfGraveyard(PlayerSubject owners, int count) {
-        return new CardSubject.TopOfGraveyard(owners, null, count);
+        return new CardSubject.TopOfGraveyard(owners, null, count, false);
+    }
+
+    /** "The top [filter] card of [owners'] graveyard" ("the top creature card of your graveyard"), whatever is above it. */
+    public static CardSubject topMatchingOfGraveyard(PlayerSubject owners, CardPredicate filter) {
+        return new CardSubject.TopOfGraveyard(owners, filter, 1, true);
     }
 
     /** "A [filter] card from your hand". */

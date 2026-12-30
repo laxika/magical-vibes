@@ -1,13 +1,11 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.OpponentsExiledCardsSupport;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -159,10 +157,7 @@ public class GraveyardChoiceHandlerService {
         CardSubtype grantSubtype = graveyardChoice.grantSubtype();
         int exileRemainingCount = graveyardChoice.exileRemainingCount();
         UUID trackWithSourcePermanentId = graveyardChoice.trackWithSourcePermanentId();
-        CardSubtype grantSourceHasteIfSubtype = graveyardChoice.grantSourceHasteIfSubtype();
-        UUID grantSourceHasteSourcePermanentId = graveyardChoice.grantSourceHasteSourcePermanentId();
         boolean enterTapped = graveyardChoice.enterTapped();
-        CardEffect grantOnDeathEffect = graveyardChoice.grantOnDeathEffect();
         UUID destinationControllerId = graveyardChoice.destinationControllerId();
         // May ability graveyard targeting context
         Card mayAbilitySourceCard = graveyardChoice.mayAbilitySourceCard();
@@ -257,18 +252,6 @@ public class GraveyardChoiceHandlerService {
                             lifeSupport.applyGainLife(gameData, playerId, manaValue);
                         }
                     }
-
-                    // Warren Pilferers: "If that card is a Goblin card, this creature gains haste
-                    // until end of turn." The subtype is checked against the returned card (changeling-aware).
-                    if (grantSourceHasteIfSubtype != null && grantSourceHasteSourcePermanentId != null
-                            && gameQueryService.cardHasSubtype(card, grantSourceHasteIfSubtype, gameData, playerId)) {
-                        Permanent sourcePerm = gameQueryService.findPermanentById(gameData, grantSourceHasteSourcePermanentId);
-                        if (sourcePerm != null) {
-                            gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, sourcePerm).renderPublic(),
-                                    null, playerId, new GrantKeywordEffect(com.github.laxika.magicalvibes.model.Keyword.HASTE, Subjects.target()), sourcePerm.getId(), Duration.UNTIL_END_OF_TURN);
-                            gameLogService.append(gameData, GameLog.cardThen(sourcePerm.getCard(), " gains haste until end of turn."));
-                        }
-                    }
                 }
                 case BATTLEFIELD -> {
                     if (blockedFromEntering) {
@@ -308,18 +291,11 @@ public class GraveyardChoiceHandlerService {
                         perm.enterWithCounters(graveyardChoice.enterWithCounter(),
                                 graveyardChoice.enterWithCounterCount());
                     }
-                    if (graveyardChoice.enterWithCounters() != null) {
-                        for (CounterType counterType : graveyardChoice.enterWithCounters()) {
-                            perm.enterWithCounters(counterType, 1);
-                        }
-                    }
                     battlefieldEntryService.putPermanentOntoBattlefield(gameData, battlefieldControllerId, perm);
                     if (cardGraveyardOwnerId != null && !cardGraveyardOwnerId.equals(battlefieldControllerId)) {
                         graveyardReturnSupport.trackStolenCreature(
                                 gameData, perm.getId(), battlefieldControllerId, cardGraveyardOwnerId);
                     }
-
-                    graveyardReturnSupport.grantOnDeathEffect(gameData, perm, grantOnDeathEffect, null);
 
                     gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " puts " , card, " from a graveyard onto the battlefield."));
                     log.info("Game {} - {} puts {} from graveyard onto battlefield", gameData.id, player.getUsername(), card.getName());

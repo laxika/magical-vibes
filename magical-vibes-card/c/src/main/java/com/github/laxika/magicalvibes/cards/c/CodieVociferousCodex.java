@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpel
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import java.util.List;
@@ -32,7 +32,7 @@ public class CodieVociferousCodex extends Card {
     private static final CardPredicate LESSER_INSTANT_OR_SORCERY = new CardAllOfPredicate(List.of(
             new CardAnyOfPredicate(List.of(
                     new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY))),
-            new CardManaValueAtMostAmountPredicate(new Sum(new TargetSpellManaValue(), new Fixed(-1)))));
+            CardStatAmountPredicate.manaValueAtMost(new Sum(new TargetSpellManaValue(), new Fixed(-1)))));
     private static final CardSubject THAT_CARD =
             Subjects.cardsThisWay(StepKind.EXILE, LESSER_INSTANT_OR_SORCERY);
 

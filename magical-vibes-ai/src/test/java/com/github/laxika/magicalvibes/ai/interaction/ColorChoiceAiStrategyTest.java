@@ -23,10 +23,12 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsWithSameNameEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardHasCardTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasNameChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
@@ -729,5 +731,23 @@ class ColorChoiceAiStrategyTest {
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
         return ((InteractionAnswer.ListOptionChosen) captor.getValue()).key();
+    }
+
+    @Test
+    @DisplayName("Chooses the card type most cards in its graveyard have when those are what the choice returns")
+    void cardTypeChoiceCountsItsGraveyard() {
+        Card creature = new Card();
+        creature.setType(CardType.CREATURE);
+        gameData.playerGraveyards.put(aiPlayerId, List.of(land(CardSubtype.ISLAND), creature, land(CardSubtype.SWAMP)));
+        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), aiPlayerId,
+                "Return", List.of(PutCardsIntoHandEffect.allFromYourGraveyard(
+                        new CardHasCardTypeChosenThisResolutionPredicate())), null, (UUID) null);
+        PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(aiPlayerId, null, null,
+                new ChoiceContext.SpellCardTypeChoice(), List.of("ARTIFACT", "CREATURE", "LAND"), "Choose a card type.");
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        verify(gameActions).answerInteraction(new InteractionAnswer.ListOptionChosen("LAND"));
     }
 }
