@@ -240,7 +240,7 @@ class DamageResultsMechanicTest extends BaseCardTest {
         assertThat(seedling.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingEffectResolutionEntry).isNull();
-        assertThat(gd.pendingCombatDamageState).isNull();
+        assertThat(gd.combatRecords.waitingDamage).isNull();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

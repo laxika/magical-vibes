@@ -210,7 +210,7 @@ class AbunasChantTest extends BaseCardTest {
             harness.handleListChoice(player1, choice.options().getLast());
 
             // Nobody passed priority: the damage is dealt before the active player gets it (CR 510.2, 510.3).
-            assertThat(gd.pendingCombatDamageState).isNull();
+            assertThat(gd.combatRecords.waitingDamage).isNull();
             assertThat(attacker.getMarkedDamage()).isEqualTo(1);
             harness.assertLife(player2, 21);
         });

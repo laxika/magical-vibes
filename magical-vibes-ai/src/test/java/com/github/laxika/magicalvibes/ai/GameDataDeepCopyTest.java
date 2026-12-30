@@ -506,7 +506,7 @@ class GameDataDeepCopyTest {
                 player1.getId(), false, false, false);
         DamageRecord dealt = new DamageRecord(source, DamageRecord.Recipient.player(player2.getId()), 3, true, 0);
         DamageHistoryFixtures.record(gd, dealt);
-        CombatDamageState state = new CombatDamageState();
+        CombatDamageState state = new CombatDamageState(CombatDamageState.Phase.REGULAR);
         GrizzlyBears attacker = new GrizzlyBears();
         StackEntry attack = new StackEntry(StackEntryType.ACTIVATED_ABILITY, attacker, player1.getId(),
                 "Combat damage", List.of(), player2.getId(), sourceId);
@@ -514,15 +514,15 @@ class GameDataDeepCopyTest {
                 List.of(DamagePortion.combat(attack, 2, true, false)));
         state.finishedEvents.add(assigned);
         state.damageDealt = true;
-        gd.pendingCombatDamageState = state;
+        gd.combatRecords.waitingDamage = state;
 
         GameData copy = gd.simulationCopy();
-        assertThat(copy.pendingCombatDamageState.damageDealt).isTrue();
-        assertThat(copy.pendingCombatDamageState.finishedEvents).hasSize(1);
-        copy.pendingCombatDamageState.finishedEvents.clear();
+        assertThat(copy.combatRecords.waitingDamage.damageDealt).isTrue();
+        assertThat(copy.combatRecords.waitingDamage.finishedEvents).hasSize(1);
+        copy.combatRecords.waitingDamage.finishedEvents.clear();
 
         assertThat(DamageHistory.sum(copy.turnHistory(), DamageHistory.toPlayer(player2.getId()))).isEqualTo(3);
-        assertThat(gd.pendingCombatDamageState.finishedEvents).containsExactly(assigned);
+        assertThat(gd.combatRecords.waitingDamage.finishedEvents).containsExactly(assigned);
     }
 
     @Test

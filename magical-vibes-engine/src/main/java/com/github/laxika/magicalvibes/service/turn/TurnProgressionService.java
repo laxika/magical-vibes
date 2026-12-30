@@ -110,8 +110,8 @@ public class TurnProgressionService {
         gameData.interaction.clearAwaitingInput();
 
         if (gameData.currentStep == TurnStep.COMBAT_DAMAGE
-                && ((gameData.pendingCombatDamageState != null
-                && gameData.pendingCombatDamageState.awaitingOptionalDamageChoices)
+                && ((gameData.combatRecords.waitingDamage != null
+                && gameData.combatRecords.waitingDamage.awaitingOptionalDamageChoices)
                 || ((gameData.combatRecords.firstestStrikeStepComplete
                 || gameData.combatRecords.firstStrikeStepComplete)
                 && !gameData.combatRecords.regularStepComplete))) {
@@ -818,7 +818,7 @@ public class TurnProgressionService {
      * @return whether the step's damage was dealt and the game went on from there
      */
     private boolean finishParkedCombatDamage(GameData gameData) {
-        CombatDamageState parked = gameData.pendingCombatDamageState;
+        CombatDamageState parked = gameData.combatRecords.waitingDamage;
         if (gameData.currentStep != TurnStep.COMBAT_DAMAGE || parked == null
                 || !parked.awaitingOptionalDamageChoices || parked.pendingOptionalDamageChoices > 0
                 || gameData.interaction.isAwaitingInput()

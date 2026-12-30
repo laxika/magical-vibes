@@ -2445,17 +2445,13 @@ public class GameData {
     public TurnRecords turnRecords = new TurnRecords();
     /** The progress and guards of the combat phase in progress, new for each one. */
     public CombatRecords combatRecords = new CombatRecords();
-    /** Combat damage assignment waiting on the stack, when a static effect enables that rule. */
-    public CombatDamageState pendingCombatDamageState;
     /**
      * The combat damage step whose damage events are being run right now; only set while they run,
-     * so it is never copied for simulation (a waiting step is in {@link #pendingCombatDamageState}).
+     * so it is never copied for simulation (a waiting step is in {@link CombatRecords#waitingDamage}).
      */
     @InCopies(value = InCopies.Treatment.LEFT_OUT,
-            why = "Only set during one engine call: a step that waits is in pendingCombatDamageState.")
+            why = "Only set during one engine call: a step that waits is in combatRecords.")
     public CombatDamageState combatDamageStateInProgress;
-    public boolean pendingCombatDamageFirstStrikePhase;
-    public boolean pendingCombatDamageFirstestStrikePhase;
 
     // CR 704.5b — track players who attempted to draw from an empty library
     public final Set<UUID> playersAttemptedDrawFromEmptyLibrary = ConcurrentHashMap.newKeySet();

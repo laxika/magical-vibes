@@ -18,6 +18,13 @@ import java.util.concurrent.ConcurrentHashMap;
 @InCopies(InCopies.Treatment.COPIED)
 public class CombatRecords {
 
+    /**
+     * The combat damage step that waits: for a player's choice, or on the stack while an effect puts combat damage there
+     * (Stack of Paperwork). {@code null} when none does. It goes with its combat phase, so damage whose object was
+     * exiled from the stack as the turn ended (CR 725.1b) is never dealt.
+     */
+    public CombatDamageState waitingDamage;
+
     /** Whether the combat phase has had a declare blockers step, which is skipped when nothing attacks (CR 508.8). */
     public boolean declareBlockersStep;
 

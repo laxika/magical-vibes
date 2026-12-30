@@ -107,8 +107,7 @@ class ResolutionProgressArchTest {
                     "pendingEntryBatchAsEntersIds", "pendingEntryCopyChoices", "pendingDepartureBatch",
                     "pendingRegenerationControlChanges")),
             entry("an open damage event or the combat damage step", List.of(
-                    "pendingCombatDamageState", "pendingCombatDamageFirstStrikePhase",
-                    "pendingCombatDamageFirstestStrikePhase", "pendingPreventionRiders",
+                    "pendingPreventionRiders",
                     "pendingEyeForAnEyeReflections", "pendingLifelinkGains", "pendingFlooredDamage",
                     "pendingDamageDealt", "pendingProliferateLinks", "pendingDamageCounters",
                     "pendingSimultaneousDamage")),

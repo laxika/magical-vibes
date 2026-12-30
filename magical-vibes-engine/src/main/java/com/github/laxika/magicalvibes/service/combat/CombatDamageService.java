@@ -68,12 +68,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class CombatDamageService {
 
-    private enum DamagePhase {
-        FIRSTEST_STRIKE,
-        FIRST_STRIKE,
-        REGULAR
-    }
-
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final AmountEvaluationService amountEvaluationService;
@@ -94,14 +88,13 @@ public class CombatDamageService {
      * Resolves combat damage for the current combat phase.
      */
     public CombatResult resolveCombatDamage(GameData gameData) {
-        if (gameData.pendingCombatDamageState != null
-                && gameData.pendingCombatDamageState.awaitingOptionalDamageChoices) {
-            if (gameData.pendingCombatDamageState.pendingOptionalDamageChoices > 0
-                    || gameData.pendingCombatDamageState.damageDealt && gameData.interaction.isAwaitingInput()) {
+        if (gameData.combatRecords.waitingDamage != null
+                && gameData.combatRecords.waitingDamage.awaitingOptionalDamageChoices) {
+            if (gameData.combatRecords.waitingDamage.pendingOptionalDamageChoices > 0
+                    || gameData.combatRecords.waitingDamage.damageDealt && gameData.interaction.isAwaitingInput()) {
                 return CombatResult.DONE;
             }
-            DamagePhase phase = parkedPhase(gameData);
-            if (parkOptionalDamageChoices(gameData, gameData.pendingCombatDamageState, phase)) return CombatResult.DONE;
+            if (parkOptionalDamageChoices(gameData, gameData.combatRecords.waitingDamage)) return CombatResult.DONE;
             return completePendingCombatDamage(gameData);
         }
         UUID activeId = gameData.activePlayerId;
@@ -127,7 +120,7 @@ public class CombatDamageService {
             return CombatResult.DONE;
         }
 
-        DamagePhase phase = nextDamagePhase(gameData, atkBf, defBf, attackingIndices, blockerMap);
+        CombatDamageState.Phase phase = nextDamagePhase(gameData, atkBf, defBf, attackingIndices, blockerMap);
         if (!assignmentsCollected(gameData, phase)
                 && collectManualAssignments(gameData, blockerMap, atkBf, defBf, phase)) {
             // CR 510.1c-d: each step's damage assignment has its own choices, made before its damage is dealt; a
@@ -143,25 +136,25 @@ public class CombatDamageService {
         }
         if (prepareSharedCombatPrevention(gameData, atkBf, defBf)) return CombatResult.DONE;
 
-        CombatDamageState state = new CombatDamageState();
+        CombatDamageState state = new CombatDamageState(phase);
         resolveDamagePhase(gameData, state, blockerMap, atkBf, defBf, activeId, defenderId, phase);
-        if (parkOptionalDamageChoices(gameData, state, phase)) {
+        if (parkOptionalDamageChoices(gameData, state)) {
             return CombatResult.DONE;
         }
-        if (shouldPutCombatDamageOnStack(gameData)) {
-            return putCombatDamageOnStack(gameData, state, phase);
+        if (gameQueryService.combatDamageUsesStack(gameData)) {
+            return putCombatDamageOnStack(gameData, state);
         }
-        return finishCombatDamageStep(gameData, state, phase);
+        return finishCombatDamageStep(gameData, state);
     }
 
     /**
      * The damage step to deal now: the firstest-strike one, whose damage may only be dealt to creatures, then the
      * first-strike one, each while a creature in combat has such a strike and only once a combat, then the regular one.
      */
-    private DamagePhase nextDamagePhase(GameData gameData, List<Permanent> attackers, List<Permanent> defenders,
+    private CombatDamageState.Phase nextDamagePhase(GameData gameData, List<Permanent> attackers, List<Permanent> defenders,
                                         List<Integer> attackingIndices, Map<Integer, List<Integer>> blockerMap) {
         if (gameData.combatRecords.regularStepComplete) {
-            return DamagePhase.REGULAR;
+            return CombatDamageState.Phase.REGULAR;
         }
         return gameQueryService.withQueryScope(gameData, () -> {
             List<Permanent> creatures = new ArrayList<>();
@@ -169,16 +162,16 @@ public class CombatDamageService {
             blockerMap.values().forEach(blockers -> blockers.forEach(i -> creatures.add(defenders.get(i))));
             if (!gameData.combatRecords.firstestStrikeStepComplete
                     && creatures.stream().anyMatch(creature -> hasFirstestStrike(gameData, creature))) {
-                return DamagePhase.FIRSTEST_STRIKE;
+                return CombatDamageState.Phase.FIRSTEST_STRIKE;
             }
             return !gameData.combatRecords.firstStrikeStepComplete
                     && creatures.stream().anyMatch(creature -> hasFirstOrDoubleStrike(gameData, creature))
-                    ? DamagePhase.FIRST_STRIKE : DamagePhase.REGULAR;
+                    ? CombatDamageState.Phase.FIRST_STRIKE : CombatDamageState.Phase.REGULAR;
         });
     }
 
     /** Whether the damage assignment choices of {@code phase} have been made. */
-    private static boolean assignmentsCollected(GameData gameData, DamagePhase phase) {
+    private static boolean assignmentsCollected(GameData gameData, CombatDamageState.Phase phase) {
         return switch (phase) {
             case FIRSTEST_STRIKE -> gameData.combatRecords.firstestStrikeAssignmentPhase;
             case FIRST_STRIKE -> gameData.combatRecords.firstStrikeAssignmentPhase;
@@ -349,38 +342,27 @@ public class CombatDamageService {
     }
 
     /** Parks the step while a player still has a choice to make about its damage, which is dealt after the last one. */
-    private boolean parkOptionalDamageChoices(GameData gameData, CombatDamageState state, DamagePhase phase) {
+    private boolean parkOptionalDamageChoices(GameData gameData, CombatDamageState state) {
         if (state.pendingOptionalDamageChoices == 0) return false;
-        park(gameData, state, phase);
+        park(gameData, state);
         playerInputService.processNextMayAbility(gameData);
         return true;
     }
 
     /** Holds the step until a player has made the choice it waits for. */
-    private static void park(GameData gameData, CombatDamageState state, DamagePhase phase) {
+    private static void park(GameData gameData, CombatDamageState state) {
         state.awaitingOptionalDamageChoices = true;
-        hold(gameData, state, phase);
-    }
-
-    private static void hold(GameData gameData, CombatDamageState state, DamagePhase phase) {
-        gameData.pendingCombatDamageState = state;
-        gameData.pendingCombatDamageFirstestStrikePhase = phase == DamagePhase.FIRSTEST_STRIKE;
-        gameData.pendingCombatDamageFirstStrikePhase = phase == DamagePhase.FIRST_STRIKE;
+        gameData.combatRecords.waitingDamage = state;
     }
 
     /** Whether the parked combat damage step has dealt its damage and waits for a choice about its results. */
     public boolean isParkedWithDamageDealt(GameData gameData) {
-        return gameData.pendingCombatDamageState != null && gameData.pendingCombatDamageState.damageDealt;
+        return gameData.combatRecords.waitingDamage != null && gameData.combatRecords.waitingDamage.damageDealt;
     }
 
-    private boolean shouldPutCombatDamageOnStack(GameData gameData) {
-        return gameData.pendingCombatDamageState == null
-                && gameQueryService.combatDamageUsesStack(gameData);
-    }
-
-    private CombatResult putCombatDamageOnStack(GameData gameData, CombatDamageState state,
-                                                 DamagePhase phase) {
-        hold(gameData, state, phase);
+    /** Puts the damage assigned in the step on the stack as one object. */
+    private CombatResult putCombatDamageOnStack(GameData gameData, CombatDamageState state) {
+        gameData.combatRecords.waitingDamage = state;
 
         Card sourceCard = null;
         UUID sourcePermanentId = null;
@@ -404,24 +386,16 @@ public class CombatDamageService {
 
     /** Resolves the pending combat-damage stack object after both players pass priority. */
     public void resolvePendingCombatDamage(GameData gameData) {
-        CombatDamageState state = gameData.pendingCombatDamageState;
+        CombatDamageState state = gameData.combatRecords.waitingDamage;
         if (state != null && !state.collectedPortions.isEmpty()) {
-            DamagePhase phase = parkedPhase(gameData);
             state.collectedPortions.forEach((recipientId, portions) ->
                     portions.replaceAll(portion -> asItIsNow(gameData, portion, recipientId)));
             processCollectedCombatDamage(gameData, state);
-            if (parkOptionalDamageChoices(gameData, state, phase)) {
+            if (parkOptionalDamageChoices(gameData, state)) {
                 return;
             }
         }
         completePendingCombatDamage(gameData);
-    }
-
-    /** The damage step {@link GameData#pendingCombatDamageState} holds. */
-    private static DamagePhase parkedPhase(GameData gameData) {
-        return gameData.pendingCombatDamageFirstestStrikePhase ? DamagePhase.FIRSTEST_STRIKE
-                : gameData.pendingCombatDamageFirstStrikePhase ? DamagePhase.FIRST_STRIKE
-                : DamagePhase.REGULAR;
     }
 
     /**
@@ -449,8 +423,8 @@ public class CombatDamageService {
     }
 
     private CombatResult completePendingCombatDamage(GameData gameData) {
-        CombatDamageState state = gameData.pendingCombatDamageState;
-        return state == null ? CombatResult.DONE : finishCombatDamageStep(gameData, state, parkedPhase(gameData));
+        CombatDamageState state = gameData.combatRecords.waitingDamage;
+        return state == null ? CombatResult.DONE : finishCombatDamageStep(gameData, state);
     }
 
     private static void emitCombatDamageEvent(GameData gameData, CombatDamageStepEvent.Stage stage,
@@ -463,30 +437,28 @@ public class CombatDamageService {
      * triggers trigger and state-based actions happen. The step is parked while a player makes a choice about the
      * results; calling this again goes on from there.
      */
-    private CombatResult finishCombatDamageStep(GameData gameData, CombatDamageState state, DamagePhase phase) {
+    private CombatResult finishCombatDamageStep(GameData gameData, CombatDamageState state) {
         if (!state.damageDealt) {
             dealStepDamage(gameData, state);
         }
         if (!damageSupport.endCombatDamageEvent(gameData)) {
-            park(gameData, state, phase);
+            park(gameData, state);
             return CombatResult.DONE;
         }
-        gameData.pendingCombatDamageState = null;
-        gameData.pendingCombatDamageFirstestStrikePhase = false;
-        gameData.pendingCombatDamageFirstStrikePhase = false;
+        gameData.combatRecords.waitingDamage = null;
         CombatResult result = triggerOnStepDamage(gameData, state);
-        completeDamagePhase(gameData, phase);
+        completeDamagePhase(gameData, state.phase);
         return result;
     }
 
     /** Marks {@code phase} dealt in this combat and drops its damage assignment. */
-    private static void completeDamagePhase(GameData gameData, DamagePhase phase) {
-        if (phase == DamagePhase.REGULAR) {
+    private static void completeDamagePhase(GameData gameData, CombatDamageState.Phase phase) {
+        if (phase == CombatDamageState.Phase.REGULAR) {
             gameData.combatRecords.firstestStrikeStepComplete = false;
             gameData.combatRecords.firstStrikeStepComplete = false;
             return;
         }
-        if (phase == DamagePhase.FIRSTEST_STRIKE) {
+        if (phase == CombatDamageState.Phase.FIRSTEST_STRIKE) {
             gameData.combatRecords.firstestStrikeAssignmentPhase = false;
             gameData.combatRecords.firstestStrikeStepComplete = true;
         } else {
@@ -1004,7 +976,7 @@ public class CombatDamageService {
      * it assigns damage as the face-down creature (CR 101.2). The turn-up triggers are collected by
      * the next state-based-action pass. Returns whether any creature was turned face up.
      */
-    private boolean turnMaskedCombatantsFaceUp(GameData gameData, DamagePhase phase,
+    private boolean turnMaskedCombatantsFaceUp(GameData gameData, CombatDamageState.Phase phase,
                                                DamagePhaseSnapshot snap,
                                                Map<Integer, List<Integer>> blockerMap,
                                                List<Permanent> atkBf, List<Permanent> defBf) {
@@ -1020,7 +992,7 @@ public class CombatDamageService {
     }
 
     private boolean turnMaskedCombatantFaceUp(GameData gameData, Permanent combatant, CombatantStats stats,
-                                              DamagePhase phase) {
+                                              CombatDamageState.Phase phase) {
         if (!combatant.isFaceDown() || !combatant.isTurnsFaceUpOnDamageOrTap() || stats == null
                 || stats.combatDamage() <= 0 || stats.assignsNoCombatDamage()
                 || !stats.participatesInDamagePhase(phase)
@@ -1036,7 +1008,7 @@ public class CombatDamageService {
                                      Map<Integer, List<Integer>> blockerMap,
                                      List<Permanent> atkBf, List<Permanent> defBf,
                                      UUID activeId, UUID defenderId,
-                                     DamagePhase phase) {
+                                     CombatDamageState.Phase phase) {
         // CR 510.4: all combat damage in this step is dealt simultaneously, so every value used
         // to assign and deal it (P/T, combat keywords, protection, prevention) comes from one
         // pre-damage snapshot captured under a single shared layered pass — mid-step mutations
@@ -1049,7 +1021,7 @@ public class CombatDamageService {
                 gameData, phase, initialSnap, blockerMap, atkBf, defBf)
                 ? snapshotDamagePhase(gameData, blockerMap, atkBf, defBf)
                 : initialSnap;
-        if (phase == DamagePhase.FIRSTEST_STRIKE) {
+        if (phase == CombatDamageState.Phase.FIRSTEST_STRIKE) {
             // CR 510.4 (by analogy): which creatures belong to the firstest-strike step is fixed as the
             // step begins; a creature that gains firstest strike later deals damage in the regular step.
             snap.attackerStats().forEach((idx, stats) -> {
@@ -1060,7 +1032,7 @@ public class CombatDamageService {
             });
         }
 
-        if (phase == DamagePhase.FIRST_STRIKE) {
+        if (phase == CombatDamageState.Phase.FIRST_STRIKE) {
             // CR 510.4, 702.7c: who assigned damage in this step is fixed as it begins. A creature that gains first
             // strike later still assigns damage in the regular step, and one that loses it doesn't assign it again.
             snap.attackerStats().forEach((idx, stats) -> {
@@ -1103,7 +1075,7 @@ public class CombatDamageService {
 
             if (playerAssignment != null) {
                 if (atkParticipates && !atkStats.assignsNoCombatDamage()) {
-                    if (phase != DamagePhase.FIRSTEST_STRIKE) {
+                    if (phase != CombatDamageState.Phase.FIRSTEST_STRIKE) {
                         applyPlayerAssignedDamage(gameData, state, atk, atkStats, defBf,
                                 playerAssignment, defenderId,
                                 assignsCombatDamageAmongDefendingPlayerAndCreatures(gameData, atk),
@@ -1113,7 +1085,7 @@ public class CombatDamageService {
             } else if (blkIndices.isEmpty() || assignAsUnblocked) {
                 // A creature made blocked without a creature blocking it deals no damage unless it
                 // has trample, which can assign all its damage to the defending player.
-                if (phase != DamagePhase.FIRSTEST_STRIKE
+                if (phase != CombatDamageState.Phase.FIRSTEST_STRIKE
                         && atkParticipates && !atkStats.assignsNoCombatDamage()
                         && (!atk.isBlockedWithoutBlockers() || atkStats.trample() || assignAsUnblocked)) {
                     int power = atkStats.combatDamage();
@@ -1176,13 +1148,13 @@ public class CombatDamageService {
             Map<UUID, Integer> assignments = assignmentEntry.getValue();
             if (gameQueryService.hasKeyword(gameData, blocker, Keyword.TANTRUM)) {
                 int playerDamage = assignments.getOrDefault(activeId, 0);
-                if (playerDamage > 0 && phase != DamagePhase.FIRSTEST_STRIKE) {
+                if (playerDamage > 0 && phase != CombatDamageState.Phase.FIRSTEST_STRIKE) {
                     accumulatePlayerDamageToPlayer(gameData, blocker, playerDamage, activeId, state, false);
                 }
                 continue;
             }
             int playerDamage = assignments.getOrDefault(defenderId, 0);
-            if (playerDamage > 0 && phase != DamagePhase.FIRSTEST_STRIKE) {
+            if (playerDamage > 0 && phase != CombatDamageState.Phase.FIRSTEST_STRIKE) {
                 accumulatePlayerDamageToPlayer(gameData, blocker, playerDamage, defenderId, state, false);
             }
             for (int targetIndex = 0; targetIndex < defBf.size(); targetIndex++) {
@@ -1194,7 +1166,7 @@ public class CombatDamageService {
         }
         // When combat damage uses the stack, the assignment is final but the damage is dealt (and its
         // replacement and prevention effects apply) only when the stack object resolves.
-        if (!shouldPutCombatDamageOnStack(gameData)) {
+        if (!gameQueryService.combatDamageUsesStack(gameData)) {
             processCollectedCombatDamage(gameData, state);
         }
     }
@@ -1213,7 +1185,7 @@ public class CombatDamageService {
                                   boolean doubleStrike, boolean deathtouch, boolean trample,
                                   boolean assignsNoCombatDamage) {
 
-        boolean participatesInDamagePhase(DamagePhase phase) {
+        boolean participatesInDamagePhase(CombatDamageState.Phase phase) {
             return switch (phase) {
                 case FIRSTEST_STRIKE -> firstestStrike;
                 case FIRST_STRIKE -> firstStrike || doubleStrike;
@@ -1272,7 +1244,7 @@ public class CombatDamageService {
                                                      List<Integer> blkIndices,
                                                      List<Permanent> defBf,
                                                      UUID defenderId,
-                                                     DamagePhase phase, DamagePhaseSnapshot snap) {
+                                                     CombatDamageState.Phase phase, DamagePhaseSnapshot snap) {
         boolean atkHasDeathtouch = atkStats.deathtouch();
         int remaining = atkStats.combatDamage();
         for (int i = 0; i < blkIndices.size(); i++) {
@@ -1288,7 +1260,7 @@ public class CombatDamageService {
             applyCombatCreatureDamage(gameData, state, atk, blk, dmg);
             remaining -= dmg;
         }
-        if (remaining > 0 && atkStats.trample() && phase != DamagePhase.FIRSTEST_STRIKE) {
+        if (remaining > 0 && atkStats.trample() && phase != CombatDamageState.Phase.FIRSTEST_STRIKE) {
             accumulatePlayerDamage(gameData, atk, remaining, defenderId, state, false);
         }
     }
@@ -1488,7 +1460,7 @@ public class CombatDamageService {
     /** Continues the combat damage event a Cleric's "you may prevent" paused. */
     public void completeClericPreventionChoice(GameData gameData,
             com.github.laxika.magicalvibes.model.PendingMayAbility ability, int remainingDamage) {
-        CombatDamageState state = gameData.pendingCombatDamageState;
+        CombatDamageState state = gameData.combatRecords.waitingDamage;
         if (state == null) return;
         var effect = (com.github.laxika.magicalvibes.model.effect.PreventDamageToControllerPerClericEffect)
                 ability.effects().getFirst();
@@ -1504,7 +1476,7 @@ public class CombatDamageService {
 
     private Map<Integer, Integer> precomputeBlockerDamage(DamagePhaseSnapshot snap,
                                                            Map<Integer, List<Integer>> blockerMap,
-                                                           DamagePhase phase) {
+                                                           CombatDamageState.Phase phase) {
         Map<Integer, Integer> blockerDamage = new HashMap<>();
         for (List<Integer> blkList : blockerMap.values()) {
             for (int blkIdx : blkList) {
@@ -1567,7 +1539,7 @@ public class CombatDamageService {
      */
     public void completeCreatureDamageRedirectChoice(GameData gameData,
             com.github.laxika.magicalvibes.model.PendingMayAbility ability, boolean accepted) {
-        CombatDamageState state = gameData.pendingCombatDamageState;
+        CombatDamageState state = gameData.combatRecords.waitingDamage;
         if (state == null) return;
         var effect = (com.github.laxika.magicalvibes.model.effect.RedirectAllCreatureDamageToControllerEffect)
                 ability.effects().getFirst();
@@ -1678,7 +1650,7 @@ public class CombatDamageService {
      * and that event is dealt.
      */
     public void continueCombatDamageAfterDecision(GameData gameData) {
-        CombatDamageState state = gameData.pendingCombatDamageState;
+        CombatDamageState state = gameData.combatRecords.waitingDamage;
         if (state == null || damageSupport.isReplacementDecisionOutstanding(gameData)) return;
         if (state.pendingOptionalDamageChoices > 0) {
             state.pendingOptionalDamageChoices--;
@@ -1688,7 +1660,7 @@ public class CombatDamageService {
 
     private CombatDamageState activeCombatDamageState(GameData gameData) {
         return gameData.combatDamageStateInProgress != null
-                ? gameData.combatDamageStateInProgress : gameData.pendingCombatDamageState;
+                ? gameData.combatDamageStateInProgress : gameData.combatRecords.waitingDamage;
     }
 
     /** Dralnu's sacrifices for combat damage happen once the step's damage is dealt. */
@@ -1854,7 +1826,7 @@ public class CombatDamageService {
     private boolean collectManualAssignments(GameData gameData,
                                              Map<Integer, List<Integer>> blockerMap,
                                              List<Permanent> atkBf, List<Permanent> defBf,
-                                             DamagePhase phase) {
+                                             CombatDamageState.Phase phase) {
         record Collected(List<Integer> attackerIndices, List<Integer> blockerIndices) {}
         Collected collected = gameQueryService.withQueryScope(gameData, () -> {
             List<Integer> attackers = new ArrayList<>();
@@ -1868,16 +1840,16 @@ public class CombatDamageService {
                 boolean atkFirstStrike = gameQueryService.hasKeyword(gameData, bAtk, Keyword.FIRST_STRIKE);
                 boolean atkDoubleStrike = gameQueryService.hasKeyword(gameData, bAtk, Keyword.DOUBLE_STRIKE);
                 boolean participates;
-                if (phase == DamagePhase.FIRSTEST_STRIKE) {
+                if (phase == CombatDamageState.Phase.FIRSTEST_STRIKE) {
                     participates = hasFirstestStrike(gameData, bAtk);
                 } else {
-                    participates = phase == DamagePhase.FIRST_STRIKE
+                    participates = phase == CombatDamageState.Phase.FIRST_STRIKE
                             ? (atkFirstStrike || atkDoubleStrike)
                             : (assignsInRegularStepWithoutDoubleStrike(gameData, bAtk) || atkDoubleStrike);
                 }
                 if (!participates) continue;
                 if (gameData.assignsNoCombatDamage(bAtk.getId())) continue;
-                if ((phase != DamagePhase.FIRSTEST_STRIKE || !bEntry.getValue().isEmpty())
+                if ((phase != CombatDamageState.Phase.FIRSTEST_STRIKE || !bEntry.getValue().isEmpty())
                         && needsManualDamageAssignment(gameData, bAtk, bEntry.getValue(), defBf)) {
                     attackers.add(bAtkIdx);
                 }
@@ -1894,9 +1866,9 @@ public class CombatDamageService {
                 Permanent blk = defBf.get(blkIdx);
                 boolean blkFirstStrike = gameQueryService.hasKeyword(gameData, blk, Keyword.FIRST_STRIKE);
                 boolean blkDoubleStrike = gameQueryService.hasKeyword(gameData, blk, Keyword.DOUBLE_STRIKE);
-                boolean participates = phase == DamagePhase.FIRSTEST_STRIKE
+                boolean participates = phase == CombatDamageState.Phase.FIRSTEST_STRIKE
                         ? hasFirstestStrike(gameData, blk)
-                        : phase == DamagePhase.FIRST_STRIKE
+                        : phase == CombatDamageState.Phase.FIRST_STRIKE
                         ? (blkFirstStrike || blkDoubleStrike)
                         : (assignsInRegularStepWithoutDoubleStrike(gameData, blk) || blkDoubleStrike);
                 if (!participates) continue;

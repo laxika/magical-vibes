@@ -18,6 +18,18 @@ import java.util.UUID;
 @InCopies(InCopies.Treatment.COPIED)
 public class CombatDamageState {
 
+    /** Which combat damage step of its combat phase it is. */
+    public enum Phase {
+        /** Only creatures with firstest strike deal damage, and only to creatures. */
+        FIRSTEST_STRIKE,
+        /** Creatures with first strike or double strike deal damage (CR 510.4). */
+        FIRST_STRIKE,
+        /** The remaining creatures and those with double strike deal damage. */
+        REGULAR
+    }
+
+    public final Phase phase;
+
     /** The choices of players the step waits for before it goes on. */
     public int pendingOptionalDamageChoices;
     public boolean awaitingOptionalDamageChoices;
@@ -42,4 +54,8 @@ public class CombatDamageState {
     public final Map<UUID, Permanent> pendingDralnuReplacementTargets = new LinkedHashMap<>();
     /** The damage each of {@link #pendingDralnuReplacementTargets} would have been dealt. */
     public final Map<UUID, Integer> pendingDralnuReplacementDamage = new LinkedHashMap<>();
+
+    public CombatDamageState(Phase phase) {
+        this.phase = phase;
+    }
 }

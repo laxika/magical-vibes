@@ -1324,10 +1324,10 @@ class TurnProgressionServiceTest {
         @DisplayName("Deals combat damage that waited for a choice before any player may get priority")
         void finishesParkedCombatDamageFirst() {
             gd.currentStep = TurnStep.COMBAT_DAMAGE;
-            gd.pendingCombatDamageState = parkedCombatDamage(0);
+            gd.combatRecords.waitingDamage = parkedCombatDamage(0);
             when(combatService.resolveCombatDamage(gd)).thenAnswer(call -> {
                 verify(autoPassService, never()).resolveAutoPass(any(), any(), any());
-                gd.pendingCombatDamageState = null;
+                gd.combatRecords.waitingDamage = null;
                 return CombatResult.AUTO_PASS_ONLY;
             });
 
@@ -1341,7 +1341,7 @@ class TurnProgressionServiceTest {
         @DisplayName("Leaves combat damage waiting while one of its choices is unanswered")
         void leavesParkedCombatDamageWaitingForItsChoices() {
             gd.currentStep = TurnStep.COMBAT_DAMAGE;
-            gd.pendingCombatDamageState = parkedCombatDamage(1);
+            gd.combatRecords.waitingDamage = parkedCombatDamage(1);
 
             turnProgressionService.resolveAutoPass(gd);
 
@@ -1349,7 +1349,7 @@ class TurnProgressionServiceTest {
         }
 
         private CombatDamageState parkedCombatDamage(int unansweredChoices) {
-            CombatDamageState state = new CombatDamageState();
+            CombatDamageState state = new CombatDamageState(CombatDamageState.Phase.REGULAR);
             state.awaitingOptionalDamageChoices = true;
             state.pendingOptionalDamageChoices = unansweredChoices;
             return state;

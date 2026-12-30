@@ -128,7 +128,7 @@ class CounterReplacementOrderInDamageTest extends BaseCardTest {
         assertThat(countersPut(blocker)).isEqualTo(order.of(1));
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(elf);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.pendingCombatDamageState).isNull();
+        assertThat(gd.combatRecords.waitingDamage).isNull();
     }
 
     @ParameterizedTest(name = "{0}")
@@ -145,7 +145,7 @@ class CounterReplacementOrderInDamageTest extends BaseCardTest {
 
         assertThat(gd.playerPoisonCounters.get(player2.getId())).isEqualTo(order.of(1));
         harness.assertLife(player2, 20);
-        assertThat(gd.pendingCombatDamageState).isNull();
+        assertThat(gd.combatRecords.waitingDamage).isNull();
     }
 
     @ParameterizedTest(name = "{0}")
@@ -191,7 +191,7 @@ class CounterReplacementOrderInDamageTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Glistener Elf");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingEffectResolutionEntry).isNull();
-        assertThat(gd.pendingCombatDamageState).isNull();
+        assertThat(gd.combatRecords.waitingDamage).isNull();
     }
 
     @Test
