@@ -50,6 +50,12 @@ public class PutOpponentOwnedExiledCardIntoGraveyardCostHandler
     }
 
     @Override
+    public CostQuestion question(CostContext context, PutOpponentOwnedExiledCardIntoGraveyardCost cost, int xValue) {
+        return CostQuestion.exactly(1, candidates(context, cost, xValue), "a card an opponent owns in exile",
+                "to put into its owner's graveyard");
+    }
+
+    @Override
     public Optional<GameText> check(CostContext context, PutOpponentOwnedExiledCardIntoGraveyardCost cost, int xValue,
                                     CostObjects objects) {
         List<Card> cards = objects.exiledCards();

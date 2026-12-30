@@ -466,7 +466,6 @@ class CastCostQuestionsTest extends BaseCardTest {
                     CastRequest.forCard(cruise.getId()).build(), true, null, null);
 
             assertThat(questions().costChoices(gd, player1.getId(), cast)).isEmpty();
-            assertThat(questions().delve(gd, player1.getId(), cast, CostKey.additional(0))).isNull();
         }
     }
 

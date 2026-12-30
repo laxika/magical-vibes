@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.testutil;
 
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cost.BeholdAndExileCostHandler;
+import com.github.laxika.magicalvibes.service.cost.BeholdCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CollectEvidenceCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport;
@@ -29,6 +31,8 @@ import com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PutCardExiledWithSourceIntoGraveyardCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CasualtyCostHandler;
+import com.github.laxika.magicalvibes.service.cost.ChooseCreatureOrRevealCreatureCardCostHandler;
+import com.github.laxika.magicalvibes.service.cost.ChooseCreatureOrWarpedCardCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.RevealCardFromHandCostHandler;
 import com.github.laxika.magicalvibes.service.cost.SacrificeCreaturesWithTotalPowerCostHandler;
@@ -43,6 +47,7 @@ import com.github.laxika.magicalvibes.service.cost.TapCreaturesForManaCostHandle
 import com.github.laxika.magicalvibes.service.cost.TapTwoCreaturesSharingTypeCostHandler;
 import com.github.laxika.magicalvibes.service.cost.UntapMultiplePermanentsCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CrewCostHandler;
+import com.github.laxika.magicalvibes.service.cost.DelveCostHandler;
 import com.github.laxika.magicalvibes.service.cost.SaddleCostHandler;
 import com.github.laxika.magicalvibes.service.cost.TeamworkCostHandler;
 import com.github.laxika.magicalvibes.service.cost.TapEnchantedPermanentCostHandler;
@@ -213,7 +218,12 @@ public final class TestCostHandlers {
                 new LandDropCostHandler(gameQueryService, gameLogService),
                 new MillControllerCostHandler(graveyardService),
                 new ExileTopCardOfLibraryCostHandler(exileService, gameLogService),
-                new ForageCostHandler(sacrificeHandler, graveyardExileHandler)));
+                new ForageCostHandler(sacrificeHandler, graveyardExileHandler),
+                new BeholdCostHandler(move, hand, null, gameLogService), new BeholdAndExileCostHandler(move, hand),
+                new ChooseCreatureOrRevealCreatureCardCostHandler(move, hand, gameQueryService, null,
+                        gameLogService),
+                new ChooseCreatureOrWarpedCardCostHandler(move, gameQueryService),
+                new DelveCostHandler(graveyard)));
     }
 
     /** The registry over every handler, each support built on the given zone services. */

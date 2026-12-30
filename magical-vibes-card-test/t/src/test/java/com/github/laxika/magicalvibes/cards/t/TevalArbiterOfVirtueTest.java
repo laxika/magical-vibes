@@ -250,8 +250,12 @@ class TevalArbiterOfVirtueTest extends BaseCardTest {
             Card spell = gd.playerHands.get(player1.getId()).getFirst();
             assertThat(harness.publishedGameState(player1).playableCardIndices()).contains(0);
 
-            CostCandidates question = GameTestEngineContext.get().getBean(CastCostQuestions.class).delve(gd,
-                    player1.getId(), new CastCostQuestions.Cast(Zone.HAND, spell, spell, request, true, null, null), key);
+            CastCosts.PayableCost delve = GameTestEngineContext.get().getBean(CastCosts.class)
+                    .additionalCosts(gd, player1.getId(), spell).stream().filter(part -> part.key().equals(key))
+                    .findFirst().orElseThrow();
+            CostCandidates question = GameTestEngineContext.get().getBean(CastCostQuestions.class).candidates(gd,
+                    player1.getId(), new CastCostQuestions.Cast(Zone.HAND, spell, spell, request, true, null, null),
+                    delve);
             assertThat(question.maximum()).isEqualTo(generic);
             assertThat(question.minimum()).isEqualTo(generic);
 

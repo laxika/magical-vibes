@@ -146,7 +146,7 @@ class OsseousExhaleTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstantWithBehold(player1, 0, attacker.getId(),
                 List.of(dragon.getId()), List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must behold a permanent you control");
+                .hasMessageContaining("Can only choose permanents you control");
     }
 
     @Test

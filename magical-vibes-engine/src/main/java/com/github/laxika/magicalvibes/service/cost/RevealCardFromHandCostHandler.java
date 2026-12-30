@@ -80,11 +80,22 @@ public class RevealCardFromHandCostHandler implements CostHandler<RevealCardFrom
         }
         GameData gameData = context.gameData();
         Card revealed = objects.handCards().getFirst();
-        gameLogService.append(gameData, context.endLogLine(GameLog.builder()
-                .text(context.payer().getUsername() + " reveals ").card(revealed).text(" from their hand")).build());
-        cardRevealService.revealToAllPlayers(gameData, context.payerId(), GameEventFact.RevealZone.HAND,
-                List.of(revealed));
+        reveal(context, List.of(revealed), cardRevealService, gameLogService);
         return new PaidCost(List.of(revealed), List.of(), xValueOf(gameData, cost, revealed));
+    }
+
+    /** Reveals {@code cards} of the payer's hand to every player as a cost's payment, each logged. */
+    static void reveal(CostContext context, List<Card> cards, CardRevealService cardRevealService,
+                       GameLogService gameLogService) {
+        if (cards.isEmpty()) {
+            return;
+        }
+        for (Card card : cards) {
+            gameLogService.append(context.gameData(), context.endLogLine(GameLog.builder()
+                    .text(context.payer().getUsername() + " reveals ").card(card).text(" from their hand")).build());
+        }
+        cardRevealService.revealToAllPlayers(context.gameData(), context.payerId(), GameEventFact.RevealZone.HAND,
+                cards);
     }
 
     private Integer xValueOf(GameData gameData, RevealCardFromHandCost cost, Card revealed) {

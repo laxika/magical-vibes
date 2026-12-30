@@ -683,36 +683,6 @@ class AdditionalSpellCostServiceTest {
         }
 
         @Test
-        @DisplayName("A creature-or-warped-card choice offers creatures that can be chosen")
-        void chosenCreatureOffersChoosableCreatures() {
-            Permanent other = onBattlefield();
-            when(gameQueryService.isCreature(gd, permanent)).thenReturn(true);
-            when(gameQueryService.isCreature(gd, other)).thenReturn(true);
-            when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(false);
-            when(gameQueryService.cantBeChosen(gd, other)).thenReturn(true);
-
-            assertThat(svc.costPermanentCandidates(gd, playerId,
-                    new com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost()))
-                    .containsExactly(permanent.getId());
-        }
-
-        @Test
-        @DisplayName("The exiled cards a cost may put into a graveyard are those an opponent owns")
-        void exiledCandidatesAreOpponentOwned() {
-            UUID opponentId = UUID.randomUUID();
-            gd.playerIds.add(playerId);
-            gd.playerIds.add(opponentId);
-            Card theirs = new Card();
-            Card mine = new Card();
-            gd.exiledCards.add(new com.github.laxika.magicalvibes.model.ExiledCardEntry(theirs, opponentId, null));
-            gd.exiledCards.add(new com.github.laxika.magicalvibes.model.ExiledCardEntry(mine, playerId, null));
-
-            assertThat(svc.costExiledCardCandidates(gd, playerId,
-                    new com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost()))
-                    .containsExactly(theirs.getId());
-        }
-
-        @Test
         @DisplayName("A cost that takes no permanent offers none")
         void otherCostsOfferNone() {
             onBattlefield();
@@ -815,7 +785,8 @@ class AdditionalSpellCostServiceTest {
         @DisplayName("A choose-a-creature-or-reveal cost can't be paid when the only creature can't be chosen")
         void chooseCreatureOrRevealSkipsUnchoosable() {
             Card spell = spellWith(new ChooseCreatureOrRevealCreatureCardCost());
-            when(gameQueryService.isCreature(gd, permanent)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent,
+                    new PermanentIsCreaturePredicate())).thenReturn(true);
             when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
 
             assertThat(svc.satisfiable(gd, playerId, spell)).isFalse();
@@ -825,7 +796,8 @@ class AdditionalSpellCostServiceTest {
         @DisplayName("A choose-a-creature-or-warped-card cost can't be paid when the only creature can't be chosen")
         void chooseCreatureOrWarpedSkipsUnchoosable() {
             Card spell = spellWith(new ChooseCreatureOrWarpedCardCost());
-            when(gameQueryService.isCreature(gd, permanent)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent,
+                    new PermanentIsCreaturePredicate())).thenReturn(true);
             when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
 
             assertThat(svc.satisfiable(gd, playerId, spell)).isFalse();

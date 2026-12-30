@@ -46,8 +46,22 @@ public record CostQuestion(CostObjects candidates, int minimum, int maximum, int
 
     /** This question taking at least {@code least} objects, more than {@link #maximum} when it can't be paid. */
     public CostQuestion atLeast(int least) {
-        return new CostQuestion(candidates, Math.max(minimum, least), maximum, minimumTotalPower,
-                minimumTotalManaValue, minimumCardTypes, objects, use);
+        return bounded(Math.max(minimum, least), maximum);
+    }
+
+    /** This question taking at most {@code most} objects, one or more. */
+    public CostQuestion atMost(int most) {
+        return bounded(Math.min(minimum, most), Math.min(maximum, most));
+    }
+
+    /** This question with new bounds; one that is left no choice of how many says the number with its objects. */
+    private CostQuestion bounded(int newMinimum, int newMaximum) {
+        boolean numbered = !total() && maximum > 1 && minimum != maximum
+                && (newMaximum == 1 || newMinimum == newMaximum);
+        String named = !numbered ? objects
+                : newMaximum == 1 ? "one of the " + objects : CountWords.of(newMaximum) + " " + objects;
+        return new CostQuestion(candidates, newMinimum, newMaximum, minimumTotalPower, minimumTotalManaValue,
+                minimumCardTypes, named, use);
     }
 
     /**

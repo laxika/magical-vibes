@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardCostReduction;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermission;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -27,11 +28,9 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
-import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
 import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -58,7 +57,6 @@ import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
-import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -159,8 +157,7 @@ public class CastCostQuestions {
      * ask what their handler says ({@link CostHandler#question}), narrowed to this cast ({@link #question}). The rest
      * read more of the cast than its handler could: the permanent a cost takes its next counter from
      * ({@link #counterRemoval}); a harmonize's creature; an escalate or entwine cost, paid as often as the modes chosen
-     * say; a delve's cards; what a behold beholds, and the creature type one of a type chosen chooses first; and what
-     * the spell gives up to reduce its cost. The choices a cast makes that no part lists are {@link #costChoices}.
+     * say; the creature type a behold of a type chosen chooses first; and what the spell gives up to reduce its cost. The choices a cast makes that no part lists are {@link #costChoices}.
      */
     public CostCandidates candidates(GameData gameData, UUID playerId, Cast cast, CastCosts.PayableCost part) {
         return switch (part.cost()) {
@@ -173,11 +170,7 @@ public class CastCostQuestions {
                     counterRemoval(gameData, playerId, cast, part);
             case RemoveCounterFromControlledPermanentCost ignored -> counterRemoval(gameData, playerId, cast, part);
             case EscalateCost escalate -> escalate(gameData, playerId, cast, part, escalate);
-            case DelveCost ignored -> delve(gameData, playerId, cast, part.key());
-            case BeholdCost behold -> behold(gameData, playerId, cast, part.key(), behold);
-            case BeholdAndExileCost behold -> beholdAndExile(gameData, playerId, cast.face(), part.key(), behold);
-            case ChooseCreatureOrRevealCreatureCardCost reveal ->
-                    creatureOrRevealed(gameData, playerId, cast, part.key(), reveal);
+            case BeholdCost behold -> behold(gameData, playerId, cast, part, behold);
             case DiscardXCardsCost discard when discard.randomSelection() -> null;
             case ExileCardsFromGraveyardCost exile when exile.onlyFromGraveyard() && cast.zone() != Zone.GRAVEYARD ->
                     null;
@@ -230,6 +223,18 @@ public class CastCostQuestions {
                     ? reductionNeeded(gameData, playerId, cast, "{" + waterbend.effectiveAmount(x) + "}",
                     question.maximum())
                     : leastGenericReduction(gameData, playerId, cast, question.maximum()));
+            // Declined, one that may cost mana instead costs it.
+            case BeholdCost behold when behold.alternativeManaCost() != null
+                    && !manaSidePayable(gameData, playerId, cast.zone(), cast.physicalCard(), cast.face(), request,
+                    new PayManaCost(behold.alternativeManaCost())) -> question = question.atLeast(behold.count());
+            case DelveCost ignored -> {
+                int most = Math.min(available, maximumDelve(gameData, playerId, cast));
+                if (most <= 0) {
+                    return null;
+                }
+                question = question.atMost(most).atLeast(leastGenericReduction(gameData, playerId, cast, most));
+                reduction = cardReduction(gameData, playerId, cast, 1);
+            }
             default -> {
                 if (cost.equals(CastAnnouncer.allModesCost(cast.face())) || cost instanceof TeamworkCost
                         && castTargetSupport.needsTeamwork(gameData, cast.face(),
@@ -252,15 +257,18 @@ public class CastCostQuestions {
         return to + face.getName();
     }
 
+    private static Player player(GameData gameData, UUID playerId) {
+        return new Player(playerId, gameData.playerIdToName.get(playerId));
+    }
+
     private static CostContext costContext(GameData gameData, UUID playerId, Cast cast) {
-        return CostContext.spellCast(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)),
-                cast.physicalCard());
+        return CostContext.spellCast(gameData, player(gameData, playerId), cast.physicalCard());
     }
 
     /**
      * Those of {@code candidates}, what {@code cost} keyed {@code key} could take, that {@code cast} can name for it:
-     * never the card cast (CR 601.2a). For a cost of its permission or alternative cost also none it names for another
-     * cost, for a sneak only an attacker that attacks something (CR 702.190a), and for a sacrifice that reduces the
+     * never the card cast (CR 601.2a). For a cost of its permission or alternative cost, and for delve, also none it names
+     * for another cost, for a sneak only an attacker that attacks something (CR 702.190a), and for a sacrifice that reduces the
      * total cost (emerge, offering) only permanents that leave one the caster's mana could pay (CR 601.2h).
      */
     private CostObjects free(GameData gameData, UUID playerId, Cast cast, CostKey key, CostEffect cost,
@@ -268,7 +276,7 @@ public class CastCostQuestions {
         UUID castCardId = cast.physicalCard().getId();
         // Which of its two ways a forage offers is decided over all its objects.
         if (key.group() != CostKey.Group.PERMISSION && key.group() != CostKey.Group.ALTERNATIVE
-                || cost instanceof ForageCost) {
+                && !(cost instanceof DelveCost) || cost instanceof ForageCost) {
             return new CostObjects(candidates.permanentIds(), without(candidates.handCards(), castCardId),
                     without(candidates.graveyardCards(), castCardId));
         }
@@ -308,79 +316,33 @@ public class CastCostQuestions {
     }
 
     /**
-     * What {@code behold}, keyed {@code key}, beholds (CR 701.4a): the permanents and hand cards of its quality, as
-     * many as it asks for, or none for an optional one or one its caster pays mana for instead, which needs that mana. A
-     * behold of a creature type chosen asks the type first, then its creatures; one paid only by a flashback cast asks
-     * nothing of a cast from anywhere else.
+     * The most cards {@code cast} may exile for delve, once its total cost is known (CR 702.66b): one for each generic
+     * mana of that cost (CR 702.66a).
      */
-    private CostCandidates behold(GameData gameData, UUID playerId, Cast cast, CostKey key, BeholdCost behold) {
-        Card face = cast.face();
-        Card physicalCard = cast.physicalCard();
-        CastRequest request = cast.request();
-        String to = " to cast " + face.getName() + ".";
-        if (behold.chosenCreatureType()) {
-            CardSubtype type = request.beholdChosenSubtype();
-            if (type == null) {
-                return creatureTypes(key, behold.optional(), beholdCreatureTypes(gameData, playerId,
-                        physicalCard.getId(), behold.count()), (behold.optional() ? "You may choose" : "Choose")
-                        + " a creature type and behold " + behold.count() + " creatures of that type" + to);
-            }
-            List<UUID> candidates = additionalSpellCostService.creatureBeholdCandidates(gameData, playerId,
-                    physicalCard.getId(), type);
-            List<UUID> permanents = candidates.stream()
-                    .filter(id -> gameQueryService.findPermanentById(gameData, id) != null).toList();
-            return new CostCandidates(key, CostAction.BEHOLD, permanents, handCards(gameData, playerId,
-                    candidates.stream().filter(id -> !permanents.contains(id)).toList()), Zone.HAND, List.of(),
-                    List.of(), behold.count(), behold.count(), 0, null, "Choose " + behold.count() + " " + type.name()
-                    + " creatures you control or creature cards in your hand to behold" + to);
-        }
+    private int maximumDelve(GameData gameData, UUID playerId, Cast cast) {
+        TotalCost total = totalCost(gameData, playerId, cast, "", false);
+        return castingCostService.maximumDelveReduction(gameData, playerId, cast.face(), total.mana(),
+                total.additionalGeneric() + total.x() * total.mana().getXSymbolCount());
+    }
+
+    /**
+     * What {@code behold}, the cost {@code part}, asks: the creature type first when it beholds creatures of a type
+     * chosen, else what it beholds. One paid only by a cast from a graveyard asks nothing of a cast from elsewhere.
+     */
+    private CostCandidates behold(GameData gameData, UUID playerId, Cast cast, CastCosts.PayableCost part,
+                                  BeholdCost behold) {
         if (!behold.optional() && cast.zone() != Zone.GRAVEYARD) {
             // A behold paid only as part of flashback's cost (CR 702.34a).
             return null;
         }
-        List<UUID> permanents = additionalSpellCostService.costPermanentCandidates(gameData, playerId, behold);
-        List<Card> cards = additionalSpellCostService.costCardCandidates(gameData, playerId, physicalCard.getId(),
-                behold);
-        boolean mayDecline = behold.optional() && (behold.alternativeManaCost() == null
-                || manaSidePayable(gameData, playerId, cast.zone(), physicalCard, face, request,
-                new PayManaCost(behold.alternativeManaCost())));
-        return new CostCandidates(key, CostAction.BEHOLD, permanents, cards, Zone.HAND, List.of(), List.of(),
-                mayDecline ? 0 : behold.count(), behold.count(), 0, null,
-                (mayDecline ? "You may choose " : "Choose ") + behold.count() + " " + behold.subtype().name()
-                        + (behold.count() == 1 ? " permanent or card" : " permanents or cards")
-                        + " you control or hold to behold"
-                        + (behold.alternativeManaCost() != null ? ", or pay " + behold.alternativeManaCost() : "")
-                        + to);
-    }
-
-    /**
-     * The permanent of the subtype {@code behold}, keyed {@code key}, beholds or the card of its caster's hand of that
-     * subtype, which it exiles (CR 701.4a).
-     */
-    private CostCandidates beholdAndExile(GameData gameData, UUID playerId, Card face, CostKey key,
-                                          BeholdAndExileCost behold) {
-        List<UUID> permanents = gameQueryService.choosablePermanentIds(gameData,
-                gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                        .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(gameData,
-                                permanent, new PermanentHasSubtypePredicate(behold.subtype())))
-                        .map(Permanent::getId).toList());
-        List<Card> cards = gameData.playerHands.getOrDefault(playerId, List.of()).stream()
-                .filter(card -> !card.getId().equals(face.getId())
-                        && predicateEvaluationService.matchesCardPredicate(card,
-                        new CardSubtypePredicate(behold.subtype()), card.getId(), gameData))
-                .toList();
-        return new CostCandidates(key, CostAction.BEHOLD, permanents, cards, Zone.HAND, List.of(), List.of(), 1,
-                1, 0, null, "Choose a permanent or hand card to behold for " + face.getName() + ".");
-    }
-
-    /** A creature its caster controls, or a creature card of their hand they reveal. */
-    private CostCandidates creatureOrRevealed(GameData gameData, UUID playerId, Cast cast, CostKey key,
-                                              ChooseCreatureOrRevealCreatureCardCost cost) {
-        return new CostCandidates(key, CostAction.BEHOLD,
-                additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost),
-                additionalSpellCostService.costCardCandidates(gameData, playerId, cast.physicalCard().getId(), cost),
-                Zone.HAND, List.of(), List.of(), 1, 1, 0, null, "Choose a creature you control or a creature card in"
-                + " your hand to reveal to cast " + cast.face().getName() + ".");
+        CardSubtype type = cast.request().beholdChosenSubtype();
+        if (behold.chosenCreatureType() && type == null) {
+            return creatureTypes(part.key(), behold.optional(), beholdCreatureTypes(gameData, playerId, cast, behold),
+                    (behold.optional() ? "You may choose" : "Choose") + " a creature type and behold "
+                            + CountWords.of(behold.count()) + " creatures of that type to cast "
+                            + cast.face().getName() + ".");
+        }
+        return question(gameData, playerId, cast, part, behold.chosenCreatureType() ? behold.ofType(type) : behold);
     }
 
     /**
@@ -554,17 +516,14 @@ public class CastCostQuestions {
      * creature card they own in exile, or a card an opponent owns in exile it puts into that player's graveyard; one
      * of them.
      */
-    public CostCandidates chosenObject(GameData gameData, UUID playerId, Card face, CostKey key, CostEffect cost) {
-        List<UUID> permanents = additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost);
-        List<UUID> exiled = additionalSpellCostService.costExiledCardCandidates(gameData, playerId, cost);
-        boolean warped = cost instanceof ChooseCreatureOrWarpedCardCost;
-        String prompt = warped
-                ? "Choose a creature you control or a warped creature card you own in exile to cast " + face.getName()
-                + "."
-                : "Choose a card an opponent owns in exile to put into its owner's graveyard to cast " + face.getName()
-                + ".";
-        return new CostCandidates(key, warped ? CostAction.BEHOLD : CostAction.EXILE_FROM_GRAVEYARD, permanents,
-                List.of(), null, exiled, List.of(), 1, 1, 0, null, prompt);
+    public <C extends CostEffect> CostCandidates chosenObject(GameData gameData, UUID playerId, Card face, CostKey key,
+                                                             C cost) {
+        CostQuestion question = costHandlerRegistry.handlerFor(cost)
+                .question(CostContext.spellCast(gameData, player(gameData, playerId), face), cost, 0);
+        return new CostCandidates(key, cost instanceof ChooseCreatureOrWarpedCardCost ? CostAction.BEHOLD
+                : CostAction.EXILE_FROM_GRAVEYARD, question.candidates().permanentIds(), List.of(), null,
+                question.candidates().exiledCards().stream().map(Card::getId).toList(), List.of(), question.minimum(),
+                question.maximum(), 0, null, question.sentence() + " to cast " + face.getName() + ".");
     }
 
     /**
@@ -604,13 +563,14 @@ public class CastCostQuestions {
     }
 
     /**
-     * The creature types a behold of {@code count} creatures of a type chosen may choose: those of which its caster
+     * The creature types {@code behold}, of creatures of a type chosen, may choose: those of which its caster
      * controls or holds at least that many creatures, the most common on the battlefield first.
      */
-    public List<CardSubtype> beholdCreatureTypes(GameData gameData, UUID playerId, UUID castCardId, int count) {
+    private List<CardSubtype> beholdCreatureTypes(GameData gameData, UUID playerId, Cast cast, BeholdCost behold) {
+        CostHandler<BeholdCost> handler = costHandlerRegistry.handlerFor(behold);
+        CostContext context = costContext(gameData, playerId, cast);
         return creatureTypesByCount(gameData).stream()
-                .filter(type -> additionalSpellCostService.creatureBeholdCandidates(gameData, playerId, castCardId,
-                        type).size() >= count)
+                .filter(type -> handler.candidates(context, behold.ofType(type), 0).size() >= behold.count())
                 .toList();
     }
 
@@ -666,33 +626,6 @@ public class CastCostQuestions {
                         + " a creature to remove a counter from, reducing the cost of " + cast.face().getName()
                         + " by {" + reduction.reductionPerCounter() + "}"
                         + (least > 1 ? " (at least " + least + " more)." : "."));
-    }
-
-    /**
-     * The cards of its caster's graveyard the cast exiles for delve, keyed {@code key} (CR 702.66a), once its total
-     * cost is known (CR 702.66b): up to one for each generic mana of that cost, at least as many as its caster's mana
-     * couldn't pay otherwise (CR 601.2h); {@code null} when it may exile none, with no card to exile or no generic
-     * mana to pay.
-     */
-    public CostCandidates delve(GameData gameData, UUID playerId, Cast cast, CostKey key) {
-        Card face = cast.face();
-        UUID castCardId = cast.physicalCard().getId();
-        List<Card> candidates = cardsNamedForNoOther(gameData.playerGraveyards.getOrDefault(playerId, List.of()),
-                castCardId, cast.request(), key, CostPayment::graveyardCardIndices);
-        TotalCost total = totalCost(gameData, playerId, cast, "", false);
-        int most = Math.min(candidates.size(), castingCostService.maximumDelveReduction(gameData, playerId, face,
-                total.mana(), total.additionalGeneric() + total.x() * total.mana().getXSymbolCount()));
-        if (most <= 0) {
-            return null;
-        }
-        int fewest = leastGenericReduction(gameData, playerId, cast, most);
-        String prompt = fewest > 0
-                ? "Choose " + fewest + " to " + most + " cards to exile from your graveyard for delve to cast "
-                + face.getName() + "."
-                : "Choose up to " + most + " cards to exile from your graveyard for delve to cast " + face.getName()
-                + ".";
-        return CostCandidates.ofCards(key, CostAction.EXILE_FROM_GRAVEYARD, Zone.GRAVEYARD, candidates, fewest, most,
-                prompt).withReduction(cardReduction(gameData, playerId, cast, 1));
     }
 
     /**

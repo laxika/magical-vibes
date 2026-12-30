@@ -10,6 +10,12 @@ import com.github.laxika.magicalvibes.model.Takes;
  * from your hand, and exile the chosen object.
  */
 public record BeholdAndExileCost(CardSubtype subtype) implements CostEffect {
+
+    /** What is beheld: "a Goblin you control or a Goblin card in your hand". */
+    public String phrase() {
+        return BeholdCost.phrase(subtype);
+    }
+
     @Override
     public PaidWith paidWith() {
         return PaidWith.permanentsOrHandCards(CostAction.BEHOLD,

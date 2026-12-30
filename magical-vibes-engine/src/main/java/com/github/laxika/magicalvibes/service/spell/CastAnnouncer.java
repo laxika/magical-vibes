@@ -1682,20 +1682,21 @@ public class CastAnnouncer {
     private CastRequest announceDelve(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                                       CastRequest request, boolean paysManaCost, String price,
                                       HandAlternativeCost alternative) {
-        CostKey key = castCosts.additionalCosts(gameData, playerId, face).stream()
+        CastCosts.PayableCost delve = castCosts.additionalCosts(gameData, playerId, face).stream()
                 .filter(part -> part.cost() instanceof com.github.laxika.magicalvibes.model.effect.DelveCost)
-                .map(CastCosts.PayableCost::key).findFirst().orElse(null);
-        if (key == null || request.names(key)) {
+                .findFirst().orElse(null);
+        if (delve == null || request.names(delve.key())) {
             return request.answering(CastStep.DELVE);
         }
-        CostCandidates question = castCostQuestions.delve(gameData, playerId,
-                new CastCostQuestions.Cast(zone, physicalCard, face, request, paysManaCost, price, alternative), key);
+        CostCandidates question = castCostQuestions.candidates(gameData, playerId,
+                new CastCostQuestions.Cast(zone, physicalCard, face, request, paysManaCost, price, alternative),
+                delve);
         if (question == null) {
             return request.answering(CastStep.DELVE);
         }
         throw new CastStepStop(request, cast -> playerInputService.beginMultiGraveyardChoice(gameData, playerId,
                 question.cards(), question.maximum(), question.minimum(), question.prompt(),
-                new MultiGraveyardChoiceContext.CastCostCards(cast, key, CastStep.DELVE, Zone.GRAVEYARD, 0,
+                new MultiGraveyardChoiceContext.CastCostCards(cast, delve.key(), CastStep.DELVE, Zone.GRAVEYARD, 0,
                         question.reduction())));
     }
 

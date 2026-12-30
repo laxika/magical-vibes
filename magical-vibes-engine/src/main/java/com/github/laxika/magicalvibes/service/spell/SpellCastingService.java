@@ -87,7 +87,6 @@ import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeXValueEffect;
 import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseXValueCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
@@ -96,7 +95,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DelveCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
@@ -519,38 +517,6 @@ public class SpellCastingService {
             gameData.pendingRevealedPowerCostCards.put(card.getId(), toReveal);
         }
         return paid.xValue() != null ? paid.xValue() : resolvedXValue;
-    }
-
-    /** Pays the cost by choosing a controlled creature or revealing a creature card from hand. */
-    private int payChooseCreatureOrRevealCreatureCardCost(
-            GameData gameData, Player player, Card card,
-            ChooseCreatureOrRevealCreatureCardCost cost,
-            AdditionalSpellCostService.CostSelection selection) {
-        if (cost == null) return 0;
-        AdditionalSpellCostService.CreatureOrRevealedCardChoice choice =
-                additionalSpellCostService.validateChooseCreatureOrRevealCreatureCardCost(
-                        gameData, player, card, selection);
-        if (choice.permanentId() != null) {
-            Permanent chosen = gameQueryService.findPermanentById(gameData, choice.permanentId());
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " chooses ")
-                    .card(chosen.getCard())
-                    .text(" to cast ")
-                    .card(card)
-                    .text(".")
-                    .build());
-            return Math.max(0, gameQueryService.getEffectivePower(gameData, chosen));
-        }
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " reveals ")
-                .card(choice.card())
-                .text(" from their hand to cast ")
-                .card(card)
-                .text(".")
-                .build());
-        gameData.pendingRevealedPowerCostCards.put(card.getId(), choice.card());
-        Integer revealedPower = gameQueryService.getEffectiveCardPower(gameData, choice.card());
-        return revealedPower == null ? 0 : Math.max(0, revealedPower);
     }
 
     /** Pays a fixed-count discard additional cast cost, its cards discarded as one discard event. */
@@ -4489,8 +4455,7 @@ public class SpellCastingService {
                 waterbendCostPaid, collectEvidenceMinimumManaValue);
         AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject =
                 additionalCosts.chosenCreatureOrWarpedCardCost() == null ? null
-                        : additionalSpellCostService.validateChosenCreatureOrWarpedCard(
-                                gameData, player, card, costSelection.chosenObjectId());
+                        : additionalSpellCostService.chosenCreatureOrWarpedCard(gameData, costSelection);
         // CR 708.4: a cost counted from the spell's mana symbols sees only the face-down spell, which has none.
         Card imposedTaxCard = castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card;
         Optional<SacrificePermanentCost> imposedSacrifice =
@@ -5283,12 +5248,16 @@ public class SpellCastingService {
     private int checkDelve(GameData gameData, Player player, Card card,
                            AdditionalSpellCostService.ExtractedCosts additionalCosts,
                            AdditionalSpellCostService.CostSelection costSelection, int maximumDelveReduction) {
-        if (additionalCosts.delveCost() != null) {
-            additionalSpellCostService.validateDelveCost(gameData, player, card, additionalCosts.delveCost(),
-                    costSelection.exileGraveyardCardIndices(), maximumDelveReduction);
-        }
-        return additionalSpellCostService.delveReduction(additionalCosts,
+        int reduction = additionalSpellCostService.delveReduction(additionalCosts,
                 costSelection.exileGraveyardCardIndices());
+        if (reduction > maximumDelveReduction) {
+            throw new IllegalStateException("Cannot exile more cards for delve than the spell's generic cost");
+        }
+        if (additionalCosts.delveCost() != null) {
+            additionalSpellCostService.validate(gameData, player, card, additionalCosts.delveCost(), 0,
+                    additionalSpellCostService.delvedObjects(gameData, player, costSelection));
+        }
+        return reduction;
     }
 
     /**
@@ -5525,7 +5494,9 @@ public class SpellCastingService {
             throw new IllegalStateException("Must behold a " + beholdCost.subtype().name().toLowerCase()
                     + " to cast " + card.getName() + " at instant speed");
         }
-        additionalSpellCostService.validateBeholdCost(gameData, player, card, beholdCost, selection);
+        additionalSpellCostService.validate(gameData, player, card,
+                AdditionalSpellCostService.ofChosenType(beholdCost, selection), 0,
+                additionalSpellCostService.beheldObjects(gameData, player, card, selection));
     }
 
     /**
@@ -5571,23 +5542,10 @@ public class SpellCastingService {
                                                      Integer collectEvidenceMinimumManaValue) {
         AdditionalSpellCostService.ExtractedCosts costs = additionalSpellCostService.withChosenAlternative(extractedCosts, selection, card);
         int resolvedXValue = announcedXValue;
-        if (costs.beholdSelectionCost() != null && selection.beholdHandCardIndices() != null
-                && !selection.beholdHandCardIndices().isEmpty()) {
-            List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
-            List<Card> revealed = selection.beholdHandCardIndices().stream()
-                    .map(index -> selection.spellCardIndex() >= 0 && index > selection.spellCardIndex()
-                            ? index - 1 : index)
-                    .map(hand::get).toList();
-            for (Card beheld : revealed) {
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " reveals ")
-                        .card(beheld)
-                        .text(" from their hand to cast ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-            cardRevealService.revealMatchingHandCardsToAllPlayers(gameData, player.getId(), revealed);
+        if (costs.beholdSelectionCost() != null) {
+            payChosen(gameData, player, card,
+                    AdditionalSpellCostService.ofChosenType(costs.beholdSelectionCost(), selection),
+                    additionalSpellCostService.beheldObjects(gameData, player, card, selection));
         }
         if (costs.landDropCost()) {
             LandDropCost landDrop = new LandDropCost();
@@ -5664,16 +5622,22 @@ public class SpellCastingService {
             }
             resolvedXValue = exiledNCards.xValue();
         }
-        List<UUID> delvedCardIds = payDelveCost(
-                gameData, player, card, costs.delveCost(), selection.exileGraveyardCardIndices());
+        List<UUID> delvedCardIds = costs.delveCost() == null ? List.of()
+                : payChosen(gameData, player, card, costs.delveCost(),
+                additionalSpellCostService.delvedObjects(gameData, player, selection)).cards().stream()
+                .map(Card::getId).toList();
         payExileAnyNumberOfCardsFromHandCost(gameData, player, card,
                 costs.exileAnyNumberOfCardsFromHandCost(), selection.discardHandCardIndices(),
                 selection.spellCardIndex());
         payExileAnyNumberOfCardsFromGraveyardCost(gameData, player, card,
                 costs.exileAnyNumberOfCardsFromGraveyardCost(), selection.exileGraveyardCardIndices());
         if (costs.chooseCreatureOrRevealCreatureCardCost() != null) {
-            resolvedXValue = payChooseCreatureOrRevealCreatureCardCost(
-                    gameData, player, card, costs.chooseCreatureOrRevealCreatureCardCost(), selection);
+            PaidCost chosen = payChosen(gameData, player, card, costs.chooseCreatureOrRevealCreatureCardCost(),
+                    additionalSpellCostService.beheldObjects(gameData, player, card, selection));
+            if (chosen.lastCard() != null) {
+                gameData.pendingRevealedPowerCostCards.put(card.getId(), chosen.lastCard());
+            }
+            resolvedXValue = chosen.xValue();
         }
         resolvedXValue = payRevealCardFromHandCost(gameData, player, card, costs.revealCardCost(),
                 selection.discardHandCardIndex(), selection.spellCardIndex(), resolvedXValue);
@@ -5725,6 +5689,29 @@ public class SpellCastingService {
         return new ExiledCostPayment(exiled.getId(), exiled);
     }
 
+    /** Checks {@code objects} against {@code cost}, one of the spell's costs, and pays it through its handler. */
+    private <C extends CostEffect> PaidCost payChosen(GameData gameData, Player player, Card card, C cost,
+                                                      CostObjects objects) {
+        additionalSpellCostService.validate(gameData, player, card, cost, 0, objects);
+        return costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost, 0,
+                objects);
+    }
+
+    /**
+     * Pays the spell's "behold a [quality] and exile it" cost, {@code null} when it has none. The card remembered is
+     * the one now in exile, and {@code null} when a replacement sent it elsewhere.
+     */
+    private BeheldCardPayment payBeholdCost(GameData gameData, Player player, Card card, BeholdAndExileCost cost,
+                                            AdditionalSpellCostService.CostSelection selection) {
+        if (cost == null) {
+            return null;
+        }
+        PaidCost paid = payChosen(gameData, player, card, cost,
+                additionalSpellCostService.beheldObjects(gameData, player, card, selection));
+        ExiledCardEntry exiled = paid.lastCard() == null ? null : gameData.findExiledCard(paid.lastCard().getId());
+        return exiled == null ? null : new BeheldCardPayment(exiled.card(), exiled.ownerId());
+    }
+
     /** Checks {@code permanentIds} against {@code cost}, one of the spell's costs, and pays it through its handler. */
     private <C extends CostEffect> PaidCost payPermanentsCost(GameData gameData, Player player, Card card, C cost,
                                                               List<UUID> permanentIds) {
@@ -5745,37 +5732,6 @@ public class SpellCastingService {
                 .validatePutOpponentOwnedExiledCardIntoGraveyardCost(gameData, player, card, exiledCardId);
         costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost, 0,
                 CostObjects.exiledCards(List.of(exiledCard.card())));
-    }
-
-    private BeheldCardPayment payBeholdCost(GameData gameData, Player player, Card card,
-                                            BeholdAndExileCost cost,
-                                            AdditionalSpellCostService.CostSelection selection) {
-        if (cost == null) {
-            return null;
-        }
-        Card beheldCard = additionalSpellCostService.validateBeholdCost(gameData, player, card, cost, selection);
-        UUID ownerId = player.getId();
-        if (selection.beholdPermanentId() != null) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, selection.beholdPermanentId());
-            ownerId = gameData.stolenCreatures.getOrDefault(permanent.getId(), player.getId());
-            if (!gameData.payWithPermanents(() -> permanentRemovalService.removePermanentToExile(gameData, permanent))) {
-                throw new IllegalStateException("Beheld permanent is no longer on the battlefield");
-            }
-        } else {
-            List<Card> hand = gameData.playerHands.get(player.getId());
-            if (!hand.remove(beheldCard)) {
-                throw new IllegalStateException("Beheld hand card changed before payment");
-            }
-            exileService.exileCard(gameData, ownerId, beheldCard);
-        }
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " exiles ")
-                .card(beheldCard)
-                .text(" to behold it for ")
-                .card(card)
-                .text(".")
-                .build());
-        return new BeheldCardPayment(beheldCard, ownerId);
     }
 
     /**
@@ -6733,27 +6689,6 @@ public class SpellCastingService {
         if (cost == null) return PaidCost.NOTHING;
         additionalSpellCostService.validateExileNCardsFromGraveyardCost(gameData, player, card, cost, exileGraveyardCardIndices, -1);
         return payGraveyardCardCost(gameData, player, card, cost, 0, exileGraveyardCardIndices);
-    }
-
-    private List<UUID> payDelveCost(GameData gameData, Player player, Card card, DelveCost cost,
-                               List<Integer> exileGraveyardCardIndices) {
-        return payDelveCost(gameData, player, card, cost, exileGraveyardCardIndices, -1);
-    }
-
-    private List<UUID> payDelveCost(GameData gameData, Player player, Card card, DelveCost cost,
-                               List<Integer> exileGraveyardCardIndices, int excludedGraveyardIndex) {
-        if (cost == null) return List.of();
-        additionalSpellCostService.validateDelveCost(gameData, player, card, cost, exileGraveyardCardIndices);
-        List<Integer> indices = exileGraveyardCardIndices == null ? List.of() : exileGraveyardCardIndices;
-        if (indices.isEmpty()) return List.of();
-        if (indices.contains(excludedGraveyardIndex)) {
-            throw new IllegalStateException("The card being cast cannot be exiled for delve");
-        }
-        List<Card> exiledCards = graveyardCardPaymentSupport.exileLinkedToSpell(
-                CostContext.spellCast(gameData, player, card),
-                additionalSpellCostService.graveyardCardsAt(gameData, player, indices, -1),
-                line -> line.text(" for delve on ").card(card).text("."));
-        return exiledCards.stream().map(Card::getId).toList();
     }
 
     private List<Card> delvedCardsOf(GameData gameData, List<UUID> delvedCardIds) {
