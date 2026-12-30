@@ -440,4 +440,18 @@ class StaticEffectsInForceTest extends BaseCardTest {
         harness.runStateBasedActions();
         assertThat(gd.playersWithCityBlessing).doesNotContain(player1.getId());
     }
+
+    @Test
+    @DisplayName("No search tax can be paid for a permanent that lost its abilities")
+    void searchTaxEndsWithTheAbility() {
+        frogify(harness.addToBattlefieldAndReturn(player1, new LeoninArbiter()));
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.paySearchTax(player2)).isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(2);
+    }
 }

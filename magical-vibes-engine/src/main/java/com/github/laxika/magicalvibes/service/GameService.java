@@ -28,8 +28,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnFaceUpRequest;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.rules.RoomEvent;
@@ -50,6 +48,7 @@ import com.github.laxika.magicalvibes.service.spell.TurnFaceUpService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.library.LibrarySearchRestrictions;
 import com.github.laxika.magicalvibes.service.spell.LandPlayService;
 import com.github.laxika.magicalvibes.service.spell.PlotService;
 import com.github.laxika.magicalvibes.service.spell.SpecialActionPayments;
@@ -551,20 +550,9 @@ public class GameService {
     }
 
     private void paySearchTaxFor(GameData gameData, Player player) {
-        // Find unpaid CantSearchLibrariesEffect permanents
-        List<UUID> unpaidArbiterIds = new java.util.ArrayList<>();
-        gameData.forEachPermanent((playerId, permanent) -> {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof CantSearchLibrariesEffect restriction && restriction.payableToIgnore()) {
-                    Set<UUID> paidSet = gameData.turnRecords.paidSearchTaxPermanentIds.get(player.getId());
-                    if (paidSet == null || !paidSet.contains(permanent.getId())) {
-                        unpaidArbiterIds.add(permanent.getId());
-                    }
-                }
-            }
-        });
+        List<UUID> unpaidTaxes = LibrarySearchRestrictions.unpaidTaxes(gameData, gameQueryService, player.getId());
 
-        if (unpaidArbiterIds.isEmpty()) {
+        if (unpaidTaxes.isEmpty()) {
             throw new IllegalStateException("No unpaid search tax to pay");
         }
 
@@ -575,7 +563,7 @@ public class GameService {
                 new ManaPaidFor.SpecialAction());
         int payableCount = 0;
         if (pool != null) {
-            for (int count = unpaidArbiterIds.size(); count >= 1; count--) {
+            for (int count = unpaidTaxes.size(); count >= 1; count--) {
                 if (new ManaCost("{" + (count * 2) + "}").canPayForSpecialAction(pool, context)) {
                     payableCount = count;
                     break;
@@ -591,7 +579,7 @@ public class GameService {
 
         Set<UUID> paidSet = gameData.turnRecords.paidSearchTaxPermanentIds
                 .computeIfAbsent(player.getId(), k -> ConcurrentHashMap.newKeySet());
-        paidSet.addAll(unpaidArbiterIds.subList(0, payableCount));
+        paidSet.addAll(unpaidTaxes.subList(0, payableCount));
         gameData.priorityPassedBy.clear();
 
         String logEntry = player.getUsername() + " pays {" + totalCost + "} for Leonin Arbiter search tax.";
