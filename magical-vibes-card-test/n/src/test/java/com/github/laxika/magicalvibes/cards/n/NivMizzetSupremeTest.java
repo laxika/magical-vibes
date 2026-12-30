@@ -145,6 +145,7 @@ class NivMizzetSupremeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Jump-start can't be used with no card in hand to discard")
     void jumpStartRequiresDiscardingACard() {
         harness.addToBattlefield(player1, new NivMizzetSupreme());
         var target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -156,7 +157,7 @@ class NivMizzetSupremeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castJumpStart(player1, 0, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must discard a card");
+                .hasMessageContaining("no card 0 in your hand");
         harness.assertInGraveyard(player1, "Putrefy");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
