@@ -22,7 +22,7 @@ public class PossessionEngine extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new GainControlOfTargetEffect(Duration.WHILE_SOURCE_ON_BATTLEFIELD),
                         new LockTargetPermanentEffect(true, true, false,
-                                Duration.WHILE_SOURCE_ON_BATTLEFIELD));
+                                Duration.WHILE_SOURCE_CONTROLLED));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

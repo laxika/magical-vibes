@@ -40,11 +40,6 @@ package com.github.laxika.magicalvibes.model.effect;
  */
 public record DoesntUntapEffect(PermanentSubject subject, UntapLockCondition condition) implements PermanentLockEffect {
 
-    @Override
-    public boolean endsWhenSourceControllerChanges() {
-        return condition == UntapLockCondition.WHILE_SOURCE_CONTROLLED;
-    }
-
     /** Target doesn't untap for as long as the resolving ability's controller controls its source. */
     public static DoesntUntapEffect targetWhileSourceControlled() {
         return new DoesntUntapEffect(Subjects.target(), UntapLockCondition.WHILE_SOURCE_CONTROLLED);

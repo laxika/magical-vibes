@@ -152,6 +152,28 @@ class ExtractionSpecialistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The restriction ends as another player gains control of the Specialist")
+    void restrictionEndsWhenAnotherPlayerControlsSpecialist() {
+        Permanent returned = castSpecialistAndReturn(new GrizzlyBears());
+        Permanent specialist = findPermanent(player1, "Extraction Specialist");
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new Threaten()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.castAndResolveSorcery(player2, 0, specialist.getId());
+        harness.assertOnBattlefield(player2, "Extraction Specialist");
+        Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
+        attacker.setAttacking(true);
+
+        prepareDeclareBlockers(player2);
+
+        assertThatCode(() -> gs.declareBlockers(gd, player1,
+                List.of(new BlockerAssignment(indexOf(player1, returned), indexOf(player2, attacker)))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     void restrictionDoesNotResumeWhenControlOfSpecialistIsRegained() {
         Permanent returned = castSpecialistAndReturn(new GrizzlyBears());
         Permanent specialist = findPermanent(player1, "Extraction Specialist");

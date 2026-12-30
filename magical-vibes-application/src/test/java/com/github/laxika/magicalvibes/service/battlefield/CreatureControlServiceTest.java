@@ -469,8 +469,8 @@ class CreatureControlServiceTest {
             gd.addFloatingEffect(new FloatingContinuousEffect(
                     UUID.randomUUID(), source.getCard().getName(), source.getId(), player1Id,
                     new LockTargetPermanentEffect(true, true, false,
-                            Duration.WHILE_SOURCE_ON_BATTLEFIELD),
-                    bear.getId(), null, null, Duration.WHILE_SOURCE_ON_BATTLEFIELD, 0));
+                            Duration.WHILE_SOURCE_CONTROLLED),
+                    bear.getId(), null, null, Duration.WHILE_SOURCE_CONTROLLED, 0));
 
             gd.playerBattlefields.get(player1Id).remove(source);
             gd.playerBattlefields.get(player2Id).add(source);

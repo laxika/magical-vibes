@@ -66,7 +66,7 @@ public class LockTargetPermanentEffectHandler implements NormalEffectHandlerBean
         if (targetId == null) {
             return;
         }
-        if (Duration.WHILE_SOURCE_ON_BATTLEFIELD.equals(lock.duration())
+        if (Duration.WHILE_SOURCE_CONTROLLED.equals(lock.duration())
                 || Duration.WHILE_SOURCE_REMAINS.equals(lock.duration())
                 || Duration.WHILE_SOURCE_TAPPED.equals(lock.duration())
                 || Duration.WHILE_SOURCE_REMAINS_TAPPED.equals(lock.duration())
@@ -80,7 +80,7 @@ public class LockTargetPermanentEffectHandler implements NormalEffectHandlerBean
             if (Duration.WHILE_SOURCE_REMAINS_TAPPED.equals(lock.duration()) && !source.isTapped()) {
                 return;
             }
-            if (lock.endsWhenSourceControllerChanges()) {
+            if (Duration.WHILE_SOURCE_CONTROLLED.equals(lock.duration())) {
                 UUID sourceController = gameQueryService.findPermanentController(gameData, sourcePermanentId);
                 Permanent sourceSnapshot = entry.getSourcePermanentSnapshot();
                 if (sourceController == null || !sourceController.equals(entry.getControllerId())

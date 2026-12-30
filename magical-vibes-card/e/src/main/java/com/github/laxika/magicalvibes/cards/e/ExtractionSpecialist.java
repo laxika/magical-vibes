@@ -23,7 +23,7 @@ public class ExtractionSpecialist extends Card {
                 PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardMaxManaValuePredicate(2)))),
-                new LockTargetPermanentEffect(true, true, false, Duration.WHILE_SOURCE_ON_BATTLEFIELD, null,
+                new LockTargetPermanentEffect(true, true, false, Duration.WHILE_SOURCE_CONTROLLED, null,
                         Subjects.returned()));
     }
 }

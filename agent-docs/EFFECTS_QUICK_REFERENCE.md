@@ -1307,7 +1307,8 @@ a code change. Branching on one of these interfaces is fine anywhere — it is t
   the resolved effect that stamps the floating lock on its target creature (Detain / "can't attack this
   turn", Edifice of Authority). `UNTIL_END_OF_TURN` expires at cleanup, `UNTIL_YOUR_NEXT_TURN` at the
   ability controller's next turn start. Source-linked durations such as `WHILE_SOURCE_REMAINS` keep
-  the lock active only while the source permanent remains on the battlefield.
+  the lock active only while the source permanent remains on the battlefield; "for as long as you control
+  this creature" is `WHILE_SOURCE_CONTROLLED` (Extraction Specialist).
   `LockTargetPermanentEffect.activatedAbilitiesOf(subject, duration)` locks a permanent a non-target subject
   names ("that permanent's activated abilities can't be activated this turn" after `CounterSpellEffect`:
   `Subjects.targetAbilitySource()`, Interdict, Trickbind).
