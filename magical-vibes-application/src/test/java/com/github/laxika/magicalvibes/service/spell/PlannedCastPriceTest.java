@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.cards.k.KrrikSonOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.m.MarchOfSwirlingMist;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMultitudes;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
+import com.github.laxika.magicalvibes.cards.n.NeverReturn;
 import com.github.laxika.magicalvibes.cards.r.RatsFeast;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SnuffOut;
@@ -309,6 +310,16 @@ class PlannedCastPriceTest extends BaseCardTest {
             assertThat(generic(owed(march, CastRequest.builder().xValue(3)))).isEqualTo(3);
             assertThat(owed(march, CastRequest.builder().xValue(3)).x()).isEqualTo(3);
             assertThat(owed(inHand(new Shock()), CastRequest.builder().xValue(3)).x()).isZero();
+        }
+
+        @Test
+        @CardUsed({NeverReturn.class})
+        @DisplayName("Is spent on an aftermath card's first half alone when it is cast from hand")
+        void spentOnTheFirstHalfOfAnAftermathCard() {
+            var owed = owed(inHand(new NeverReturn()), CastRequest.builder());
+
+            assertThat(owed.spell().getName()).isEqualTo("Never");
+            assertThat(gd.manaValueOf(owed.spell())).isEqualTo(owed.mana().getManaValue()).isEqualTo(3);
         }
 
         @Test

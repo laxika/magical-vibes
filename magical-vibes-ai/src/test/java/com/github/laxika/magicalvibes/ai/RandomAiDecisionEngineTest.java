@@ -24,7 +24,9 @@ import com.github.laxika.magicalvibes.cards.v.VizierOfTheMenagerie;
 import com.github.laxika.magicalvibes.cards.i.IcehideGolem;
 import com.github.laxika.magicalvibes.cards.t.TreasonousOgre;
 import com.github.laxika.magicalvibes.cards.t.Trinisphere;
+import com.github.laxika.magicalvibes.cards.b.BasalSliver;
 import com.github.laxika.magicalvibes.cards.b.BondOfAgony;
+import com.github.laxika.magicalvibes.cards.n.NeverReturn;
 import com.github.laxika.magicalvibes.cards.d.DargoTheShipwrecker;
 import com.github.laxika.magicalvibes.cards.g.GlitteringStockpile;
 import com.github.laxika.magicalvibes.cards.g.GlassworksShatteredYard;
@@ -1000,6 +1002,38 @@ class RandomAiDecisionEngineTest {
             assertThat(watcher.drainFailures()).isEmpty();
             assertThat(gameData.stack).singleElement()
                     .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(springMind.getId()));
+        } finally {
+            watcher.uninstall();
+        }
+    }
+
+    @Test
+    @CardUsed({NeverReturn.class, BasalSliver.class, Forest.class, Swamp.class})
+    @DisplayName("Random AI doesn't begin an aftermath cast only a creature worth as much as the half cast could pay for")
+    void beginsNoAftermathCastItWouldNotPayFor() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        Permanent sliver = harness.addToBattlefieldAndReturn(aiPlayer, new BasalSliver());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Forest());
+        }
+        NeverReturn never = new NeverReturn();
+        harness.setHand(aiPlayer, List.of(never));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        RandomAiDecisionEngine engine = createEngine(harness, aiPlayer, new Random(0));
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+            assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(never);
+            assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).contains(sliver);
         } finally {
             watcher.uninstall();
         }

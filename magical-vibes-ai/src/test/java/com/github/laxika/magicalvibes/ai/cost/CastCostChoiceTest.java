@@ -19,7 +19,9 @@ import com.github.laxika.magicalvibes.cards.b.BetrayalOfFlesh;
 import com.github.laxika.magicalvibes.cards.c.CollectiveEffort;
 import com.github.laxika.magicalvibes.cards.m.MoxSapphire;
 import com.github.laxika.magicalvibes.cards.d.DisruptionProtocol;
+import com.github.laxika.magicalvibes.cards.b.BasalSliver;
 import com.github.laxika.magicalvibes.cards.b.BasalThrull;
+import com.github.laxika.magicalvibes.cards.n.NeverReturn;
 import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.r.Reshape;
 import com.github.laxika.magicalvibes.cards.d.DemandAnswers;
@@ -497,5 +499,24 @@ class CastCostChoiceTest extends BaseCardTest {
 
         harness.setLife(player1, 9);
         assertThat(costOf(new PorcelainLegionnaire(), ownCastMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Weighs a creature given up for mana against the aftermath card's half being cast, not both halves")
+    @CardUsed({NeverReturn.class, BasalSliver.class, Forest.class, Swamp.class})
+    void aftermathCardIsWorthTheHalfCast() {
+        Permanent sliver = harness.addToBattlefieldAndReturn(player1, new BasalSliver());
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player1, new Forest());
+        CastCandidate never = new CastCandidate(player1.getId(), new NeverReturn(), Zone.HAND);
+        CastRequest atSliver = CastRequest.builder().targetId(sliver.getId()).build();
+
+        assertThat(costOf(never.face(), ownCastMana())).isEmpty();
+        assertThat(choice.ofAnnounced(gd, never, atSliver, ownCastMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new Swamp());
+        assertThat(costOf(never.face(), ownCastMana())).contains(new CastCostChoice.PaidCost(null));
+        assertThat(choice.ofAnnounced(gd, never, atSliver, ownCastMana()))
+                .contains(new CastCostChoice.PaidCost(null));
     }
 }

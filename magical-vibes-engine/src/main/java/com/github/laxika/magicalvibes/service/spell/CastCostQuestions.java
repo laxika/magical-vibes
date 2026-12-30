@@ -1581,9 +1581,18 @@ public class CastCostQuestions {
         return life;
     }
 
-    /** {@code cast} of its card's back face when its mode is the one that chooses it ({@link CastAnnouncer#selectsFace}). */
+    /**
+     * {@code cast} of its card's back face when its mode is the one that chooses it ({@link CastAnnouncer#selectsFace}),
+     * and of an aftermath card's first half alone outside a graveyard, the only half that may be cast from there
+     * (CR 702.127a, 709.3a).
+     */
     private static Cast withFaceChosen(Cast cast) {
         Card card = cast.physicalCard();
+        if (cast.face() == card && cast.zone() != Zone.GRAVEYARD && card.isAftermathSplitCard()
+                && card.isWholeSplitCard()) {
+            return new Cast(cast.zone(), card, SplitCards.castableHalves(card).getFirst(), cast.request(),
+                    cast.paysManaCost(), cast.price(), cast.alternative());
+        }
         return cast.face() != card || cast.request().isOpen(CastStep.MODES) || cast.request().xValue() != 1
                 || !CastAnnouncer.selectsFace(card) ? cast
                 : new Cast(cast.zone(), card, card.createRuntimeCopyWithFace(card.getBackFaceCard()), cast.request(),
