@@ -71,8 +71,9 @@ class StackEntryReplaceTargetTest {
     @Test
     @DisplayName("A first target mirrored in the flat list has one slot and changes in both places")
     void mirroredPrimaryChangesInBothPlaces() {
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card(), UUID.randomUUID(), "Spell", List.of(),
-                0, a, null, Map.of(), null, List.of(), List.of(a, b));
+        StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, card(), UUID.randomUUID(), "Spell",
+                List.of())
+                .targetId(a).targetIds(List.of(a, b)).build();
         entry.setPrimaryTargetStoredSeparately(false);
 
         assertThat(entry.targetSlots()).hasSize(2);
@@ -87,8 +88,9 @@ class StackEntryReplaceTargetTest {
     void graveyardCardChangesInItsEffectsPart() {
         CardEffect first = new DrawCardEffect(1);
         CardEffect second = new GainLifeEffect(1);
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card(), UUID.randomUUID(), "Spell",
-                List.of(first, second), 0, null, null, Map.of(), null, List.of(a, b), List.of());
+        StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, card(), UUID.randomUUID(), "Spell",
+                List.of(first, second))
+                .targetCardIds(List.of(a, b)).build();
         Map<CardEffect, List<UUID>> byEffect = new IdentityHashMap<>();
         byEffect.put(first, List.of(a));
         byEffect.put(second, List.of(b));
@@ -104,8 +106,9 @@ class StackEntryReplaceTargetTest {
     @Test
     @DisplayName("A graveyard card kept among the flat targets and the target cards changes in both")
     void graveyardCardAmongFlatTargetsChangesInBoth() {
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card(), UUID.randomUUID(), "Spell", List.of(),
-                0, null, null, Map.of(), Zone.GRAVEYARD, List.of(a, b), List.of(a, b));
+        StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, card(), UUID.randomUUID(), "Spell",
+                List.of())
+                .targetZone(Zone.GRAVEYARD).targetCardIds(List.of(a, b)).targetIds(List.of(a, b)).build();
 
         assertThat(entry.targetSlots()).hasSize(2);
         replace(entry, 0, b);

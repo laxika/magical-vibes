@@ -472,8 +472,7 @@ public class SpellCastingService {
         }
 
         hand.remove(cardIndex);
-        StackEntry entry = new StackEntry(
-                StackEntryType.CREATURE_SPELL, card, playerId, card.getName(), List.of(), 0);
+        StackEntry entry = new StackEntry(StackEntryType.CREATURE_SPELL, card, playerId, card.getName(), List.of());
         entry.setCastFaceDown(true);
         entry.setFaceDownTurnsFaceUpOnDamageOrTap(true);
         entry.setAlternateCost(true);

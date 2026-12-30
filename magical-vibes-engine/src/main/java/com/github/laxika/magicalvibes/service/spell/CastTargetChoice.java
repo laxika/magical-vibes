@@ -972,9 +972,10 @@ public class CastTargetChoice {
                 : targets.targetIds.stream().filter(id -> !cardIds.contains(id)).toList();
         boolean targetsSpell = targets.unwrappedNeedsSpellTarget && targets.targetingSpellOnStack;
         boolean playerAmongTargetIds = targets.targetId == null && spell.ofTargetPlayer();
-        StackEntry entry = new StackEntry(entryType, spell.card(), spell.controllerId(), spell.card().getName(), effects,
-                xValue, playerAmongTargetIds ? spell.targetPlayerId() : targets.targetId, null, Map.of(),
-                targetsSpell ? Zone.STACK : null, cardIds, otherTargetIds);
+        StackEntry entry = StackEntry.builder(entryType, spell.card(), spell.controllerId(), spell.card().getName(),
+                effects)
+                .xValue(xValue).targetId(playerAmongTargetIds ? spell.targetPlayerId() : targets.targetId)
+                .targetZone(targetsSpell ? Zone.STACK : null).targetCardIds(cardIds).targetIds(otherTargetIds).build();
         if (playerAmongTargetIds) {
             entry.setPrimaryTargetStoredSeparately(false);
         }

@@ -441,8 +441,9 @@ public class CombatDamageService {
 
     /** What {@code source}, controlled by {@code controllerId}, deals its combat damage to {@code recipientId} through. */
     private static StackEntry combatDamageEntry(Permanent source, UUID controllerId, UUID recipientId) {
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), controllerId,
-                "Combat damage", List.of(), recipientId, source.getId());
+        StackEntry entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, source.getCard(), controllerId,
+                "Combat damage", List.of())
+                .targetId(recipientId).sourcePermanentId(source.getId()).build();
         entry.setSourcePermanentSnapshot(source);
         return entry;
     }

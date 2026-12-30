@@ -153,8 +153,9 @@ public class ActivatedAbilityExecutionService {
 
     /** Performs a paid special action immediately, without activation triggers or a stack entry. */
     public void performSpecialAction(GameData gameData, Player player, Permanent source, ActivatedAbility action) {
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player.getId(),
-                action.getDescription(), action.getEffects(), null, source.getId());
+        StackEntry entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player.getId(),
+                action.getDescription(), action.getEffects())
+                .sourcePermanentId(source.getId()).build();
         entry.setGrantingPermanentId(action.getGrantSourcePermanentId());
         for (CardEffect effect : action.getEffects()) {
             if (effect instanceof CostEffect) continue;
@@ -845,9 +846,9 @@ public class ActivatedAbilityExecutionService {
      */
     private void resolveThroughSteps(GameData gameData, UUID playerId, Permanent permanent, List<CardEffect> effects,
                                      int xValue, int manaMultiplier) {
-        StackEntry resolving = new StackEntry(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(),
-                playerId, FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
-                new ArrayList<>(effects), xValue, permanent.getId());
+        StackEntry resolving = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(), playerId,
+                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability", new ArrayList<>(effects))
+                .xValue(xValue).sourcePermanentId(permanent.getId()).build();
         resolving.setActivePlayerId(gameData.activePlayerId);
         resolving.setSourcePermanentSnapshot(new Permanent(permanent));
         resolving.setManaAbility(true);
@@ -1172,10 +1173,10 @@ public class ActivatedAbilityExecutionService {
             } else if (effect instanceof DealDamageEffect dmg && dmg.players() instanceof PlayerSubject.You) {
                 int damage = amountEvaluationService.evaluate(gameData, dmg.damage(),
                         new AmountContext(playerId, permanent, null, 0, 0));
-                StackEntry damageEntry = new StackEntry(StackEntryType.ACTIVATED_ABILITY,
-                        permanent.getCard(), playerId,
-                        FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability", List.of(dmg),
-                        playerId, permanent.getId());
+                StackEntry damageEntry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(),
+                        playerId, FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
+                        List.of(dmg))
+                        .targetId(playerId).sourcePermanentId(permanent.getId()).build();
                 damageSupport.dealDamageToPlayer(gameData, damageEntry, playerId,
                         damage);
             } else if (effect instanceof RegisterDelayedStepTriggerEffect delayed && delayed.about() == null

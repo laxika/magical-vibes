@@ -1175,8 +1175,9 @@ public class AbilityActivationService {
         List<CardEffect> effects = abilityEffects.stream()
                 .filter(effect -> !(effect instanceof CostEffect))
                 .toList();
-        StackEntry wouldBe = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, playerId,
-                card.getName() + "'s ability", new ArrayList<>(effects), xValue, null, Map.of());
+        StackEntry wouldBe = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, card, playerId,
+                card.getName() + "'s ability", new ArrayList<>(effects))
+                .xValue(xValue).build();
         wouldBe.setSourceZone(sourceZone);
         int stackBefore = gameData.stack.size();
         spellEvents.activated(gameData, new SpellEvents.Activation(playerId, wouldBe, ability, null, playerId, true));

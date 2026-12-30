@@ -256,14 +256,9 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
 
     private void blight(GameData gameData, UUID permanentId, PermanentChoiceContext.BlightCreatureChoice context) {
         Permanent creature = gameQueryService.findPermanentById(gameData, permanentId);
-        StackEntry sourceEntry = new StackEntry(
-                StackEntryType.ACTIVATED_ABILITY,
-                context.sourceCard(),
-                context.controllerId(),
-                context.sourceCard().getName() + "'s ability",
-                new ArrayList<>(),
-                0,
-                context.sourcePermanentId());
+        StackEntry sourceEntry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, context.sourceCard(),
+                context.controllerId(), context.sourceCard().getName() + "'s ability", new ArrayList<>())
+                .sourcePermanentId(context.sourcePermanentId()).build();
         blightEffectHandler.placeCountersAndQueueThen(gameData, sourceEntry, creature, context.effect(),
                 context.controllerId());
     }

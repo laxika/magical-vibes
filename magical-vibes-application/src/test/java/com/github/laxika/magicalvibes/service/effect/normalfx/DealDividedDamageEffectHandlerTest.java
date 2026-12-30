@@ -208,19 +208,10 @@ class DealDividedDamageEffectHandlerTest extends AbstractDamageHandlerTest {
         @DisplayName("Deals an assigned amount to a primary target stored outside the flat target list")
         void dealsChosenDamageToSeparatePrimaryTarget() {
             Card card = createCard("Primary Target Damage");
-            StackEntry entry = new StackEntry(
-                    StackEntryType.SORCERY_SPELL,
-                    card,
-                    player1Id,
-                    card.getName(),
-                    List.of(),
-                    1,
-                    player2Id,
-                    null,
-                    Map.of(player2Id, 1),
-                    null,
-                    List.of(),
-                    List.of(UUID.randomUUID()));
+            StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, card, player1Id, card.getName(),
+                    List.of())
+                    .xValue(1).targetId(player2Id).damageAssignments(Map.of(player2Id, 1))
+                    .targetIds(List.of(UUID.randomUUID())).build();
             DealDividedDamageEffect effect = DealDividedDamageEffect.xAmongTargetCreaturesCantBlock();
 
             stubDamagePreventable();

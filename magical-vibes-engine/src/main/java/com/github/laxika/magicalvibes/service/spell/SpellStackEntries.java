@@ -130,41 +130,28 @@ public class SpellStackEntries {
         List<UUID> targetIds = targets.targetIds;
         boolean needsHandTargeting = targets.needsHandTargeting;
         boolean needsGraveyardEffectTargeting = targets.needsGraveyardEffectTargeting;
+        StackEntry.Builder spell = StackEntry.builder(permanentEntryType, stackCard, playerId,
+                castCharacteristics.getName(), spellEffects).xValue(stackX);
         if (card.isAura() && needsHandTargeting) {
-            return new StackEntry(
-                    permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                    spellEffects, stackX, targetId, null, Map.of(), Zone.HAND, List.of(), List.of()
-            );
+            return spell.targetId(targetId).targetZone(Zone.HAND).build();
         } else if (card.isAura() && needsGraveyardEffectTargeting) {
             // Reanimation Aura (e.g. Animate Dead): the target is a creature card in a graveyard.
             // Mark the stack entry's target zone as GRAVEYARD so resolution reanimates the enchanted
             // card and attaches the Aura to it (StackResolutionService.resolveEnchantmentSpell), and
             // so on-resolution fizzle checks look in the graveyard rather than on the battlefield.
-            return new StackEntry(
-                    permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                    spellEffects, stackX, targetId, null, Map.of(), Zone.GRAVEYARD, List.of(), List.of()
-            );
+            return spell.targetId(targetId).targetZone(Zone.GRAVEYARD).build();
         } else if (!targetIds.isEmpty() && card.isAura()) {
             // Aura with ETB targeting (e.g. New Horizons): first target is the aura attachment,
             // remaining targets are for ETB effects
             UUID auraTarget = targetIds.getFirst();
             List<UUID> etbTargets = targetIds.size() > 1
                     ? new ArrayList<>(targetIds.subList(1, targetIds.size())) : List.of();
-            return new StackEntry(
-                    permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                    spellEffects, stackX, auraTarget, null, Map.of(), null, List.of(), etbTargets
-            );
+            return spell.targetId(auraTarget).targetIds(etbTargets).build();
         } else if (!targetIds.isEmpty()) {
             // Multi-target creature (e.g. Burning Sun's Avatar ETB with multiple targets)
-            return new StackEntry(
-                    permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                    spellEffects, stackX, targetIds
-            );
+            return spell.targetIds(targetIds).build();
         } else {
-            return new StackEntry(
-                    permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                    spellEffects, stackX, stackTarget, null
-            );
+            return spell.targetId(stackTarget).build();
         }
     }
 
@@ -213,72 +200,47 @@ public class SpellStackEntries {
         boolean targetIsGraveyardCard = targets.targetIsGraveyardCard;
         List<Integer> modalTargetGroupSizes = targets.modalTargetGroupSizes;
         int resolvedXValue = payment.xOnStack();
+        StackEntry.Builder spell = StackEntry.builder(entryType, card, playerId, card.getName(), filteredSpellEffects)
+                .xValue(resolvedXValue);
         if (targets.graveyardSpell != null && !targets.graveyardSpell.groups().isEmpty()) {
             return castTargetChoice.spellTargetingGraveyardCards(gameData, targets, entryType, filteredSpellEffects,
                     resolvedXValue);
         } else if (kicked && !damageAssignments.isEmpty()
                 && castDivision.findKickedDividedDamageEffect(filteredSpellEffects) != null) {
-            return new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, resolvedXValue, null, damageAssignments
-            );
+            return spell.damageAssignments(damageAssignments).build();
         } else if (castDivision.findChosenCounterDistribution(filteredSpellEffects) != null) {
             boolean hasGraveyardTarget = targetIsGraveyardCard || hasGraveyardTargetInTargetIds;
-            return new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, resolvedXValue, targetId,
-                    null, damageAssignments,
-                    hasGraveyardTarget ? Zone.GRAVEYARD : null,
-                    hasGraveyardTarget ? castTargetChoice.graveyardTargetIds(gameData, targetId, targetIds) : List.of(),
-                    targetIds
-            );
+            return spell.targetId(targetId).damageAssignments(damageAssignments)
+                    .targetZone(hasGraveyardTarget ? Zone.GRAVEYARD : null)
+                    .targetCardIds(hasGraveyardTarget
+                            ? castTargetChoice.graveyardTargetIds(gameData, targetId, targetIds) : List.of())
+                    .targetIds(targetIds).build();
         } else if (EffectResolution.needsDamageDistribution(targetingSpellEffects)) {
             if (choices.dividedDamageTargetGroupSizes().isEmpty()) {
-                return new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetId, damageAssignments
-                );
+                return spell.targetId(targetId).damageAssignments(damageAssignments).build();
             } else {
-                StackEntry dividedEntry = new StackEntry(
-                        entryType, card, playerId, card.getName(), filteredSpellEffects,
-                        resolvedXValue, targetId, null, damageAssignments, null, List.of(), targetIds);
+                StackEntry dividedEntry = spell.targetId(targetId).damageAssignments(damageAssignments)
+                        .targetIds(targetIds).build();
                 dividedEntry.setTargetGroupSizes(choices.dividedDamageTargetGroupSizes());
                 return dividedEntry;
             }
         } else if (unwrappedNeedsSpellTarget && targetingSpellOnStack) {
             if (variableMixedTargetGroups) {
-                StackEntry entry = new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, null,
-                        null, Map.of(), Zone.STACK, List.of(), targetIds
-                );
+                StackEntry entry = spell.targetZone(Zone.STACK).targetIds(targetIds).build();
                 entry.setTargetGroupSizes(variableMixedTargetGroupSizes);
                 return entry;
             } else if (multipleSpellTargets) {
                 // Spell targets multiple distinct spells on the stack (e.g. Choreographed Sparks'
                 // "both" mode). Each spell target is resolved by its mapped effect via targetIds.
-                return new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, null,
-                        null, Map.of(), Zone.STACK, List.of(), targetIds
-                );
+                return spell.targetZone(Zone.STACK).targetIds(targetIds).build();
             } else if (unwrappedNeedsTarget && !targetIds.isEmpty()) {
                 // Spell targets both a spell on the stack and permanent(s) (e.g. Lost in the Mist)
-                StackEntry entry = new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetId,
-                        null, Map.of(), Zone.STACK,
-                        List.of(), targetIds
-                );
+                StackEntry entry = spell.targetId(targetId).targetZone(Zone.STACK).targetIds(targetIds).build();
                 entry.setPrimaryTargetStoredSeparately(
                         firstDeclaredGroupTargetsSpell || allSpellTargetsAlsoAllowPermanents);
                 return entry;
             } else {
-                return new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetId,
-                        null, Map.of(), Zone.STACK, List.of(), List.of()
-                );
+                return spell.targetId(targetId).targetZone(Zone.STACK).build();
             }
         } else if (kicked && targetId != null && !targetIds.isEmpty()) {
             // Kicked spell with primary target + additional kicked target(s)
@@ -293,21 +255,14 @@ public class SpellStackEntries {
                 kickedTargetIds.add(targetId);
                 kickedTargetIds.addAll(targetIds);
             }
-            StackEntry kickedEntry = new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, resolvedXValue, targetId,
-                    null, Map.of(), null, List.of(), kickedTargetIds
-            );
+            StackEntry kickedEntry = spell.targetId(targetId).targetIds(kickedTargetIds).build();
             kickedEntry.setPrimaryTargetStoredSeparately(false);
             return kickedEntry;
         } else if (!targetIds.isEmpty()
                 && card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR
                 && needsGraveyardEffectTargeting && targetId == null) {
             // Each target was assigned the color it was chosen for before anything was paid.
-            StackEntry entry = new StackEntry(
-                    entryType, card, playerId, card.getName(), filteredSpellEffects, resolvedXValue,
-                    null, null, Map.of(), Zone.GRAVEYARD,
-                    targetIds, targetIds);
+            StackEntry entry = spell.targetZone(Zone.GRAVEYARD).targetCardIds(targetIds).targetIds(targetIds).build();
             entry.setTargetGroupSizes(modalTargetGroupSizes);
             return entry;
         } else if (!targetIds.isEmpty()
@@ -315,21 +270,14 @@ public class SpellStackEntries {
                 && targetId != null) {
             // Combined graveyard + permanent targeting (e.g. Yawgmoth's Vile Offering)
             List<UUID> graveyardTargetIds = castTargetChoice.graveyardTargetIds(gameData, targetId, targetIds);
-            return new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, resolvedXValue, targetId,
-                    null, Map.of(), Zone.GRAVEYARD, graveyardTargetIds, targetIds
-            );
+            return spell.targetId(targetId).targetZone(Zone.GRAVEYARD).targetCardIds(graveyardTargetIds)
+                    .targetIds(targetIds).build();
         } else if (targetId != null && !targetIds.isEmpty() && !additionalCosts.sacrificesAll()) {
             // Preserve a separately transported target alongside modal target groups (e.g.
             // Grab the Reins entwined: targetIds contains group 0's control target, while
             // targetId contains group 1's damage target).
-            StackEntry entry = new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, resolvedXValue, targetId,
-                    null, Map.of(), targetingSpellOnStack ? Zone.STACK : null,
-                    List.of(), targetIds
-            );
+            StackEntry entry = spell.targetId(targetId).targetZone(targetingSpellOnStack ? Zone.STACK : null)
+                    .targetIds(targetIds).build();
             entry.setPrimaryTargetStoredSeparately(
                     firstDeclaredGroupTargetsSpell || allSpellTargetsAlsoAllowPermanents);
             return entry;
@@ -341,49 +289,28 @@ public class SpellStackEntries {
             // may choose a new one (CR 707.10c).
             boolean loneGraveyardTarget = targetIds.size() == 1 && modalTargetGroupSizes.isEmpty()
                     && card.getMaxTargets() <= 1 && graveyardTargetIds.equals(targetIds);
-            StackEntry graveyardEntry = new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, resolvedXValue, loneGraveyardTarget ? targetIds.getFirst() : null,
-                    null, Map.of(), Zone.GRAVEYARD, graveyardTargetIds,
-                    loneGraveyardTarget ? List.of() : targetIds
-            );
+            StackEntry graveyardEntry = spell.targetId(loneGraveyardTarget ? targetIds.getFirst() : null)
+                    .targetZone(Zone.GRAVEYARD).targetCardIds(graveyardTargetIds)
+                    .targetIds(loneGraveyardTarget ? List.of() : targetIds).build();
             if (!modalTargetGroupSizes.isEmpty()) {
                 graveyardEntry.setTargetGroupSizes(modalTargetGroupSizes);
             }
             return graveyardEntry;
         } else if (!targetIds.isEmpty() && !additionalCosts.sacrificesAll()) {
             // Multi-target spell (e.g. "one or two target creatures each get +2/+1")
-            StackEntry multiTargetEntry = new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, resolvedXValue, targetIds
-            );
+            StackEntry multiTargetEntry = spell.targetIds(targetIds).build();
             if (!modalTargetGroupSizes.isEmpty()) {
                 multiTargetEntry.setTargetGroupSizes(modalTargetGroupSizes);
             }
             return multiTargetEntry;
         } else if (needsGraveyardOrExileTargeting) {
-            return new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, resolvedXValue, targetId, null,
-                    Map.of(), graveyardOrExileTargetZone, List.of(), List.of()
-            );
+            return spell.targetId(targetId).targetZone(graveyardOrExileTargetZone).build();
         } else if (needsExileTargeting && targetIsExiledCard) {
-            return new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, resolvedXValue, targetId, null,
-                    Map.of(), Zone.EXILE, List.of(), List.of()
-            );
+            return spell.targetId(targetId).targetZone(Zone.EXILE).build();
         } else if (needsGraveyardEffectTargeting) {
-            return new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, resolvedXValue, targetId, null,
-                    Map.of(), targetIsGraveyardCard ? Zone.GRAVEYARD : null, List.of(), List.of()
-            );
+            return spell.targetId(targetId).targetZone(targetIsGraveyardCard ? Zone.GRAVEYARD : null).build();
         } else {
-            return new StackEntry(
-                    entryType, card, playerId, card.getName(),
-                    filteredSpellEffects, resolvedXValue, targetId, null
-            );
+            return spell.targetId(targetId).build();
         }
     }
 

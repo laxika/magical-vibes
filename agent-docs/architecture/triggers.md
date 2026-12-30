@@ -734,8 +734,8 @@ Which factory an Oracle wording is: [TRIGGERS_REFERENCE.md](../TRIGGERS_REFERENC
 ### Only the door builds a triggered entry
 
 `TriggeredAbilityStackService` is the only subclass of the domain's `StackDoor`, whose protected `newTriggeredEntry` and
-`enqueue` build and release entries; `GameData.enqueueTrigger` is package-private to it. `StackEntry`'s public
-constructors refuse `TRIGGERED_ABILITY`, and the stack refuses an unreleased triggered entry and a carrier. A copy of a
+`enqueue` build and release entries; `GameData.enqueueTrigger` is package-private to it. `StackEntry`'s
+`builder` and public constructors refuse `TRIGGERED_ABILITY`, and the stack refuses an unreleased triggered entry and a carrier. A copy of a
 stack object (CR 707.10) or a record handed between handlers is `StackEntry.derivedFrom(source, ...)` (keeps type and
 release); an object that stands in during a resolution and never reaches the stack is `StackEntry.carrier(...)`. Tests
 use `TestStackDoor`. `TriggerStackDoorRatchetTest` (engine) fails when a main source file other than the door,

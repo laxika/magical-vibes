@@ -226,8 +226,9 @@ public class PayloadDrawReplacements extends DrawCandidateSource {
                 .text(playerName + "'s draw is replaced by ").card(source).text(".")
                 .build());
         log.info("Game {} - {}'s draw is replaced by {}", gameData.id, playerName, source.getName());
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, controllerId,
-                source.getName() + "'s draw replacement", new ArrayList<>(effects), targetId, sourcePermanentId);
+        StackEntry entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, source, controllerId,
+                source.getName() + "'s draw replacement", new ArrayList<>(effects))
+                .targetId(targetId).sourcePermanentId(sourcePermanentId).build();
         entry.setTriggeringPlayerId(draw.playerId());
         Card cycled = cycledCardCausingDraw(gameData, draw.playerId());
         if (cycled != null) {

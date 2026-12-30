@@ -423,20 +423,17 @@ public class CopySupport {
     private StackEntry createCopyStackEntry(StackEntry source, Card copyCard, UUID controllerId,
                                              UUID targetId, Zone targetZone, List<UUID> targetCardIds,
                                              Map<UUID, Integer> damageAssignments, List<UUID> sourceTargetIds) {
-        StackEntry copy = StackEntry.derivedFrom(source, copyCard,
-                controllerId,
-                "Copy of " + source.getDescription(),
-                copiedEffects(source),
-                (copyCard != null && copyCard.hasKeyword(Keyword.CONVERGE)) || source.isXValueSetByCastTrigger()
-                        ? 0 : source.getXValue(),
-                targetId,
-                source.getSourcePermanentId(),
-                damageAssignments,
-                targetZone,
-                targetCardIds,
+        boolean withoutItsX = copyCard != null && copyCard.hasKeyword(Keyword.CONVERGE)
+                || source.isXValueSetByCastTrigger();
+        StackEntry copy = StackEntry.derivedFrom(source, copyCard, controllerId, "Copy of " + source.getDescription(),
+                        copiedEffects(source))
+                .xValue(withoutItsX ? 0 : source.getXValue())
+                .targetId(targetId).targetZone(targetZone).targetCardIds(targetCardIds)
+                .sourcePermanentId(source.getSourcePermanentId())
+                .damageAssignments(damageAssignments)
                 // The parts of a division are the copy's targets as they are the original's.
-                source.isTargetIdsFromAssignments() ? null : sourceTargetIds
-        );
+                .targetIds(source.isTargetIdsFromAssignments() ? null : sourceTargetIds)
+                .build();
         if (source.getEntryType().isPermanentSpell() && hasBackFaceUp(source) && copyCard.hasOtherCardFace()) {
             // The copy of a spell with its back face up is created with its back face up (CR 707.10g).
             copy.setCastTransformed(true);

@@ -2133,9 +2133,9 @@ class TargetLegalityServiceTest {
             Card target = createCreature("Bear", CardColor.GREEN);
             gd.markGraveyardEntry(target);
             when(gameQueryService.findCardInGraveyardById(gd, target.getId())).thenReturn(target);
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, createTargetingSpell("Return", CardColor.BLACK),
-                    player1Id, "Return", List.of(), 0, target.getId(), null, Map.of(),
-                    com.github.laxika.magicalvibes.model.Zone.GRAVEYARD, List.of(), List.of());
+            StackEntry entry = StackEntry.builder(StackEntryType.INSTANT_SPELL,
+                    createTargetingSpell("Return", CardColor.BLACK), player1Id, "Return", List.of())
+                    .targetId(target.getId()).targetZone(com.github.laxika.magicalvibes.model.Zone.GRAVEYARD).build();
             gd.stack.add(entry);
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isFalse();
 
@@ -2329,8 +2329,9 @@ class TargetLegalityServiceTest {
             var put = new PutCardsOntoBattlefieldEffect(Subjects.targetGraveyardCards(
                     new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 99)
                     .withTotalPowerAtMost(10));
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Reunion",
-                    List.of(put), 0, null, null, Map.of(), null, List.of(first.getId(), second.getId()), List.of());
+            StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, spell, player1Id, "Reunion",
+                    List.of(put))
+                    .targetCardIds(List.of(first.getId(), second.getId())).build();
             when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
             when(gameQueryService.findCardInGraveyardById(gd, first.getId())).thenReturn(first);
             when(gameQueryService.findCardInGraveyardById(gd, second.getId())).thenReturn(second);
@@ -2623,8 +2624,8 @@ class TargetLegalityServiceTest {
             Card spell = new Card();
             spell.setName("Exile Cards");
             spell.setType(CardType.SORCERY);
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Exile",
-                    List.of(), List.of(UUID.randomUUID(), UUID.randomUUID()));
+            StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, spell, player1Id, "Exile", List.of())
+                    .targetCardIds(List.of(UUID.randomUUID(), UUID.randomUUID())).build();
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
         }
@@ -2637,8 +2638,8 @@ class TargetLegalityServiceTest {
             Card spell = new Card();
             spell.setName("Exile Cards");
             spell.setType(CardType.SORCERY);
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Exile",
-                    List.of(), List.of(cardInGY.getId(), UUID.randomUUID()));
+            StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, spell, player1Id, "Exile", List.of())
+                    .targetCardIds(List.of(cardInGY.getId(), UUID.randomUUID())).build();
             when(gameQueryService.findCardInGraveyardById(gd, cardInGY.getId())).thenReturn(cardInGY);
             when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
 

@@ -3112,8 +3112,7 @@ class GameQueryServiceTest {
                         .fromSources(new PermanentColorInPredicate(Set.of(CardColor.RED)));
 
         private StackEntry spell(Card card, UUID controllerId) {
-            return new StackEntry(StackEntryType.INSTANT_SPELL, card, controllerId, card.getName(),
-                    new ArrayList<>(), null);
+            return new StackEntry(StackEntryType.INSTANT_SPELL, card, controllerId, card.getName(), new ArrayList<>());
         }
 
         private int bonusFromSpell(Card card, UUID controllerId, UUID recipientPlayerId) {
@@ -3229,7 +3228,7 @@ class GameQueryServiceTest {
                             .toAnyPermanentOrPlayer()));
             Card redCard = createCreature("Prodigal Pyromancer", 1, 1, CardColor.RED);
             StackEntry ability = new StackEntry(StackEntryType.ACTIVATED_ABILITY, redCard, player2Id,
-                    "Prodigal Pyromancer's ability", new ArrayList<>(), null);
+                    "Prodigal Pyromancer's ability", new ArrayList<>());
 
             assertThat(bonusFromSpell(redCard, player2Id, player2Id)).isEqualTo(1);
             assertThat(gqs.damageModifiers().getAdditionalDamageBonuses(gd, gqs.damageModifiers().additionalDamageEvent(ability, null, redCard,
@@ -3439,8 +3438,8 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id, "Shock",
+                    new ArrayList<>());
 
             assertThat(multiplierFor(entry)).isEqualTo(2);
         }
@@ -3456,8 +3455,8 @@ class GameQueryServiceTest {
             Card greenSpell = new Card();
             greenSpell.setName("Giant Growth");
             greenSpell.setColors(List.of(CardColor.GREEN));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id,
-                    "Giant Growth", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id, "Giant Growth",
+                    new ArrayList<>());
 
             assertThat(multiplierFor(entry)).isEqualTo(1);
         }
@@ -3491,8 +3490,8 @@ class GameQueryServiceTest {
             Card greenSpell = new Card();
             greenSpell.setName("Giant Growth");
             greenSpell.setColors(List.of(CardColor.GREEN));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id,
-                    "Giant Growth", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id, "Giant Growth",
+                    new ArrayList<>());
 
             assertThat(multiplierFor(entry)).isEqualTo(2);
         }
@@ -3508,11 +3507,11 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id, "Shock",
+                    new ArrayList<>());
             assertThat(multiplierFor(entry)).isEqualTo(2);
-            StackEntry opponentsEntry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player2Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry opponentsEntry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player2Id, "Shock",
+                    new ArrayList<>());
             assertThat(DamageEffects.product(
                     gqs.damageModifiers().getDealingSourceDamageMultipliers(gd, opponentsEntry, null, player1Id))).isEqualTo(1);
         }
@@ -3649,8 +3648,8 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id, "Shock",
+                    new ArrayList<>());
 
             assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isZero();
         }
@@ -3668,8 +3667,8 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id, "Shock",
+                    new ArrayList<>());
 
             assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isEqualTo(2);
         }
@@ -3684,8 +3683,8 @@ class GameQueryServiceTest {
             Card greenSpell = new Card();
             greenSpell.setName("Giant Growth");
             greenSpell.setColors(List.of(CardColor.GREEN));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id,
-                    "Giant Growth", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id, "Giant Growth",
+                    new ArrayList<>());
 
             assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isZero();
         }
@@ -3699,8 +3698,8 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player2Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player2Id, "Shock",
+                    new ArrayList<>());
 
             assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isZero();
         }
@@ -3716,8 +3715,8 @@ class GameQueryServiceTest {
             Card redSpell = new Card();
             redSpell.setName("Shock");
             redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id,
-                    "Shock", new ArrayList<>(), null);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id, "Shock",
+                    new ArrayList<>());
 
             assertThat(DamageEffects.total(gqs.damageModifiers().getDealingSourceDamageBonuses(gd, entry))).isEqualTo(4);
         }

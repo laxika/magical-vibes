@@ -382,8 +382,9 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
             void doesNotRedirectSpellWithOnlyTargetCardIds() {
                 Card redirectCard = createCard("Spellskite");
                 Card targetSpellCard = createCard("Surgical Extraction");
-                StackEntry targetSpell = new StackEntry(StackEntryType.INSTANT_SPELL, targetSpellCard,
-                        player2Id, "Surgical Extraction", List.of(), List.of(UUID.randomUUID()));
+                StackEntry targetSpell = StackEntry.builder(StackEntryType.INSTANT_SPELL, targetSpellCard, player2Id,
+                        "Surgical Extraction", List.of())
+                        .targetCardIds(List.of(UUID.randomUUID())).build();
                 addToStack(targetSpell);
 
                 Permanent sourcePermanent = createCreature("Spellskite");

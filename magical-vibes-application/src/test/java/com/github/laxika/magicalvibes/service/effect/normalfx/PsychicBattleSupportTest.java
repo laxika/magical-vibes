@@ -29,7 +29,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -92,8 +91,8 @@ class PsychicBattleSupportTest {
         for (int i = 0; i < targets.size(); i++) {
             card.target(1, 1);
         }
-        return new StackEntry(StackEntryType.SORCERY_SPELL, card, player1Id, "Group Spell", List.of(), 0, null,
-                null, Map.of(), Zone.BATTLEFIELD, List.of(), new ArrayList<>(targets));
+        return StackEntry.builder(StackEntryType.SORCERY_SPELL, card, player1Id, "Group Spell", List.of())
+                .targetZone(Zone.BATTLEFIELD).targetIds(new ArrayList<>(targets)).build();
     }
 
     /**

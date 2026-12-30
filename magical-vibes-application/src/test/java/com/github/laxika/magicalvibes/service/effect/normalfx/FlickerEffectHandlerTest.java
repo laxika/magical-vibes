@@ -170,9 +170,9 @@ class FlickerEffectHandlerTest {
         Card sourceCard = createCreatureCard("Planar Guide");
         FlickerEffect effect = FlickerEffect.exileAllPlayersPermanentsReturnAtStep(
                 new com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate(), TurnStep.END_STEP);
-        StackEntry entry = new StackEntry(
-                StackEntryType.ACTIVATED_ABILITY, sourceCard, player1Id, sourceCard.getName(),
-                List.of(effect), (UUID) null, List.<UUID>of());
+        StackEntry entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, sourceCard, player1Id,
+                sourceCard.getName(), List.of(effect))
+                .sourcePermanentId((UUID) null).targetIds(List.<UUID>of()).build();
 
         handler.resolve(gd, entry, effect);
 

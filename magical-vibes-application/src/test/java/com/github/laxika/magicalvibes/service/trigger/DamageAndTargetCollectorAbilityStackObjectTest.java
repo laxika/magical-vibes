@@ -57,8 +57,9 @@ class DamageAndTargetCollectorAbilityStackObjectTest extends BaseCardTest {
 
     /** An opponent's Shock on the stack with {@code targetIds} as its targets. */
     private StackEntry opponentSpellTargeting(UUID... targetIds) {
-        StackEntry spell = new StackEntry(StackEntryType.INSTANT_SPELL, new Shock(), player2.getId(), "Shock",
-                List.of(), (UUID) null, List.of(targetIds));
+        StackEntry spell = StackEntry.builder(StackEntryType.INSTANT_SPELL, new Shock(), player2.getId(), "Shock",
+                List.of())
+                .sourcePermanentId((UUID) null).targetIds(List.of(targetIds)).build();
         gd.stack.add(spell);
         return spell;
     }

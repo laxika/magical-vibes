@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -442,8 +441,9 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
                     Card burnCard = createCard("Goblin Barrage");
                     Permanent bears = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2));
                     // Kicked spell: creature in targetId, player in targetIds (size 1)
-                    StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, burnCard, player1Id, burnCard.getName(),
-                            List.of(), 0, bears.getId(), null, Map.of(), null, List.of(), List.of(player2Id));
+                    StackEntry entry = StackEntry.builder(StackEntryType.SORCERY_SPELL, burnCard, player1Id,
+                            burnCard.getName(), List.of())
+                            .targetId(bears.getId()).targetIds(List.of(player2Id)).build();
                     DealDamageEffect effect = DealDamageEffect.toTargetCreature(4);
 
                     stubDamagePreventable();

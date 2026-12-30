@@ -26,7 +26,9 @@ import java.util.UUID;
 import java.util.function.Function;
 import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.Accessors;
 
 @Getter
 @InCopies(InCopies.Treatment.COPIED)
@@ -1430,10 +1432,6 @@ public class StackEntry {
     }
 
     /**
-     * A card referenced by a stack entry is live game state shared with AI simulation copies —
-     * freeze it so any later mutation of the Card object fails fast instead of leaking.
-     */
-    /**
      * {@code entryType}, which a public constructor may build: not {@link StackEntryType#TRIGGERED_ABILITY}, whose entry
      * only the stack door ({@link StackDoor}) builds, or {@link #carrier} for an entry that is never a stack object.
      */
@@ -1444,6 +1442,10 @@ public class StackEntry {
         return entryType;
     }
 
+    /**
+     * A card referenced by a stack entry is live game state shared with AI simulation copies —
+     * freeze it so any later mutation of the Card object fails fast instead of leaking.
+     */
     private static Card freezeCard(Card card) {
         if (card != null) {
             card.freeze();
@@ -1451,7 +1453,6 @@ public class StackEntry {
         return card;
     }
 
-    // Creature spell constructor
     /** The player who cast this spell, which stays the caster when another player gains control of it. */
     public UUID getCasterId() {
         return casterId != null ? casterId : controllerId;
@@ -1471,197 +1472,113 @@ public class StackEntry {
         controllerId = newControllerId;
     }
 
+    /** A creature spell. */
     public StackEntry(Card card, UUID controllerId) {
-        this.entryType = StackEntryType.CREATURE_SPELL;
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = card.getName();
-        this.effectsToResolve = List.of();
-        this.xValue = 0;
-        this.targetId = null;
-        this.sourcePermanentId = null;
-        this.damageAssignments = Map.of();
-        this.targetZone = null;
-        this.targetCardIds = List.of();
-        this.targetFilter = null;
-        this.targetIds = List.of();
+        this(new Builder(StackEntryType.CREATURE_SPELL, card, controllerId, card.getName(), List.of()));
     }
 
-    // Triggered ability constructor
-    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description, List<CardEffect> effectsToResolve) {
-        this.entryType = requireNotTriggered(entryType);
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = description;
-        this.effectsToResolve = effectsToResolve;
-        this.xValue = 0;
-        this.targetId = null;
-        this.sourcePermanentId = null;
-        this.damageAssignments = Map.of();
-        this.targetZone = null;
-        this.targetCardIds = List.of();
-        this.targetFilter = null;
-        this.targetIds = List.of();
-    }
-
-    // General constructor with xValue (for sorcery spells)
-    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description, List<CardEffect> effectsToResolve, int xValue) {
-        this.entryType = requireNotTriggered(entryType);
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = description;
-        this.effectsToResolve = effectsToResolve;
-        this.xValue = xValue;
-        this.targetId = null;
-        this.sourcePermanentId = null;
-        this.damageAssignments = Map.of();
-        this.targetZone = null;
-        this.targetCardIds = List.of();
-        this.targetFilter = null;
-        this.targetIds = List.of();
-    }
-
-    // Targeted or damage distribution spell constructor
-    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description, List<CardEffect> effectsToResolve, int xValue, UUID targetId, Map<UUID, Integer> damageAssignments) {
-        this.entryType = requireNotTriggered(entryType);
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = description;
-        this.effectsToResolve = effectsToResolve;
-        this.xValue = xValue;
-        this.targetId = targetId;
-        this.sourcePermanentId = null;
-        this.damageAssignments = damageAssignments != null ? new LinkedHashMap<>(damageAssignments) : Map.of();
-        this.targetZone = null;
-        this.targetCardIds = List.of();
-        this.targetFilter = null;
-        this.targetIds = assignmentTargetIds(this.damageAssignments);
-        this.targetIdsFromAssignments = !this.targetIds.isEmpty();
-    }
-
-    // Triggered ability with source permanent and xValue constructor (e.g. spell-cast self-boost by mana spent)
     public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description,
-                      List<CardEffect> effectsToResolve, int xValue, UUID sourcePermanentId) {
-        this.entryType = requireNotTriggered(entryType);
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = description;
-        this.effectsToResolve = effectsToResolve;
-        this.xValue = xValue;
-        this.targetId = null;
-        this.sourcePermanentId = sourcePermanentId;
-        this.damageAssignments = Map.of();
-        this.targetZone = null;
-        this.targetCardIds = List.of();
-        this.targetFilter = null;
-        this.targetIds = List.of();
+                      List<CardEffect> effectsToResolve) {
+        this(new Builder(requireNotTriggered(entryType), card, controllerId, description, effectsToResolve));
     }
 
-    // Triggered ability with source and target permanent constructor
-    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description, List<CardEffect> effectsToResolve, UUID targetId, UUID sourcePermanentId) {
-        this.entryType = requireNotTriggered(entryType);
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = description;
-        this.effectsToResolve = effectsToResolve;
-        this.xValue = 0;
-        this.targetId = targetId;
-        this.sourcePermanentId = sourcePermanentId;
-        this.damageAssignments = Map.of();
-        this.targetZone = null;
-        this.targetCardIds = List.of();
-        this.targetFilter = null;
-        this.targetIds = List.of();
-    }
-
-    // Zone-aware targeted ability constructor (e.g. target a card in graveyard)
-    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description, List<CardEffect> effectsToResolve, UUID targetId, Zone targetZone) {
-        this.entryType = requireNotTriggered(entryType);
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = description;
-        this.effectsToResolve = effectsToResolve;
-        this.xValue = 0;
-        this.targetId = targetId;
-        this.sourcePermanentId = null;
-        this.damageAssignments = Map.of();
-        this.targetZone = targetZone;
-        this.targetCardIds = List.of();
-        this.targetFilter = null;
-        this.targetIds = List.of();
-    }
-
-    // Zone-aware triggered ability with a source permanent and target (e.g. dynamic ward)
     public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description,
-                      List<CardEffect> effectsToResolve, UUID targetId, Zone targetZone,
-                      UUID sourcePermanentId) {
-        this.entryType = requireNotTriggered(entryType);
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = description;
-        this.effectsToResolve = effectsToResolve;
-        this.xValue = 0;
-        this.targetId = targetId;
-        this.sourcePermanentId = sourcePermanentId;
-        this.damageAssignments = Map.of();
-        this.targetZone = targetZone;
-        this.targetCardIds = List.of();
-        this.targetFilter = null;
-        this.targetIds = List.of();
+                      List<CardEffect> effectsToResolve, int xValue) {
+        this(new Builder(requireNotTriggered(entryType), card, controllerId, description, effectsToResolve)
+                .xValue(xValue));
     }
 
-    // Spell copy constructor - preserves all fields from the original stack entry
     public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description,
                       List<CardEffect> effectsToResolve, int xValue, UUID targetId,
-                      UUID sourcePermanentId, Map<UUID, Integer> damageAssignments,
-                      Zone targetZone, List<UUID> targetCardIds, List<UUID> targetIds) {
-        this(requireNotTriggered(entryType), card, controllerId, description, effectsToResolve, xValue, targetId,
-                sourcePermanentId, damageAssignments, targetZone, targetCardIds, targetIds, true);
+                      Map<UUID, Integer> damageAssignments) {
+        this(new Builder(requireNotTriggered(entryType), card, controllerId, description, effectsToResolve)
+                .xValue(xValue).targetId(targetId).damageAssignments(damageAssignments));
+    }
+
+    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description,
+                      List<CardEffect> effectsToResolve, int xValue, UUID sourcePermanentId) {
+        this(new Builder(requireNotTriggered(entryType), card, controllerId, description, effectsToResolve)
+                .xValue(xValue).sourcePermanentId(sourcePermanentId));
+    }
+
+    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description,
+                      List<CardEffect> effectsToResolve, UUID targetId, UUID sourcePermanentId) {
+        this(new Builder(requireNotTriggered(entryType), card, controllerId, description, effectsToResolve)
+                .targetId(targetId).sourcePermanentId(sourcePermanentId));
+    }
+
+    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description,
+                      List<CardEffect> effectsToResolve, UUID targetId, Zone targetZone) {
+        this(new Builder(requireNotTriggered(entryType), card, controllerId, description, effectsToResolve)
+                .targetId(targetId).targetZone(targetZone));
+    }
+
+    /** The entry {@code builder} describes, of any entry type: who may build which is the factories' to check. */
+    private StackEntry(Builder builder) {
+        this.entryType = builder.entryType;
+        this.card = freezeCard(builder.card);
+        this.controllerId = builder.controllerId;
+        this.description = builder.description;
+        this.effectsToResolve = builder.effectsToResolve;
+        this.xValue = builder.xValue;
+        this.targetId = builder.targetId;
+        this.sourcePermanentId = builder.sourcePermanentId;
+        this.damageAssignments = builder.damageAssignments != null
+                ? new LinkedHashMap<>(builder.damageAssignments) : Map.of();
+        this.targetZone = builder.targetZone;
+        this.targetCardIds = builder.targetCardIds != null ? builder.targetCardIds : List.of();
+        this.targetFilter = null;
+        boolean explicitTargetIds = builder.targetIds != null && !builder.targetIds.isEmpty();
+        this.targetIds = explicitTargetIds ? builder.targetIds : assignmentTargetIds(this.damageAssignments);
+        this.targetIdsFromAssignments = !explicitTargetIds && !this.targetIds.isEmpty();
+        this.primaryTargetStoredSeparately = builder.targetId != null
+                && explicitTargetIds
+                && builder.targetZone != Zone.GRAVEYARD;
     }
 
     /**
-     * The general constructor, of any entry type: a triggered ability's entry is built here only by {@link #triggered}
-     * (the stack door's) and {@link #carrier}. {@code anyType} only tells it from the public constructor.
+     * Starts the entry of a spell or activated ability; what isn't said stays empty: X is 0, and it has no targets,
+     * division or source permanent. A triggered ability's entry is built only by the stack door.
      */
-    private StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description,
-                       List<CardEffect> effectsToResolve, int xValue, UUID targetId,
-                       UUID sourcePermanentId, Map<UUID, Integer> damageAssignments,
-                       Zone targetZone, List<UUID> targetCardIds, List<UUID> targetIds, boolean anyType) {
-        this.entryType = entryType;
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = description;
-        this.effectsToResolve = effectsToResolve;
-        this.xValue = xValue;
-        this.targetId = targetId;
-        this.sourcePermanentId = sourcePermanentId;
-        this.damageAssignments = damageAssignments != null ? new LinkedHashMap<>(damageAssignments) : Map.of();
-        this.targetZone = targetZone;
-        this.targetCardIds = targetCardIds != null ? targetCardIds : List.of();
-        this.targetFilter = null;
-        boolean explicitTargetIds = targetIds != null && !targetIds.isEmpty();
-        this.targetIds = explicitTargetIds ? targetIds : assignmentTargetIds(this.damageAssignments);
-        this.targetIdsFromAssignments = !explicitTargetIds && !this.targetIds.isEmpty();
-        this.primaryTargetStoredSeparately = targetId != null
-                && explicitTargetIds
-                && targetZone != Zone.GRAVEYARD;
+    public static Builder builder(StackEntryType entryType, Card card, UUID controllerId, String description,
+                                  List<CardEffect> effectsToResolve) {
+        return new Builder(requireNotTriggered(entryType), card, controllerId, description, effectsToResolve);
     }
 
-    // Multi-target triggered ability constructor (e.g. exile up to N cards from graveyards)
-    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description, List<CardEffect> effectsToResolve, List<UUID> targetCardIds) {
-        this.entryType = requireNotTriggered(entryType);
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = description;
-        this.effectsToResolve = effectsToResolve;
-        this.xValue = 0;
-        this.targetId = null;
-        this.sourcePermanentId = null;
-        this.damageAssignments = Map.of();
-        this.targetZone = null;
-        this.targetCardIds = targetCardIds != null ? targetCardIds : List.of();
-        this.targetFilter = null;
-        this.targetIds = List.of();
+    /**
+     * What a {@link StackEntry} is built from. A target outside the battlefield names its zone, a graveyard card among
+     * several is a target card, and further targets beside {@code targetId} are target ids. A division's keys are the
+     * targets of an entry that names no others.
+     */
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+    @Setter
+    @Accessors(fluent = true, chain = true)
+    public static final class Builder {
+
+        private final StackEntryType entryType;
+        private final Card card;
+        private final UUID controllerId;
+        private final String description;
+        private final List<CardEffect> effectsToResolve;
+        private int xValue;
+        private UUID targetId;
+        private UUID sourcePermanentId;
+        private Map<UUID, Integer> damageAssignments;
+        private Zone targetZone;
+        private List<UUID> targetCardIds;
+        private List<UUID> targetIds;
+        /** The entry this one is derived from ({@link StackEntry#derivedFrom}), or {@code null}. */
+        @Setter(AccessLevel.NONE)
+        private StackEntry derivedFrom;
+
+        public StackEntry build() {
+            StackEntry entry = new StackEntry(this);
+            if (derivedFrom != null) {
+                entry.releasedToStack = derivedFrom.releasedToStack;
+                entry.carrier = derivedFrom.carrier;
+            }
+            return entry;
+        }
     }
 
     /**
@@ -1778,48 +1695,32 @@ public class StackEntry {
      * is built only by the stack door. The overloads mirror the constructors.
      */
     public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects) {
-        return asCarrier(new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects, 0, null,
-                null, null, null, null, null, true));
+        return carrier(card, controllerId, description, effects, null, null);
     }
 
     public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects,
                                      int xValue, UUID sourcePermanentId) {
-        return asCarrier(new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects,
-                xValue, null, sourcePermanentId, null, null, null, null, true));
+        return asCarrier(new Builder(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects)
+                .xValue(xValue).sourcePermanentId(sourcePermanentId).build());
     }
 
     public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects,
                                      UUID targetId, UUID sourcePermanentId) {
-        return asCarrier(new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects,
-                0, targetId, sourcePermanentId, null, null, null, null, true));
+        return carrier(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects, targetId,
+                sourcePermanentId);
     }
 
     /**
-     * An entry made from {@code source}, a stack object or the record of one, of its type and as released to the stack
-     * as it is (a copy of a spell or ability, CR 707.10; the record of a resolving spell or ability another effect's
-     * handler resolves for, CR 608.2): the arguments of the {@code StackEntry} constructor of the same shape, without
-     * the entry type. A copy of a triggered ability is a triggered ability without the stack door building it anew.
+     * Starts an entry made from {@code source}, a stack object or the record of one, of its type and as released to
+     * the stack as it is (a copy of a spell or ability, CR 707.10; the record of a resolving spell or ability another
+     * effect's handler resolves for, CR 608.2). A copy of a triggered ability is a triggered ability without the stack
+     * door building it anew.
      */
-    /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
-    public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, UUID targetId, UUID sourcePermanentId) {
-        return derived(source, card, controllerId, description, effects, 0, targetId, sourcePermanentId, null, null, null, null);
-    }
-
-    /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
-    public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, int xValue, UUID targetId, UUID sourcePermanentId, Map<UUID, Integer> damageAssignments, Zone targetZone,
-                                         List<UUID> targetCardIds, List<UUID> targetIds) {
-        return derived(source, card, controllerId, description, effects, xValue, targetId, sourcePermanentId, damageAssignments, targetZone, targetCardIds, targetIds);
-    }
-
-    private static StackEntry derived(StackEntry source, Card card, UUID controllerId, String description,
-                                      List<CardEffect> effects, int xValue, UUID targetId, UUID sourcePermanentId,
-                                      Map<UUID, Integer> damageAssignments, Zone targetZone,
-                                      List<UUID> targetCardIds, List<UUID> targetIds) {
-        StackEntry entry = new StackEntry(source.entryType, card, controllerId, description, effects, xValue, targetId,
-                sourcePermanentId, damageAssignments, targetZone, targetCardIds, targetIds, true);
-        entry.releasedToStack = source.releasedToStack;
-        entry.carrier = source.carrier;
-        return entry;
+    public static Builder derivedFrom(StackEntry source, Card card, UUID controllerId, String description,
+                                      List<CardEffect> effects) {
+        Builder builder = new Builder(source.entryType, card, controllerId, description, effects);
+        builder.derivedFrom = source;
+        return builder;
     }
 
     /**
@@ -1828,8 +1729,8 @@ public class StackEntry {
      */
     public static StackEntry carrier(StackEntryType entryType, Card card, UUID controllerId, String description,
                                      List<CardEffect> effects, UUID targetId, UUID sourcePermanentId) {
-        return asCarrier(new StackEntry(entryType, card, controllerId, description, effects, 0, targetId,
-                sourcePermanentId, null, null, null, null, true));
+        return asCarrier(new Builder(entryType, card, controllerId, description, effects)
+                .targetId(targetId).sourcePermanentId(sourcePermanentId).build());
     }
 
     /**
@@ -1840,8 +1741,10 @@ public class StackEntry {
                                 int xValue, UUID targetId, UUID sourcePermanentId,
                                 Map<UUID, Integer> damageAssignments, Zone targetZone,
                                 List<UUID> targetCardIds, List<UUID> targetIds) {
-        return new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects, xValue,
-                targetId, sourcePermanentId, damageAssignments, targetZone, targetCardIds, targetIds, true);
+        return new Builder(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects)
+                .xValue(xValue).targetId(targetId).sourcePermanentId(sourcePermanentId)
+                .damageAssignments(damageAssignments).targetZone(targetZone)
+                .targetCardIds(targetCardIds).targetIds(targetIds).build();
     }
 
     /** Marks this triggered entry released to the stack by the stack door ({@link StackDoor#enqueue}). */
@@ -2077,38 +1980,10 @@ public class StackEntry {
         }
     }
 
-    // Multi-target triggered ability with source permanent constructor (e.g. "two target players exchange life totals")
-    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description, List<CardEffect> effectsToResolve, UUID sourcePermanentId, List<UUID> targetIds) {
-        this.entryType = requireNotTriggered(entryType);
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = description;
-        this.effectsToResolve = effectsToResolve;
-        this.xValue = 0;
-        this.targetId = null;
-        this.sourcePermanentId = sourcePermanentId;
-        this.damageAssignments = Map.of();
-        this.targetZone = null;
-        this.targetCardIds = List.of();
-        this.targetFilter = null;
-        this.targetIds = targetIds != null ? targetIds : List.of();
-    }
-
-    // Multi-target permanent spell constructor (e.g. "one or two target creatures")
-    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description, List<CardEffect> effectsToResolve, int xValue, List<UUID> targetIds) {
-        this.entryType = requireNotTriggered(entryType);
-        this.card = freezeCard(card);
-        this.controllerId = controllerId;
-        this.description = description;
-        this.effectsToResolve = effectsToResolve;
-        this.xValue = xValue;
-        this.targetId = null;
-        this.sourcePermanentId = null;
-        this.damageAssignments = Map.of();
-        this.targetZone = null;
-        this.targetCardIds = List.of();
-        this.targetFilter = null;
-        this.targetIds = targetIds != null ? targetIds : List.of();
+    public StackEntry(StackEntryType entryType, Card card, UUID controllerId, String description,
+                      List<CardEffect> effectsToResolve, int xValue, List<UUID> targetIds) {
+        this(new Builder(requireNotTriggered(entryType), card, controllerId, description, effectsToResolve)
+                .xValue(xValue).targetIds(targetIds));
     }
 
     /** Splices a SequenceEffect's steps into the effect list after the given position (resolution-time expansion). */

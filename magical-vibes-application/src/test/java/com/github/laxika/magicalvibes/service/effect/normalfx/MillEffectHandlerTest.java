@@ -166,9 +166,9 @@ class MillEffectHandlerTest {
 
             MillEffect effect = new MillEffect(new CardsInGraveyard(null, CountScope.TARGET_PLAYER),
                     Subjects.targetPlayer());
-            StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, createCard("Riverchurn Monument"),
-                    player1Id, "Riverchurn Monument", List.of(effect), null,
-                    List.of(player1Id, player2Id));
+            StackEntry entry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, createCard("Riverchurn Monument"),
+                    player1Id, "Riverchurn Monument", List.of(effect))
+                    .targetIds(List.of(player1Id, player2Id)).build();
 
             handler.resolve(gd, entry, effect);
 
