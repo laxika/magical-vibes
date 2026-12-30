@@ -10072,17 +10072,6 @@ public class GameQueryService {
         return bonuses;
     }
 
-    private static boolean printsAdditionalDamage(List<CardEffect> effects) {
-        for (CardEffect effect : effects) {
-            if (effect instanceof AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect
-                    || effect instanceof ConditionalEffect conditional
-                    && printsAdditionalDamage(List.of(conditional.wrapped()))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /**
      * Whether {@code bonus}, of {@code carrier} (null for a floated copy) with {@code you} its controller, applies to
      * {@code event}. {@code damageColors} memoizes the source's colours for damage.
