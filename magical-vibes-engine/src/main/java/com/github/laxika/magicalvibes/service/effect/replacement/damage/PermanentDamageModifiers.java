@@ -30,14 +30,15 @@ class PermanentDamageModifiers extends PermanentDamageCandidateSource {
                 globalMultiplierRule(gameQueryService),
                 multiplierRule("SourceMultiplier", this::sourceMultipliers),
                 bonusRule("SourceBonus", ctx -> ctx.combat() ? List.of()
-                        : gameQueryService.getDealingSourceDamageBonuses(ctx.gameData(), ctx.entry(), ctx.damageSource())),
+                        : damageModifiers().getDealingSourceDamageBonuses(ctx.gameData(), ctx.entry(),
+                                ctx.damageSource())),
                 spellDamageReductionRule(),
-                bonusRule("AdditionalDamageBonus", ctx -> gameQueryService.getAdditionalDamageBonuses(ctx.gameData(),
-                        gameQueryService.additionalDamageEvent(ctx.entry(), ctx.damageSource(), ctx.sourceCard(),
+                bonusRule("AdditionalDamageBonus", ctx -> damageModifiers().getAdditionalDamageBonuses(ctx.gameData(),
+                        damageModifiers().additionalDamageEvent(ctx.entry(), ctx.damageSource(), ctx.sourceCard(),
                                 ctx.sourceControllerId(), ctx.dealtByStackEntry(), ctx.combat(),
                                 ctx.targetControllerId(), ctx.target()))),
                 bonusRule("PerpetualNoncombatBonus", ctx -> ctx.combat() ? List.of()
-                        : gameQueryService.getPerpetualNoncombatDamageBonuses(ctx.gameData(), ctx.entry())),
+                        : damageModifiers().getPerpetualNoncombatDamageBonuses(ctx.gameData(), ctx.entry())),
                 multiplierRule("RecipientMultiplier", this::recipientMultipliers),
                 pure("DamageReplacement", REPLACEMENT,
                         ctx -> replacedDamage(ctx) != ctx.amount(),
@@ -51,10 +52,14 @@ class PermanentDamageModifiers extends PermanentDamageCandidateSource {
         return rules;
     }
 
+    private DamageModifiers damageModifiers() {
+        return gameQueryService.damageModifiers();
+    }
+
     /** Gisela: doubling keyed on who controls the damage source, as the spell or the fighting permanent. */
-    private List<GameQueryService.DamageMultiplier> recipientMultipliers(PermanentDamageContext ctx) {
+    private List<DamageModifiers.DamageMultiplier> recipientMultipliers(PermanentDamageContext ctx) {
         if (ctx.combat()) {
-            return gameQueryService.getDamageToRecipientMultipliers(ctx.gameData(), ctx.targetControllerId(),
+            return damageModifiers().getDamageToRecipientMultipliers(ctx.gameData(), ctx.targetControllerId(),
                     ctx.sourceControllerId(), ctx.target().getId(), true);
         }
         UUID sourceControllerId = ctx.dealtByStackEntry() ? ctx.entry().getControllerId()
@@ -62,7 +67,7 @@ class PermanentDamageModifiers extends PermanentDamageCandidateSource {
         if (sourceControllerId == null) {
             sourceControllerId = ctx.entry().getControllerId();
         }
-        return gameQueryService.getDamageToRecipientMultipliers(ctx.gameData(), ctx.targetControllerId(),
+        return damageModifiers().getDamageToRecipientMultipliers(ctx.gameData(), ctx.targetControllerId(),
                 sourceControllerId, ctx.target().getId(), false);
     }
 
@@ -71,34 +76,35 @@ class PermanentDamageModifiers extends PermanentDamageCandidateSource {
      * own doublings count too when it isn't the stack entry's source. Combat damage to a creature
      * also gets that creature's own doublings.
      */
-    private List<GameQueryService.DamageMultiplier> sourceMultipliers(PermanentDamageContext ctx) {
+    private List<DamageModifiers.DamageMultiplier> sourceMultipliers(PermanentDamageContext ctx) {
         if (ctx.combat()) {
-            List<GameQueryService.DamageMultiplier> multipliers = new ArrayList<>(
-                    gameQueryService.getCombatSourceDamageMultipliers(ctx.gameData(), ctx.damageSource(),
+            List<DamageModifiers.DamageMultiplier> multipliers = new ArrayList<>(
+                    damageModifiers().getCombatSourceDamageMultipliers(ctx.gameData(), ctx.damageSource(),
                             ctx.target(), null));
             if (gameQueryService.isCreature(ctx.gameData(), ctx.target())) {
-                multipliers.addAll(gameQueryService.getCombatDamageToCreatureMultipliers(ctx.gameData(), ctx.target()));
+                multipliers.addAll(damageModifiers().getCombatDamageToCreatureMultipliers(ctx.gameData(),
+                        ctx.target()));
             }
             return multipliers;
         }
         Permanent explicitSource = ctx.event().explicitSource();
         if (explicitSource != null && !explicitSource.getId().equals(ctx.entry().getSourcePermanentId())) {
-            return gameQueryService.getExplicitSourceDamageMultipliers(ctx.gameData(), ctx.entry(), explicitSource,
+            return damageModifiers().getExplicitSourceDamageMultipliers(ctx.gameData(), ctx.entry(), explicitSource,
                     ctx.target(), ctx.targetControllerId());
         }
-        return gameQueryService.getDealingSourceDamageMultipliers(ctx.gameData(), ctx.entry(), ctx.target(),
+        return damageModifiers().getDealingSourceDamageMultipliers(ctx.gameData(), ctx.entry(), ctx.target(),
                 ctx.targetControllerId());
     }
 
     private int replacedDamage(PermanentDamageContext ctx) {
-        return gameQueryService.applyDamageReplacementEffects(ctx.gameData(), ctx.amount());
+        return damageModifiers().applyDamageReplacementEffects(ctx.gameData(), ctx.amount());
     }
 
     /** Benevolent Unicorn, one option each; only spells dealing damage as themselves are reduced. */
     private Rule<PermanentDamageContext> spellDamageReductionRule() {
         return new Rule<>("SpellDamageReduction", REPLACEMENT, true,
                 ctx -> !ctx.dealtByStackEntry()
-                        || gameQueryService.getSpellDamageReduction(ctx.gameData(), ctx.entry()) <= 0 ? List.of()
+                        || damageModifiers().getSpellDamageReduction(ctx.gameData(), ctx.entry()) <= 0 ? List.of()
                         : List.copyOf(spellDamageReductions(ctx.gameData(), gameQueryService).keySet()),
                 (ctx, instance) -> spellDamageReductions(ctx.gameData(), gameQueryService).get(instance).label(),
                 (ctx, instance) -> ctx.event().withAmount(

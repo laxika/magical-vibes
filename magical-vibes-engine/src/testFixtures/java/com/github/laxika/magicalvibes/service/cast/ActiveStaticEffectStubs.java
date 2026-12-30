@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.cast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForce;
 import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForceWiring;
@@ -22,8 +23,8 @@ import static org.mockito.Mockito.lenient;
 /**
  * Gives a mocked {@link GameQueryService} a real {@link StaticAbilitiesInForce} over it, so static abilities are read as
  * the application reads them. No permanent is granted an ability, and none has lost its own, unless a test stubs it
- * ({@code hasLostPrintedAbilities}). Its {@link CastGrants} is a mock: nothing gives a card another cost or ability to
- * cast it with until a test stubs it.
+ * ({@code hasLostPrintedAbilities}). Its {@link CastGrants}, {@link CombatTaxes} and {@link DamageModifiers} are mocks:
+ * nothing gives a card another cost or ability to cast it with, taxes combat or changes damage until a test stubs it.
  */
 public final class ActiveStaticEffectStubs {
 
@@ -41,6 +42,7 @@ public final class ActiveStaticEffectStubs {
         // Stubbed without calling the mock, which may answer already.
         lenient().doReturn(staticAbilitiesInForce).when(gameQueryService).staticAbilitiesInForce();
         lenient().doReturn(Mockito.mock(CastGrants.class)).when(gameQueryService).castGrants();
+        lenient().doReturn(Mockito.mock(DamageModifiers.class)).when(gameQueryService).damageModifiers();
         lenient().doReturn(Mockito.mock(CombatTaxes.class)).when(gameQueryService).combatTaxes();
         lenient().doReturn(GameQueryService.StaticBonus.NONE).when(gameQueryService).computeStaticBonus(any(), any());
         lenient().doAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get())

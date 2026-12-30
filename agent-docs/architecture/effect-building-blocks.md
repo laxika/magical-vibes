@@ -923,7 +923,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   (`byChosenSource()`, or `andPrevent(...)` on the choice), `DoubleNextDamageEffect`, `EyeForAnEyeEffect`.
 - Multipliers and plus-N: `DoubleDamageFromCreaturesEffect.fromSourcesYouControl` / `.onlyDoubling(DamageScope)`,
   `DoubleDamageToOpponentsAndTheirPermanentsEffect`, `DoubleControllerDamageEffect`,
-  `AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect`, read by `GameQueryService.getAdditionalDamageBonuses` (one option per
+  `AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect`, read by `DamageModifiers.getAdditionalDamageBonuses` (one option per
   instance); `GameQueryService.asDamageSourcePredicate` (Ghostly Flame, CR 609.7b). A resolved "[sources] deal double / triple
   [combat] damage to [recipients]" is `MultiplyDamageFromSourcesEffect` (`doubling`, `multiplying`, `.combatDamageOnly()`,
   `.onlyTo(players, permanents)`, `.untilYourNextTurn()`): a floating rule, never an ability grant (CR 611.2c), fixed on each target

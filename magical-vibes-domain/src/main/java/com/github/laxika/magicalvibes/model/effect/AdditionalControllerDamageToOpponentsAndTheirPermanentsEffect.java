@@ -12,7 +12,7 @@ import java.util.function.UnaryOperator;
  * [recipients], it deals that much damage plus N instead". Applied once to a damage event (CR 614.5); the damaged
  * player, or the damaged permanent's controller, orders it among the other replacement effects (CR 616.1). Every
  * "plus N" static ability and floated "this turn" bonus is this record, read by
- * {@code GameQueryService.getAdditionalDamageBonuses}: a static ability of a permanent that lost its abilities or is
+ * {@code DamageModifiers.getAdditionalDamageBonuses}: a static ability of a permanent that lost its abilities or is
  * face down doesn't apply (CR 613.1f, 708.2a), and the source is judged as it deals damage (CR 609.7b), its colours
  * those it has for damage (Ghostly Flame) and a source that left the battlefield by its last known information
  * (CR 113.7a). A floated copy ({@link GrantStaticEffectToPlayerEffect}, "this turn": The Flame of Keld, Taii Wakeen) is

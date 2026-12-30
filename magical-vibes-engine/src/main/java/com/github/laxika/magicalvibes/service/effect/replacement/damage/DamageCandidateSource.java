@@ -190,11 +190,11 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
      * the affected player can apply a multiplier between two of them (CR 616.1).
      */
     protected static <C extends DamageContext> Rule<C> bonusRule(
-            String family, Function<C, List<GameQueryService.DamageBonus>> bonuses) {
+            String family, Function<C, List<DamageModifiers.DamageBonus>> bonuses) {
         return new Rule<C>(family, ReplacementOption.Kind.REPLACEMENT, true,
-                ctx -> bonuses.apply(ctx).stream().map(GameQueryService.DamageBonus::instance).toList(),
+                ctx -> bonuses.apply(ctx).stream().map(DamageModifiers.DamageBonus::instance).toList(),
                 (ctx, instance) -> {
-                    GameQueryService.DamageBonus bonus = bonus(bonuses.apply(ctx), instance);
+                    DamageModifiers.DamageBonus bonus = bonus(bonuses.apply(ctx), instance);
                     GameText.Builder label = GameText.builder().text("Deal " + bonus.amount() + " more damage");
                     if (bonus.sourceName() != null) {
                         label.text(" (").append(bonus.sourceName()).text(")");
@@ -211,12 +211,12 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
      * Fiery Emancipations), so the affected player can apply a "plus N" between two of them (CR 616.1).
      */
     protected static <C extends DamageContext> Rule<C> multiplierRule(
-            String family, Function<C, List<GameQueryService.DamageMultiplier>> multipliers) {
+            String family, Function<C, List<DamageModifiers.DamageMultiplier>> multipliers) {
         return new Rule<C>(family, ReplacementOption.Kind.REPLACEMENT, true,
                 ctx -> multipliers.apply(ctx).stream().filter(multiplier -> multiplier.factor() > 1)
-                        .map(GameQueryService.DamageMultiplier::instance).toList(),
+                        .map(DamageModifiers.DamageMultiplier::instance).toList(),
                 (ctx, instance) -> {
-                    GameQueryService.DamageMultiplier multiplier = multiplier(multipliers.apply(ctx), instance);
+                    DamageModifiers.DamageMultiplier multiplier = multiplier(multipliers.apply(ctx), instance);
                     GameText.Builder label = GameText.builder();
                     if (multiplier.sourceName() != null) {
                         label.append(multiplier.sourceName()).text(": ");
@@ -269,15 +269,15 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     /** Logs that {@code prevented} of the source's damage is prevented. */
     protected abstract void logPartPrevented(C ctx, int prevented);
 
-    private static GameQueryService.DamageMultiplier multiplier(List<GameQueryService.DamageMultiplier> multipliers,
+    private static DamageModifiers.DamageMultiplier multiplier(List<DamageModifiers.DamageMultiplier> multipliers,
                                                                 String instance) {
         return multipliers.stream().filter(multiplier -> multiplier.instance().equals(instance)).findFirst()
-                .orElse(new GameQueryService.DamageMultiplier(instance, null, 1));
+                .orElse(new DamageModifiers.DamageMultiplier(instance, null, 1));
     }
 
-    private static GameQueryService.DamageBonus bonus(List<GameQueryService.DamageBonus> bonuses, String instance) {
+    private static DamageModifiers.DamageBonus bonus(List<DamageModifiers.DamageBonus> bonuses, String instance) {
         return bonuses.stream().filter(bonus -> bonus.instance().equals(instance)).findFirst()
-                .orElse(new GameQueryService.DamageBonus(instance, null, 0));
+                .orElse(new DamageModifiers.DamageBonus(instance, null, 0));
     }
 
     /** One effect instance: its option label and the number it multiplies or subtracts by. */

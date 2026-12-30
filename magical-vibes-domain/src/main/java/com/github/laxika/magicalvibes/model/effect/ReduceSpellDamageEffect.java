@@ -9,7 +9,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * combat damage, activated/triggered abilities, or damage dealt by a permanent that a spell merely
  * causes to fight/bite. Being a replacement effect rather than prevention, it still applies while
  * damage can't be prevented. Multiple instances stack. Queried by
- * {@code GameQueryService.getSpellDamageReduction} from {@code DamageSupport}.
+ * {@code DamageModifiers.getSpellDamageReduction} from {@code DamageSupport}.
  */
 public record ReduceSpellDamageEffect(int amount) implements CardEffect {
 }

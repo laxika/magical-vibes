@@ -31,16 +31,16 @@ class PlayerDamageModifiers extends PlayerDamageCandidateSource {
         all.add(globalMultiplierRule(gameQueryService));
         all.add(multiplierRule("SourceMultiplier", this::sourceMultipliers));
         all.add(bonusRule("SourceBonus", ctx -> ctx.combat() ? List.of()
-                        : gameQueryService.getDealingSourceDamageBonuses(ctx.gameData(), ctx.entry())));
+                        : damageModifiers().getDealingSourceDamageBonuses(ctx.gameData(), ctx.entry())));
         all.add(DamageCandidateSource.<PlayerDamageContext>multiplierRule("EnchantedPlayerMultiplier",
-                ctx -> gameQueryService.getEnchantedPlayerDamageMultipliers(ctx.gameData(), ctx.playerId())).whole());
-        all.add(multiplierRule("RecipientMultiplier", ctx -> gameQueryService.getDamageToRecipientMultipliers(
+                ctx -> damageModifiers().getEnchantedPlayerDamageMultipliers(ctx.gameData(), ctx.playerId())).whole());
+        all.add(multiplierRule("RecipientMultiplier", ctx -> damageModifiers().getDamageToRecipientMultipliers(
                 ctx.gameData(), ctx.playerId(), ctx.sourceControllerId(), null, ctx.combat())));
-        all.add(bonusRule("AdditionalDamageBonus", ctx -> gameQueryService.getAdditionalDamageBonuses(ctx.gameData(),
-                gameQueryService.additionalDamageEvent(ctx.entry(), ctx.sourcePermanent(), ctx.source(),
+        all.add(bonusRule("AdditionalDamageBonus", ctx -> damageModifiers().getAdditionalDamageBonuses(ctx.gameData(),
+                damageModifiers().additionalDamageEvent(ctx.entry(), ctx.sourcePermanent(), ctx.source(),
                         ctx.sourceControllerId(), true, ctx.combat(), ctx.playerId(), null))));
         all.add(bonusRule("PerpetualNoncombatBonus", ctx -> ctx.combat() ? List.of()
-                : gameQueryService.getPerpetualNoncombatDamageBonuses(ctx.gameData(), ctx.entry())));
+                : damageModifiers().getPerpetualNoncombatDamageBonuses(ctx.gameData(), ctx.entry())));
         all.add(spellDamageReductionRule());
         all.add(pure("DamageReplacement", REPLACEMENT,
                 ctx -> replacedDamage(ctx) != ctx.amount(),
@@ -60,12 +60,17 @@ class PlayerDamageModifiers extends PlayerDamageCandidateSource {
         return rules;
     }
 
+    private DamageModifiers damageModifiers() {
+        return gameQueryService.damageModifiers();
+    }
+
     /** The controller's and the source's doublings of the damage, one per effect. */
-    private List<GameQueryService.DamageMultiplier> sourceMultipliers(PlayerDamageContext ctx) {
+    private List<DamageModifiers.DamageMultiplier> sourceMultipliers(PlayerDamageContext ctx) {
         return ctx.combat()
-                ? gameQueryService.getCombatSourceDamageMultipliers(ctx.gameData(), combatSource(ctx), null,
+                ? damageModifiers().getCombatSourceDamageMultipliers(ctx.gameData(), combatSource(ctx), null,
                         ctx.playerId())
-                : gameQueryService.getDealingSourceDamageMultipliers(ctx.gameData(), ctx.entry(), null, ctx.playerId());
+                : damageModifiers().getDealingSourceDamageMultipliers(ctx.gameData(), ctx.entry(), null,
+                ctx.playerId());
     }
 
     /** The creature dealing combat damage, as it last existed on the battlefield. */
@@ -80,7 +85,7 @@ class PlayerDamageModifiers extends PlayerDamageCandidateSource {
      */
     private Rule<PlayerDamageContext> spellDamageReductionRule() {
         return new Rule<PlayerDamageContext>("SpellDamageReduction", REPLACEMENT, true,
-                ctx -> gameQueryService.getSpellDamageReduction(ctx.gameData(), ctx.entry()) <= 0 ? List.of()
+                ctx -> damageModifiers().getSpellDamageReduction(ctx.gameData(), ctx.entry()) <= 0 ? List.of()
                         : List.copyOf(spellDamageReductions(ctx.gameData(), gameQueryService).keySet()),
                 (ctx, instance) -> spellDamageReductions(ctx.gameData(), gameQueryService).get(instance).label(),
                 (ctx, instance) -> ctx.event().withAmount(
@@ -91,13 +96,14 @@ class PlayerDamageModifiers extends PlayerDamageCandidateSource {
 
     private int replacedDamage(PlayerDamageContext ctx) {
         return ctx.combat()
-                ? gameQueryService.applyDamageReplacementEffects(ctx.gameData(), ctx.amount())
-                : gameQueryService.applyDamageReplacementEffects(ctx.gameData(), ctx.entry(), ctx.playerId(), ctx.amount());
+                ? damageModifiers().applyDamageReplacementEffects(ctx.gameData(), ctx.amount())
+                : damageModifiers().applyDamageReplacementEffects(ctx.gameData(), ctx.entry(), ctx.playerId(),
+                ctx.amount());
     }
 
     /** Ojer Axonil replaces only noncombat damage. */
     private int ojerDamage(PlayerDamageContext ctx) {
-        return ctx.combat() ? ctx.amount() : gameQueryService.applyOjerAxonilDamageReplacement(ctx.gameData(),
+        return ctx.combat() ? ctx.amount() : damageModifiers().applyOjerAxonilDamageReplacement(ctx.gameData(),
                 ctx.amount(), ctx.damageSourceColors(), ctx.sourceControllerId(), ctx.playerId());
     }
 }

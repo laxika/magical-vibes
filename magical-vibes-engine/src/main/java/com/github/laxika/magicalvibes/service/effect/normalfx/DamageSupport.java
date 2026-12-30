@@ -277,7 +277,8 @@ public class DamageSupport {
             planeswalker.setToughnessAsLoyalty(gameQueryService.getToughnessAsLoyalty(planeswalker) - damage);
             return;
         }
-        int removed = gameQueryService.applyPlaneswalkerLoyaltyDamageReplacement(gameData, planeswalker, damage);
+        int removed = gameQueryService.damageModifiers()
+                .applyPlaneswalkerLoyaltyDamageReplacement(gameData, planeswalker, damage);
         planeswalker.setCounterCount(CounterType.LOYALTY,
                 planeswalker.getCounterCount(CounterType.LOYALTY) - removed);
     }
